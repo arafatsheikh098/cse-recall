@@ -1,0 +1,75 @@
+---
+---
+
+## Pillars
+
+- **Encapsulation**: private data + public methods that keep invariants · **Abstraction**: expose what, hide how (interface/abstract class)
+- **Inheritance**: is-a, `extends`, reuse + override · **Polymorphism**: overloading (compile time) + overriding (runtime dispatch)
+- Reference type decides **what you can call**; object type decides **which override runs**
+- Not polymorphic: fields, static methods (hidden), private methods, constructors
+
+## Java platform
+
+- JDK = JRE + tools · JRE = JVM + libraries · `javac` → bytecode → JVM (interpreter + JIT)
+- Heap: objects (GC, shared) · Stack: frames and locals (per thread) · Metaspace: class data, statics
+- Pass-by-**value** always (references are copied)
+- `==` references vs `equals()` content · literals are pooled · `Integer` cache −128..127
+- String immutable · StringBuilder (fast, not thread-safe) · StringBuffer (synchronized)
+- `final` (constant / no override / no subclass) · `finally` (always runs) · `finalize` (deprecated)
+
+## Classes
+
+- Default constructor only if you write none · `this(...)` / `super(...)` must be first
+- Init order: static (parent → child, once) → parent instance init + ctor → child instance init + ctor
+- Access, narrowest to widest: private → default (package) → protected (+ subclasses) → public
+- Static: per class; static methods can't use `this`
+
+## Abstract class vs interface
+
+| Abstract class | Interface |
+|---|---|
+| extends one | implements many |
+| state + constructors | constants only, no constructors |
+| abstract + concrete methods | abstract, `default`, `static`, `private` |
+| is-a base type | can-do capability |
+
+## Overloading vs overriding
+
+| Overloading | Overriding |
+|---|---|
+| Same class, different parameters | Subclass, same signature |
+| Compile time | Runtime |
+| Return type may differ | Same or covariant return |
+| Any access | Not more restrictive; no broader checked exceptions |
+| Resolution: exact/widening → boxing → varargs | `@Override`; not static/final/private |
+
+## Exceptions
+
+- Throwable → Error (don't catch) · Exception → checked (IOException, SQLException) · RuntimeException → unchecked (NPE, AIOOBE, ClassCast, Arithmetic, NumberFormat, IllegalArgument)
+- Catch specific → general · `finally` always (not on `System.exit`) · `return` in finally overrides
+- try-with-resources closes in reverse order · `throw` an object · `throws` in signature
+
+## Collections
+
+- ArrayList (index O(1)) · LinkedList / ArrayDeque (ends O(1)) · HashSet/HashMap (O(1) avg) · TreeSet/TreeMap (sorted, O(log n)) · LinkedHashMap (insertion order / LRU) · PriorityQueue (heap)
+- HashMap: 16 buckets, load 0.75, doubles, list → tree past 8 · one null key · not thread-safe → ConcurrentHashMap
+- equals ⇒ same hashCode · Comparable (natural, inside) vs Comparator (external, many)
+- Generics: erasure, invariant, PECS (`? extends` read, `? super` write) · fail-fast iterators
+
+## Threads
+
+- Runnable/Callable + ExecutorService · `start()` ≠ `run()`
+- NEW → RUNNABLE → BLOCKED / WAITING / TIMED_WAITING → TERMINATED
+- `synchronized` (lock + visibility) · `volatile` (visibility only) · Atomic* (lock-free) · `sleep` keeps the lock, `wait` releases it
+- Deadlock prevention: consistent lock order, tryLock with timeout
+
+## SOLID
+
+- **S** one reason to change · **O** extend without modifying · **L** subtypes substitutable · **I** small interfaces · **D** depend on abstractions (inject)
+- Favour composition over inheritance · high cohesion, low coupling
+
+## C++ differences
+
+- Methods non-virtual by default · pure virtual `= 0` → abstract · vptr per object
+- Virtual destructor in polymorphic bases · slicing when copying by value · ctor calls don't dispatch virtually
+- Multiple inheritance; `virtual` base fixes the diamond · rule of 3/5/0 · RAII · `unique_ptr` / `shared_ptr` / `weak_ptr`
