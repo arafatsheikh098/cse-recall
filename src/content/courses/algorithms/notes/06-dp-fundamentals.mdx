@@ -1,0 +1,68 @@
+---
+title: Dynamic programming fundamentals
+order: 6
+---
+
+**Dynamic programming (DP)** solves problems with:
+1. **Overlapping subproblems**: the same subproblems are solved again and again in a naive recursion.
+2. **Optimal substructure**: an optimal solution is built from optimal solutions of subproblems.
+
+Solve each subproblem **once** and store the answer.
+
+### Top-down vs bottom-up
+
+```python
+# Top-down (memoization): recursion + cache
+from functools import lru_cache
+@lru_cache(None)
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)      # O(n) instead of O(2^n)
+
+# Bottom-up (tabulation): fill a table from the base cases
+def fib_iter(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b                                  # O(n) time, O(1) space
+    return a
+```
+
+| | Memoization (top-down) | Tabulation (bottom-up) |
+|---|---|---|
+| Style | Natural recursion | Loops in dependency order |
+| Computes | Only the states it needs | All states |
+| Overhead | Recursion, stack depth | None; easy to save space |
+
+### The DP recipe
+
+1. **Define the state** in words: "dp[i] = the minimum coins needed to make amount i".
+2. **Write the recurrence** (the transition): dp[i] = 1 + min over coins c of dp[i − c].
+3. **Base cases**: dp[0] = 0.
+4. **Order of computation**: increasing i.
+5. **Answer location**: dp[amount]. Complexity = number of states × work per state.
+
+### Coin change (two classic versions)
+
+```python
+def min_coins(coins, amount):            # fewest coins
+    INF = float('inf')
+    dp = [0] + [INF] * amount
+    for x in range(1, amount + 1):
+        for c in coins:
+            if c <= x: dp[x] = min(dp[x], dp[x - c] + 1)
+    return dp[amount]
+
+def count_ways(coins, amount):           # number of combinations (order doesn't matter)
+    ways = [1] + [0] * amount
+    for c in coins:                      # coins in the OUTER loop → combinations, not permutations
+        for x in range(c, amount + 1):
+            ways[x] += ways[x - c]
+    return ways[amount]
+```
+
+Coins 1, 3, 4 and amount 6 → min coins **2** (3 + 3), ways **4**. Coins 1, 2, 5 and amount 5 → min **1**, ways **4**. Both are O(amount × number of coins).
+
+### Spotting a DP problem
+
+Signals: "count the number of ways", "minimum/maximum cost", "is it possible", choices at each step that affect later steps, and a brute force that's exponential because it tries every combination.
+
+Common state shapes: 1-D over a prefix (climbing stairs, house robber), 2-D over two strings (LCS, edit distance), over (item, capacity) (knapsack), over intervals (matrix chain, palindromes), and over bitmask subsets (TSP in O(2ⁿ n²)).

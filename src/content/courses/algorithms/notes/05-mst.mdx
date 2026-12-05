@@ -1,0 +1,50 @@
+---
+title: Minimum spanning trees
+order: 5
+---
+
+A **spanning tree** of a connected undirected graph connects all V vertices with exactly V − 1 edges and no cycles. A **minimum spanning tree (MST)** has the least total edge weight.
+
+**Cut property**: for any cut of the graph into two parts, the lightest edge crossing it belongs to some MST. **Cycle property**: the heaviest edge on any cycle is in no MST (if weights are distinct). If all weights are distinct, the MST is **unique**.
+
+### Kruskal's algorithm (edge-centric)
+
+1. Sort all edges by weight.
+2. For each edge (u, v): if u and v are in different components (**Union-Find**), add the edge and union them.
+3. Stop after V − 1 edges.
+
+Time: **O(E log E)** (sorting dominates; the union-find work is nearly linear). Best for **sparse** graphs.
+
+### Prim's algorithm (vertex-centric)
+
+1. Start from any vertex.
+2. Repeatedly add the **cheapest edge** connecting the tree to a vertex outside it (using a min-heap).
+
+Time: **O(E log V)** with a binary heap, O(V²) with an array (better for **dense** graphs), O(E + V log V) with a Fibonacci heap.
+
+### Worked example
+
+Edges: A–B 4, A–C 2, B–C 1, B–D 5, C–D 8, C–E 10, D–E 2, D–F 6, E–F 3.
+
+<Mermaid code={`graph LR
+  A((A)) ---|4| B((B))
+  A ===|2| C((C))
+  B ===|1| C
+  B ===|5| D((D))
+  C ---|8| D
+  C ---|10| E((E))
+  D ===|2| E
+  D ---|6| F((F))
+  E ===|3| F`} caption="Thick edges form the MST (total 13)" />
+
+- **Kruskal** picks: B–C 1, A–C 2, D–E 2, E–F 3, (skip A–B 4: cycle), B–D 5. Total **13**.
+- **Prim** from A picks: A–C 2, C–B 1, B–D 5, D–E 2, E–F 3. Same tree, total **13**.
+
+| | Kruskal | Prim |
+|---|---|---|
+| Grows | A forest that merges | One tree |
+| Data structure | Sorted edges + Union-Find | Priority queue |
+| Complexity | O(E log E) | O(E log V) |
+| Better for | Sparse graphs | Dense graphs |
+
+Applications: network design (cables, roads, pipelines), clustering (stop Kruskal early to get k clusters), approximation for the metric travelling-salesman problem.

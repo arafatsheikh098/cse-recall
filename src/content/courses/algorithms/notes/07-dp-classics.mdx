@@ -1,0 +1,63 @@
+---
+title: Classic DP problems
+order: 7
+---
+
+### 0/1 knapsack
+
+n items with weight $w_i$ and value $v_i$, capacity W; each item taken at most once.
+
+$$dp[i][c] = \max\big(dp[i-1][c],\ v_i + dp[i-1][c - w_i]\big)$$
+
+(the second option only if $w_i \le c$). Time and space O(nW); space can drop to O(W) by iterating c **downwards**.
+
+```python
+def knapsack(items, W):              # items = [(value, weight)]
+    dp = [0] * (W + 1)
+    for v, w in items:
+        for c in range(W, w - 1, -1):    # downward so each item is used once
+            dp[c] = max(dp[c], v + dp[c - w])
+    return dp[W]
+```
+
+Example: capacity 11, items (value, weight) = (1,1), (6,2), (18,5), (22,6), (28,7) → **40** (items 18 + 22, weight 11).
+
+O(nW) is **pseudo-polynomial**: polynomial in the *value* of W but exponential in the number of bits used to write W. 0/1 knapsack is NP-complete.
+
+### Longest common subsequence (LCS)
+
+A subsequence keeps order but may skip characters.
+
+$$L[i][j] = \begin{cases} L[i-1][j-1] + 1 & \text{if } a_i = b_j \\ \max(L[i-1][j],\ L[i][j-1]) & \text{otherwise} \end{cases}$$
+
+O(mn) time. Trace back from L[m][n] to recover the sequence.
+
+Example: `ABCBDAB` and `BDCABA` → length **4** (e.g. `BCBA`). `AGGTAB` and `GXTXAYB` → **4** (`GTAB`).
+
+### Edit (Levenshtein) distance
+
+Minimum insertions, deletions and substitutions to turn a into b.
+
+$$D[i][j] = \min\big(D[i-1][j] + 1,\ D[i][j-1] + 1,\ D[i-1][j-1] + [a_i \ne b_j]\big)$$
+
+with $D[i][0] = i$, $D[0][j] = j$. `kitten` → `sitting` = **3**; `sunday` → `saturday` = **3**. Used in spell checkers, diff tools and DNA alignment.
+
+### Matrix chain multiplication (MCM)
+
+Multiplying a p×q matrix by a q×r matrix costs pqr scalar multiplications. Choose the parenthesization of $A_1 A_2 \cdots A_n$ (dimensions $p_0, p_1, \dots, p_n$) with the least cost.
+
+$$m[i][j] = \min_{i \le k < j} \big( m[i][k] + m[k+1][j] + p_{i-1}\, p_k\, p_j \big)$$
+
+O(n³) time, O(n²) space. Fill by increasing chain length.
+
+- Dimensions 10, 30, 5, 60: $(A_1A_2)A_3$ costs 10·30·5 + 10·5·60 = **4500**; $A_1(A_2A_3)$ costs 27,000.
+- CLRS example 30, 35, 15, 5, 10, 20, 25 → **15,125**, with $((A_1(A_2A_3))((A_4A_5)A_6))$.
+
+### Longest increasing subsequence (LIS)
+
+- O(n²): `dp[i] = 1 + max(dp[j])` over all `j < i` with `a[j] < a[i]`.
+- **O(n log n)**: keep `tails[k]` = the smallest possible tail of an increasing subsequence of length k + 1, and binary-search where each element goes.
+
+### Other classics to recognize
+
+0/1 knapsack variants (subset sum, partition into equal sums), unbounded knapsack (rod cutting), longest palindromic subsequence, optimal binary search tree, egg dropping, word break, house robber, unique paths in a grid, maximum subarray (**Kadane's algorithm**, O(n): `best = max(best, cur = max(x, cur + x))`).

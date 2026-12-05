@@ -1,0 +1,51 @@
+---
+title: The greedy method
+order: 4
+---
+
+A **greedy** algorithm builds the solution step by step, always taking the choice that looks best **right now**, and never reconsiders.
+
+It's correct only when the problem has:
+1. The **greedy-choice property**: some optimal solution starts with the greedy choice.
+2. **Optimal substructure**: after that choice, what remains is a smaller instance of the same problem.
+
+Proof technique: the **exchange argument**. Take any optimal solution and show you can swap in the greedy choice without making it worse.
+
+### Activity selection
+
+Choose the maximum number of non-overlapping activities. **Sort by finish time** and repeatedly take the next activity that starts after the last chosen one ends. O(n log n).
+
+Example (start, finish): (1,4) (3,5) (0,6) (5,7) (3,9) (5,9) (6,10) (8,11) (8,12) (2,14) (12,16) → picks **(1,4), (5,7), (8,11), (12,16)**: 4 activities.
+
+Sorting by start time or by shortest duration does **not** work. Try finding a counter-example.
+
+### Fractional knapsack
+
+Items can be split. Sort by **value/weight ratio** (descending) and take as much as fits. O(n log n), optimal.
+
+Capacity 50, items (value, weight) = (60, 10), (100, 20), (120, 30). Ratios 6, 5, 4. Take all of item 1 (60) and item 2 (100), then 20/30 of item 3 (80). Total **240**.
+
+The same greedy fails for **0/1 knapsack**: it would take items 1 and 2 for 160, but the optimum is items 2 and 3 = **220**. That needs DP.
+
+### Job sequencing with deadlines
+
+Each job takes one unit of time and has a deadline and a profit. Sort by profit (descending), and place each job in the **latest free slot** on or before its deadline.
+
+Jobs (deadline, profit): J1 (2, 100), J2 (1, 19), J3 (2, 27), J4 (1, 25), J5 (3, 15) → slots: [J3, J1, J5], profit **142**.
+
+### Other greedy algorithms
+
+- **Huffman coding**: merge the two least frequent symbols each time (see *Data Structures*).
+- **Prim's and Kruskal's MST** (next section).
+- **Dijkstra's shortest paths**.
+- **Coin change with "canonical" coin systems** (1, 2, 5, 10 …). Greedy fails for coins 1, 3, 4 making 6: greedy gives 4 + 1 + 1 (3 coins), optimal is 3 + 3 (2 coins).
+
+### Greedy vs dynamic programming
+
+| | Greedy | Dynamic programming |
+|---|---|---|
+| Choices | One locally best choice, never revisited | Considers all choices via subproblems |
+| Subproblems | Solves one after choosing | Solves many overlapping subproblems first |
+| Speed | Usually faster | Usually slower, more memory |
+| Correctness | Must be proved (often fails) | Correct if the recurrence is right |
+| Examples | Fractional knapsack, MST, Huffman | 0/1 knapsack, LCS, edit distance |
