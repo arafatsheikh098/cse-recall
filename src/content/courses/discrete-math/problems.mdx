@@ -1,0 +1,165 @@
+---
+---
+
+Exam-style numericals. Every answer was computed with a script.
+
+## 1. Tautology check
+
+Is $[(p \to q) \land (q \to r)] \to (p \to r)$ a tautology? Is $(p \to q) \leftrightarrow (q \to p)$?
+
+<Solution>
+The first is a **tautology** (hypothetical syllogism); checking all 8 rows confirms it. The second is **not**: with p = T, q = F the left side is F and the right side is T. An implication is not equivalent to its converse.
+</Solution>
+
+## 2. Negate the statement
+
+Negate and simplify: "For every integer x there is an integer y such that x + y = 0." Is the original true over the integers? Over the natural numbers?
+
+<Solution>
+Negation: $\exists x\, \forall y\, (x + y \ne 0)$, "there is an integer x such that no y gives x + y = 0".
+
+Over the integers the original is **true** (y = −x). Over the natural numbers it's **false**: for x = 1 there is no natural y with 1 + y = 0.
+</Solution>
+
+## 3. Counting functions and relations
+
+Let |A| = 5 and |B| = 3. How many functions A → B are there? How many are onto? How many injective functions B → A? How many reflexive relations are there on B?
+
+<Solution>
+- Functions A → B: $3^5$ = **243**.
+- Onto: $3^5 - 3 \cdot 2^5 + 3 \cdot 1^5 = 243 - 96 + 3$ = **150**.
+- Injective B → A: $5 \cdot 4 \cdot 3$ = **60**.
+- Reflexive relations on a 3-set: $2^{9-3}$ = **64**.
+</Solution>
+
+## 4. Transitive closure
+
+Find the transitive closure of $R = \{(1,2), (2,3), (3,4), (4,2)\}$ on $\{1, 2, 3, 4\}$.
+
+<Solution>
+1 reaches 2, 3, 4. Each of 2, 3, 4 is on the cycle 2 → 3 → 4 → 2, so each reaches 2, 3 and 4 (including itself). Nothing reaches 1.
+
+Closure: (1,2), (1,3), (1,4), (2,2), (2,3), (2,4), (3,2), (3,3), (3,4), (4,2), (4,3), (4,4): **12 pairs**.
+</Solution>
+
+## 5. GCD and inverse
+
+Find gcd(252, 198) and write it as a combination of 252 and 198. Then find the inverse of 17 modulo 43.
+
+<Solution>
+252 = 1·198 + 54; 198 = 3·54 + 36; 54 = 1·36 + 18; 36 = 2·18. gcd = **18** = 4·252 − 5·198.
+
+43 = 2·17 + 9; 17 = 1·9 + 8; 9 = 1·8 + 1. So 1 = 9 − 8 = 2·9 − 17 = 2·43 − 5·17, and $17^{-1} \equiv -5 \equiv$ **38** (mod 43).
+</Solution>
+
+## 6. Modular exponentiation
+
+Compute $7^{222} \bmod 11$ and $3^{100} \bmod 7$.
+
+<Solution>
+Fermat: $7^{10} \equiv 1 \pmod{11}$, and 222 = 22·10 + 2, so $7^{222} \equiv 7^2 = 49 \equiv$ **5**.
+
+$3^6 \equiv 1 \pmod 7$, and 100 = 16·6 + 4, so $3^{100} \equiv 3^4 = 81 \equiv$ **4**.
+</Solution>
+
+## 7. Chinese remainder theorem
+
+Solve x ≡ 2 (mod 3), x ≡ 3 (mod 5), x ≡ 2 (mod 7).
+
+<Solution>
+M = 105. $M_1 = 35$, $35 \equiv 2 \pmod 3$, inverse 2. $M_2 = 21 \equiv 1 \pmod 5$, inverse 1. $M_3 = 15 \equiv 1 \pmod 7$, inverse 1.
+
+x = 2·35·2 + 3·21·1 + 2·15·1 = 140 + 63 + 30 = 233 ≡ **23** (mod 105). Check: 23 = 7·3 + 2 = 4·5 + 3 = 3·7 + 2.
+</Solution>
+
+## 8. Induction
+
+Prove $1^2 + 2^2 + \dots + n^2 = \dfrac{n(n+1)(2n+1)}{6}$.
+
+<Solution>
+Basis n = 1: 1 = 1·2·3/6. ✓
+
+Step: assume it for k. Then the sum up to k + 1 is
+
+$$\frac{k(k+1)(2k+1)}{6} + (k+1)^2 = \frac{(k+1)\left[k(2k+1) + 6(k+1)\right]}{6} = \frac{(k+1)(2k^2 + 7k + 6)}{6} = \frac{(k+1)(k+2)(2k+3)}{6}$$
+
+which is the formula for n = k + 1. ∎
+</Solution>
+
+## 9. Solve a recurrence
+
+Solve $a_n = 5a_{n-1} - 6a_{n-2}$ with $a_0 = 1$, $a_1 = 0$. Then solve $a_n = 6a_{n-1} - 9a_{n-2}$ with $a_0 = 1$, $a_1 = 6$.
+
+<Solution>
+First: $r^2 - 5r + 6 = 0$ → r = 2, 3. $\alpha_1 + \alpha_2 = 1$, $2\alpha_1 + 3\alpha_2 = 0$ → $\alpha_1 = 3$, $\alpha_2 = -2$. **$a_n = 3 \cdot 2^n - 2 \cdot 3^n$** (1, 0, −6, −30, −114).
+
+Second: $(r - 3)^2 = 0$. $a_n = (\alpha_1 + \alpha_2 n)3^n$; $\alpha_1 = 1$, $3(1 + \alpha_2) = 6$ → $\alpha_2 = 1$. **$a_n = (n + 1)3^n$** (1, 6, 27, 108, 405).
+</Solution>
+
+## 10. Combinations and arrangements
+
+(a) How many ways to form a committee of 3 men from 6 and 2 women from 5? (b) How many distinct arrangements of MISSISSIPPI? (c) How many 8-bit strings have exactly three 1s? (d) Coefficient of $x^3$ in $(2x + 3)^5$?
+
+<Solution>
+(a) $\binom63\binom52 = 20 \cdot 10$ = **200**. (b) $11!/(4!\,4!\,2!)$ = **34,650**. (c) $\binom83$ = **56**. (d) $\binom53 2^3 3^2 = 10 \cdot 8 \cdot 9$ = **720**.
+</Solution>
+
+## 11. Stars and bars
+
+How many solutions does $x_1 + x_2 + x_3 = 10$ have in non-negative integers? In positive integers? With $x_1 \ge 2$ and $x_2 \ge 3$?
+
+<Solution>
+Non-negative: $\binom{12}{2}$ = **66**. Positive: $\binom92$ = **36**. With the lower bounds, 5 units are fixed, leaving 5: $\binom72$ = **21**.
+</Solution>
+
+## 12. Inclusion–exclusion
+
+How many integers from 1 to 1000 are divisible by none of 2, 3 and 5?
+
+<Solution>
+Divisible by at least one: 500 + 333 + 200 − 166 − 100 − 66 + 33 = 734. None: 1000 − 734 = **266**.
+</Solution>
+
+## 13. Derangements
+
+Five students hand in their phones and get them back at random. In how many ways does nobody get their own phone? What's the probability?
+
+<Solution>
+$D_5 = 5!(1 - 1 + \tfrac12 - \tfrac16 + \tfrac1{24} - \tfrac1{120}) = 60 - 20 + 5 - 1$ = **44**. Probability 44/120 ≈ **0.367**, close to 1/e.
+</Solution>
+
+## 14. Pigeonhole
+
+What is the minimum number of students needed to guarantee that at least 5 get the same grade, with 5 possible grades (A–F excluding E)? Show that among any 5 integers from 1 to 8 two sum to 9.
+
+<Solution>
+Need $\lceil N/5 \rceil \ge 5$, so N = 4·5 + 1 = **21**.
+
+The pairs (1,8), (2,7), (3,6), (4,5) are 4 boxes; 5 numbers put two in the same box, and they sum to 9.
+</Solution>
+
+## 15. Graph facts
+
+(a) Can a simple graph have degrees 3, 3, 3, 1? (b) How many edges does $K_7$ have? (c) A connected planar graph has 6 vertices, each of degree 4. How many faces? (d) Edges A-B, A-C, B-C, B-D, C-D, C-E, D-E: Euler circuit, Euler path, or neither?
+
+<Solution>
+(a) **No**, even though the degree sum (10) is even. With only 4 vertices, each degree-3 vertex is adjacent to all three others, so the fourth vertex is adjacent to all three degree-3 vertices and has degree 3, not 1.
+
+(b) 7·6/2 = **21**.
+
+(c) e = 6·4/2 = 12, f = 2 − v + e = 2 − 6 + 12 = **8**.
+
+(d) Degrees A 2, B 3, C 4, D 3, E 2: exactly two odd vertices, so an **Euler path** from B to D (e.g. B-A-C-B-D-C-E-D), but no Euler circuit.
+</Solution>
+
+## 16. Trees
+
+(a) A full 3-ary tree has 10 internal vertices. How many vertices and leaves? (b) How many labelled trees are there on 5 vertices? (c) Write the prefix and postfix forms of $(3 + 4) \times (5 - 2)$ and evaluate.
+
+<Solution>
+(a) n = 3·10 + 1 = **31**, leaves = 2·10 + 1 = **21**.
+
+(b) Cayley: $5^3$ = **125**.
+
+(c) Prefix `× + 3 4 − 5 2`, postfix `3 4 + 5 2 − ×`; value **21**.
+</Solution>
