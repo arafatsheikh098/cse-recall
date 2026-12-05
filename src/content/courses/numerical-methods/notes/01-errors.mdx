@@ -1,0 +1,34 @@
+---
+title: Errors and floating-point arithmetic
+order: 1
+---
+
+### Measuring error
+
+If x is the true value and $\tilde x$ the approximation:
+- **Absolute error** $|x - \tilde x|$. Using 3.14 for π: ≈ 0.00159.
+- **Relative error** $|x - \tilde x| / |x|$: ≈ 0.000507 (0.05 %). Relative error is what matters when magnitudes differ.
+- **Significant digits**: $\tilde x$ is correct to n significant digits if the relative error is below $5 \times 10^{-n}$.
+
+### Sources of error
+
+| Source | Cause | Example |
+|---|---|---|
+| **Round-off** | Finite number of digits in storage | 0.1 isn't exact in binary |
+| **Truncation** | Cutting off an infinite process | Using a few Taylor terms; finite step h |
+| Inherent / data | Measurement or model error | Physical constants known to 4 digits |
+| Blunders | Human mistakes | Wrong formula or units |
+
+### Floating point (IEEE 754)
+
+A number is stored as $\pm m \times 2^e$. Double precision uses 64 bits (1 sign, 11 exponent, 52 fraction): about 15–16 significant decimal digits. **Machine epsilon** (the gap from 1 to the next number) is $2^{-52} \approx 2.22 \times 10^{-16}$ for doubles and $2^{-23} \approx 1.19 \times 10^{-7}$ for floats.
+
+Consequences:
+- `0.1 + 0.2` is `0.30000000000000004`. Never test floats with ==.
+- **Catastrophic cancellation**: subtracting nearly equal numbers loses significant digits. Rewrite formulas, e.g. $\sqrt{x+1} - \sqrt x = 1/(\sqrt{x+1} + \sqrt x)$, or use the alternative quadratic formula $2c/(-b \mp \sqrt{b^2 - 4ac})$ for the small root.
+- Adding a tiny number to a huge one can do nothing (absorption). Sum many terms smallest first, or use Kahan (compensated) summation.
+- Overflow becomes ±inf; 0/0 gives NaN.
+
+### Error propagation
+
+For y = f(x), $\Delta y \approx |f'(x)|\Delta x$. For sums, absolute errors add; for products and quotients, relative errors add. A problem is **ill-conditioned** if small input changes cause large output changes (condition number ≫ 1); a method is **unstable** if it amplifies round-off. Good algorithms avoid both.
