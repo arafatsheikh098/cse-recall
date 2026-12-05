@@ -74,7 +74,7 @@ Every file is optional except `index.mdx`; tabs appear only for files that exist
 Authoring rules (the build enforces most of them):
 
 - **MDX prose**: `{`, `}` and `<` are parsed as JSX. Put them in `code`, in `$math$`, or reword. `npm run lint:content` finds them.
-- **YAML**: use block scalars (`a: |-`) for any text containing `: `, quotes or `#`. Quote option strings that start with a digit or contain `:`.
+- **YAML**: use block scalars (`a: |-`) for any text containing `: `, quotes or `#`. Quote option strings that start with a digit or contain `:` or `,`. Every quiz question has exactly 4 options (the linter checks this).
 - **Math**: `$inline$` and `$$display$$` (KaTeX) in notes and in YAML text.
 - **Diagrams**: `<Mermaid code={`graph LR; A-->B`} caption="…" />`. Quote node labels that contain `|`, `(` or `:` (e.g. `A["x | y"]`).
 - **Callouts**: `<Callout type="tip|warn|interview|exam" title="…">…</Callout>`.

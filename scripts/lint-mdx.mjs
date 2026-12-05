@@ -4,7 +4,8 @@
 //    math and component props are skipped.
 // 2. YAML: parses every flashcard/quiz/interview file so syntax errors (such as
 //    an unquoted "key: value" inside a question) are reported with a line number.
-//    MDX frontmatter is parsed the same way.
+//    MDX frontmatter is parsed the same way, and quiz questions must have
+//    exactly 4 options.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -54,7 +55,18 @@ for (const file of files) {
   });
 }
 for (const file of yamlFiles) {
-  try { parse(readFileSync(file, 'utf8')); } catch (e) { yamlError(file, e); }
+  let data;
+  try { data = parse(readFileSync(file, 'utf8')); } catch (e) { yamlError(file, e); continue; }
+  // Project convention: every MCQ has exactly 4 options. A different count almost
+  // always means an unquoted option containing a comma was split in two.
+  if (file.endsWith('quiz.yaml')) {
+    (data?.questions ?? []).forEach((q, i) => {
+      if (q.options?.length !== 4) {
+        problems++;
+        console.log(`${file.replace(root, '')}  question ${i + 1}: ${q.options?.length} options, expected 4 → quote any option that contains a comma`);
+      }
+    });
+  }
 }
 
 if (problems) {
