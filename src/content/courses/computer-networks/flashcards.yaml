@@ -1,0 +1,229 @@
+cards:
+  - q: List the OSI layers from bottom to top.
+    a: |-
+      Physical, Data link, Network, Transport, Session, Presentation, Application ("Please Do Not Throw Sausage Pizza Away").
+    tags: [models]
+  - q: Map the OSI layers onto TCP/IP.
+    a: |-
+      OSI 5–7 → Application; 4 → Transport; 3 → Internet (network); 1–2 → Link/network access.
+    tags: [models]
+  - q: PDU name at each layer?
+    a: |-
+      Application: message/data · Transport: **segment** (TCP) / datagram (UDP) · Network: **packet** · Data link: **frame** · Physical: **bit**.
+    tags: [models]
+  - q: Hub vs switch vs router?
+    a: |-
+      Hub (L1): repeats bits to all ports. Switch (L2): forwards frames by MAC address to one port. Router (L3): forwards packets between networks by IP address.
+    tags: [devices]
+  - q: Collision domains vs broadcast domains?
+    a: |-
+      A hub is one collision domain. A switch gives each port its own collision domain but keeps one broadcast domain (per VLAN). Routers separate broadcast domains.
+    tags: [devices, lan]
+  - q: What is encapsulation?
+    a: |-
+      Each layer adds its own header (and the link layer a trailer) to the data from the layer above on the way down; the receiver strips them on the way up.
+    tags: [models]
+  - q: Transmission vs propagation delay?
+    a: |-
+      Transmission = $L/R$ (time to push the bits onto the link). Propagation = $d/v$ (time for a bit to travel the distance).
+    tags: [performance]
+  - q: What is the bandwidth-delay product?
+    a: |-
+      $R \times RTT$: the amount of data in flight needed to keep a link fully used. The sender's window must be at least this large.
+    tags: [performance]
+  - q: Stop-and-wait efficiency formula?
+    a: |-
+      $\eta = 1/(1 + 2a)$ where $a = T_p / T_t$.
+    tags: [data-link]
+  - q: Go-Back-N vs Selective Repeat?
+    a: |-
+      GBN: receiver window 1, resends the lost frame and everything after it; window ≤ $2^m - 1$. SR: receiver buffers out-of-order frames, resends only the lost one; window ≤ $2^{m-1}$.
+    tags: [data-link]
+  - q: What is bit stuffing?
+    a: |-
+      In HDLC, after five consecutive 1s in the data the sender inserts a 0, so the flag 01111110 never appears inside a frame.
+    tags: [data-link]
+  - q: Max throughput of pure and slotted ALOHA?
+    a: |-
+      Pure: 18.4 % ($1/2e$) at G = 0.5. Slotted: 36.8 % ($1/e$) at G = 1.
+    tags: [mac]
+  - q: CSMA/CD vs CSMA/CA?
+    a: |-
+      CD (wired Ethernet): transmit, detect a collision, abort, back off. CA (Wi-Fi): can't detect collisions reliably, so it waits, uses random backoff and optional RTS/CTS, and requires ACKs.
+    tags: [mac]
+  - q: Why does CSMA/CD need a minimum frame size?
+    a: |-
+      The sender must still be transmitting when a collision signal returns from the far end: $T_t \ge 2T_p$. Ethernet's minimum is 64 bytes.
+    tags: [mac]
+  - q: Ethernet frame size limits and MTU?
+    a: |-
+      64–1518 bytes (header + payload + FCS); payload (MTU) 46–1500 bytes.
+    tags: [lan]
+  - q: What is binary exponential backoff?
+    a: |-
+      After the k-th collision, wait a random number of slots from 0 to $2^{\min(k,10)} - 1$; give up after 16 attempts.
+    tags: [mac]
+  - q: How does a switch learn MAC addresses?
+    a: |-
+      It records each frame's **source** MAC and the port it arrived on. Frames to known MACs go to that port; unknown or broadcast frames are flooded.
+    tags: [lan]
+  - q: What does Spanning Tree Protocol do?
+    a: |-
+      Blocks redundant switch links to create a loop-free tree, preventing broadcast storms; re-enables them if an active link fails.
+    tags: [lan]
+  - q: What is a VLAN?
+    a: |-
+      A logical LAN on shared switches (802.1Q tags): each VLAN is its own broadcast domain; traffic between VLANs needs a router.
+    tags: [lan]
+  - q: IPv4 class ranges (first octet)?
+    a: |-
+      A 1–126, B 128–191, C 192–223, D 224–239 (multicast), E 240–255. 127 is loopback.
+    tags: [addressing]
+  - q: Private IPv4 ranges?
+    a: |-
+      10.0.0.0/8, 172.16.0.0/12 (172.16–172.31), 192.168.0.0/16.
+    tags: [addressing]
+  - q: Usable hosts in a /26? a /30?
+    a: |-
+      /26: $2^6 - 2$ = 62. /30: $2^2 - 2$ = 2 (point-to-point links).
+    tags: [addressing]
+  - q: Quick way to find a subnet's network address?
+    a: |-
+      Block size = 256 − (mask value in the interesting octet). The network address is the largest multiple of the block not exceeding the host's octet.
+    tags: [addressing]
+  - q: What is CIDR?
+    a: |-
+      Classless addressing with any prefix length (e.g. /20); allows flexible subnetting and route aggregation (supernetting).
+    tags: [addressing]
+  - q: What is NAT/PAT?
+    a: |-
+      The router rewrites private source addresses (and ports, in PAT) to its public address and tracks the mapping, so many hosts share one public IP.
+    tags: [addressing]
+  - q: What does TTL do?
+    a: |-
+      Each router decrements it; at 0 the packet is discarded and ICMP Time Exceeded is returned. Prevents endless loops; traceroute uses it.
+    tags: [ip]
+  - q: In what unit is the IP fragment offset measured?
+    a: |-
+      8-byte units. So every fragment except the last carries a multiple of 8 data bytes.
+    tags: [ip]
+  - q: What does ARP do?
+    a: |-
+      Resolves an IP address to a MAC address on the local network: broadcast request, unicast reply, cached in the ARP table.
+    tags: [ip]
+  - q: DHCP message sequence?
+    a: |-
+      **DORA**: Discover (broadcast), Offer, Request, Acknowledge. UDP ports 67 (server) and 68 (client).
+    tags: [ip, application]
+  - q: Key IPv6 differences from IPv4?
+    a: |-
+      128-bit addresses, fixed 40-byte header, no header checksum, no router fragmentation, no broadcast (multicast/anycast), SLAAC, Neighbor Discovery instead of ARP.
+    tags: [ip]
+  - q: What is ICMP used for?
+    a: |-
+      Error and control messages for IP: echo request/reply (ping), destination unreachable, time exceeded (traceroute), redirect.
+    tags: [ip]
+  - q: What is longest prefix match?
+    a: |-
+      When several routes match a destination, the router uses the most specific one (longest prefix).
+    tags: [routing]
+  - q: Distance vector vs link state?
+    a: |-
+      DV: share your whole table with neighbours, Bellman-Ford, slow convergence, count-to-infinity (RIP). LS: flood your links to everyone, each router runs Dijkstra on the full map, fast convergence (OSPF).
+    tags: [routing]
+  - q: How do split horizon and poison reverse help?
+    a: |-
+      Split horizon: don't advertise a route back to the neighbour you learned it from. Poison reverse: advertise it back with infinite cost. Both curb count-to-infinity loops.
+    tags: [routing]
+  - q: RIP's metric and limit?
+    a: |-
+      Hop count; maximum 15 hops (16 = unreachable); updates every 30 seconds.
+    tags: [routing]
+  - q: IGP vs EGP?
+    a: |-
+      Interior protocols (RIP, OSPF, IS-IS) route inside an autonomous system. BGP routes between autonomous systems, based on policy and AS paths.
+    tags: [routing]
+  - q: TCP vs UDP in one line each?
+    a: |-
+      TCP: connection-oriented, reliable, ordered byte stream with flow and congestion control. UDP: connectionless, 8-byte header, no guarantees, low overhead.
+    tags: [transport]
+  - q: Describe the three-way handshake.
+    a: |-
+      Client SYN (seq = x) → server SYN-ACK (seq = y, ack = x + 1) → client ACK (ack = y + 1).
+    tags: [transport]
+  - q: Why does TIME_WAIT exist?
+    a: |-
+      The active closer waits 2 × MSL so it can resend a lost final ACK and so delayed segments from the old connection expire before the same port pair is reused.
+    tags: [transport]
+  - q: What is a SYN flood, and how do SYN cookies help?
+    a: |-
+      Attackers send SYNs without completing handshakes, filling the half-open connection queue. SYN cookies encode the state in the server's initial sequence number, so no memory is used until the final ACK.
+    tags: [transport, security]
+  - q: Flow control vs congestion control?
+    a: |-
+      Flow control protects the receiver (rwnd advertised by the receiver). Congestion control protects the network (cwnd estimated by the sender). TCP sends min(rwnd, cwnd).
+    tags: [tcp]
+  - q: TCP slow start?
+    a: |-
+      cwnd starts small and doubles every RTT (exponential) until it reaches ssthresh, then grows by 1 MSS per RTT (congestion avoidance).
+    tags: [tcp]
+  - q: TCP reaction to a timeout vs three duplicate ACKs?
+    a: |-
+      Timeout: ssthresh = cwnd/2, cwnd = 1, slow start. Three duplicate ACKs (Reno): fast retransmit, ssthresh = cwnd/2, cwnd ≈ ssthresh (fast recovery).
+    tags: [tcp]
+  - q: How does TCP compute its retransmission timeout?
+    a: |-
+      RTO = EstimatedRTT + 4·DevRTT, both exponentially weighted averages of RTT samples (α = 1/8, β = 1/4).
+    tags: [tcp]
+  - q: Well-known ports for SSH, DNS, HTTP, HTTPS, SMTP?
+    a: |-
+      SSH 22, DNS 53, HTTP 80, HTTPS 443, SMTP 25 (587 for submission).
+    tags: [application]
+  - q: Why does DNS mostly use UDP?
+    a: |-
+      Queries and answers are small, one round trip; TCP's handshake would double the latency. TCP is used for zone transfers and large responses.
+    tags: [application]
+  - q: DNS record types A, AAAA, CNAME, MX, NS, PTR?
+    a: |-
+      A: IPv4 address · AAAA: IPv6 · CNAME: alias · MX: mail server · NS: authoritative name server · PTR: reverse lookup (IP → name).
+    tags: [application]
+  - q: Recursive vs iterative DNS query?
+    a: |-
+      Recursive: the server must return the final answer (client → resolver). Iterative: the server returns a referral to ask next (resolver → root/TLD/authoritative).
+    tags: [application]
+  - q: Which HTTP methods are idempotent?
+    a: |-
+      GET, HEAD, PUT, DELETE, OPTIONS. POST is not; PATCH is not guaranteed to be.
+    tags: [application]
+  - q: HTTP status 301 vs 302 vs 304?
+    a: |-
+      301 moved permanently · 302 found (temporary redirect) · 304 not modified (use your cached copy).
+    tags: [application]
+  - q: HTTP/2 vs HTTP/3?
+    a: |-
+      HTTP/2: binary framing, multiplexed streams over one TCP connection, header compression. HTTP/3: runs over QUIC (UDP), removing TCP head-of-line blocking and speeding up connection setup.
+    tags: [application]
+  - q: SMTP vs POP3 vs IMAP?
+    a: |-
+      SMTP sends/relays mail. POP3 downloads mail to one device (usually removing it from the server). IMAP keeps mail on the server and syncs it across devices.
+    tags: [application]
+  - q: Symmetric vs asymmetric encryption?
+    a: |-
+      Symmetric: one shared key, fast (AES, DES). Asymmetric: public/private key pair, slow, solves key distribution and enables signatures (RSA, ECC). TLS uses asymmetric crypto to agree on a symmetric session key.
+    tags: [security]
+  - q: How does a digital signature work?
+    a: |-
+      The sender hashes the message and encrypts the hash with their **private** key. The receiver decrypts it with the sender's **public** key and compares it with their own hash: integrity, authentication, non-repudiation.
+    tags: [security]
+  - q: DES key and block size?
+    a: |-
+      56-bit key (64 with parity bits), 64-bit block, 16 Feistel rounds. Too short today; replaced by AES.
+    tags: [security]
+  - q: Stateless vs stateful firewall?
+    a: |-
+      Stateless: filters each packet by header rules (IP, port, protocol). Stateful: tracks connections and allows return traffic for established sessions.
+    tags: [security]
+  - q: TCP server socket call sequence?
+    a: |-
+      `socket()` → `bind()` → `listen()` → `accept()` (returns a new connected socket per client) → `recv()`/`send()` → `close()`.
+    tags: [sockets]
