@@ -1,0 +1,64 @@
+---
+title: Cut vertices, bridges, blocks and k-connectivity
+order: 3
+---
+
+### Cut vertices and bridges
+
+- A **cut vertex** (articulation point) is a vertex whose removal increases the number of components.
+- A **bridge** (cut edge) is an edge whose removal increases the number of components. An edge is a bridge iff it lies on no cycle.
+- Every non-leaf vertex of a tree is a cut vertex, and every edge of a tree is a bridge.
+
+### Blocks
+
+A **block** is a maximal connected subgraph with no cut vertex of its own: a maximal 2-connected subgraph, a bridge, or an isolated vertex. Two blocks share at most one vertex, which is a cut vertex. The **block-cutpoint tree** (blocks and cut vertices as nodes) is always a tree.
+
+Example: triangle 1–2–3, edge 3–4, triangle 4–5–6, edge 6–7.
+
+- Cut vertices: **3, 4, 6**. Bridges: **3–4** and **6–7**.
+- Blocks: $\{1, 2, 3\}$, $\{3, 4\}$, $\{4, 5, 6\}$, $\{6, 7\}$.
+
+<Mermaid code={`graph LR
+  1 --- 2
+  2 --- 3
+  3 --- 1
+  3 --- 4
+  4 --- 5
+  5 --- 6
+  6 --- 4
+  6 --- 7`} caption="Two triangles joined by a bridge, plus a pendant edge" />
+
+**Tarjan's algorithm** finds cut vertices and bridges in O(n + m) with one DFS. Record disc(v) (discovery time) and low(v) = the smallest discovery time reachable from v's subtree using at most one back edge.
+- A non-root vertex u is a cut vertex if it has a child v with low(v) ≥ disc(u). The root is a cut vertex iff it has two or more DFS children.
+- Edge (u, v) is a bridge if low(v) > disc(u).
+
+Uses: finding single points of failure in networks, biconnected components for planarity testing.
+
+### k-connectivity
+
+- **Vertex connectivity** κ(G): the minimum number of vertices whose removal disconnects G (or leaves one vertex). G is **k-connected** if κ(G) ≥ k.
+- **Edge connectivity** λ(G): the minimum number of edges whose removal disconnects G.
+- **Whitney's inequality**: κ(G) ≤ λ(G) ≤ δ(G).
+
+| Graph | κ | λ | δ |
+|---|---|---|---|
+| $K_5$ | 4 | 4 | 4 |
+| $C_6$ | 2 | 2 | 2 |
+| Petersen | 3 | 3 | 3 |
+| $K_{3,4}$ | 3 | 3 | 3 |
+| $Q_3$ | 3 | 3 | 3 |
+| Two $K_4$'s sharing one vertex | 1 | 3 | 3 |
+
+κ($K_n$) = n − 1 by convention; κ($K_{r,s}$) = min(r, s).
+
+### Menger's theorem
+
+- **Vertex version**: for non-adjacent u, v, the minimum number of vertices separating them equals the maximum number of internally vertex-disjoint u–v paths.
+- **Edge version**: the minimum number of edges separating u and v equals the maximum number of edge-disjoint u–v paths.
+- So G is k-connected iff every pair of vertices is joined by k internally disjoint paths.
+
+Menger's theorem is a special case of **max-flow min-cut** (unit capacities). **Whitney**: a graph with at least 3 vertices is 2-connected iff every two vertices lie on a common cycle.
+
+**Ear decomposition**: a graph is 2-connected iff it can be built from a cycle by repeatedly adding paths (ears) between existing vertices.
+
+Network design: a k-connected network survives the failure of any k − 1 routers; a k-edge-connected one survives k − 1 link failures. **Harary graphs** achieve k-connectivity with the minimum ⌈kn/2⌉ edges.
