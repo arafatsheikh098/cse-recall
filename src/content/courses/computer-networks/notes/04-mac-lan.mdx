@@ -1,0 +1,54 @@
+---
+title: Medium access control and LANs
+order: 4
+---
+
+When many stations share one channel, the MAC sublayer decides who transmits.
+
+### Random access
+
+| Protocol | Rule | Max throughput |
+|---|---|---|
+| **Pure ALOHA** | Send whenever ready; collisions → wait a random time | $S = Ge^{-2G}$, max **18.4 %** at G = 0.5 |
+| **Slotted ALOHA** | Send only at slot boundaries | $S = Ge^{-G}$, max **36.8 %** at G = 1 |
+| **CSMA** | Listen before talking (carrier sense) | Better; collisions still possible due to propagation delay |
+| **CSMA/CD** | Also detect collisions while sending, abort, send jam, **binary exponential backoff** | Classic (shared) Ethernet |
+| **CSMA/CA** | Avoid collisions: wait (DIFS) + random backoff, optional RTS/CTS, ACK each frame | Wi-Fi (802.11), where collisions can't be detected reliably |
+
+**Persistence**: 1-persistent (send as soon as idle), non-persistent (wait random time if busy), p-persistent (send with probability p when idle).
+
+**CSMA/CD minimum frame size**: a sender must still be transmitting when news of a collision returns, so $T_t \ge 2T_p$, i.e. $L_{min} = 2 \times T_p \times R$. For 10 Mbps over 2500 m at 2 × 10⁸ m/s: 2 × 12.5 µs × 10 Mbps = **250 bits**. Real Ethernet uses a 51.2 µs slot (allowing for repeaters), giving the standard **64-byte (512-bit)** minimum frame.
+
+**Binary exponential backoff**: after the k-th collision, wait a random number of slots in $0 \ldots 2^{\min(k,10)} - 1$; give up after 16 attempts.
+
+### Controlled access
+
+- **Token passing** (Token Ring 802.5, FDDI): a token circulates; only the holder may transmit. No collisions, bounded delay. **FDDI**: 100 Mbps, dual counter-rotating fibre rings (survives one break).
+- **Polling**: a primary asks each station in turn.
+- **Reservation**: stations reserve slots first.
+
+Channelization (FDMA, TDMA, CDMA) is covered in *Data Communication*.
+
+### Ethernet (IEEE 802.3)
+
+```
+| Preamble 7 | SFD 1 | Dest MAC 6 | Src MAC 6 | Type/Length 2 | Data 46–1500 | FCS (CRC-32) 4 |
+```
+
+- Frame size (without preamble/SFD): **64–1518 bytes**. MTU (payload) = **1500 bytes**.
+- Standards: 10BASE-T (10 Mbps), Fast Ethernet 100BASE-TX (100 Mbps), Gigabit (1000BASE-T), 10G. "BASE" = baseband; T = twisted pair, F/X = fibre.
+- Modern switched, full-duplex Ethernet has **no collisions**, so CSMA/CD is effectively unused.
+
+IEEE 802 family: 802.3 Ethernet, 802.11 Wi-Fi, 802.15 Bluetooth/PAN, 802.1Q VLANs, 802.5 Token Ring, 802.1D spanning tree.
+
+### Switches
+
+A switch **learns** which MAC address is on which port from frame source addresses, then forwards each frame only to the destination's port (**filtering**). Unknown destinations and broadcasts are **flooded**.
+
+- Hub: one collision domain, one broadcast domain.
+- Switch: one collision domain **per port**, one broadcast domain (per VLAN).
+- Router: separates broadcast domains.
+
+**VLANs** (802.1Q) split one switch into several logical LANs (separate broadcast domains) by tagging frames. **Spanning Tree Protocol** (802.1D) disables redundant links to stop broadcast storms caused by loops.
+
+Switching modes: store-and-forward (checks CRC), cut-through (forwards after reading the destination; lower latency), fragment-free (first 64 bytes).

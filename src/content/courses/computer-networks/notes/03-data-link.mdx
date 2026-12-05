@@ -1,0 +1,56 @@
+---
+title: Data link layer, framing and flow control
+order: 3
+---
+
+The data link layer moves frames across **one link**: framing, physical addressing, error detection, flow control and access to a shared medium. It's split into **LLC** (logical link control, talks to the network layer) and **MAC** (medium access control).
+
+### Framing
+
+How does the receiver know where a frame starts and ends?
+- **Character count** (fragile).
+- **Byte stuffing**: a flag byte marks the boundaries; an escape byte is inserted before any flag/escape inside the data (PPP).
+- **Bit stuffing**: flag `01111110`; after five consecutive 1s in the data, the sender inserts a 0 (HDLC).
+
+### Error detection and correction (summary)
+
+- **Parity**: detects odd numbers of bit errors.
+- **Checksum**: one's-complement sum of 16-bit words (IP, TCP, UDP).
+- **CRC**: append the remainder of dividing data × $x^r$ by a generator polynomial (mod-2 division). Ethernet uses CRC-32. Example: data 1101011011, generator 10011 → CRC **1110**.
+- **Hamming code**: corrects single-bit errors. Hamming(7,4) for data 1011 is **0110011** (even parity, p1 p2 d1 p4 d2 d3 d4).
+
+(Worked fully in *Data Communication*.)
+
+### Flow control: sliding window protocols
+
+Let $a = T_p / T_t$. Efficiency (utilization) is the fraction of time the sender is transmitting.
+
+| Protocol | Sender window | Receiver window | On error | Efficiency (no errors) | Sequence numbers |
+|---|---|---|---|---|---|
+| **Stop-and-wait** | 1 | 1 | Retransmit after timeout | $\dfrac{1}{1 + 2a}$ | 1 bit |
+| **Go-Back-N** | N ≤ $2^m - 1$ | 1 | Resend the lost frame **and all after it** | $\min\!\left(1, \dfrac{N}{1 + 2a}\right)$ | m bits |
+| **Selective Repeat** | N ≤ $2^{m-1}$ | N | Resend **only** the lost frame (buffer out-of-order frames) | $\min\!\left(1, \dfrac{N}{1 + 2a}\right)$ | m bits |
+
+Example: 1 Mbps link, 1000-bit frames ($T_t$ = 1 ms), $T_p$ = 20 ms → a = 20.
+- Stop-and-wait: 1/41 ≈ **2.4 %**.
+- Window needed for 100 %: 1 + 2a = **41** frames.
+- Go-Back-N with N = 7: 7/41 ≈ **17 %**.
+- For N = 7, GBN needs 3 sequence-number bits; Selective Repeat needs 4 (window ≤ half the sequence space).
+
+<Mermaid code={`sequenceDiagram
+  participant S as Sender
+  participant R as Receiver
+  S->>R: Frame 0
+  S->>R: Frame 1 (lost)
+  S->>R: Frame 2
+  R-->>S: ACK 1 (still expecting 1)
+  Note over S: Timeout for frame 1
+  S->>R: Go-Back-N resends 1 and 2
+  R-->>S: ACK 3`} caption="Go-Back-N discards out-of-order frames, so everything after the loss is resent" />
+
+**Piggybacking**: send ACKs inside data frames going the other way.
+
+### HDLC and PPP
+
+- **HDLC**: bit-oriented, flag 01111110, bit stuffing. Frame types: **I-frames** (data), **S-frames** (supervisory: RR, RNR, REJ, SREJ), **U-frames** (unnumbered: link setup). Modes: NRM, ABM.
+- **PPP**: byte-oriented, used on point-to-point links (dial-up, DSL). Adds LCP (link negotiation), authentication (PAP/CHAP) and NCPs (e.g. IPCP).
