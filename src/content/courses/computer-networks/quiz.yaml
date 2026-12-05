@@ -1,0 +1,360 @@
+questions:
+  - q: Which OSI layer is responsible for routing packets between networks?
+    options: [Data link, Network, Transport, Session]
+    answer: 1
+    explanation: |-
+      The network layer (layer 3) handles logical addressing (IP) and routing. Routers operate here.
+    difficulty: easy
+    tags: [models]
+
+  - q: The PDU at the transport layer when using TCP is called a
+    options: [Frame, Packet, Segment, Bit]
+    answer: 2
+    explanation: |-
+      Transport → segment (UDP: datagram), network → packet, data link → frame, physical → bit.
+    difficulty: easy
+    tags: [models]
+
+  - q: Which device separates broadcast domains?
+    options: [Hub, Repeater, Switch (single VLAN), Router]
+    answer: 3
+    explanation: |-
+      Routers don't forward layer-2 broadcasts. A switch separates collision domains but forwards broadcasts within a VLAN.
+    difficulty: easy
+    tags: [devices]
+
+  - q: Encryption and compression belong to which OSI layer?
+    options: [Session, Presentation, Application, Transport]
+    answer: 1
+    explanation: |-
+      The presentation layer handles data representation: encoding, encryption, compression.
+    difficulty: easy
+    tags: [models]
+
+  - q: How many links does a full mesh of 6 nodes need?
+    options: ['6', '12', '15', '30']
+    answer: 2
+    explanation: |-
+      $n(n-1)/2 = 6 \times 5 / 2 = 15$.
+    difficulty: easy
+    tags: [models]
+
+  - q: A 1000-byte packet is sent on a 10 Mbps link. What is the transmission delay?
+    options: ['0.1 ms', '0.8 ms', '8 ms', '100 ms']
+    answer: 1
+    explanation: |-
+      $8000 \text{ bits} / 10^7 \text{ bps} = 0.8$ ms.
+    difficulty: easy
+    tags: [performance]
+
+  - q: Bandwidth-delay product of a 100 Mbps link with RTT 50 ms?
+    options: ['625,000 bytes', '5,000 bytes', '50 MB', '2 Mb']
+    answer: 0
+    explanation: |-
+      $10^8 \times 0.05 = 5 \times 10^6$ bits = 625,000 bytes.
+    difficulty: medium
+    tags: [performance]
+
+  - q: With $T_t$ = 1 ms and $T_p$ = 20 ms, what is stop-and-wait efficiency?
+    options: ['about 2.4 %', 'about 4.8 %', 'about 50 %', 'about 95 %']
+    answer: 0
+    explanation: |-
+      $a = 20$; $\eta = 1/(1 + 2a) = 1/41 \approx 2.4\%$.
+    difficulty: medium
+    tags: [data-link]
+
+  - q: With 3-bit sequence numbers, the maximum Selective Repeat window is
+    options: ['3', '4', '7', '8']
+    answer: 1
+    explanation: |-
+      SR needs window ≤ $2^{m-1}$ = 4 so new and old frames can't be confused. Go-Back-N allows $2^m - 1$ = 7.
+    difficulty: medium
+    tags: [data-link]
+
+  - q: In Go-Back-N, when frame 3 is lost and frames 4–6 arrive, the receiver
+    options: [Buffers 4–6 and requests 3, Discards 4–6, Accepts all and reorders later, Sends a NAK for each of 4–6]
+    answer: 1
+    explanation: |-
+      The GBN receiver window is 1: it accepts only the next expected frame and discards out-of-order ones; the sender resends 3 onward.
+    difficulty: medium
+    tags: [data-link]
+
+  - q: HDLC prevents the flag pattern from appearing in data by
+    options: [Byte stuffing, Bit stuffing, Parity bits, Manchester encoding]
+    answer: 1
+    explanation: |-
+      After five consecutive 1s a 0 is inserted, so 01111110 can't occur inside the frame.
+    difficulty: easy
+    tags: [data-link]
+
+  - q: Maximum throughput of slotted ALOHA is about
+    options: ['18.4 %', '36.8 %', '50 %', '100 %']
+    answer: 1
+    explanation: |-
+      $S = Ge^{-G}$ peaks at G = 1 with $1/e \approx 0.368$. Pure ALOHA peaks at 18.4 %.
+    difficulty: easy
+    tags: [mac]
+
+  - q: Wi-Fi uses which access method?
+    options: [CSMA/CD, CSMA/CA, Token passing, Pure ALOHA]
+    answer: 1
+    explanation: |-
+      Wireless stations can't reliably detect collisions while sending, so 802.11 avoids them with backoff, optional RTS/CTS and ACKs.
+    difficulty: easy
+    tags: [mac]
+
+  - q: Minimum frame size for a 10 Mbps CSMA/CD network 2500 m long (signal speed $2 \times 10^8$ m/s)?
+    options: ['125 bits', '250 bits', '500 bits', '1000 bits']
+    answer: 1
+    explanation: |-
+      $T_p$ = 12.5 µs; $L = 2T_pR$ = 25 µs × 10 Mbps = 250 bits.
+    difficulty: medium
+    tags: [mac]
+
+  - q: Maximum Ethernet payload (MTU)?
+    options: ['46 bytes', '1460 bytes', '1500 bytes', '1518 bytes']
+    answer: 2
+    explanation: |-
+      1500 bytes of payload. The whole frame (with header and FCS) is up to 1518 bytes. 1460 is the typical TCP MSS (1500 − 20 IP − 20 TCP).
+    difficulty: easy
+    tags: [lan]
+
+  - q: A switch receives a frame for a destination MAC that isn't in its table. It
+    options: [Drops the frame, Floods it out all ports except the incoming one, Sends it to the router, Sends an ARP request]
+    answer: 1
+    explanation: |-
+      Unknown unicast is flooded; the switch learns the location when the destination replies.
+    difficulty: medium
+    tags: [lan]
+
+  - q: Which IP address is private?
+    options: ['172.32.1.1', '192.169.1.1', '10.200.5.4', '11.0.0.1']
+    answer: 2
+    explanation: |-
+      10.0.0.0/8 is private. The private class B block is only 172.16–172.31, and the class C block is 192.168.x.x.
+    difficulty: easy
+    tags: [addressing]
+
+  - q: Address 150.20.3.4 belongs to which class?
+    options: [A, B, C, D]
+    answer: 1
+    explanation: |-
+      First octet 128–191 → class B.
+    difficulty: easy
+    tags: [addressing]
+
+  - q: Number of usable hosts in a /27 subnet?
+    options: ['32', '30', '62', '14']
+    answer: 1
+    explanation: |-
+      $2^5 - 2 = 30$.
+    difficulty: easy
+    tags: [addressing]
+
+  - q: What is the network address of 172.16.45.130/20?
+    options: ['172.16.0.0', '172.16.32.0', '172.16.45.0', '172.16.40.0']
+    answer: 1
+    explanation: |-
+      Block 16 in the third octet; 45 lies in 32–47, so the network is 172.16.32.0 (broadcast 172.16.47.255).
+    difficulty: medium
+    tags: [addressing]
+
+  - q: What is the broadcast address of 10.1.2.200/27?
+    options: ['10.1.2.255', '10.1.2.223', '10.1.2.207', '10.1.2.231']
+    answer: 1
+    explanation: |-
+      Block 32: 200 is in 192–223, so the broadcast is 10.1.2.223.
+    difficulty: medium
+    tags: [addressing]
+
+  - q: Which mask gives exactly 2 usable hosts (point-to-point link)?
+    options: ['/29', '/30', '/31', '/28']
+    answer: 1
+    explanation: |-
+      /30 has 4 addresses minus network and broadcast = 2. (/31 is a special case for point-to-point links in RFC 3021, but the classic exam answer is /30.)
+    difficulty: easy
+    tags: [addressing]
+
+  - q: 192.168.0.0/24 through 192.168.3.0/24 can be summarized as
+    options: ['192.168.0.0/16', '192.168.0.0/22', '192.168.0.0/23', '192.168.0.0/21']
+    answer: 1
+    explanation: |-
+      Four /24s = one /22 (two bits fewer), and 0–3 is aligned on a 4-block boundary.
+    difficulty: medium
+    tags: [addressing]
+
+  - q: A 4000-byte IPv4 datagram (20-byte header) crosses a link with MTU 1500. What is the offset field of the third fragment?
+    options: ['2960', '370', '185', '296']
+    answer: 1
+    explanation: |-
+      Each fragment carries 1480 data bytes; the third starts at byte 2960, and the field stores 2960 / 8 = 370.
+    difficulty: hard
+    tags: [ip]
+
+  - q: Which protocol maps an IP address to a MAC address?
+    options: [DNS, ARP, RARP, DHCP]
+    answer: 1
+    explanation: |-
+      ARP resolves IP → MAC on the local link. DNS maps names → IPs; RARP did MAC → IP.
+    difficulty: easy
+    tags: [ip]
+
+  - q: Traceroute discovers routers on a path by
+    options: [Sending DNS queries, Increasing the TTL one hop at a time, Using ARP broadcasts, Reading the routing table]
+    answer: 1
+    explanation: |-
+      Each router that decrements TTL to 0 returns ICMP Time Exceeded, revealing its address.
+    difficulty: medium
+    tags: [ip]
+
+  - q: Which is TRUE of IPv6?
+    options: [Routers fragment packets, The header has a checksum, The base header is a fixed 40 bytes, It uses ARP]
+    answer: 2
+    explanation: |-
+      IPv6 has a fixed 40-byte base header, no header checksum, fragmentation only at the source, and Neighbor Discovery instead of ARP.
+    difficulty: medium
+    tags: [ip]
+
+  - q: Count-to-infinity is a problem of
+    options: [Link-state routing, Distance-vector routing, Static routing, BGP only]
+    answer: 1
+    explanation: |-
+      Distance-vector routers only know neighbours' distances, so after a failure they can keep raising each other's metrics.
+    difficulty: easy
+    tags: [routing]
+
+  - q: OSPF computes routes using
+    options: [Bellman-Ford, Dijkstra's algorithm, Path vectors, Flooding only]
+    answer: 1
+    explanation: |-
+      OSPF is link state: every router builds the full topology and runs Dijkstra.
+    difficulty: easy
+    tags: [routing]
+
+  - q: A router has routes 10.0.0.0/8 → A, 10.1.0.0/16 → B, 0.0.0.0/0 → C. Where does it send a packet to 10.1.5.5?
+    options: [A, B, C, Drops it]
+    answer: 1
+    explanation: |-
+      Longest prefix match: /16 is more specific than /8 and the default route.
+    difficulty: medium
+    tags: [routing]
+
+  - q: The protocol used to route between autonomous systems on the Internet is
+    options: [RIP, OSPF, BGP, EIGRP]
+    answer: 2
+    explanation: |-
+      BGP is the exterior gateway protocol; the others are interior protocols.
+    difficulty: easy
+    tags: [routing]
+
+  - q: Size of the UDP header?
+    options: ['4 bytes', '8 bytes', '20 bytes', '40 bytes']
+    answer: 1
+    explanation: |-
+      Source port, destination port, length and checksum: 2 bytes each.
+    difficulty: easy
+    tags: [transport]
+
+  - q: In the TCP three-way handshake, the server's reply to a SYN with seq = 100 has
+    options: ['SYN, ack = 100', 'SYN+ACK, ack = 101', 'ACK only, ack = 101', 'FIN, ack = 101']
+    answer: 1
+    explanation: |-
+      The SYN consumes one sequence number, so the server acknowledges 101 and sends its own SYN.
+    difficulty: medium
+    tags: [transport]
+
+  - q: Which application usually prefers UDP?
+    options: [Web browsing, Email transfer, Live voice calls, File download]
+    answer: 2
+    explanation: |-
+      Real-time voice would rather skip a late packet than wait for a retransmission.
+    difficulty: easy
+    tags: [transport]
+
+  - q: TCP's receive window (rwnd) implements
+    options: [Congestion control, Flow control, Error detection, Connection setup]
+    answer: 1
+    explanation: |-
+      The receiver advertises free buffer space so the sender doesn't overflow it. Congestion control uses cwnd.
+    difficulty: easy
+    tags: [tcp]
+
+  - q: In TCP slow start, cwnd
+    options: [Grows by 1 MSS per RTT, Doubles every RTT until ssthresh, Stays constant, Halves every RTT]
+    answer: 1
+    explanation: |-
+      Each ACK adds 1 MSS, so cwnd doubles per round trip; above ssthresh growth becomes linear.
+    difficulty: easy
+    tags: [tcp]
+
+  - q: TCP Tahoe has cwnd = 16 MSS when a timeout occurs. What are the new ssthresh and cwnd?
+    options: ['16 and 8', '8 and 1', '8 and 8', '4 and 1']
+    answer: 1
+    explanation: |-
+      ssthresh = cwnd / 2 = 8; cwnd restarts at 1 MSS in slow start.
+    difficulty: medium
+    tags: [tcp]
+
+  - q: TCP fast retransmit is triggered by
+    options: [A timeout, Three duplicate ACKs, A RST segment, A zero window]
+    answer: 1
+    explanation: |-
+      Three duplicate ACKs suggest one segment was lost while later ones arrived, so it's resent immediately.
+    difficulty: easy
+    tags: [tcp]
+
+  - q: Which DNS record maps a domain to its mail server?
+    options: [A, CNAME, MX, PTR]
+    answer: 2
+    explanation: |-
+      MX (mail exchanger). A maps to IPv4, CNAME is an alias, PTR is reverse lookup.
+    difficulty: easy
+    tags: [application]
+
+  - q: DHCP uses which transport and server port?
+    options: [TCP 67, UDP 67, UDP 53, TCP 68]
+    answer: 1
+    explanation: |-
+      DHCP servers listen on UDP 67; clients use UDP 68. The client has no IP yet, so it broadcasts.
+    difficulty: medium
+    tags: [application]
+
+  - q: HTTP status code 404 means
+    options: [Server error, Not found, Forbidden, Moved permanently]
+    answer: 1
+    explanation: |-
+      4xx are client errors: 404 not found, 403 forbidden. 5xx are server errors; 301 is a permanent redirect.
+    difficulty: easy
+    tags: [application]
+
+  - q: Which protocol keeps email on the server and syncs folders across devices?
+    options: [SMTP, POP3, IMAP, MIME]
+    answer: 2
+    explanation: |-
+      IMAP. POP3 downloads (usually removing from the server), SMTP sends, MIME formats attachments.
+    difficulty: easy
+    tags: [application]
+
+  - q: Alice wants to send Bob a message only Bob can read. She encrypts it with
+    options: [Alice's private key, Alice's public key, Bob's public key, Bob's private key]
+    answer: 2
+    explanation: |-
+      Only Bob's private key can decrypt what was encrypted with Bob's public key. Signing would use Alice's private key.
+    difficulty: medium
+    tags: [security]
+
+  - q: In RSA with p = 17, q = 11 and e = 7, the private exponent d is
+    options: ['7', '23', '160', '187']
+    answer: 1
+    explanation: |-
+      φ = 16 × 10 = 160; 7 × 23 = 161 ≡ 1 (mod 160), so d = 23.
+    difficulty: hard
+    tags: [security]
+
+  - q: DES uses a key of effective length
+    options: ['40 bits', '56 bits', '64 bits', '128 bits']
+    answer: 1
+    explanation: |-
+      64 bits are supplied, but 8 are parity bits, leaving 56 effective bits; too short against brute force today.
+    difficulty: easy
+    tags: [security]
