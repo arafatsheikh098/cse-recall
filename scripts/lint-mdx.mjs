@@ -4,6 +4,7 @@
 //    math and component props are skipped.
 // 2. YAML: parses every flashcard/quiz/interview file so syntax errors (such as
 //    an unquoted "key: value" inside a question) are reported with a line number.
+//    MDX frontmatter is parsed the same way.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -20,8 +21,19 @@ const walk = (d) => readdirSync(d).forEach((f) => {
 walk(root);
 
 let problems = 0;
+const yamlError = (file, e, lineOffset = 0) => {
+  problems++;
+  const pos = e.linePos?.[0];
+  const where = pos ? `${pos.line + lineOffset}:${pos.col}` : '?';
+  console.log(`${file.replace(root, '')}:${where}  YAML: ${e.message.split('\n')[0]} → quote the text or use a |- block scalar`);
+};
+
 for (const file of files) {
   let src = readFileSync(file, 'utf8');
+  const fm = src.match(/^---\n([\s\S]*?)\n---\n/);
+  if (fm) {
+    try { parse(fm[1]); } catch (e) { yamlError(file, e, 1); }
+  }
   // Blank out regions that MDX doesn't treat as prose, keeping line numbers.
   const blank = (m) => m.replace(/[^\n]/g, ' ');
   src = src
@@ -42,13 +54,7 @@ for (const file of files) {
   });
 }
 for (const file of yamlFiles) {
-  try {
-    parse(readFileSync(file, 'utf8'));
-  } catch (e) {
-    problems++;
-    const pos = e.linePos?.[0];
-    console.log(`${file.replace(root, '')}:${pos ? `${pos.line}:${pos.col}` : '?'}  YAML: ${e.message.split('\n')[0]} → quote the text or use a |- block scalar`);
-  }
+  try { parse(readFileSync(file, 'utf8')); } catch (e) { yamlError(file, e); }
 }
 
 if (problems) {
