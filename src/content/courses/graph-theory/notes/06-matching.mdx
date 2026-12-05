@@ -1,0 +1,59 @@
+---
+title: Matchings and factors
+order: 6
+---
+
+A **matching** M is a set of edges with no shared endpoints. A vertex is **saturated** if an edge of M touches it.
+
+- **Maximal**: can't add another edge. **Maximum**: largest possible size, ν(G). **Perfect**: saturates every vertex (n must be even).
+- Every maximal matching has at least half the size of a maximum one.
+
+### Augmenting paths and Berge's theorem
+
+An **M-alternating path** alternates between edges outside and inside M. An **M-augmenting path** is alternating and starts and ends at unsaturated vertices. Flipping it (swap matched and unmatched edges) gives a matching with one more edge.
+
+**Berge (1957)**: M is maximum iff there is no M-augmenting path. Every matching algorithm searches for augmenting paths.
+
+### Bipartite matching
+
+**Hall's marriage theorem**: a bipartite graph with parts X and Y has a matching saturating X iff **|N(S)| ≥ |S| for every S ⊆ X** (N(S) = the neighbours of S).
+
+Example: x1, x2 and x3 all like a, and x3 also likes b. S = $\{x_1, x_2\}$ has N(S) = $\{a\}$, so $|N(S)| = 1 < 2$: no matching saturates X; the maximum matching has size 2.
+
+Consequence: every k-regular bipartite graph (k ≥ 1) has a perfect matching.
+
+**König–Egerváry theorem**: in a bipartite graph, the maximum matching size equals the minimum vertex cover size, ν(G) = β(G). (In general graphs only ν ≤ β ≤ 2ν.)
+
+**Gallai**: α(G) + β(G) = n (an independent set is the complement of a vertex cover).
+
+Algorithms:
+- Augmenting paths with DFS (Kuhn's algorithm): O(nm).
+- **Hopcroft–Karp**: augments along many shortest paths at once, $O(m\sqrt n)$.
+- As max flow: source → X (capacity 1), X → Y edges (capacity 1), Y → sink (capacity 1).
+
+Example: Ann can do J1 or J2, Bob only J1, Cat J2 or J3, Dan J3 or J4. A perfect assignment: **Bob–J1, Ann–J2, Cat–J3, Dan–J4**.
+
+### The assignment problem (weighted bipartite matching)
+
+Assign n workers to n jobs minimizing total cost. The **Hungarian method** solves it in $O(n^3)$:
+1. Subtract each row's minimum from the row, then each column's minimum from the column.
+2. Cover all zeros with the minimum number of lines.
+3. If n lines are needed, an optimal assignment exists among the zeros. Otherwise subtract the smallest uncovered value from all uncovered entries, add it at line intersections, and repeat.
+
+| | J1 | J2 | J3 | J4 |
+|---|---|---|---|---|
+| W1 | 9 | **2** | 7 | 8 |
+| W2 | **6** | 4 | 3 | 7 |
+| W3 | 5 | 8 | **1** | 8 |
+| W4 | 7 | 6 | 9 | **4** |
+
+Optimal: W1–J2, W2–J1, W3–J3, W4–J4, total cost **13** (checked with scipy's `linear_sum_assignment`).
+
+### General graphs and factors
+
+- **Edmonds' blossom algorithm** finds maximum matchings in general graphs in polynomial time by shrinking odd cycles (blossoms).
+- **Tutte's theorem**: G has a perfect matching iff for every S ⊆ V, the number of **odd components** of G − S is at most |S|.
+- **Petersen's theorem**: every 3-regular bridgeless graph has a perfect matching.
+- A **k-factor** is a k-regular spanning subgraph. A 1-factor is a perfect matching; a 2-factor is a disjoint union of cycles covering all vertices. $K_{2n}$ decomposes into 2n − 1 perfect matchings (**1-factorization**), which is how round-robin tournaments are scheduled.
+
+Applications: job assignment, stable marriage (Gale–Shapley: a different, preference-based notion), kidney exchange, ride matching, scheduling.

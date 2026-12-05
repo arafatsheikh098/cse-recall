@@ -1,0 +1,51 @@
+---
+title: Network flows
+order: 7
+---
+
+A **flow network** is a digraph with a source s, a sink t, and a capacity c(u, v) ≥ 0 on each edge. A **flow** f satisfies:
+- **Capacity constraint**: 0 ≤ f(u, v) ≤ c(u, v).
+- **Conservation**: flow in = flow out at every vertex except s and t.
+
+The **value** |f| is the net flow out of s. An **s–t cut** (S, T) splits the vertices with s ∈ S, t ∈ T; its capacity is the sum of capacities of edges from S to T.
+
+### Max-flow min-cut theorem
+
+**The maximum flow value equals the minimum cut capacity** (Ford and Fulkerson, 1956). Any flow ≤ any cut is easy (everything must cross the cut); equality holds at the optimum.
+
+### Ford–Fulkerson method
+
+1. Start with zero flow.
+2. Build the **residual graph**: forward edge with capacity c − f, backward edge with capacity f (to undo flow).
+3. Find an **augmenting path** from s to t in the residual graph; push its bottleneck capacity.
+4. Repeat until no path exists. The vertices reachable from s in the final residual graph form a minimum cut.
+
+With integer capacities it terminates and the max flow is integral (the **integrality theorem**). Running time O(m · |f*|), which isn't polynomial in the input size.
+
+**Edmonds–Karp**: always augment along a **shortest** path (BFS): $O(nm^2)$. **Dinic's** algorithm uses level graphs and blocking flows: $O(n^2m)$, and $O(m\sqrt n)$ for unit-capacity bipartite matching.
+
+### Worked example
+
+Edges (capacity): s→a 10, s→c 10, a→b 4, a→c 2, a→d 8, c→d 9, d→b 6, b→t 10, d→t 10.
+
+<Mermaid code={`graph LR
+  s((s)) -->|10| a((a))
+  s -->|10| c((c))
+  a -->|4| b((b))
+  a -->|2| c
+  a -->|8| d((d))
+  c -->|9| d
+  d -->|6| b
+  b -->|10| t((t))
+  d -->|10| t`} caption="Maximum flow 19" />
+
+Maximum flow = **19**. One optimal flow: s→a 10, s→c 9, a→b 4, a→d 6, c→d 9, d→b 5, d→t 10, b→t 9.
+
+Minimum cut: S = $\{s, c\}$, T = $\{a, b, d, t\}$. Edges from S to T: s→a (10) and c→d (9), total **19** = max flow. (The edge a→c goes from T to S, so it doesn't count.)
+
+### Applications
+
+- **Bipartite matching** (unit capacities) and Menger's theorem (edge-disjoint paths = min edge cut).
+- **Project selection**, image segmentation (min cut separating foreground and background), baseball elimination.
+- **Circulation with demands**, airline scheduling, network routing capacity.
+- **Min-cost flow** adds a cost per unit of flow and solves transportation and assignment problems.
