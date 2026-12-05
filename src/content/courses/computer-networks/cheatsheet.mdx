@@ -1,0 +1,68 @@
+---
+---
+
+## Layers
+
+| OSI | TCP/IP | PDU | Address | Device | Protocols |
+|---|---|---|---|---|---|
+| 7 Application, 6 Presentation, 5 Session | Application | Message | | | HTTP, DNS, SMTP, FTP, SSH, DHCP, SNMP |
+| 4 Transport | Transport | Segment / datagram | Port | | TCP, UDP |
+| 3 Network | Internet | Packet | IP | Router | IP, ICMP, OSPF, BGP |
+| 2 Data link | Link | Frame | MAC | Switch, bridge | Ethernet, Wi-Fi, PPP, ARP* |
+| 1 Physical | Link | Bit | | Hub, repeater | Cables, radio |
+
+*ARP sits between layers 2 and 3.
+
+## Delays
+
+- $T_t = L/R$ · $T_p = d/v$ ($v \approx 2\times10^8$ m/s) · BDP = $R \times$ RTT · TCP max throughput ≈ window / RTT
+
+## Sliding window ($a = T_p/T_t$)
+
+- Stop-and-wait: $\eta = 1/(1+2a)$ · GBN / SR: $\eta = \min(1, N/(1+2a))$ · full utilization needs $N \ge 1 + 2a$
+- GBN window ≤ $2^m - 1$ · SR window ≤ $2^{m-1}$
+
+## MAC
+
+- Pure ALOHA 18.4 % ($G = 0.5$) · slotted 36.8 % ($G = 1$)
+- CSMA/CD (wired Ethernet), min frame $L = 2T_pR$; Ethernet 64 B min, 1518 B max, MTU 1500 · CSMA/CA (Wi-Fi, RTS/CTS)
+- Backoff after k collisions: random in $0..2^{\min(k,10)}-1$ slots
+- Hub: 1 collision + 1 broadcast domain · switch: collision domain per port · router splits broadcast domains
+
+## IPv4
+
+- A 1–126 (/8) · B 128–191 (/16) · C 192–223 (/24) · D 224–239 multicast · E 240–255 · 127 loopback
+- Private: 10/8, 172.16/12, 192.168/16 · link-local 169.254/16
+- Hosts = $2^h - 2$ · block = 256 − mask octet · network = host bits 0 · broadcast = host bits 1
+- /24 254 · /25 126 · /26 62 · /27 30 · /28 14 · /29 6 · /30 2
+- Fragment offset in 8-byte units; MF on all but the last; reassembled only at the destination
+- TTL hop limit · protocol 1 ICMP, 6 TCP, 17 UDP · header 20–60 B; IPv6 header 40 B fixed, 128-bit addresses
+
+## Routing
+
+- Longest prefix match · distance vector (Bellman-Ford, RIP, 15 hops, count-to-infinity → split horizon/poison reverse)
+- Link state (Dijkstra, OSPF, areas) · BGP between ASes (path vector, policy, TCP 179)
+
+## TCP / UDP
+
+- UDP header 8 B, no connection · TCP header 20–60 B, reliable ordered stream
+- Handshake SYN → SYN-ACK → ACK · teardown FIN/ACK each way, TIME_WAIT = 2 MSL
+- Send ≤ min(cwnd, rwnd) · slow start doubles to ssthresh · then +1 MSS/RTT · timeout: ssthresh = cwnd/2, cwnd = 1 · 3 dup ACKs: fast retransmit (+ fast recovery in Reno)
+- RTO = EstRTT + 4·DevRTT (α = 1/8, β = 1/4)
+
+## Ports
+
+FTP 20/21 · SSH 22 · Telnet 23 · SMTP 25/587 · DNS 53 · DHCP 67/68 · HTTP 80 · POP3 110 · IMAP 143 · SNMP 161 · HTTPS 443 · RDP 3389 · MySQL 3306
+
+## Application
+
+- DNS: A, AAAA, CNAME, MX, NS, PTR, TXT · recursive (client) / iterative (resolver) · UDP 53
+- DHCP: Discover, Offer, Request, Ack · ARP: IP → MAC (broadcast request, unicast reply)
+- HTTP: GET/POST/PUT/PATCH/DELETE · 2xx ok, 3xx redirect, 4xx client, 5xx server · HTTP/2 multiplexing · HTTP/3 over QUIC
+- SMTP push · POP3 download · IMAP sync · MIME for attachments
+
+## Security
+
+- Symmetric: DES (56-bit key), 3DES, IDEA (128), AES (128/192/256) · asymmetric: RSA, DH, ECC
+- RSA: $n = pq$, $ed \equiv 1 \pmod{\phi(n)}$, $c = m^e \bmod n$
+- Encrypt with receiver's public key · sign with sender's private key · hash: SHA-256 · HMAC · certificates via CAs
