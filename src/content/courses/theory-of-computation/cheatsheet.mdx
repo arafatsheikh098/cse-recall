@@ -1,0 +1,60 @@
+---
+---
+
+## Hierarchy
+
+| Type | Language | Machine | Grammar |
+|---|---|---|---|
+| 3 | Regular | DFA = NFA = ε-NFA | Right/left-linear |
+| 2 | Context-free | NPDA (DPDA weaker) | $A \to \gamma$ |
+| 1 | Context-sensitive | LBA | Non-contracting |
+| 0 | Recursively enumerable | TM | Unrestricted |
+
+Regular ⊊ DCFL ⊊ CFL ⊊ CSL ⊊ decidable ⊊ recognizable
+
+## Finite automata
+
+- DFA $(Q, \Sigma, \delta, q_0, F)$, one move per symbol · NFA: sets of moves and ε
+- Subset construction: n-state NFA → ≤ $2^n$-state DFA
+- Minimization: split accepting/non-accepting, refine until stable; the minimal DFA is unique
+- Product construction → intersection, union · swap accept states → complement
+
+## Regular expressions
+
+- Operations: union, concatenation, star · precedence star > concat > union
+- Ends in 01: $(0+1)^*01$ · no 11: $(0+10)^*(\varepsilon+1)$ · exactly one 1: $0^*10^*$
+- Arden: $X = AX + B \Rightarrow X = A^*B$
+- Closed under ∪, ·, *, ∩, complement, difference, reversal, homomorphism
+
+## Pumping lemmas
+
+- Regular: $s = xyz$, $|xy| \le p$, $|y| > 0$, $xy^iz \in L$ ∀i ≥ 0
+- CFL: $s = uvxyz$, $|vxy| \le p$, $|vy| > 0$, $uv^ixy^iz \in L$ ∀i ≥ 0
+- You pick s and i; the adversary picks the split. Proves non-membership only
+- Not regular: $a^nb^n$, $ww^R$, $ww$, $a^{n^2}$, equal 0s and 1s · not CF: $a^nb^nc^n$, $ww$, $a^{n^2}$, $a^p$ (p prime)
+
+## CFGs and PDAs
+
+- $a^nb^n$: $S \to aSb \mid \varepsilon$ · palindromes: $S \to aSa \mid bSb \mid a \mid b \mid \varepsilon$ · balanced: $S \to (S) \mid SS \mid \varepsilon$
+- Ambiguous = two parse trees for some string; fix with precedence levels (E, T, F)
+- CNF: $A \to BC \mid a$; derivation of length n takes 2n − 1 steps · CYK $O(n^3)$
+- CFLs closed under ∪, ·, *, ∩ regular; **not** under ∩ or complement
+- DPDA can't do $ww^R$
+
+## Computability
+
+- Decider halts on all inputs; recognizer may loop
+- Decidable ⇔ L and complement both recognizable
+- Undecidable: $A_{TM}$, HALT, $E_{TM}$, $EQ_{TM}$, $EQ_{CFG}$, CFG ambiguity, PCP, Hilbert's 10th
+- Decidable: $A_{DFA}$, $E_{DFA}$, $EQ_{DFA}$, $A_{CFG}$, $E_{CFG}$
+- Rice: every non-trivial property of L(M) is undecidable
+- Reduce known-hard **to** the new problem
+
+## Complexity
+
+- P ⊆ NP ⊆ PSPACE ⊆ EXPTIME · P ≠ EXPTIME
+- NP = polynomially verifiable · NP-complete = in NP + NP-hard
+- Cook–Levin: SAT NP-complete · 3-SAT NPC · 2-SAT ∈ P
+- NPC: CLIQUE, independent set, vertex cover, Hamiltonian path/cycle, TSP (decision), subset sum, 0/1 knapsack (decision), 3-colouring, set cover
+- VC ↔ independent set (complement of vertex set) ↔ clique (complement graph)
+- Approximation: VC 2×, metric TSP 2× (MST) / 1.5× (Christofides) · randomized: Las Vegas vs Monte Carlo
