@@ -47,7 +47,8 @@ Push to `main` on GitHub and enable **Settings → Pages → Source: GitHub Acti
 The full catalog (32 modules) lives in `src/data/catalog.ts`. Modules without content show as "coming soon".
 
 - ✅ Data Structures · Operating Systems · Database Systems (pilot)
-- ⏳ Batch A: Algorithms, OOP, Computer Networks, Structured Programming, Software Engineering
+- ✅ Algorithms · Object-Oriented Programming · Computer Networks
+- ⏳ Batch A (rest): Structured Programming, Software Engineering
 - ⏳ Batch B: Discrete Math, Theory of Computation, Compilers, Graph Theory, Probability & Statistics, Linear Algebra, Numerical Methods
 - ⏳ Batch C: Digital Logic, Computer Architecture, Microprocessors, Data Communication, Intro to CS
 - ⏳ Batch D: AI, ML, DIP, Computer Vision, NLP, Graphics, Modeling & Simulation
