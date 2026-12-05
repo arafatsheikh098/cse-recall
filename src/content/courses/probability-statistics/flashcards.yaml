@@ -1,0 +1,205 @@
+cards:
+  - q: Population vs sample; parameter vs statistic?
+    a: |-
+      Population: every unit of interest, described by parameters (μ, σ). Sample: the observed subset, described by statistics ($\bar x$, s) used to estimate the parameters.
+    tags: [data]
+  - q: The four scales of measurement?
+    a: |-
+      Nominal (labels), ordinal (order), interval (differences, arbitrary zero, e.g. °C), ratio (true zero, ratios meaningful, e.g. weight).
+    tags: [data]
+  - q: Bar chart vs histogram?
+    a: |-
+      Bar chart: categorical data, separate bars. Histogram: continuous data grouped into classes, adjacent bars, area proportional to frequency.
+    tags: [data]
+  - q: What is an ogive used for?
+    a: |-
+      It's the cumulative frequency curve; read the median, quartiles and percentiles off it.
+    tags: [data]
+  - q: Mean vs median when there are outliers?
+    a: |-
+      The median is robust to outliers; the mean is pulled toward them. Report the median for skewed data like incomes.
+    tags: [location]
+  - q: Relationship between AM, GM and HM?
+    a: |-
+      AM ≥ GM ≥ HM for positive values, with equality only when all values are equal. For 2 and 8: 5, 4, 3.2.
+    tags: [location]
+  - q: Grouped-data median formula?
+    a: |-
+      $L + \frac{N/2 - F}{f_m}h$: L = lower limit of the median class, F = cumulative frequency before it, $f_m$ = its frequency, h = class width.
+    tags: [location]
+  - q: Grouped-data mode formula?
+    a: |-
+      $L + \frac{f_1 - f_0}{2f_1 - f_0 - f_2}h$, using the modal class frequency $f_1$ and its neighbours $f_0$, $f_2$.
+    tags: [location]
+  - q: Why does the sample variance divide by n − 1?
+    a: |-
+      Deviations are measured from $\bar x$, which is itself fitted to the data, so they are slightly too small. Dividing by n − 1 (Bessel's correction) makes $s^2$ an unbiased estimator of σ².
+    tags: [dispersion]
+  - q: What is the coefficient of variation for?
+    a: |-
+      CV = SD / mean × 100 %. It compares variability across data sets with different units or means; lower CV = more consistent.
+    tags: [dispersion]
+  - q: How do adding and multiplying by a constant affect the mean and SD?
+    a: |-
+      Adding c shifts the mean by c and leaves the SD unchanged. Multiplying by c multiplies the mean by c and the SD by |c|.
+    tags: [dispersion]
+  - q: Positive skew means what?
+    a: |-
+      A long right tail; typically mean > median > mode (incomes, response times).
+    tags: [dispersion]
+  - q: Leptokurtic vs platykurtic?
+    a: |-
+      Leptokurtic: kurtosis > 3 (peaked, heavy tails). Platykurtic: < 3 (flat). The normal (mesokurtic) has kurtosis 3.
+    tags: [dispersion]
+  - q: What does Pearson's r measure, and what are its limits?
+    a: |-
+      The strength and direction of **linear** association, from −1 to 1. It misses non-linear relationships, is sensitive to outliers, and doesn't imply causation.
+    tags: [correlation]
+  - q: When use Spearman instead of Pearson?
+    a: |-
+      For ordinal (ranked) data, monotonic non-linear relationships, or data with outliers. $r_s = 1 - 6\sum d^2/(n(n^2 - 1))$.
+    tags: [correlation]
+  - q: Partial vs multiple correlation?
+    a: |-
+      Partial $r_{12.3}$: correlation of 1 and 2 with variable 3 held constant. Multiple $R_{1.23}$: correlation of 1 with the best linear combination of 2 and 3 (0 ≤ R ≤ 1).
+    tags: [correlation]
+  - q: Least-squares slope and intercept?
+    a: |-
+      $b = \frac{n\sum xy - \sum x\sum y}{n\sum x^2 - (\sum x)^2}$, $a = \bar y - b\bar x$. The line passes through $(\bar x, \bar y)$.
+    tags: [regression]
+  - q: What does R² mean?
+    a: |-
+      The fraction of variance in y explained by the model: 1 − SSE/SST. In simple regression R² = r².
+    tags: [regression]
+  - q: Relationship between the two regression coefficients?
+    a: |-
+      $b_{yx}b_{xy} = r^2$, and both have the same sign as r.
+    tags: [regression]
+  - q: What is multicollinearity?
+    a: |-
+      Strong correlation among predictors in multiple regression; it makes individual coefficients unstable and hard to interpret.
+    tags: [regression]
+  - q: Addition law of probability?
+    a: |-
+      $P(A \cup B) = P(A) + P(B) - P(A \cap B)$.
+    tags: [probability]
+  - q: Independent vs mutually exclusive?
+    a: |-
+      Independent: $P(A \cap B) = P(A)P(B)$. Mutually exclusive: $P(A \cap B) = 0$. Two events with positive probability can't be both.
+    tags: [probability]
+  - q: State Bayes' theorem.
+    a: |-
+      $P(B_j \mid A) = \frac{P(A \mid B_j)P(B_j)}{\sum_i P(A \mid B_i)P(B_i)}$. Posterior ∝ likelihood × prior.
+    tags: [probability]
+  - q: Why is a positive result from a 99 %-accurate test often a false alarm?
+    a: |-
+      If the condition is rare, the false positives from the large healthy group outnumber the true positives. With 1 % prevalence and a 5 % false-positive rate, P(disease | +) ≈ 17 %.
+    tags: [probability]
+  - q: Joint vs marginal vs conditional probability?
+    a: |-
+      Joint P(X = x, Y = y) is a table cell; a marginal is a row or column total; a conditional is a joint divided by a marginal.
+    tags: [probability]
+  - q: E[aX + b] and Var(aX + b)?
+    a: |-
+      aE[X] + b and $a^2\text{Var}(X)$.
+    tags: [random-variables]
+  - q: When does Var(X + Y) = Var(X) + Var(Y)?
+    a: |-
+      When X and Y are uncorrelated (e.g. independent). In general add 2 Cov(X, Y). Var(X − Y) is also Var(X) + Var(Y) for independent variables.
+    tags: [random-variables]
+  - q: What is linearity of expectation?
+    a: |-
+      E[X + Y] = E[X] + E[Y] always, even for dependent variables.
+    tags: [random-variables]
+  - q: What is a moment generating function?
+    a: |-
+      $M(t) = E[e^{tX}]$. Its r-th derivative at 0 is $E[X^r]$; it determines the distribution; for independent sums the MGFs multiply.
+    tags: [random-variables]
+  - q: Binomial mean and variance?
+    a: |-
+      np and np(1 − p).
+    tags: [distributions]
+  - q: Geometric distribution mean and key property?
+    a: |-
+      Mean 1/p trials until the first success; it is memoryless.
+    tags: [distributions]
+  - q: Poisson mean and variance, and when is it used?
+    a: |-
+      Both λ. Counts of rare independent events in a fixed interval: arrivals, defects, calls.
+    tags: [distributions]
+  - q: When does Poisson approximate the binomial?
+    a: |-
+      n large and p small, with λ = np (e.g. n = 1000, p = 0.002 → λ = 2).
+    tags: [distributions]
+  - q: Exponential mean, variance and property?
+    a: |-
+      Mean 1/λ, variance 1/λ²; the only memoryless continuous distribution. Inter-arrival times of a Poisson process.
+    tags: [distributions]
+  - q: The 68–95–99.7 rule?
+    a: |-
+      For a normal distribution, about 68 %, 95 % and 99.7 % of values lie within 1, 2 and 3 SDs of the mean.
+    tags: [distributions]
+  - q: Common z critical values?
+    a: |-
+      1.645 (90 % two-sided), 1.96 (95 %), 2.576 (99 %).
+    tags: [inference]
+  - q: State the central limit theorem.
+    a: |-
+      The mean of n independent observations with mean μ and variance σ² is approximately N(μ, σ²/n) for large n, whatever the original distribution.
+    tags: [inference]
+  - q: When do you use t instead of z for a confidence interval?
+    a: |-
+      When σ is unknown and estimated by s, especially for small samples. Use n − 1 degrees of freedom.
+    tags: [inference]
+  - q: How does sample size affect a confidence interval's width?
+    a: |-
+      Width ∝ $1/\sqrt n$: four times the data halves the width.
+    tags: [inference]
+  - q: Correct interpretation of a 95 % confidence interval?
+    a: |-
+      95 % of intervals built by this procedure would contain the true parameter. One interval either does or doesn't.
+    tags: [inference]
+  - q: What is the Markov property?
+    a: |-
+      The next state depends only on the current state, not on how the process got there.
+    tags: [markov]
+  - q: How do you compute n-step transition probabilities?
+    a: |-
+      The entries of $P^n$ (Chapman–Kolmogorov).
+    tags: [markov]
+  - q: How do you find a stationary distribution?
+    a: |-
+      Solve $\pi P = \pi$ with $\sum \pi_i = 1$ (for a CTMC, $\pi Q = 0$).
+    tags: [markov]
+  - q: What makes a Markov chain ergodic?
+    a: |-
+      Irreducible (all states communicate) and aperiodic, with positive recurrent states (automatic if finite). It then has a unique stationary distribution that $P^n$ converges to.
+    tags: [markov]
+  - q: What is a birth–death process?
+    a: |-
+      A CTMC on 0, 1, 2, … that only moves to neighbouring states. Balance: $\lambda_n\pi_n = \mu_{n+1}\pi_{n+1}$.
+    tags: [markov]
+  - q: State Little's law.
+    a: |-
+      L = λW: average number in the system = arrival rate × average time in the system. It holds for almost any stable system.
+    tags: [queueing]
+  - q: M/M/1 L and W?
+    a: |-
+      L = ρ/(1 − ρ), W = 1/(μ − λ), with ρ = λ/μ < 1.
+    tags: [queueing]
+  - q: What does Kendall notation M/G/1/K mean?
+    a: |-
+      Poisson arrivals, general service times, 1 server, capacity K.
+    tags: [queueing]
+  - q: Pollaczek–Khinchine formula?
+    a: |-
+      For M/G/1: $L_q = \frac{\lambda^2\text{Var}(S) + \rho^2}{2(1 - \rho)}$. Lower service variance means shorter queues.
+    tags: [queueing]
+  - q: Why not run a server at 95 % utilization?
+    a: |-
+      Queue length and waiting time grow like 1/(1 − ρ). At ρ = 0.95 the M/M/1 system holds 19 jobs on average; small bursts cause huge delays.
+    tags: [queueing]
+  - q: What does Jackson's theorem say?
+    a: |-
+      In an open network of exponential servers with Poisson external arrivals and random routing, each node behaves like an independent M/M/1 at its total arrival rate.
+    tags: [queueing]
