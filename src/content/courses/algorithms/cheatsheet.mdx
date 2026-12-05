@@ -1,0 +1,67 @@
+---
+---
+
+## Growth and analysis
+
+- $1 < \log n < \sqrt{n} < n < n\log n < n^2 < n^3 < 2^n < n! < n^n$
+- $\sum i = n(n+1)/2$ · $\sum 1/i = \Theta(\log n)$ · $\sum 2^i = 2^{n+1} - 1$ · $\log n! = \Theta(n \log n)$
+- Loop `i *= 2` → log n · nested `j += i` → n log n · triangular nested → n²
+- Comparison sorting lower bound: $\Omega(n \log n)$
+
+## Master theorem: $T(n) = aT(n/b) + f(n)$, compare $f$ with $n^{\log_b a}$
+
+- $f$ smaller → $\Theta(n^{\log_b a})$ · equal (× $\log^k$) → $\Theta(n^{\log_b a}\log^{k+1} n)$ · bigger (+ regularity) → $\Theta(f(n))$
+- Binary search $\log n$ · merge sort $n \log n$ · Strassen $n^{2.81}$ · Karatsuba $n^{1.58}$
+- $T(n-1)+1 = n$ · $T(n-1)+n = n^2$ · $2T(n-1)+1 = 2^n$
+
+## Sorting
+
+| Algorithm | Best | Average | Worst | Space | Stable |
+|---|---|---|---|---|---|
+| Merge sort | n log n | n log n | n log n | n | ✅ |
+| Quicksort | n log n | n log n | n² | log n | ❌ |
+| Heapsort | n log n | n log n | n log n | 1 | ❌ |
+| Insertion | n | n² | n² | 1 | ✅ |
+| Counting / radix | n + k / d(n + k) | | | n + k | ✅ |
+
+## Paradigms
+
+- **Divide & conquer**: independent subproblems (merge sort, quicksort, binary search, Strassen)
+- **Greedy**: locally best choice; needs greedy-choice property (MST, Dijkstra, Huffman, activity selection, fractional knapsack)
+- **DP**: overlapping subproblems + optimal substructure (0/1 knapsack, LCS, edit distance, MCM, Bellman-Ford, Floyd-Warshall)
+- **Backtracking**: DFS + pruning (N-Queens, subsets, sudoku) · **Branch & bound**: + optimistic bound for optimization
+
+## DP recurrences
+
+- 0/1 knapsack: $dp[i][c] = \max(dp[i-1][c],\ v_i + dp[i-1][c-w_i])$ · O(nW), pseudo-polynomial
+- LCS: match → diagonal + 1, else max(up, left) · O(mn)
+- Edit distance: $\min(\text{up}+1, \text{left}+1, \text{diag} + [a_i \ne b_j])$
+- MCM: $m[i][j] = \min_k (m[i][k] + m[k+1][j] + p_{i-1}p_kp_j)$ · O(n³)
+- Coin change (min): $dp[x] = 1 + \min_c dp[x-c]$ · ways: coins in outer loop
+- LIS: O(n²) DP or O(n log n) with tails + binary search · Kadane: `cur = max(x, cur + x)`
+
+## Graphs
+
+| Task | Algorithm | Time |
+|---|---|---|
+| Traverse, unweighted shortest path | BFS | V + E |
+| Cycle, topo sort, SCC, bridges | DFS (Kosaraju/Tarjan) | V + E |
+| Shortest path, w ≥ 0 | Dijkstra | (V + E) log V |
+| Shortest path, negative w | Bellman-Ford (V − 1 passes) | VE |
+| All pairs | Floyd-Warshall (k outermost) | V³ |
+| MST | Kruskal (sort + union-find) / Prim (heap) | E log E / E log V |
+
+- Topological order exists ⇔ DAG · MST has V − 1 edges · unique if weights distinct
+- Negative cycle: Bellman-Ford's V-th pass still relaxes · Floyd: negative diagonal
+
+## Complexity classes
+
+- P ⊆ NP · NP = verifiable in poly time · NPC = NP ∩ NP-hard · P = NP? open
+- Prove X is NPC: X ∈ NP + reduce **known NPC → X**
+- First NPC: SAT (Cook–Levin). Others: 3-SAT, clique, vertex cover, Ham. cycle, TSP, subset sum, knapsack, graph colouring
+- In P: 2-SAT, shortest path, MST, matching, LP
+- Approximations: vertex cover 2×, metric TSP 2× (MST) / 1.5× (Christofides), set cover ln n
+
+## Interview patterns
+
+Hash map · two pointers · sliding window · prefix sum + hash · binary search on answer · monotonic stack · heap for top-k · BFS on grid · backtracking · DP · intervals (sort by start/end) · union-find
