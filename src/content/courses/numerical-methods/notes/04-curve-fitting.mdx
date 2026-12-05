@@ -1,0 +1,42 @@
+---
+title: Curve fitting by least squares
+order: 4
+---
+
+Interpolation passes through every point; **curve fitting** finds a simple curve that best follows noisy data, minimizing the sum of squared residuals $S = \sum (y_i - \hat y_i)^2$.
+
+### Straight line y = a + bx
+
+Setting ∂S/∂a = ∂S/∂b = 0 gives the **normal equations**:
+
+$$
+\sum y = na + b\sum x, \qquad \sum xy = a\sum x + b\sum x^2
+$$
+
+Data (1, 2), (2, 3), (3, 5), (4, 4), (5, 6): Σx = 15, Σy = 20, Σxy = 69, Σx² = 55, n = 5.
+
+20 = 5a + 15b and 69 = 15a + 55b give b = 0.9, a = 1.3: **y = 1.3 + 0.9x**.
+
+### Parabola y = a + bx + cx²
+
+Three normal equations:
+
+$$
+\sum y = na + b\sum x + c\sum x^2, \quad \sum xy = a\sum x + b\sum x^2 + c\sum x^3, \quad \sum x^2y = a\sum x^2 + b\sum x^3 + c\sum x^4
+$$
+
+For (0, 1), (1, 1.8), (2, 3.3), (3, 4.5), (4, 6.3): y ≈ 0.963 + 0.844x + 0.121x².
+
+### Curves that linearize
+
+Transform, fit a line, transform back:
+
+| Model | Transform | Line |
+|---|---|---|
+| $y = ae^{bx}$ | ln y = ln a + bx | ln y against x |
+| $y = ax^b$ | log y = log a + b log x | log y against log x |
+| $y = a + b/x$ | | y against 1/x |
+
+Data (0, 1.5), (1, 2.5), (2, 3.5), (3, 5.0), (4, 7.5) fitted as $y = ae^{bx}$ gives $y \approx 1.580e^{0.391x}$. (This minimizes the squared error in ln y, not in y.)
+
+In matrix form all of these are the least-squares problem $A^TA\beta = A^Ty$ from linear algebra; in practice use `numpy.polyfit` or a QR-based solver. Judge the fit with $R^2$ and residual plots, and don't use a higher degree than the data justifies (overfitting).

@@ -1,0 +1,67 @@
+---
+title: Interpolation
+order: 3
+---
+
+Given points $(x_i, y_i)$, find a polynomial passing through all of them, then evaluate it between them. n + 1 points determine a unique polynomial of degree at most n; the methods below are different ways to write it.
+
+### Finite differences (equal spacing h)
+
+Forward differences $\Delta y_i = y_{i+1} - y_i$, $\Delta^2 y_i = \Delta y_{i+1} - \Delta y_i$, and so on. For data from a degree-n polynomial, the n-th differences are constant.
+
+| x | y | Δy | Δ²y | Δ³y |
+|---|---|---|---|---|
+| 0 | 1 | 2 | 6 | 6 |
+| 1 | 3 | 8 | 12 | |
+| 2 | 11 | 20 | | |
+| 3 | 31 | | | |
+
+(The data is $x^3 + x + 1$, so the third differences are constant.)
+
+### Newton's forward formula
+
+Near the **start** of the table, with $p = (x - x_0)/h$:
+
+$$
+y(x) = y_0 + p\Delta y_0 + \frac{p(p-1)}{2!}\Delta^2y_0 + \frac{p(p-1)(p-2)}{3!}\Delta^3y_0 + \cdots
+$$
+
+At x = 0.5 (p = 0.5): 1 + 0.5(2) + (−0.125)(6) + (0.0625)(6) = **1.625**, exactly $0.5^3 + 0.5 + 1$.
+
+### Newton's backward formula
+
+Near the **end**, with $p = (x - x_n)/h$ and backward differences ∇ (the bottom diagonal of the table: 20, 12, 6):
+
+$$
+y(x) = y_n + p\nabla y_n + \frac{p(p+1)}{2!}\nabla^2y_n + \frac{p(p+1)(p+2)}{3!}\nabla^3y_n + \cdots
+$$
+
+At x = 2.5 (p = −0.5): 31 − 10 − 1.5 − 0.375 = **19.125**.
+
+### Lagrange interpolation (any spacing)
+
+$$
+P(x) = \sum_i y_i L_i(x), \qquad L_i(x) = \prod_{j \ne i} \frac{x - x_j}{x_i - x_j}
+$$
+
+Points (0, 1), (1, 3), (3, 55) at x = 2:
+
+$$
+1\cdot\frac{(2-1)(2-3)}{(0-1)(0-3)} + 3\cdot\frac{(2-0)(2-3)}{(1-0)(1-3)} + 55\cdot\frac{(2-0)(2-1)}{(3-0)(3-1)} = -\tfrac13 + 3 + \tfrac{55}{3} = 21
+$$
+
+The polynomial is $8x^2 - 6x + 1$. Lagrange is easy to write down but adding a point means starting over.
+
+### Newton's divided differences (any spacing)
+
+$f[x_i, x_j] = \frac{f(x_j) - f(x_i)}{x_j - x_i}$, and higher orders recursively. Then
+
+$$
+P(x) = f[x_0] + (x - x_0)f[x_0, x_1] + (x - x_0)(x - x_1)f[x_0, x_1, x_2] + \cdots
+$$
+
+Adding a point just adds a term. For the same three points: f[0, 1] = 2, f[1, 3] = 26, f[0, 1, 3] = 8, so P(x) = 1 + 2x + 8x(x − 1) = $8x^2 - 6x + 1$.
+
+### Error and Runge's phenomenon
+
+The error is $\frac{f^{(n+1)}(\xi)}{(n+1)!}\prod (x - x_i)$, small near the middle of the data and large near the ends or outside it (extrapolation). High-degree interpolation on equally spaced points oscillates badly (**Runge's phenomenon**). Remedies: Chebyshev-spaced points, or **cubic splines** (piecewise cubics with continuous first and second derivatives), which are standard in graphics and CAD.
