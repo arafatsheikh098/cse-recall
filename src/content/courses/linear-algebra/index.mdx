@@ -1,0 +1,44 @@
+---
+summary: Matrices, determinants and inverses, rank and linear systems, vector spaces, eigenvalues and diagonalization, matrix factorizations (LU, QR, SVD) and vector algebra and calculus. The language of graphics transforms, machine learning, PCA, PageRank and numerical computing.
+prereqs:
+  - School algebra and coordinate geometry
+  - Basic differentiation for the vector calculus section
+focus:
+  - Matrix multiplication rules (non-commutative), transpose and inverse identities
+  - Determinant properties, the adjoint method and Cramer's rule
+  - Rank via row echelon form; consistency of Ax = b; rank–nullity
+  - Linear independence, basis, dimension and the four fundamental subspaces
+  - Eigenvalues and eigenvectors, Cayley–Hamilton, diagonalization
+  - LU, QR and SVD and what each is used for (solving, least squares, PCA)
+  - Dot, cross and triple products; gradient, divergence and curl
+pitfalls:
+  - mistake: Assuming AB = BA.
+    fix: Matrix multiplication is not commutative in general; even when both products exist they can differ. Also AB = 0 doesn't imply A = 0 or B = 0.
+  - mistake: Writing (AB)⁻¹ = A⁻¹B⁻¹.
+    fix: The order reverses, (AB)⁻¹ = B⁻¹A⁻¹, and likewise (AB)ᵀ = BᵀAᵀ.
+  - mistake: Assuming det(A + B) = det A + det B.
+    fix: The determinant is multiplicative, det(AB) = det A · det B, but not additive. Also det(kA) = kⁿ det A for an n × n matrix.
+  - mistake: Thinking every square matrix is diagonalizable.
+    fix: It needs n linearly independent eigenvectors. [[1, 1], [0, 1]] has the repeated eigenvalue 1 with only one eigenvector, so it isn't diagonalizable. Distinct eigenvalues are sufficient; real symmetric matrices always are.
+  - mistake: Solving Ax = b by computing A⁻¹ in code.
+    fix: Use an LU (or QR) factorization and substitution; it's faster and numerically more stable. For least squares use QR or SVD, not the normal equations with a badly conditioned matrix.
+  - mistake: Confusing the row echelon form with the original matrix's column space.
+    fix: Row operations preserve the row space and the null space, not the column space. Pivot columns of the **original** matrix form a basis of its column space.
+---
+
+## Why this course matters
+
+Linear algebra is the mathematics of computing at scale. 3-D graphics applies matrices to every vertex; machine learning represents data as matrices and models as linear maps; PCA is an eigenvalue (or SVD) problem; PageRank is an eigenvector; recommender systems use low-rank factorizations; least squares fits every regression; and numerical libraries spend most of their time in LU, QR and SVD.
+
+<Mermaid code={`graph LR
+  M[Matrices] --> D[Determinants and inverse]
+  M --> R[Rank and echelon form]
+  R --> S[Linear systems]
+  R --> V[Vector spaces]
+  V --> E[Eigenvalues]
+  E --> DG[Diagonalization]
+  S --> F[LU, QR, SVD]
+  E --> F
+  VEC[Vector algebra] --> VC[Gradient, divergence, curl]`} caption="Course map" />
+
+This module covers the matrix, linear-algebra and vector parts of MAT 231 and MAT 331. Every numerical example was computed with sympy or numpy.
