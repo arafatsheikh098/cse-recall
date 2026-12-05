@@ -1,0 +1,217 @@
+cards:
+  - q: Compiler vs interpreter?
+    a: |-
+      A compiler translates the whole program into another language before it runs; an interpreter executes the source directly. Many systems mix both (bytecode plus JIT).
+    tags: [intro]
+  - q: List the phases of a compiler.
+    a: |-
+      Lexical analysis, syntax analysis, semantic analysis, intermediate code generation, code optimization, code generation (with the symbol table and error handler used throughout).
+    tags: [intro]
+  - q: Front end vs back end?
+    a: |-
+      Front end (lexing, parsing, semantic analysis, IR generation) depends on the source language. Back end (optimization, code generation) depends on the target machine.
+    tags: [intro]
+  - q: What is a cross-compiler?
+    a: |-
+      A compiler that runs on one platform and produces code for another (e.g. building ARM binaries on an x86 machine).
+    tags: [intro]
+  - q: What is bootstrapping a compiler?
+    a: |-
+      Writing a compiler in the language it compiles and compiling it with an earlier compiler (or a simpler version of itself).
+    tags: [intro]
+  - q: Token vs lexeme vs pattern?
+    a: |-
+      Token: a category (id, number). Lexeme: the actual text ("count"). Pattern: the rule (regex) describing the token's lexemes.
+    tags: [lexical]
+  - q: Why use two buffers with sentinels in a scanner?
+    a: |-
+      To read input in large blocks, reloading one half while scanning the other; the sentinel (eof) at each half's end means one test per character instead of two.
+    tags: [lexical]
+  - q: How does a scanner resolve conflicts between patterns?
+    a: |-
+      Longest match first (maximal munch); if two patterns match the same longest lexeme, the one listed first wins (keywords before identifiers).
+    tags: [lexical]
+  - q: Name some lexical errors.
+    a: |-
+      Illegal characters, unterminated strings or comments, malformed numbers, identifiers that are too long.
+    tags: [lexical]
+  - q: What does a symbol table store and how is it usually implemented?
+    a: |-
+      Name, type, scope, storage offset, and for functions the parameters and return type. Usually a hash table with a stack of scopes.
+    tags: [lexical]
+  - q: In lex, what are yytext and yyleng?
+    a: |-
+      yytext is the matched lexeme and yyleng its length.
+    tags: [lexical]
+  - q: Top-down vs bottom-up parsing?
+    a: |-
+      Top-down builds the tree from the root, following a leftmost derivation (recursive descent, LL). Bottom-up builds from the leaves, tracing a rightmost derivation in reverse (shift-reduce, LR).
+    tags: [parsing]
+  - q: How do you remove immediate left recursion?
+    a: |-
+      $A \to A\alpha \mid \beta$ becomes $A \to \beta A'$ and $A' \to \alpha A' \mid \varepsilon$.
+    tags: [parsing]
+  - q: What is left factoring and why is it needed?
+    a: |-
+      Pulling out a common prefix: $A \to \alpha\beta_1 \mid \alpha\beta_2$ becomes $A \to \alpha A'$, $A' \to \beta_1 \mid \beta_2$, so a predictive parser can choose with one token of lookahead.
+    tags: [parsing]
+  - q: Define FIRST(α).
+    a: |-
+      The set of terminals that can begin strings derived from α, plus ε if α can derive ε.
+    tags: [ll1]
+  - q: Define FOLLOW(A).
+    a: |-
+      The set of terminals (and \$) that can appear immediately after A in some sentential form. Never contains ε.
+    tags: [ll1]
+  - q: Rules for FOLLOW sets?
+    a: |-
+      \$ in FOLLOW(start). For $B \to \alpha A\beta$, add FIRST(β) − ε. If β is empty or can derive ε, add FOLLOW(B).
+    tags: [ll1]
+  - q: How do you fill the LL(1) table?
+    a: |-
+      For A → α: put it in M[A, a] for each a in FIRST(α); if ε ∈ FIRST(α), also in M[A, b] for each b in FOLLOW(A).
+    tags: [ll1]
+  - q: When is a grammar LL(1)?
+    a: |-
+      When the LL(1) table has no cell with two entries: alternatives have disjoint FIRST sets, at most one is nullable, and a nullable alternative's FOLLOW doesn't overlap the other FIRST sets.
+    tags: [ll1]
+  - q: Can a left-recursive or ambiguous grammar be LL(1)?
+    a: |-
+      No to both.
+    tags: [ll1]
+  - q: What is a handle?
+    a: |-
+      A substring matching a production's right side whose reduction is one step of the rightmost derivation in reverse.
+    tags: [lr]
+  - q: Two kinds of conflict in shift-reduce parsing?
+    a: |-
+      Shift/reduce (can shift or reduce) and reduce/reduce (two possible reductions).
+    tags: [lr]
+  - q: What is an LR(0) item?
+    a: |-
+      A production with a dot showing how much has been seen, e.g. $E \to E \cdot + T$.
+    tags: [lr]
+  - q: SLR vs LR(0) reduce rule?
+    a: |-
+      LR(0) reduces on every terminal in a state with a completed item; SLR reduces only on terminals in FOLLOW of the left side.
+    tags: [lr]
+  - q: How does LALR(1) relate to CLR(1)?
+    a: |-
+      LALR merges CLR(1) states with the same LR(0) core, giving as few states as SLR. Merging can create reduce/reduce (never shift/reduce) conflicts.
+    tags: [lr]
+  - q: Order of LR parser power?
+    a: |-
+      LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1).
+    tags: [lr]
+  - q: Which parsers do yacc and bison generate?
+    a: |-
+      LALR(1).
+    tags: [lr]
+  - q: How many LR(0) states does the expression grammar E → E+T | T, T → T*F | F, F → (E) | id have?
+    a: |-
+      12 ($I_0$ to $I_{11}$).
+    tags: [lr]
+  - q: Synthesized vs inherited attributes?
+    a: |-
+      Synthesized: computed from children (flow up). Inherited: computed from parent and siblings (flow down/sideways).
+    tags: [sdt]
+  - q: S-attributed vs L-attributed SDD?
+    a: |-
+      S-attributed: only synthesized attributes (evaluate bottom-up, fits LR). L-attributed: inherited attributes depend only on the parent and left siblings (one left-to-right DFS, fits LL). S ⊂ L.
+    tags: [sdt]
+  - q: How do attributes map onto a recursive-descent parser?
+    a: |-
+      Inherited attributes become function parameters; synthesized attributes become return values.
+    tags: [sdt]
+  - q: Parse tree vs abstract syntax tree?
+    a: |-
+      A parse tree has a node for every grammar symbol; an AST keeps only operators and operands, dropping punctuation and chain rules.
+    tags: [sdt]
+  - q: Static vs dynamic type checking?
+    a: |-
+      Static: at compile time (C, Java). Dynamic: at run time (Python, JavaScript). Array bounds and null checks are dynamic even in statically typed languages.
+    tags: [types]
+  - q: Structural vs name equivalence of types?
+    a: |-
+      Structural: same type constructors and components. Name: same declared type name.
+    tags: [types]
+  - q: Coercion vs cast?
+    a: |-
+      Coercion is an implicit conversion inserted by the compiler (int to float in 2 * 3.5). A cast is explicit in the source.
+    tags: [types]
+  - q: Type expression for int *a[10]?
+    a: |-
+      array(10, pointer(int)).
+    tags: [types]
+  - q: Four regions of run-time memory?
+    a: |-
+      Code, static data, stack and heap.
+    tags: [runtime]
+  - q: What is in an activation record?
+    a: |-
+      Actual parameters, return value, control link, access link, saved machine status (return address, registers), local data and temporaries.
+    tags: [runtime]
+  - q: Control link vs access link?
+    a: |-
+      Control (dynamic) link: points to the caller's record. Access (static) link: points to the lexically enclosing procedure's record, for non-local variables.
+    tags: [runtime]
+  - q: Why can't static allocation support recursion?
+    a: |-
+      Each name has one fixed address, so a second active call would overwrite the first call's locals.
+    tags: [runtime]
+  - q: Static vs dynamic scope?
+    a: |-
+      Static (lexical): a name refers to the declaration in the enclosing text. Dynamic: to the most recent binding active at run time (bash, early Lisp).
+    tags: [runtime]
+  - q: Call by value vs reference vs copy-restore vs name?
+    a: |-
+      Value: copy in. Reference: pass the address (aliasing). Copy-restore: copy in, copy back on return. Name: re-evaluate the argument expression at each use.
+    tags: [runtime]
+  - q: Three-address code instruction forms?
+    a: |-
+      x = y op z, x = op y, x = y, goto L, if x relop y goto L, param/call/return, x = y[i], x[i] = y, x = &y, x = *y, *x = y.
+    tags: [ir]
+  - q: Quadruples vs triples vs indirect triples?
+    a: |-
+      Quadruples: (op, arg1, arg2, result), easy to reorder. Triples: results referenced by position, compact but hard to reorder. Indirect triples: a pointer list to triples, so reordering is easy.
+    tags: [ir]
+  - q: Address of a[i][j] for a row-major array with n columns and element width w?
+    a: |-
+      base + (i × n + j) × w.
+    tags: [ir]
+  - q: What is backpatching?
+    a: |-
+      Emitting jumps with unknown targets, keeping lists of them (truelist, falselist), and filling in the targets once known, allowing one-pass code generation for control flow.
+    tags: [ir]
+  - q: What is SSA form?
+    a: |-
+      Static single assignment: every variable is assigned exactly once, with φ-functions where control-flow paths merge. Simplifies many optimizations (used by LLVM).
+    tags: [ir]
+  - q: Rules for finding leaders of basic blocks?
+    a: |-
+      The first instruction, any target of a jump, and any instruction immediately after a jump.
+    tags: [optimization]
+  - q: What does a DAG for a basic block find?
+    a: |-
+      Common subexpressions (shared nodes), dead assignments, and a better evaluation order.
+    tags: [optimization]
+  - q: Strength reduction?
+    a: |-
+      Replacing an expensive operation with a cheaper one, e.g. t = 4 * i in a loop becomes t = t + 4.
+    tags: [optimization]
+  - q: Loop-invariant code motion?
+    a: |-
+      Moving a computation whose value doesn't change in the loop to just before the loop.
+    tags: [optimization]
+  - q: Local vs global optimization?
+    a: |-
+      Local works within one basic block; global works across blocks using data-flow analysis (reaching definitions, live variables, available expressions).
+    tags: [optimization]
+  - q: What is peephole optimization?
+    a: |-
+      Improving a small window of target instructions: removing redundant loads/stores, unreachable code and jumps to jumps, algebraic simplification, using machine idioms.
+    tags: [optimization]
+  - q: How is register allocation modelled?
+    a: |-
+      As colouring the interference graph (variables live at the same time interfere) with k colours for k registers, spilling to memory when it fails.
+    tags: [codegen]
