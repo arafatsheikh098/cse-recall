@@ -1,0 +1,173 @@
+---
+---
+
+Exam-style numericals. All answers were computed with scripts (Python's `ipaddress` module for addressing).
+
+## 1. Subnet a host address
+
+Find the network address, broadcast address, usable host range and number of usable hosts for **172.16.45.130/20**.
+
+<Solution>
+- Mask: /20 = `255.255.240.0`. Interesting octet: 3rd; block size 256 − 240 = **16**.
+- Multiples of 16: …, 32, 48 … → 45 lies in 32–47.
+- Network **172.16.32.0**, broadcast **172.16.47.255**.
+- Hosts **172.16.32.1 – 172.16.47.254**; $2^{12} - 2$ = **4094** usable.
+</Solution>
+
+## 2. Which subnet?
+
+A host is **10.1.2.200/27**. Give its network and broadcast addresses and the number of usable hosts.
+
+<Solution>
+/27 → block 32 in the last octet: 0, 32, 64, … 192, 224. 200 lies in 192–223.
+
+Network **10.1.2.192**, broadcast **10.1.2.223**, **30** usable hosts (.193–.222).
+</Solution>
+
+## 3. Equal subnets
+
+Divide **192.168.10.0/24** into 4 equal subnets. Give each subnet and its host range.
+
+<Solution>
+4 subnets → borrow 2 bits → **/26** (mask 255.255.255.192, 64 addresses, 62 usable).
+
+| Subnet | Hosts | Broadcast |
+|---|---|---|
+| 192.168.10.0/26 | .1 – .62 | .63 |
+| 192.168.10.64/26 | .65 – .126 | .127 |
+| 192.168.10.128/26 | .129 – .190 | .191 |
+| 192.168.10.192/26 | .193 – .254 | .255 |
+</Solution>
+
+## 4. VLSM
+
+Using **200.10.20.0/24**, allocate subnets for LANs of 100, 50 and 25 hosts and one point-to-point WAN link.
+
+<Solution>
+Largest first, rounding each up to a power of two including network and broadcast:
+
+| Need | Block | Subnet | Usable |
+|---|---|---|---|
+| 100 | 128 → /25 | 200.10.20.0/25 | .1 – .126 |
+| 50 | 64 → /26 | 200.10.20.128/26 | .129 – .190 |
+| 25 | 32 → /27 | 200.10.20.192/27 | .193 – .222 |
+| 2 | 4 → /30 | 200.10.20.224/30 | .225 – .226 |
+
+Addresses .228–.255 remain free for growth.
+</Solution>
+
+## 5. Route aggregation
+
+Summarize 192.168.0.0/24, 192.168.1.0/24, 192.168.2.0/24 and 192.168.3.0/24 into one route.
+
+<Solution>
+The third octets 0–3 share their first 6 bits (000000xx), so 16 + 6 = 22 bits are common: **192.168.0.0/22**.
+</Solution>
+
+## 6. IP fragmentation
+
+A 4000-byte IPv4 datagram (20-byte header, no options) must cross a link with MTU 1500. Give each fragment's total length, offset field and MF flag.
+
+<Solution>
+Data = 3980 bytes. Max data per fragment = 1500 − 20 = 1480 (already a multiple of 8).
+
+| Fragment | Data bytes | Total length | Offset (bytes ÷ 8) | MF |
+|---|---|---|---|---|
+| 1 | 1480 | 1500 | 0 | 1 |
+| 2 | 1480 | 1500 | 1480 / 8 = **185** | 1 |
+| 3 | 1020 | 1040 | 2960 / 8 = **370** | 0 |
+</Solution>
+
+## 7. Delays
+
+A 1000-byte packet is sent over a 10 Mbps link that is 2000 km long (signal speed 2 × 10⁸ m/s). Find the transmission and propagation delays.
+
+<Solution>
+$T_t = 8000 \text{ bits} / 10^7 \text{ bps} = 0.8$ ms. $T_p = 2\times10^6 \text{ m} / 2\times10^8 \text{ m/s} = 10$ ms. Total ≈ **10.8 ms** (ignoring queuing and processing).
+</Solution>
+
+## 8. Sliding window efficiency
+
+A 1 Mbps link carries 1000-bit frames; one-way propagation delay is 20 ms. Find (a) stop-and-wait efficiency, (b) the window needed for 100 % utilization, (c) Go-Back-N efficiency with N = 7, (d) sequence-number bits for N = 7 in GBN and in Selective Repeat.
+
+<Solution>
+$T_t$ = 1000 / 10⁶ = 1 ms, so a = 20 / 1 = 20.
+
+(a) 1 / (1 + 40) = **2.44 %**. (b) 1 + 2a = **41** frames. (c) 7 / 41 = **17.1 %**.
+
+(d) GBN: window ≤ $2^m - 1$ → m = **3**. SR: window ≤ $2^{m-1}$ → m = **4**.
+</Solution>
+
+## 9. ALOHA
+
+What is the maximum throughput of pure and slotted ALOHA, and at what load?
+
+<Solution>
+Pure: $S = Ge^{-2G}$, maximized at G = 0.5 → $1/(2e)$ ≈ **18.4 %**. Slotted: $S = Ge^{-G}$, maximized at G = 1 → $1/e$ ≈ **36.8 %**. Slotting halves the vulnerable period.
+</Solution>
+
+## 10. CSMA/CD minimum frame
+
+A 10 Mbps CSMA/CD network is 2500 m long; signal speed 2 × 10⁸ m/s. What is the minimum frame size?
+
+<Solution>
+$T_p$ = 2500 / (2 × 10⁸) = 12.5 µs. Need $T_t \ge 2T_p$ = 25 µs → $L_{min}$ = 25 µs × 10 Mbps = **250 bits**. (Standard Ethernet uses 512 bits = 64 bytes, because its slot time also covers repeater delays.)
+</Solution>
+
+## 11. Bandwidth-delay product and TCP windows
+
+(a) What is the BDP of a 100 Mbps path with a 50 ms RTT? (b) What's the maximum TCP throughput with a 65,535-byte window and 100 ms RTT?
+
+<Solution>
+(a) 100 × 10⁶ × 0.05 = 5 × 10⁶ bits = **625,000 bytes** must be in flight.
+
+(b) 65,535 × 8 / 0.1 ≈ **5.24 Mbps**, regardless of link speed. Window scaling raises the limit.
+</Solution>
+
+## 12. TCP congestion window
+
+TCP Tahoe starts with cwnd = 1 MSS and ssthresh = 8 MSS. A timeout occurs during round 7. List cwnd for rounds 1–12.
+
+<Solution>
+| Round | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cwnd | 1 | 2 | 4 | 8 | 9 | 10 | 11 | 1 | 2 | 4 | 5 | 6 |
+
+Slow start doubles up to ssthresh 8, then +1 per RTT. At the timeout (cwnd 11): ssthresh = 11 / 2 → **5**, cwnd = 1. Slow start again, capped at 5, then linear growth.
+</Solution>
+
+## 13. RTT estimation
+
+EstimatedRTT = 100 ms, DevRTT = 25 ms. A new SampleRTT of 120 ms arrives. Compute the new values and RTO (α = 0.125, β = 0.25).
+
+<Solution>
+DevRTT = 0.75 × 25 + 0.25 × |120 − 100| = 18.75 + 5 = **23.75 ms**.
+EstimatedRTT = 0.875 × 100 + 0.125 × 120 = **102.5 ms**.
+RTO = 102.5 + 4 × 23.75 = **197.5 ms**.
+</Solution>
+
+## 14. CRC
+
+Compute the CRC for data **1101011011** with generator **10011** ($x^4 + x + 1$).
+
+<Solution>
+Append 4 zeros (degree of the generator) and divide 11010110110000 by 10011 using XOR (mod-2) division. Remainder: **1110**. Transmitted frame: 1101011011**1110**. The receiver divides the frame by 10011 and expects remainder 0.
+</Solution>
+
+## 15. RSA
+
+p = 17, q = 11, e = 7. Find n, φ(n) and d, then encrypt m = 88.
+
+<Solution>
+n = 187, φ = 16 × 10 = 160. d = 7⁻¹ mod 160 = **23** (7 × 23 = 161 ≡ 1). c = 88⁷ mod 187 = **11**. Check: 11²³ mod 187 = 88.
+</Solution>
+
+## 16. Distance vector update
+
+Routers A–B cost 1, B–C cost 2, A–C cost 7. Initially A's table to C says 7 (direct). B advertises distance 2 to C. What does A update? Then the B–C link fails: what problem can occur?
+
+<Solution>
+$D_A(C) = \min(7,\ 1 + 2) = 3$ via B.
+
+If B–C fails, B may hear A's advertisement "C at 3" and set its own distance to 1 + 3 = 4 via A, then A updates to 5 via B, and so on: **count to infinity** (until the alternative 7 via the direct link wins, or the metric hits RIP's infinity, 16). Split horizon/poison reverse stops A advertising its route to C back to B.
+</Solution>
