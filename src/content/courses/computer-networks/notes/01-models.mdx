@@ -1,0 +1,61 @@
+---
+title: Network models, devices and topologies
+order: 1
+---
+
+**Layering** splits networking into independent levels. Each layer offers a service to the one above and uses the one below, so you can change Wi-Fi to Ethernet without touching HTTP.
+
+### OSI (7 layers) vs TCP/IP (4–5 layers)
+
+| # | OSI layer | Job | PDU | Examples | Devices |
+|---|---|---|---|---|---|
+| 7 | Application | Network services for apps | Data/message | HTTP, DNS, SMTP, FTP | |
+| 6 | Presentation | Encoding, encryption, compression | | TLS (roughly), JPEG, ASCII | |
+| 5 | Session | Dialogs, checkpoints | | RPC, NetBIOS | |
+| 4 | Transport | Process-to-process delivery, reliability, ports | **Segment** (TCP) / datagram (UDP) | TCP, UDP | Firewalls (L4) |
+| 3 | Network | Logical addressing, routing across networks | **Packet** | IP, ICMP, OSPF | **Router** |
+| 2 | Data link | Framing, MAC addressing, error detection, access to the medium | **Frame** | Ethernet, Wi-Fi, PPP, HDLC | **Switch**, bridge, NIC |
+| 1 | Physical | Bits as signals | **Bit** | Cables, fibre, radio | **Hub**, repeater |
+
+Mnemonic (top down): **A**ll **P**eople **S**eem **T**o **N**eed **D**ata **P**rocessing.
+
+TCP/IP merges OSI 5–7 into **Application**, and 1–2 into **Network access/Link** (often taught as 5 layers: application, transport, network, link, physical). OSI is a reference model; TCP/IP is what the Internet actually runs.
+
+### Encapsulation
+
+Going down the stack, each layer adds its **header** (the data link layer also adds a trailer, the FCS). Going up, each layer strips its own header.
+
+```
+[ Eth hdr | IP hdr | TCP hdr | HTTP data | FCS ]
+   frame     packet   segment    message
+```
+
+### Addresses at each layer
+
+| Address | Layer | Size | Scope | Example |
+|---|---|---|---|---|
+| Port | Transport | 16 bits | Identifies a process | 443 |
+| IP address | Network | 32 bits (IPv4) / 128 (IPv6) | End to end, logical | 192.168.1.10 |
+| MAC address | Data link | 48 bits | One link (hop), burned into the NIC | 3C:22:FB:9A:10:7E |
+
+### Devices
+
+| Device | Layer | Behaviour |
+|---|---|---|
+| Repeater / hub | 1 | Regenerates and repeats bits to all ports; one collision domain |
+| Bridge / switch | 2 | Learns MAC addresses, forwards frames only to the right port; each port is its own collision domain; one broadcast domain (per VLAN) |
+| Router | 3 | Forwards packets between networks using IP; separates broadcast domains |
+| Gateway | Up to 7 | Translates between different protocols |
+| Firewall | 3–7 | Filters traffic by rules |
+
+### Topologies
+
+| Topology | Pros | Cons |
+|---|---|---|
+| Bus | Cheap, simple | One cable failure brings it down; collisions |
+| Star | Easy to manage; one link failure affects one node | Central switch is a single point of failure |
+| Ring | Orderly access (token) | One break can stop the ring (dual rings like FDDI fix it) |
+| Mesh | Very reliable, redundant | Expensive: $n(n-1)/2$ links for a full mesh |
+| Tree / hybrid | Scalable | Depends on the backbone |
+
+Network types by size: **PAN** (Bluetooth), **LAN** (building), **MAN** (city), **WAN** (country/world). Switching: **circuit switching** (dedicated path, telephone), **packet switching** (shared links, store-and-forward, the Internet).

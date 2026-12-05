@@ -1,0 +1,32 @@
+---
+title: Delay, throughput and bandwidth-delay product
+order: 2
+---
+
+### The four delays at each hop
+
+| Delay | Formula | Depends on |
+|---|---|---|
+| **Transmission** $T_t$ | $L / R$ (packet bits ÷ link rate) | Packet size, bandwidth |
+| **Propagation** $T_p$ | $d / v$ (distance ÷ signal speed, ≈ 2 × 10⁸ m/s in cable) | Distance |
+| Queuing | Varies | Congestion |
+| Processing | Microseconds | Router speed |
+
+Total delay per hop ≈ $T_t + T_p + T_{queue} + T_{proc}$.
+
+Example: a 1000-byte packet on a 10 Mbps link over 2000 km: $T_t = 8000 / 10^7 = 0.8$ ms, $T_p = 2\times10^6 / 2\times10^8 = 10$ ms. Propagation dominates long links; transmission dominates slow links.
+
+Over n store-and-forward links (equal rate, no queuing): $n \cdot L/R$ + propagation.
+
+### Throughput and RTT
+
+- **Bandwidth**: the link's maximum rate. **Throughput**: what you actually get end to end, limited by the **bottleneck** link.
+- **RTT** (round-trip time): time for a packet to go and its reply to return ≈ $2T_p$ + transmission + queuing.
+
+### Bandwidth-delay product (BDP)
+
+$\text{BDP} = R \times \text{RTT}$: the number of bits "in flight" needed to keep the pipe full.
+
+100 Mbps × 50 ms = 5 × 10⁶ bits = **625,000 bytes**. A sender must be allowed at least this much unacknowledged data (window), or the link sits idle.
+
+That's why TCP's original 64 KB window limit (65,535 bytes) caps throughput at window ÷ RTT: with RTT 100 ms that's 65535 × 8 / 0.1 ≈ **5.24 Mbps**, however fast the link. The **window scale** option fixes it.

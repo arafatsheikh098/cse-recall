@@ -1,0 +1,44 @@
+---
+summary: How data gets from one program to another across the Internet, layer by layer. OSI and TCP/IP, Ethernet, IP addressing and subnetting, routing, TCP and UDP, DNS and HTTP. A staple of every fresher interview and IT job exam.
+prereqs:
+  - Data Communication (signals, encoding, error detection)
+  - Operating Systems (processes, sockets)
+focus:
+  - OSI vs TCP/IP layers, what each does, and which devices and protocols live where
+  - Subnetting and CIDR numericals (network, broadcast, host range, VLSM)
+  - TCP vs UDP, the three-way handshake, flow control vs congestion control
+  - Routing (distance vector vs link state, RIP, OSPF, BGP), ARP, DHCP, NAT
+  - DNS resolution and "what happens when you type a URL"
+  - HTTP/HTTPS, TLS basics, common ports
+pitfalls:
+  - mistake: Confusing flow control with congestion control.
+    fix: Flow control protects the **receiver** (receive window, rwnd). Congestion control protects the **network** (congestion window, cwnd). TCP sends min(rwnd, cwnd).
+  - mistake: Counting the network and broadcast addresses as usable hosts.
+    fix: Usable hosts in a subnet = $2^{h} - 2$, where h is the number of host bits. A /30 has exactly 2 usable addresses.
+  - mistake: Saying a switch works at layer 3 or a router at layer 2.
+    fix: Hub = physical (layer 1), switch/bridge = data link (layer 2, MAC addresses), router = network (layer 3, IP addresses). Layer-3 switches exist but are routers in function.
+  - mistake: Assuming UDP is "unreliable" so it's always worse.
+    fix: UDP has no handshake, no retransmission and no head-of-line blocking, which is exactly what DNS, VoIP, games and QUIC want. Reliability can be added in the application.
+  - mistake: Thinking HTTPS encrypts which site you visit from everyone.
+    fix: TLS encrypts the content and URL path, but the destination IP and (usually) the server name in the TLS handshake (SNI) are visible to the network.
+  - mistake: Forgetting that fragment offsets are in units of 8 bytes.
+    fix: Every fragment except the last must carry a multiple of 8 data bytes; the offset field stores bytes ÷ 8.
+  - mistake: Using the classful mask when a CIDR prefix is given.
+    fix: With CIDR, the prefix length alone decides the network part. 172.16.45.130/20 is in 172.16.32.0/20, not in a class B /16.
+  - mistake: Mixing up ARP and DNS.
+    fix: DNS maps a name to an IP address. ARP maps an IP address to a MAC address on the local network.
+---
+
+## Why this course matters
+
+Networking questions appear in nearly every software, DevOps, telecom and bank IT interview, and subnetting is a favourite in written tests. The good news: a small set of ideas (layering, addressing, reliable delivery, routing) explains almost everything.
+
+<Mermaid code={`graph TD
+  A["Application: HTTP, DNS, SMTP, FTP, SSH, DHCP"] --> T["Transport: TCP, UDP (ports)"]
+  T --> N["Network: IP, ICMP, routing (IP addresses)"]
+  N --> L["Data link: Ethernet, Wi-Fi, ARP, switches (MAC addresses)"]
+  L --> P["Physical: cables, radio, signals, hubs"]`} caption="The TCP/IP stack, top to bottom" />
+
+## The one-paragraph story
+
+Your browser asks **DNS** for the server's IP address, opens a **TCP** connection (three-way handshake) to port 443, and negotiates **TLS**. The HTTP request is split into TCP segments, each wrapped in an **IP** packet addressed to the server. Your computer uses **ARP** to find the MAC address of its default gateway and sends **Ethernet/Wi-Fi** frames to it. Routers forward the packet hop by hop using routing tables built by **OSPF** and **BGP**. TCP at the server reassembles the stream, acknowledges it, and the response travels back the same way.
