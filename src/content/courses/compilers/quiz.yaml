@@ -1,0 +1,295 @@
+questions:
+  - q: Which phase of a compiler groups characters into tokens?
+    options: [Syntax analysis, Lexical analysis, Semantic analysis, Code generation]
+    answer: 1
+    explanation: |-
+      The lexical analyser (scanner) reads characters and produces tokens such as identifiers, numbers and operators.
+    difficulty: easy
+    tags: [intro]
+  - q: Type checking is done mainly in which phase?
+    options: [Lexical analysis, Syntax analysis, Semantic analysis, Code optimization]
+    answer: 2
+    explanation: |-
+      Type compatibility can't be expressed in a context-free grammar, so it's checked in semantic analysis on the AST.
+    difficulty: easy
+    tags: [intro]
+  - q: A compiler that runs on x86 and produces ARM code is a
+    options: [Cross-compiler, Decompiler, Just-in-time compiler, Source-to-source compiler]
+    answer: 0
+    explanation: |-
+      A cross-compiler runs on one platform and targets another.
+    difficulty: easy
+    tags: [intro]
+  - q: Which component resolves references to functions defined in other object files?
+    options: [Assembler, Loader, Linker, Preprocessor]
+    answer: 2
+    explanation: |-
+      The linker combines object files and libraries and resolves external symbols; the loader then places the program in memory.
+    difficulty: easy
+    tags: [intro]
+  - q: "How many tokens are in `printf(\"sum = %d\", a + b);`?"
+    options: ["7", "9", "11", "13"]
+    answer: 1
+    explanation: |-
+      printf, (, "sum = %d", comma, a, +, b, ), ; = 9. The whole string literal is one token.
+    difficulty: medium
+    tags: [lexical]
+  - q: "How many tokens are in `if (a >= b) a++; else b--;`?"
+    options: ["11", "13", "15", "17"]
+    answer: 1
+    explanation: |-
+      if, (, a, >=, b, ), a, ++, ;, else, b, --, ; = 13. >=, ++ and -- are single tokens by longest match.
+    difficulty: medium
+    tags: [lexical]
+  - q: The rule that makes a scanner read <= as one token rather than < followed by = is
+    options: [Left factoring, Longest match, Backpatching, Lookahead of zero]
+    answer: 1
+    explanation: |-
+      Maximal munch: the scanner prefers the longest prefix matching any token pattern.
+    difficulty: easy
+    tags: [lexical]
+  - q: Sentinels in the two-buffer input scheme are used to
+    options: [Mark keywords, Reduce the number of tests per character, Store the symbol table, Detect syntax errors]
+    answer: 1
+    explanation: |-
+      An eof sentinel at the end of each buffer half lets the inner loop check one condition (is this the sentinel?) instead of two (end of buffer and character class).
+    difficulty: medium
+    tags: [lexical]
+  - q: The most common data structure for a symbol table is a
+    options: [Linked list, Hash table, Stack only, Queue]
+    answer: 1
+    explanation: |-
+      Hash tables give O(1) average insert and lookup; scopes are handled with a stack of tables or scope numbers.
+    difficulty: easy
+    tags: [lexical]
+  - q: Why can't a recursive-descent parser handle A → Aα | β directly?
+    options: [It's ambiguous, It loops forever on left recursion, It needs two tokens of lookahead, β must be a terminal]
+    answer: 1
+    explanation: |-
+      A() would call A() again without consuming input. Rewrite it as A → βA′, A′ → αA′ | ε.
+    difficulty: easy
+    tags: [parsing]
+  - q: After removing left recursion from E → E + T | T you get
+    options: ["E → T + E | T", "E → TE′, E′ → +TE′ | ε", "E → +TE | ε", "E → E′T, E′ → E′+ | ε"]
+    answer: 1
+    explanation: |-
+      A → Aα | β becomes A → βA′, A′ → αA′ | ε with α = +T and β = T.
+    difficulty: easy
+    tags: [parsing]
+  - q: Left factoring is needed when
+    options: [A grammar is left-recursive, Two alternatives of a nonterminal start with the same symbols, A grammar has ε-productions, The grammar is in CNF]
+    answer: 1
+    explanation: |-
+      A common prefix stops a predictive parser from choosing the alternative with one lookahead token.
+    difficulty: easy
+    tags: [parsing]
+  - q: Which symbol can never appear in a FOLLOW set?
+    options: [\$, ε, ")", A terminal]
+    answer: 1
+    explanation: |-
+      FOLLOW sets contain terminals and the end marker \$. ε appears only in FIRST sets.
+    difficulty: easy
+    tags: [ll1]
+  - q: "For E → TE′, E′ → +TE′ | ε, T → FT′, T′ → *FT′ | ε, F → (E) | id, FOLLOW(T′) is"
+    options: ["{+, ), $}", "{*, +, ), $}", "{), $}", "{+, *}"]
+    answer: 0
+    explanation: |-
+      T′ is at the end of T's rule, so FOLLOW(T′) = FOLLOW(T) = FIRST(E′) − ε plus FOLLOW(E) = {+, ), $}.
+    difficulty: medium
+    tags: [ll1]
+  - q: "For the same grammar, FOLLOW(F) is"
+    options: ["{+, ), $}", "{*, +, ), $}", "{(, id}", "{*, $}"]
+    answer: 1
+    explanation: |-
+      F is followed by T′, so FOLLOW(F) contains FIRST(T′) − ε = {*}; since T′ can vanish, it also contains FOLLOW(T) = {+, ), $}.
+    difficulty: medium
+    tags: [ll1]
+  - q: In the LL(1) table, the entry M[E′, )] for that grammar is
+    options: ["E′ → +TE′", "E′ → ε", "Error", "E → TE′"]
+    answer: 1
+    explanation: |-
+      ) ∈ FOLLOW(E′) and E′ → ε, so the ε-production goes in M[E′, )].
+    difficulty: medium
+    tags: [ll1]
+  - q: A grammar is NOT LL(1) if
+    options: [It has ε-productions, Some LL(1) table cell has two productions, It has more than 5 nonterminals, It uses parentheses]
+    answer: 1
+    explanation: |-
+      A multiply-defined entry means one token of lookahead can't decide which production to use.
+    difficulty: easy
+    tags: [ll1]
+  - q: Bottom-up parsers produce
+    options: [A leftmost derivation, A rightmost derivation in reverse, A leftmost derivation in reverse, No derivation]
+    answer: 1
+    explanation: |-
+      Each reduction undoes one step of a rightmost derivation, from the input back to the start symbol.
+    difficulty: easy
+    tags: [lr]
+  - q: The dangling-else problem produces which conflict in an LR parser?
+    options: [Reduce/reduce, Shift/reduce, Shift/shift, Accept/reject]
+    answer: 1
+    explanation: |-
+      After "if E then S" with else next, the parser can reduce the inner if or shift the else. Shifting (else matches the nearest if) is the usual resolution.
+    difficulty: medium
+    tags: [lr]
+  - q: How many states does the canonical LR(0) collection for E → E+T | T, T → T*F | F, F → (E) | id have?
+    options: ["9", "10", "12", "14"]
+    answer: 2
+    explanation: |-
+      Twelve item sets, I₀ to I₁₁ (generated by script; matches the classic textbook construction).
+    difficulty: medium
+    tags: [lr]
+  - q: SLR(1) places a reduce action for A → α· on
+    options: [Every terminal, Terminals in FIRST(A), Terminals in FOLLOW(A), Only the end marker]
+    answer: 2
+    explanation: |-
+      That's the difference from LR(0), which reduces on every terminal.
+    difficulty: easy
+    tags: [lr]
+  - q: Which parser is the most powerful (accepts the most grammars)?
+    options: [LR(0), SLR(1), LALR(1), Canonical LR(1)]
+    answer: 3
+    explanation: |-
+      LR(0) ⊂ SLR(1) ⊂ LALR(1) ⊂ CLR(1).
+    difficulty: easy
+    tags: [lr]
+  - q: For S → AA, A → aA | b, the canonical LR(1) automaton has 10 states. The LALR(1) automaton has
+    options: ["5", "7", "10", "14"]
+    answer: 1
+    explanation: |-
+      LALR merges LR(1) states with the same core, leaving the 7 LR(0) cores (computed by script).
+    difficulty: hard
+    tags: [lr]
+  - q: When LR(1) states are merged into LALR(1) states, which new conflict can appear?
+    options: [Shift/reduce, Reduce/reduce, Both, Neither]
+    answer: 1
+    explanation: |-
+      Merged states have the same cores, so their shift actions are identical; only the union of lookaheads can make two reductions collide.
+    difficulty: hard
+    tags: [lr]
+  - q: yacc and bison generate which kind of parser?
+    options: [LL(1), SLR(1), LALR(1), Canonical LR(1)]
+    answer: 2
+    explanation: |-
+      LALR(1): nearly the power of CLR(1) with SLR-sized tables.
+    difficulty: easy
+    tags: [lr]
+  - q: An SDD that uses only synthesized attributes is called
+    options: [L-attributed, S-attributed, Inherited, Circular]
+    answer: 1
+    explanation: |-
+      S-attributed SDDs can be evaluated bottom-up, e.g. during LR reductions.
+    difficulty: easy
+    tags: [sdt]
+  - q: In "int a, b, c", the type is passed to each identifier using a(n)
+    options: [Synthesized attribute, Inherited attribute, Lexical value, Backpatch list]
+    answer: 1
+    explanation: |-
+      The type comes from the left sibling (T) and flows down into the identifier list: L.inh = T.type.
+    difficulty: medium
+    tags: [sdt]
+  - q: Using the desk-calculator SDD, what value does 3 * 5 + 4 compute?
+    options: ["17", "19", "27", "35"]
+    answer: 1
+    explanation: |-
+      The grammar gives * higher precedence: T.val = 15, then E.val = 15 + 4 = 19.
+    difficulty: easy
+    tags: [sdt]
+  - q: Checking that an array index is within bounds is usually
+    options: [A lexical check, A static type check, A dynamic (run-time) check, Done by the linker]
+    answer: 2
+    explanation: |-
+      Index values are generally known only at run time, so bounds checks happen then (Java throws ArrayIndexOutOfBoundsException).
+    difficulty: easy
+    tags: [types]
+  - q: Converting an int to float automatically in 2 * 3.5 is called
+    options: [Casting, Coercion, Overloading, Unification]
+    answer: 1
+    explanation: |-
+      Coercion is an implicit conversion inserted by the compiler; a cast is written explicitly.
+    difficulty: easy
+    tags: [types]
+  - q: Which field of an activation record points to the caller's activation record?
+    options: [Access link, Control link, Return value, Saved registers]
+    answer: 1
+    explanation: |-
+      The control (dynamic) link points to the caller. The access (static) link points to the lexically enclosing procedure.
+    difficulty: medium
+    tags: [runtime]
+  - q: Recursion is impossible with which storage allocation strategy?
+    options: [Stack allocation, Heap allocation, Static allocation, Register allocation]
+    answer: 2
+    explanation: |-
+      With static allocation each local has one fixed address, so nested activations would overwrite each other.
+    difficulty: easy
+    tags: [runtime]
+  - q: "void f(int x, int y) { x = x + 1; y = y + x; } is called as f(a, a) with a = 1, using call by reference. Afterwards a is"
+    options: ["1", "2", "3", "4"]
+    answer: 3
+    explanation: |-
+      x and y both alias a: x = x + 1 makes a = 2, then y = y + x makes a = 2 + 2 = 4 (verified with C++ references).
+    difficulty: hard
+    tags: [runtime]
+  - q: Which language feature typically uses dynamic scoping?
+    options: [Local variables in C, Local variables in Java, The local keyword in bash, Python closures]
+    answer: 2
+    explanation: |-
+      A bash function sees the caller's local variables, which is dynamic scoping. C, Java and Python use static (lexical) scope.
+    difficulty: medium
+    tags: [runtime]
+  - q: In triples, the result of an instruction is referred to by
+    options: [A temporary name, Its position (index), A register number, A label]
+    answer: 1
+    explanation: |-
+      Triples have no result field; later instructions refer to (i). Quadruples name results explicitly.
+    difficulty: easy
+    tags: [ir]
+  - q: Which representation makes reordering instructions easiest without renumbering references?
+    options: [Triples, Indirect triples, Postfix, Syntax tree]
+    answer: 1
+    explanation: |-
+      Indirect triples keep a separate list of pointers to triples; the optimizer reorders the list. (Quadruples are also easy to move.)
+    difficulty: medium
+    tags: [ir]
+  - q: int a[10][20] is row-major at base 1000 with 4-byte ints. The address of a[3][5] is
+    options: ["1065", "1260", "1340", "1460"]
+    answer: 1
+    explanation: |-
+      1000 + (3 × 20 + 5) × 4 = 1000 + 260 = 1260.
+    difficulty: medium
+    tags: [ir]
+  - q: Which instruction is NOT necessarily a leader of a basic block?
+    options: [The first instruction, The target of a jump, The instruction right after a jump, The instruction right before a jump]
+    answer: 3
+    explanation: |-
+      The instruction before a jump normally sits inside the block that the jump ends (it's a leader only if one of the other rules also applies). The other three always start new blocks.
+    difficulty: easy
+    tags: [optimization]
+  - q: Replacing t = 4 * i inside a loop with t = t + 4 is
+    options: [Constant folding, Strength reduction, Dead code elimination, Copy propagation]
+    answer: 1
+    explanation: |-
+      A multiplication is replaced by a cheaper addition, using the fact that i increases by 1 each iteration.
+    difficulty: easy
+    tags: [optimization]
+  - q: Moving x = a * b out of a loop where a and b don't change is
+    options: [Loop unrolling, Loop-invariant code motion, Inlining, Peephole optimization]
+    answer: 1
+    explanation: |-
+      The computation is invariant across iterations, so it's hoisted to the loop preheader.
+    difficulty: easy
+    tags: [optimization]
+  - q: A DAG for a basic block is mainly used to detect
+    options: [Syntax errors, Common subexpressions, Unreachable functions, Type errors]
+    answer: 1
+    explanation: |-
+      Identical computations map to the same node, so they're computed once.
+    difficulty: easy
+    tags: [optimization]
+  - q: Register allocation is commonly modelled as
+    options: [Shortest path, Graph colouring, Topological sort, Minimum spanning tree]
+    answer: 1
+    explanation: |-
+      Variables that are live at the same time interfere and can't share a register: colour the interference graph with k colours for k registers.
+    difficulty: easy
+    tags: [codegen]
