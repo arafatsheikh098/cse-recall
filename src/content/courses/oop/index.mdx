@@ -1,0 +1,61 @@
+---
+summary: Classes, objects and the four pillars (encapsulation, abstraction, inheritance, polymorphism) in Java, with the C++ differences interviewers ask about. Almost every software-engineering interview has an OOP round.
+prereqs:
+  - Structured Programming in C (functions, pointers, memory)
+focus:
+  - The four pillars with real examples, not just definitions
+  - Overloading vs overriding, dynamic method dispatch, upcasting and downcasting
+  - Abstract class vs interface, composition vs inheritance
+  - Java specifics. String immutability and the string pool, == vs equals, equals/hashCode contract, pass-by-value
+  - Exceptions (checked vs unchecked, finally), collections (HashMap internals), threads and synchronization
+  - C++ specifics. Virtual functions and the vtable, virtual destructors, object slicing, the diamond problem
+  - SOLID principles
+pitfalls:
+  - mistake: Saying Java passes objects by reference.
+    fix: Java is always **pass-by-value**. For objects, the value copied is the reference, so a method can mutate the object but can't make the caller's variable point somewhere else.
+  - mistake: Comparing strings with `==`.
+    fix: "`==` compares references. Use `equals()` for content. `\"java\" == new String(\"java\")` is false."
+  - mistake: Overriding `equals()` without `hashCode()`.
+    fix: Equal objects must have equal hash codes, or `HashSet`/`HashMap` will treat them as different keys and store duplicates.
+  - mistake: Believing static methods can be overridden.
+    fix: Static methods are **hidden**, not overridden. The call is resolved by the reference's compile-time type, so there's no polymorphism.
+  - mistake: Expecting fields to behave polymorphically.
+    fix: >-
+      Only instance methods are dispatched dynamically. A field access uses the reference type: `Parent p = new Child(); p.name` reads Parent's field.
+  - mistake: Calling an overridable method from a constructor.
+    fix: In Java the subclass override runs before the subclass's fields are initialized (it sees 0/null). In C++ the base version runs. Keep constructors free of virtual calls.
+  - mistake: Forgetting a virtual destructor in a C++ base class.
+    fix: Deleting a derived object through a base pointer without a virtual destructor is undefined behaviour; typically only the base destructor runs and resources leak.
+  - mistake: Using inheritance just to reuse code.
+    fix: Inherit only for a true **is-a** relationship that satisfies Liskov substitution. Otherwise prefer **composition** (has-a).
+  - mistake: Catching `Exception` (or `Throwable`) everywhere and ignoring it.
+    fix: Catch the most specific exception you can handle, log or rethrow the rest, and never swallow exceptions silently.
+---
+
+## Why this course matters
+
+Every company that writes Java, C#, C++, Python or Kotlin asks OOP questions, usually in the first technical round. They check whether you can **model a problem with classes** and whether you really understand what happens at runtime (dispatch, memory, equality).
+
+<Mermaid code={`graph TD
+  OOP[Object-oriented programming] --> E[Encapsulation]
+  OOP --> AB[Abstraction]
+  OOP --> I[Inheritance]
+  OOP --> P[Polymorphism]
+  E --> E1[private fields + getters/setters, access modifiers]
+  AB --> A1[abstract classes, interfaces]
+  I --> I1[extends, super, method overriding, is-a]
+  P --> P1["compile time: overloading"]
+  P --> P2["runtime: overriding, dynamic dispatch"]
+  OOP --> J[Java platform]
+  J --> J1[JVM, strings, exceptions, collections, threads, I/O]
+  OOP --> D[Design]
+  D --> D1[SOLID, composition, design patterns]`} caption="Topic map" />
+
+## How OOP rounds usually go
+
+1. Definitions with examples: "Explain polymorphism with a real example."
+2. Comparisons: overloading vs overriding, abstract class vs interface, `==` vs `equals`, `final`/`finally`/`finalize`.
+3. Output prediction: short code with constructors, static blocks, overriding, string comparison or exceptions.
+4. Small design problems: "Design a parking lot / library system": identify classes, relationships and responsibilities.
+
+All Java behaviour shown in these notes was verified on OpenJDK 11, and C++ behaviour with clang (C++17).

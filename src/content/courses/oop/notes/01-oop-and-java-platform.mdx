@@ -1,0 +1,65 @@
+---
+title: OOP concepts and the Java platform
+order: 1
+---
+
+**Procedural programming** organizes code around functions that operate on shared data. **Object-oriented programming** bundles data and the functions that operate on it into **objects**, and models a program as objects interacting by sending messages (calling methods).
+
+| | Procedural (C) | Object-oriented (Java, C++) |
+|---|---|---|
+| Unit | Function | Class / object |
+| Data | Often global or passed around | Encapsulated inside objects |
+| Reuse | Functions, libraries | Inheritance, composition, polymorphism |
+| Security | Data freely accessible | Access control (private, protected…) |
+| Scales to | Small/medium programs | Large systems with many developers |
+
+- A **class** is a blueprint: fields (state) + methods (behaviour).
+- An **object** is an instance of a class with its own state, created at runtime (in Java with `new`, on the heap).
+- Every object has **state**, **behaviour** and **identity**.
+
+### The four pillars, in one line each
+
+1. **Encapsulation**: bundle data with methods and hide the internals (`private` fields, public methods).
+2. **Abstraction**: expose *what* an object does, hide *how* (interfaces, abstract classes).
+3. **Inheritance**: a class acquires the members of another (`extends`), modelling **is-a**.
+4. **Polymorphism**: one interface, many forms. The same call does different things depending on the object (overloading and overriding).
+
+### How Java runs: JDK, JRE, JVM
+
+<Mermaid code={`graph LR
+  S[Hello.java] -->|javac| B[Hello.class bytecode]
+  B --> CL[Class loader]
+  CL --> V[Bytecode verifier]
+  V --> X[Interpreter + JIT compiler]
+  X --> N[Native machine code]`} caption="Write once, run anywhere: the same bytecode runs on any JVM" />
+
+| Term | What it is |
+|---|---|
+| **JVM** | Virtual machine that loads, verifies and executes bytecode; platform-specific |
+| **JRE** | JVM + standard class libraries: enough to *run* Java |
+| **JDK** | JRE + development tools (`javac`, `jar`, `javadoc`, debugger): needed to *develop* |
+| **JIT** | Just-in-time compiler: compiles hot bytecode to native code at runtime for speed |
+| **Bytecode** | Platform-independent instructions in `.class` files |
+
+Java's selling points: platform independence, automatic memory management (garbage collection), strong typing, no explicit pointers, built-in multithreading, a large standard library, and security (bytecode verification, no pointer arithmetic).
+
+```java
+public class Hello {
+    public static void main(String[] args) {     // entry point
+        System.out.println("Hello, world");
+    }
+}
+```
+
+`main` is `public` (called by the JVM from outside), `static` (no object exists yet), `void` (returns nothing to the JVM), and takes the command-line arguments as `String[]`.
+
+### JVM memory areas
+
+| Area | Holds | Shared? |
+|---|---|---|
+| **Heap** | All objects and arrays; managed by the garbage collector | Shared by all threads |
+| **Stack** (one per thread) | Method frames: local variables, partial results, references | Per thread |
+| Method area / Metaspace | Class metadata, static variables, constant pool | Shared |
+| PC register, native stack | Current instruction, native method calls | Per thread |
+
+`StackOverflowError` = recursion too deep. `OutOfMemoryError` = heap exhausted.

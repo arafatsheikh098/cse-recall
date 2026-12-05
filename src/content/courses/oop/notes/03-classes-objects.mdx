@@ -1,0 +1,98 @@
+---
+title: Classes, objects and constructors
+order: 3
+---
+
+```java
+public class BankAccount {
+    private static int count = 0;          // shared by all accounts
+    private final String id;               // set once
+    private double balance;                 // hidden state
+
+    public BankAccount(String id) { this(id, 0.0); }          // constructor chaining with this(...)
+    public BankAccount(String id, double opening) {           // overloaded constructor
+        this.id = id;                       // this disambiguates field vs parameter
+        this.balance = opening;
+        count++;
+    }
+    public void deposit(double amt) {
+        if (amt <= 0) throw new IllegalArgumentException("amount must be positive");
+        balance += amt;
+    }
+    public double getBalance() { return balance; }   // read-only access, no setter
+    public static int getCount() { return count; }
+}
+```
+
+### Constructors
+
+- Same name as the class, **no return type**, called automatically by `new`.
+- If you write **no** constructor, the compiler adds a no-argument **default constructor**. If you write any constructor, it doesn't.
+- **Overloaded constructors** differ in parameter lists. `this(...)` calls another constructor of the same class; `super(...)` calls the parent's. Either must be the **first statement**, so you can't use both.
+- Constructors are **not inherited** and can't be `final`, `static` or `abstract`. They can be `private` (singletons, factory methods, utility classes).
+- A **copy constructor** (`BankAccount(BankAccount other)`) is a convention in Java; C++ generates one automatically.
+
+### Initialization order
+
+When you run `new Child()` for the first time:
+
+1. Static blocks and static fields: **parent first, then child** (once per class, at class loading).
+2. For each object: parent instance initializers and field initializers, then the parent constructor body.
+3. Child instance initializers and field initializers, then the child constructor body.
+
+```java
+class Parent {
+    static { System.out.println("1 Parent static block"); }
+    { System.out.println("3 Parent instance block"); }
+    Parent() { System.out.println("4 Parent constructor"); show(); }
+    void show() { System.out.println("Parent.show"); }
+}
+class Child extends Parent {
+    static { System.out.println("2 Child static block"); }
+    { System.out.println("5 Child instance block"); }
+    int x = 10;
+    Child() { System.out.println("6 Child constructor"); }
+    @Override void show() { System.out.println("Child.show x=" + x); }
+}
+// new Child() prints:
+// 1 Parent static block
+// 2 Child static block
+// 3 Parent instance block
+// 4 Parent constructor
+// Child.show x=0          ← the override runs before Child's field initializers!
+// 5 Child instance block
+// 6 Child constructor
+```
+
+### Access modifiers
+
+| Modifier | Same class | Same package | Subclass (other package) | Everywhere |
+|---|---|---|---|---|
+| `private` | ✅ | ❌ | ❌ | ❌ |
+| *(default / package-private)* | ✅ | ✅ | ❌ | ❌ |
+| `protected` | ✅ | ✅ | ✅ (through inheritance) | ❌ |
+| `public` | ✅ | ✅ | ✅ | ✅ |
+
+A top-level class can only be `public` or package-private. One public class per `.java` file, matching the file name.
+
+### Objects and memory
+
+```java
+BankAccount a = new BankAccount("A1");   // a (on the stack) refers to an object on the heap
+BankAccount b = a;                        // b refers to the SAME object (no copy)
+a = null;                                 // object still reachable through b
+b = null;                                 // now unreachable → eligible for garbage collection
+```
+
+**Garbage collection** reclaims objects that are no longer reachable from any GC root (local variables, static fields, active threads). You can't force it (`System.gc()` is only a hint). Modern JVMs use generational collectors (young/old generations) such as G1.
+
+### Inner classes
+
+| Kind | Notes |
+|---|---|
+| Static nested class | No outer instance needed; like a top-level class scoped inside another |
+| Inner (non-static) class | Tied to an outer instance; can access its private members |
+| Local class | Declared inside a method |
+| Anonymous class | Declared and instantiated in one expression, e.g. a one-off `Comparator` or listener |
+
+Since Java 8, a **lambda** replaces an anonymous class for any **functional interface** (an interface with one abstract method): `list.sort((x, y) -> x - y);`

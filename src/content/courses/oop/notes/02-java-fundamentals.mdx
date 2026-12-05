@@ -1,0 +1,108 @@
+---
+title: Java fundamentals that interviews probe
+order: 2
+---
+
+### Primitive types
+
+| Type | Size | Default | Range / notes |
+|---|---|---|---|
+| `byte` | 8 bit | 0 | −128 … 127 |
+| `short` | 16 bit | 0 | −32,768 … 32,767 |
+| `int` | 32 bit | 0 | about ±2.1 × 10⁹ |
+| `long` | 64 bit | 0L | about ±9.2 × 10¹⁸ |
+| `float` | 32 bit | 0.0f | ~7 decimal digits |
+| `double` | 64 bit | 0.0 | ~15 decimal digits |
+| `char` | 16 bit | `'\u0000'` | Unsigned UTF-16 code unit |
+| `boolean` | JVM-dependent | false | Not convertible to/from int |
+
+Fields and array elements get default values; **local variables don't** (the compiler rejects using one before assignment). Object references default to `null`.
+
+**Wrapper classes** (`Integer`, `Double` …) let primitives be used as objects (e.g. in collections). Conversion is automatic: **autoboxing** (`int` → `Integer`) and **unboxing**. Unboxing a `null` throws `NullPointerException`.
+
+```java
+Integer a = 127, b = 127, c = 128, d = 128;
+System.out.println(a == b);       // true:  values −128..127 are cached
+System.out.println(c == d);       // false: two different objects
+System.out.println(c.equals(d));  // true:  compare values with equals()
+```
+
+### Operators that trip people up
+
+```java
+System.out.println(7 / 2);          // 3   (integer division)
+System.out.println(7.0 / 2);        // 3.5
+System.out.println(-7 % 3);         // -1  (sign follows the dividend)
+System.out.println(1 + 2 + "3" + 4 + 5);  // "3345": left to right, + becomes concatenation after the String
+System.out.println('A' + 1);        // 66  (char promoted to int)
+System.out.println(0.1 + 0.2 == 0.3);     // false (floating-point rounding)
+short s = 10; s += 5;               // OK: compound assignment casts implicitly (s = s + 5 would not compile)
+```
+
+### Strings
+
+`String` is **immutable**: every "modification" creates a new object.
+
+```java
+String s1 = "java", s2 = "java", s3 = new String("java");
+s1 == s2          // true:  both literals refer to the same object in the String pool
+s1 == s3          // false: new String always creates a new heap object
+s1.equals(s3)     // true:  same characters
+s1 == s3.intern() // true:  intern() returns the pooled copy
+
+String s = "a";
+s.concat("b");    // result discarded
+System.out.println(s);   // "a"
+```
+
+Why immutable? Safe sharing in the string pool, thread safety, safe use as `HashMap` keys (hash code can be cached), and security (file paths, class names can't be changed after a check).
+
+| | `String` | `StringBuilder` | `StringBuffer` |
+|---|---|---|---|
+| Mutable | No | Yes | Yes |
+| Thread-safe | Yes (immutable) | No | Yes (synchronized) |
+| Speed for repeated edits | Slow (new object each time) | **Fastest** | Slower than StringBuilder |
+
+Use `StringBuilder` to build strings in a loop; `s += x` in a loop is O(n²).
+
+### Java is always pass-by-value
+
+```java
+static void swap(int a, int b) { int t = a; a = b; b = t; }
+static void change(StringBuilder sb) {
+    sb.append(" world");          // mutates the caller's object (same reference copied)
+    sb = new StringBuilder("new"); // only rebinds the local copy
+}
+int x = 1, y = 2; swap(x, y);              // x, y still 1 2
+StringBuilder sb = new StringBuilder("hello");
+change(sb);                                 // sb is "hello world"
+```
+
+### Arrays
+
+```java
+int[] a = new int[3];              // {0, 0, 0}; a.length is a field, not a method
+int[][] grid = new int[3][4];      // array of arrays; rows can differ in length (jagged)
+int[] b = {5, 2, 9};
+Arrays.sort(b);                    // dual-pivot quicksort for primitives
+int idx = Arrays.binarySearch(b, 9);
+```
+
+Accessing `a[3]` throws `ArrayIndexOutOfBoundsException`; Java checks every array access.
+
+### `static`
+
+- **Static variable**: one copy shared by all objects of the class (e.g. a counter of instances).
+- **Static method**: belongs to the class; can't use `this` or non-static members directly. Called as `ClassName.method()`.
+- **Static block**: runs once, when the class is first loaded.
+- **Static nested class**: doesn't need an outer instance.
+
+### `final`, `finally`, `finalize`
+
+| Keyword | Meaning |
+|---|---|
+| `final` variable | Assigned once (a constant; for a reference, the reference can't change but the object can) |
+| `final` method | Can't be overridden |
+| `final` class | Can't be extended (e.g. `String`) |
+| `finally` | Block after try/catch that always runs (cleanup) |
+| `finalize()` | Old GC hook called before an object is collected; **deprecated** since Java 9, don't rely on it |
