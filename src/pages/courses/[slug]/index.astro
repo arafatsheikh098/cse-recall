@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection, getEntry, render } from 'astro:content';
 import CourseLayout from '../../../layouts/CourseLayout.astro';
 import { mdxComponents } from '../../../components/mdx';
 import { getCourseSlugs, getNotes } from '../../../lib/courses';
@@ -15,6 +15,20 @@ const slug = entry.id;
 const { Content } = await render(entry);
 const notes = await getNotes(slug);
 const base = url(`/courses/${slug}`);
+const [cheat, cards, quiz, interview] = await Promise.all([
+  getEntry('cheatsheets', slug),
+  getEntry('flashcards', slug),
+  getEntry('quizzes', slug),
+  getEntry('interviews', slug),
+]);
+// Only suggest steps whose content exists, so partly written courses have no dead links.
+const steps = [
+  { show: notes.length > 0, href: 'notes', label: 'Read the notes', rest: ' and mark sections reviewed' },
+  { show: !!cheat, href: 'cheatsheet', label: 'Skim the cheat sheet', rest: '' },
+  { show: !!cards, href: 'flashcards', label: 'Drill the flashcards', rest: '' },
+  { show: !!quiz, href: 'quiz', label: 'Take the quiz', rest: '' },
+  { show: !!interview, href: 'interview', label: 'Practice interview answers', rest: ' out loud' },
+].filter((s) => s.show);
 ---
 
 <CourseLayout slug={slug} tab="overview">
@@ -60,16 +74,20 @@ const base = url(`/courses/${slug}`);
           </div>
         )
       }
-      <div class="card p-5">
-        <h2 class="mb-2 font-semibold">Suggested revision path</h2>
-        <ol class="list-decimal space-y-1 pl-5 text-sm">
-          <li><a class="hover:underline" href={`${base}/notes`}>Read the notes</a> and mark sections reviewed</li>
-          <li><a class="hover:underline" href={`${base}/cheatsheet`}>Skim the cheat sheet</a></li>
-          <li><a class="hover:underline" href={`${base}/flashcards`}>Drill the flashcards</a></li>
-          <li><a class="hover:underline" href={`${base}/quiz`}>Take the quiz</a></li>
-          <li><a class="hover:underline" href={`${base}/interview`}>Practice interview answers</a> out loud</li>
-        </ol>
-      </div>
+      {
+        steps.length > 0 && (
+          <div class="card p-5">
+            <h2 class="mb-2 font-semibold">Suggested revision path</h2>
+            <ol class="list-decimal space-y-1 pl-5 text-sm">
+              {steps.map((s) => (
+                <li>
+                  <a class="hover:underline" href={`${base}/${s.href}`}>{s.label}</a>{s.rest}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
     </aside>
   </div>
 </CourseLayout>
