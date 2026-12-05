@@ -1,0 +1,66 @@
+---
+title: Lexical analysis and symbol tables
+order: 2
+---
+
+The **lexical analyser** (scanner) reads characters and groups them into **tokens**, removing whitespace and comments, tracking line numbers for error messages, and entering identifiers into the symbol table. The parser calls it with `getNextToken()`.
+
+| Term | Meaning | Example |
+|---|---|---|
+| **Token** | A category (name plus optional attribute) | `id`, `number`, `relop` |
+| **Lexeme** | The actual character sequence | `count`, `3.14`, `<=` |
+| **Pattern** | The rule describing the lexemes of a token | `letter (letter \| digit)*` |
+
+Counting tokens: `printf("x = %d", x);` has **7** tokens: `printf`, `(`, `"x = %d"`, `,`, `x`, `)`, `;`. A string literal is a single token, and whitespace and comments produce none.
+
+Lexical errors are few: illegal characters, unterminated strings or comments, malformed numbers. Recovery: **panic mode** (delete characters until a valid token starts), or insert/replace/transpose one character.
+
+### Input buffering
+
+Reading one character at a time from disk is slow, so scanners use a **two-buffer scheme**: two halves of N bytes each, with pointers `lexemeBegin` and `forward`. When `forward` reaches the end of one half, the other half is reloaded. A **sentinel** character (eof) at the end of each half means the inner loop tests only one condition per character instead of two.
+
+### Specifying tokens with regular expressions
+
+```
+letter  → [A-Za-z_]
+digit   → [0-9]
+id      → letter (letter | digit)*
+number  → digit+ (. digit+)? (E [+-]? digit+)?
+relop   → < | <= | = | <> | > | >=
+ws      → (blank | tab | newline)+
+```
+
+### Recognizing tokens
+
+Each pattern becomes a **transition diagram** (a DFA). In practice: regex → NFA (Thompson) → DFA (subset construction) → minimized DFA, combined for all tokens.
+
+Rules for resolving conflicts:
+1. **Longest match** (maximal munch): `<=` is one token, not `<` then `=`; `count1` is one identifier.
+2. **Priority**: if two patterns match the same longest lexeme, the one listed first wins, so keywords are listed before the identifier rule (or identifiers are looked up in a keyword table).
+
+### Lex/Flex
+
+```
+%{
+#include <stdio.h>
+int lines = 0, words = 0, chars = 0;
+%}
+%%
+\n          { lines++; chars++; }
+[^ \t\n]+   { words++; chars += yyleng; }
+.           { chars++; }
+%%
+int main(void) { yylex(); printf("%d %d %d\n", lines, words, chars); return 0; }
+int yywrap(void) { return 1; }
+```
+
+A lex program has declarations, rules (pattern → action) and user code; `yytext` holds the lexeme and `yyleng` its length. **Start conditions** (`%x COMMENT`) switch rule sets, for example to skip `/* ... */` comments.
+
+### Symbol tables
+
+Store for each name: lexeme, token type, data type, scope level, storage offset, and for functions the parameters and return type.
+
+- Operations: insert, lookup, enter scope, exit scope.
+- Implementation: a **hash table** (O(1) average) is standard. Linear lists are O(n); balanced trees O(log n).
+- **Scopes**: a stack of tables (or one table with scope numbers and chaining), so an inner declaration hides an outer one and is removed when the block ends.
+- Lexemes are often stored once in a string table, with the symbol table holding an index.

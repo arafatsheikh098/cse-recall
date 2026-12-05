@@ -1,0 +1,51 @@
+---
+title: Introduction and phases of a compiler
+order: 1
+---
+
+A **compiler** translates a program in a source language into an equivalent program in a target language (often machine code), reporting errors. An **interpreter** executes the source directly, statement by statement.
+
+| | Compiler | Interpreter |
+|---|---|---|
+| Translation | Whole program, before execution | During execution |
+| Execution speed | Faster | Slower |
+| Error reporting | All errors after analysis | Stops at the first runtime error |
+| Memory | Produces an object file | No object file |
+| Examples | C, C++, Rust, Go | Python (CPython), shell, early BASIC |
+
+**Hybrid**: Java compiles to bytecode that the JVM interprets and **JIT-compiles** hot code to machine code at run time; Python compiles to bytecode for its virtual machine.
+
+### Language-processing system
+
+Preprocessor (macros, `#include`) → **compiler** (to assembly) → **assembler** (to relocatable object code) → **linker** (combines object files and libraries, resolves external references) → **loader** (places the program in memory and starts it).
+
+### Types of compilers
+
+- **Single-pass vs multi-pass**: Pascal was designed for one pass; most modern compilers make several passes over intermediate forms.
+- **Cross-compiler**: runs on one machine, generates code for another (compiling for ARM on an x86 laptop).
+- **Source-to-source** (transpiler): TypeScript → JavaScript.
+- **JIT** compilers, **incremental** compilers, **decompilers**.
+- **Bootstrapping**: writing a compiler in its own language and compiling it with an earlier version. T-diagrams describe source, target and implementation languages.
+
+### The phases
+
+| Phase | Input → output | Example for `position = initial + rate * 60` |
+|---|---|---|
+| **Lexical analysis** | Characters → tokens | `id1 = id2 + id3 * 60` |
+| **Syntax analysis** | Tokens → parse tree/AST | `=` at the root, `+` below it, `*` deeper |
+| **Semantic analysis** | AST → annotated AST | Type checking; 60 converted with `inttofloat` |
+| **Intermediate code** | AST → three-address code | `t1 = inttofloat(60)`, `t2 = id3 * t1`, `t3 = id2 + t2`, `id1 = t3` |
+| **Optimization** | IR → better IR | `t1 = id3 * 60.0`, `id1 = id2 + t1` |
+| **Code generation** | IR → target code | `LDF R2, id3` / `MULF R2, R2, #60.0` / `LDF R1, id2` / `ADDF R1, R1, R2` / `STF id1, R1` |
+
+The **symbol table** stores each identifier's name, type, scope and storage location, and is used by every phase. The **error handler** reports and recovers from errors in each phase.
+
+**Front end** (analysis: lexing, parsing, semantic analysis, IR generation) depends on the source language; **back end** (optimization, code generation) depends on the target machine. With a shared IR, m languages and n targets need m + n components instead of m × n (the LLVM and GCC design).
+
+### Compiler-construction tools
+
+Scanner generators (lex, flex), parser generators (yacc, bison, ANTLR), syntax-directed translation engines, code-generator generators, data-flow analysis frameworks.
+
+### Applications beyond compiling languages
+
+Query compilers in databases (SQL → execution plan), regex engines, template engines, linters and formatters, IDE features (syntax highlighting, autocomplete), hardware description languages, and binary translation.
