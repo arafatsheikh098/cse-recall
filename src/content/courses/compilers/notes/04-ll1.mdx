@@ -1,0 +1,80 @@
+---
+title: FIRST, FOLLOW and LL(1) parsing
+order: 4
+---
+
+### FIRST
+
+FIRST(α) is the set of terminals that can begin a string derived from α, plus ε if α can derive ε.
+
+- If X is a terminal, FIRST(X) = $\{X\}$.
+- If $X \to \varepsilon$, add ε.
+- If $X \to Y_1Y_2\dots Y_k$: add FIRST($Y_1$) without ε; if $Y_1$ can derive ε, also add FIRST($Y_2$), and so on; if all $Y_i$ can derive ε, add ε.
+
+### FOLLOW
+
+FOLLOW(A) is the set of terminals that can appear immediately to the right of A in some sentential form. It never contains ε.
+
+1. Put \$ (end marker) in FOLLOW(S) for the start symbol.
+2. For $B \to \alpha A \beta$: add FIRST(β) − $\{\varepsilon\}$ to FOLLOW(A).
+3. For $B \to \alpha A$, or $B \to \alpha A \beta$ where β can derive ε: add FOLLOW(B) to FOLLOW(A).
+
+Repeat until nothing changes.
+
+### Worked example
+
+For $E \to TE'$, $E' \to +TE' \mid \varepsilon$, $T \to FT'$, $T' \to *FT' \mid \varepsilon$, $F \to (E) \mid \textbf{id}$ (computed by script):
+
+| Nonterminal | FIRST | FOLLOW |
+|---|---|---|
+| E | ( id | ) \$ |
+| E′ | + ε | ) \$ |
+| T | ( id | + ) \$ |
+| T′ | * ε | + ) \$ |
+| F | ( id | + * ) \$ |
+
+### Building the LL(1) table
+
+For each production $A \to \alpha$:
+1. For each terminal a in FIRST(α), put $A \to \alpha$ in M[A, a].
+2. If ε ∈ FIRST(α), put $A \to \alpha$ in M[A, b] for each b in FOLLOW(A) (including \$).
+
+Empty cells are errors. The grammar is **LL(1)** iff no cell has two entries.
+
+| | id | + | * | ( | ) | \$ |
+|---|---|---|---|---|---|---|
+| E | E → TE′ | | | E → TE′ | | |
+| E′ | | E′ → +TE′ | | | E′ → ε | E′ → ε |
+| T | T → FT′ | | | T → FT′ | | |
+| T′ | | T′ → ε | T′ → *FT′ | | T′ → ε | T′ → ε |
+| F | F → id | | | F → (E) | | |
+
+A grammar is LL(1) iff for every pair of alternatives $A \to \alpha \mid \beta$: FIRST(α) and FIRST(β) are disjoint, at most one derives ε, and if β derives ε then FIRST(α) and FOLLOW(A) are disjoint.
+
+### Table-driven parse of `id + id * id`
+
+| Stack (top at right) | Input | Action |
+|---|---|---|
+| \$ E | id + id * id \$ | E → TE′ |
+| \$ E′ T | id + id * id \$ | T → FT′ |
+| \$ E′ T′ F | id + id * id \$ | F → id |
+| \$ E′ T′ id | id + id * id \$ | match id |
+| \$ E′ T′ | + id * id \$ | T′ → ε |
+| \$ E′ | + id * id \$ | E′ → +TE′ |
+| \$ E′ T + | + id * id \$ | match + |
+| \$ E′ T | id * id \$ | T → FT′ |
+| \$ E′ T′ F | id * id \$ | F → id |
+| \$ E′ T′ id | id * id \$ | match id |
+| \$ E′ T′ | * id \$ | T′ → *FT′ |
+| \$ E′ T′ F * | * id \$ | match * |
+| \$ E′ T′ F | id \$ | F → id |
+| \$ E′ T′ id | id \$ | match id |
+| \$ E′ T′ | \$ | T′ → ε |
+| \$ E′ | \$ | E′ → ε |
+| \$ | \$ | **accept** |
+
+### A grammar that is not LL(1)
+
+The dangling-else grammar $S \to iEtSS' \mid a$, $S' \to eS \mid \varepsilon$, $E \to b$ gives FOLLOW(S′) = `{e, $}`. So M[S′, e] gets both $S' \to eS$ and $S' \to \varepsilon$: a conflict. Parsers resolve it by preferring $S' \to eS$ (match else with the nearest if).
+
+Left-recursive and ambiguous grammars are never LL(1); left factoring and removing left recursion are necessary but not always sufficient.

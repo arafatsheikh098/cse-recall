@@ -1,0 +1,77 @@
+---
+title: Parsing and grammar transformations
+order: 3
+---
+
+The **parser** checks that the token stream follows the grammar and builds a parse tree (usually an AST directly). It also reports syntax errors and recovers to find more.
+
+| Approach | Builds the tree | Derivation | Examples |
+|---|---|---|---|
+| **Top-down** | From the root to the leaves | Leftmost | Recursive descent, LL(1) |
+| **Bottom-up** | From the leaves to the root | Rightmost, in reverse | Shift-reduce, LR(0), SLR, LALR, CLR, operator precedence |
+
+Programming-language syntax is described with context-free grammars (see *Theory of Computation*), often in BNF/EBNF. Grammars for parsing must be **unambiguous**; the standard expression grammar encodes precedence:
+
+$$
+E \to E + T \mid T \qquad T \to T * F \mid F \qquad F \to (E) \mid \textbf{id}
+$$
+
+### Eliminating left recursion
+
+A top-down parser for $A \to A\alpha$ calls A without consuming input and loops forever. Immediate left recursion
+
+$$
+A \to A\alpha_1 \mid \dots \mid A\alpha_m \mid \beta_1 \mid \dots \mid \beta_n
+$$
+
+becomes
+
+$$
+A \to \beta_1 A' \mid \dots \mid \beta_n A' \qquad A' \to \alpha_1 A' \mid \dots \mid \alpha_m A' \mid \varepsilon
+$$
+
+Applied to the expression grammar:
+
+$$
+E \to T E' \quad E' \to + T E' \mid \varepsilon \quad T \to F T' \quad T' \to * F T' \mid \varepsilon \quad F \to (E) \mid \textbf{id}
+$$
+
+**Indirect** left recursion ($S \to Aa$, $A \to Sb \mid c$) is removed by ordering the nonterminals and substituting earlier ones into later rules before removing the immediate recursion.
+
+### Left factoring
+
+When two alternatives share a prefix, a predictive parser can't choose with one token of lookahead. Factor it out:
+
+$$
+A \to \alpha\beta_1 \mid \alpha\beta_2 \quad \Rightarrow \quad A \to \alpha A' \qquad A' \to \beta_1 \mid \beta_2
+$$
+
+Example: $S \to \textbf{if } E \textbf{ then } S \mid \textbf{if } E \textbf{ then } S \textbf{ else } S$ becomes $S \to \textbf{if } E \textbf{ then } S\, S'$, $S' \to \textbf{else } S \mid \varepsilon$.
+
+### Recursive-descent parsing
+
+One function per nonterminal; each alternative becomes code that matches terminals and calls functions for nonterminals.
+
+```c
+// E -> T E'    E' -> + T E' | ε    T -> F T'    T' -> * F T' | ε    F -> ( E ) | id
+void E(void)      { T(); Eprime(); }
+void Eprime(void) { if (look == '+') { match('+'); T(); Eprime(); } /* else ε */ }
+void T(void)      { F(); Tprime(); }
+void Tprime(void) { if (look == '*') { match('*'); F(); Tprime(); } }
+void F(void) {
+    if (look == '(') { match('('); E(); match(')'); }
+    else if (look == ID) match(ID);
+    else error("expected ( or id");
+}
+```
+
+Without backtracking this is a **predictive** parser: the lookahead token picks the alternative. Hand-written recursive-descent parsers are used by GCC, Clang, Go and many others because they give good error messages.
+
+### Syntax error recovery
+
+| Strategy | Idea |
+|---|---|
+| **Panic mode** | Skip tokens until a synchronizing token (`;`, `}`) and continue |
+| Phrase level | Local correction: insert a missing `;`, delete an extra token |
+| Error productions | Add grammar rules for common mistakes |
+| Global correction | Minimal changes to make the input valid (theoretical, expensive) |
