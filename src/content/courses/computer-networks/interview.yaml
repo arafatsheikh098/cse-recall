@@ -1,0 +1,176 @@
+questions:
+  - q: Explain the OSI model. Why do we use layers?
+    a: |-
+      The OSI model splits communication into seven layers, each with one job and a clean interface to its neighbours: physical (bits on the wire), data link (frames between neighbours, MAC addresses), network (packets across networks, IP and routing), transport (process-to-process delivery, TCP/UDP), session (dialog control), presentation (encoding, encryption) and application (HTTP, DNS…).
+
+      Layering lets each part evolve independently: you can swap Ethernet for Wi-Fi without touching HTTP. In practice the Internet runs the TCP/IP model, which merges the top three into "application" and the bottom two into "link".
+    followUp: |-
+      At which layer do a switch, a router and a firewall work? (Switch L2, router L3, firewall L3–L4 or up to L7 for application firewalls.)
+    tags: [models]
+
+  - q: What happens when you type google.com in a browser and press Enter?
+    a: |-
+      1. The browser checks its caches and resolves the name via **DNS** (browser → OS → recursive resolver → root → .com → authoritative server).
+      2. It opens a **TCP** connection to the IP on port 443 (three-way handshake). To send the first packet, the OS uses **ARP** to find the default gateway's MAC address.
+      3. A **TLS** handshake verifies the server's certificate and agrees on session keys.
+      4. The browser sends an **HTTP** GET request; it may pass through CDNs, load balancers and reverse proxies.
+      5. The server responds with HTML; the browser parses it, requests CSS, JS and images, builds the DOM and render tree, and paints the page.
+      6. Routers along the path forward each packet hop by hop using longest prefix match; TCP handles loss and ordering.
+    followUp: |-
+      Where can caching shorten this? (DNS caches, HTTP caching with Cache-Control/ETag, CDN edge caches, TLS session resumption, keep-alive connections.)
+    tags: [application]
+
+  - q: TCP vs UDP. When would you use each?
+    a: |-
+      TCP is connection-oriented and gives a reliable, ordered byte stream with flow and congestion control, at the cost of a handshake, a 20+ byte header and head-of-line blocking. UDP just sends independent datagrams with an 8-byte header and no guarantees.
+
+      TCP: web pages, APIs, file transfer, email, databases, where every byte must arrive. UDP: DNS lookups, DHCP, voice/video calls, live streaming, online games, where low latency matters more than perfect delivery; and QUIC builds its own reliability on top of UDP.
+    followUp: |-
+      How would you make a reliable protocol on top of UDP? (Sequence numbers, ACKs, retransmission timers, and possibly windows; essentially what QUIC does in user space.)
+    tags: [transport]
+
+  - q: Explain the TCP three-way handshake and connection teardown.
+    a: |-
+      Open: the client sends **SYN** with a random initial sequence number x; the server replies **SYN-ACK** with its own ISN y and ack x + 1; the client sends **ACK** y + 1. Both sides have now agreed on sequence numbers and know the other is reachable.
+
+      Close: each direction closes separately: FIN, ACK in one direction, then FIN, ACK in the other (sometimes the middle two are combined). The side that closed first stays in **TIME_WAIT** for 2 × MSL to resend the final ACK if it's lost and to let stray old segments expire.
+    followUp: |-
+      Why not a two-way handshake? (The server couldn't confirm the client received its ISN, and a delayed duplicate SYN could open a phantom connection.)
+    tags: [transport]
+
+  - q: How does TCP guarantee reliable delivery?
+    a: |-
+      Sequence numbers on every byte, cumulative acknowledgements, a checksum on each segment, retransmission when an ACK doesn't arrive before the RTO (computed from smoothed RTT and its variance), fast retransmit on three duplicate ACKs, reordering and duplicate removal at the receiver using sequence numbers, and optional selective ACKs. Flow control (receive window) prevents receiver buffer overflow.
+    followUp: |-
+      Does TCP guarantee the application received and processed the data? (No, only that the peer's TCP stack received it. End-to-end confirmation needs an application-level acknowledgement.)
+    tags: [tcp]
+
+  - q: Flow control vs congestion control in TCP?
+    a: |-
+      **Flow control** protects the receiver: the receiver advertises its free buffer space (rwnd) in every ACK, and the sender never has more unacknowledged data than that.
+
+      **Congestion control** protects the network: the sender estimates available capacity with a congestion window (cwnd). Slow start grows cwnd exponentially to ssthresh, then congestion avoidance adds 1 MSS per RTT; on loss it cuts back (to 1 MSS on timeout, or to half with fast recovery on duplicate ACKs). The sender transmits up to min(rwnd, cwnd).
+    followUp: |-
+      Why does AIMD lead to fairness? (Additive increase moves flows equally, multiplicative decrease cuts the larger flow more, so competing flows converge toward equal shares.)
+    tags: [tcp]
+
+  - q: How does DNS work?
+    a: |-
+      DNS is a distributed, hierarchical database. A client asks its **recursive resolver** (usually the ISP's or a public one) for a name. If it isn't cached, the resolver queries iteratively: a **root** server refers it to the **TLD** servers (.com), which refer it to the domain's **authoritative** name servers, which return the record (e.g. an A record). Each answer has a TTL and is cached at every level.
+
+      Queries normally use UDP port 53; TCP is used for large answers and zone transfers. Common records: A, AAAA, CNAME, MX, NS, TXT, PTR.
+    followUp: |-
+      How is DNS used for load balancing? (Return multiple A records or rotate them, or answer differently based on the client's location (GeoDNS), with short TTLs.)
+    tags: [application]
+
+  - q: What is subnetting and why do we do it? Work an example.
+    a: |-
+      Subnetting splits a network into smaller networks by borrowing host bits for the network part. It reduces broadcast traffic, separates departments for security and management, and uses addresses efficiently (with VLSM).
+
+      Example: 192.168.10.0/24 into 4 subnets → borrow 2 bits → /26, block size 64: 192.168.10.0, .64, .128, .192, each with 62 usable hosts. For a host like 172.16.45.130/20: block 16 in the third octet → network 172.16.32.0, broadcast 172.16.47.255, 4094 hosts.
+    followUp: |-
+      How many usable hosts in a /29? (8 − 2 = 6.)
+    tags: [addressing]
+
+  - q: What is NAT, and what are its drawbacks?
+    a: |-
+      Network Address Translation lets hosts with private addresses share a public IP. The router rewrites the source address (and port, with PAT) of outgoing packets and keeps a table to translate replies back. It delayed IPv4 exhaustion and hides internal addressing.
+
+      Drawbacks: breaks end-to-end connectivity (inbound connections need port forwarding), complicates peer-to-peer apps and some protocols (FTP active mode, SIP) that embed addresses, and adds per-connection state at the router. IPv6 makes it unnecessary.
+    followUp: |-
+      How do peer-to-peer apps get through NAT? (Hole punching with a rendezvous server (STUN), or relaying (TURN).)
+    tags: [addressing]
+
+  - q: How do ARP and DHCP work together when a laptop joins a network?
+    a: |-
+      The laptop has no IP yet, so it broadcasts a **DHCP Discover**; a server replies with an **Offer**, the laptop broadcasts a **Request**, and the server confirms with an **ACK** containing the IP address, subnet mask, default gateway and DNS servers (DORA). Many clients then send an ARP probe/gratuitous ARP to make sure the address isn't already in use.
+
+      To send its first packet off the subnet, the laptop uses **ARP** to find the gateway's MAC address (broadcast "who has 192.168.1.1?", unicast reply), caches it, and frames the packet to that MAC.
+    followUp: |-
+      What is ARP spoofing? (An attacker sends forged ARP replies so traffic for the gateway goes to the attacker's MAC: a man-in-the-middle. Defences: dynamic ARP inspection, static entries, encryption.)
+    tags: [ip]
+
+  - q: Hub vs switch vs router?
+    a: |-
+      A **hub** (layer 1) repeats every incoming bit to all ports: one shared collision domain, half duplex. A **switch** (layer 2) learns which MAC address is on which port and forwards frames only where needed; every port is its own collision domain, but broadcasts still go everywhere in the VLAN. A **router** (layer 3) connects different IP networks, chooses paths using a routing table, and stops broadcasts.
+    followUp: |-
+      What's a layer-3 switch? (A switch that can also route between VLANs in hardware.)
+    tags: [devices]
+
+  - q: Distance-vector vs link-state routing?
+    a: |-
+      In **distance vector** (RIP), each router periodically sends its whole table to its neighbours and computes routes with Bellman-Ford. It's simple but converges slowly and suffers from count-to-infinity (mitigated by split horizon, poison reverse and a hop limit).
+
+      In **link state** (OSPF), each router floods information about its own links to all routers, so every router has the full map and runs Dijkstra. It converges quickly and scales with areas, but uses more memory and CPU.
+    followUp: |-
+      Why does the Internet use BGP between ISPs instead of OSPF? (Between organizations, routing is about policy and business relationships, not shortest paths, and the full Internet topology is too big to flood.)
+    tags: [routing]
+
+  - q: What is the difference between HTTP and HTTPS? How does TLS work at a high level?
+    a: |-
+      HTTPS is HTTP over **TLS**. TLS gives confidentiality (encryption), integrity (tampering is detected) and server authentication.
+
+      Handshake (TLS 1.3, simplified): the client sends supported ciphers and a key share; the server replies with its key share and its **certificate** (its public key signed by a trusted CA) and signs the handshake. Both derive the same symmetric session keys (ECDHE), and the rest of the traffic is encrypted with a fast symmetric cipher such as AES-GCM. The client verifies the certificate chain and that the name matches the site.
+    followUp: |-
+      Why not just use RSA/public-key encryption for all data? (It's orders of magnitude slower; public-key crypto is used only to authenticate and agree on a symmetric key. Ephemeral key exchange also gives forward secrecy.)
+    tags: [security, application]
+
+  - q: What are HTTP/1.1, HTTP/2 and HTTP/3, and why did they change?
+    a: |-
+      HTTP/1.1 added persistent connections and the Host header, but each connection handles one request at a time, so browsers open several connections. HTTP/2 uses a binary framing layer to **multiplex** many streams over one TCP connection and compresses headers. But a single lost TCP segment still stalls all streams (TCP head-of-line blocking). HTTP/3 runs over **QUIC** on UDP, which handles streams independently and combines the transport and TLS handshakes for faster setup.
+    followUp: |-
+      Is HTTP stateless? How do websites remember you? (Yes; state is kept with cookies, server-side sessions or tokens like JWTs.)
+    tags: [application]
+
+  - q: What is a socket? Describe a TCP client and server.
+    a: |-
+      A socket is an endpoint for communication, identified by IP address and port; a TCP connection is identified by the pair of sockets. Server: `socket()`, `bind()` to a port, `listen()`, then `accept()` blocks and returns a **new** socket for each client while the listening socket keeps waiting. Client: `socket()`, `connect()` (handshake), then both sides `send()`/`recv()` and `close()`. To serve many clients: threads, a thread pool, or non-blocking I/O with `epoll`/async.
+    followUp: |-
+      What does "address already in use" after restarting a server usually mean? (The old connections are in TIME_WAIT; set SO_REUSEADDR.)
+    tags: [sockets]
+
+  - q: What is the difference between a MAC address and an IP address? Why do we need both?
+    a: |-
+      A MAC address (48-bit) identifies a network interface and is used to deliver frames on one local link. An IP address is a logical, hierarchical address that identifies a host's location in the network and is used for routing end to end.
+
+      We need both because routing needs hierarchical addresses that change with location, while each hop's delivery uses the link layer. The source and destination IPs stay the same across the path, but the MAC addresses change at every hop.
+    followUp: |-
+      Which layer adds each address? (IP at the network layer, MAC at the data link layer.)
+    tags: [models, ip]
+
+  - q: Explain CSMA/CD and why modern Ethernet no longer needs it.
+    a: |-
+      In shared (bus/hub) Ethernet, a station listens before sending (carrier sense) and keeps listening while sending; if it detects a collision it stops, sends a jam signal and waits a random backoff that doubles in range with each collision. The 64-byte minimum frame ensures a sender is still transmitting when the collision news returns.
+
+      Modern Ethernet uses switches with full-duplex links: each link has only two stations that can send simultaneously on separate pairs, so collisions don't happen and CSMA/CD is unused.
+    followUp: |-
+      Why does Wi-Fi use CSMA/CA instead? (A radio can't hear collisions while transmitting, and the hidden-terminal problem exists, so it avoids collisions with backoff, RTS/CTS and ACKs.)
+    tags: [mac]
+
+  - q: What is a VLAN, and why would you use one?
+    a: |-
+      A VLAN splits one physical switched network into several logical networks, each its own broadcast domain. Ports or 802.1Q-tagged frames are assigned to VLANs. Uses: isolating departments or guest Wi-Fi, reducing broadcast traffic, applying different security policies, without extra hardware. Traffic between VLANs must go through a router or layer-3 switch.
+    followUp: |-
+      What is a trunk port? (A link that carries traffic for many VLANs, with 802.1Q tags identifying each frame's VLAN.)
+    tags: [lan]
+
+  - q: What are the main differences between IPv4 and IPv6?
+    a: |-
+      IPv6 has 128-bit addresses (vs 32), a simpler fixed 40-byte header without a checksum, no fragmentation by routers, no broadcast (multicast and anycast instead), stateless address autoconfiguration (SLAAC), Neighbor Discovery instead of ARP, and built-in support for IPsec. Its huge address space removes the need for NAT. Transition uses dual stack, tunnelling and translation (NAT64).
+    followUp: |-
+      Shorten 2001:0db8:0000:0000:0000:0000:0000:0001. (2001:db8::1.)
+    tags: [ip]
+
+  - q: How would you troubleshoot "the website isn't loading"?
+    a: |-
+      Work up the layers:
+      1. Link: is the interface up (cable, Wi-Fi)?
+      2. IP: `ipconfig`/`ip addr`: did DHCP give an address and gateway (not 169.254.x.x)?
+      3. `ping` the gateway, then a public IP like 8.8.8.8: is routing working?
+      4. `nslookup`/`dig` the hostname: is DNS resolving?
+      5. Test the service port: `curl -v https://site` or `telnet host 443`: firewall or TLS issue?
+      6. Check the server side: is the service listening (`ss -tlnp`), logs, load balancer health.
+      Use `traceroute` to see where packets stop, and Wireshark/tcpdump for details.
+    followUp: |-
+      Ping to 8.8.8.8 works but google.com doesn't load. Most likely cause? (DNS: the resolver is unreachable or misconfigured.)
+    tags: [troubleshooting]
