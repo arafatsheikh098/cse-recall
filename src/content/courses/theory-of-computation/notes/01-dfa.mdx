@@ -1,0 +1,57 @@
+---
+title: Languages and deterministic finite automata
+order: 1
+---
+
+- An **alphabet** Σ is a finite set of symbols, e.g. $\{0, 1\}$.
+- A **string** is a finite sequence of symbols; ε is the empty string; |w| is its length.
+- $\Sigma^*$ is the set of all strings (including ε); $\Sigma^+$ excludes ε.
+- A **language** is any subset of $\Sigma^*$.
+
+### DFA
+
+A **deterministic finite automaton** is a 5-tuple $(Q, \Sigma, \delta, q_0, F)$: states, alphabet, transition function $\delta : Q \times \Sigma \to Q$, start state, accepting states. It reads the input once, left to right, with exactly one move per symbol, and accepts if it ends in F. The language it recognizes is $L(M)$; a language is **regular** if some DFA recognizes it.
+
+### Designing DFAs: remember only what you need
+
+The states encode "what I need to know about the prefix read so far".
+
+**Binary numbers divisible by 3**: track the remainder. Reading bit c turns value v into 2v + c, so the remainder r becomes (2r + c) mod 3.
+
+<Mermaid code={`graph LR
+  start(( )) --> q0
+  q0(((r0))) -->|0| q0
+  q0 -->|1| q1((r1))
+  q1 -->|0| q2((r2))
+  q1 -->|1| q0
+  q2 -->|0| q1
+  q2 -->|1| q2`} caption="Accepts 0, 11, 110, 1001, 1100 (0, 3, 6, 9, 12); rejects 111 (7)" />
+
+**Strings ending in 01**: states "no progress", "just saw 0", "just saw 01" (accept).
+
+<Mermaid code={`graph LR
+  start(( )) --> A
+  A((A)) -->|1| A
+  A -->|0| B((B))
+  B -->|0| B
+  B -->|1| C(((C)))
+  C -->|0| B
+  C -->|1| A`} caption="DFA for strings ending in 01" />
+
+Other standard patterns:
+| Language | States track |
+|---|---|
+| Even number of 0s and even number of 1s | Parity of each: 4 states |
+| Contains substring 101 | How much of 101 has matched (like KMP): 4 states |
+| Length divisible by k | Length mod k: k states |
+| Exactly one 1 ($0^*10^*$) | Number of 1s seen: 0, 1, "too many" (a **dead/trap** state) |
+
+Every DFA must have a transition for every symbol from every state; add a dead state for "already failed".
+
+### Product construction
+
+Given DFAs for $L_1$ and $L_2$, run them in parallel with states $(p, q)$. Accept if both accept → $L_1 \cap L_2$; if either accepts → $L_1 \cup L_2$. Swapping accepting and non-accepting states of a DFA gives the **complement**. So regular languages are closed under union, intersection and complement.
+
+### Applications
+
+Lexical analysers (token recognition), regex engines, protocol state machines (TCP states), vending machines and UI flows, input validation, string search (KMP is a DFA for the pattern).

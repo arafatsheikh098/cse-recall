@@ -1,0 +1,51 @@
+---
+summary: What can be computed, and how efficiently. Finite automata and regular expressions, context-free grammars and pushdown automata, Turing machines, undecidability and the halting problem, P vs NP and NP-completeness. Core GATE and job-exam material, and the foundation for compilers and algorithm design.
+prereqs:
+  - Discrete Mathematics (sets, relations, induction, proofs)
+  - Algorithms (for the complexity part)
+focus:
+  - Designing DFAs and NFAs; NFA to DFA (subset construction); DFA minimization
+  - Regular expressions and their equivalence with finite automata
+  - Proving a language non-regular with the pumping lemma
+  - CFGs, ambiguity, Chomsky normal form, CYK, PDAs
+  - The Chomsky hierarchy and closure properties
+  - Turing machines, decidability, the halting problem, reductions
+  - P, NP, NP-complete, NP-hard; classic reductions
+pitfalls:
+  - mistake: Thinking NFAs recognize more languages than DFAs.
+    fix: They're equally powerful. Any NFA with n states converts to a DFA with at most $2^n$ states.
+  - mistake: Using the pumping lemma to prove a language IS regular.
+    fix: The pumping lemma is a necessary condition only. It can prove non-regularity; to prove regularity, build a DFA, NFA or regular expression.
+  - mistake: In a pumping proof, choosing the split x, y, z yourself.
+    fix: The adversary chooses the split (subject to the length conditions). You choose the string s and the pump count i, and must show **every** allowed split fails.
+  - mistake: Assuming context-free languages are closed under intersection and complement.
+    fix: They aren't. $a^nb^nc^m \cap a^mb^nc^n = a^nb^nc^n$, which is not context-free. They are closed under union, concatenation and star.
+  - mistake: Saying deterministic and nondeterministic PDAs are equivalent.
+    fix: NPDAs are strictly more powerful. Even-length palindromes $ww^R$ need nondeterminism (to guess the middle).
+  - mistake: Confusing "decidable" with "recognizable".
+    fix: A decider halts on every input. A recognizer may loop forever on strings not in the language. The halting problem is recognizable but not decidable.
+  - mistake: Reducing in the wrong direction when proving NP-hardness.
+    fix: To show X is NP-hard, reduce a **known** NP-complete problem **to** X.
+  - mistake: Saying NP means "not polynomial".
+    fix: NP means **nondeterministic polynomial** time, i.e. solutions are verifiable in polynomial time. P ⊆ NP; whether P = NP is open.
+---
+
+## Why this course matters
+
+Theory of computation answers three questions: what can machines with limited memory do (automata), what can be computed at all (computability), and what can be computed efficiently (complexity). It's the basis of lexical analysis and parsing in compilers, regex engines, protocol and UI state machines, input validation, and knowing when to stop looking for a fast exact algorithm.
+
+<Mermaid code={`graph LR
+  FA["Finite automata / regex<br/>(regular)"] --> PDA["Pushdown automata / CFG<br/>(context-free)"]
+  PDA --> LBA["Linear bounded automata<br/>(context-sensitive)"]
+  LBA --> TM["Turing machines<br/>(recursively enumerable)"]`} caption="Each machine model recognizes strictly more languages than the one before" />
+
+## The Chomsky hierarchy
+
+| Type | Grammar rules | Language class | Machine | Example |
+|---|---|---|---|---|
+| 3 | $A \to aB$ or $A \to a$ | Regular | DFA/NFA | $a^*b^*$ |
+| 2 | $A \to \gamma$ | Context-free | Pushdown automaton | $a^nb^n$ |
+| 1 | $\alpha A \beta \to \alpha\gamma\beta$ | Context-sensitive | Linear bounded automaton | $a^nb^nc^n$ |
+| 0 | Unrestricted | Recursively enumerable | Turing machine | Halting problem (as a language) |
+
+All examples in this course were checked by running small simulators (DFA, subset construction, minimization, CYK).

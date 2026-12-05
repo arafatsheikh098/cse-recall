@@ -1,0 +1,61 @@
+---
+title: NFAs, subset construction and minimization
+order: 2
+---
+
+An **NFA** may have zero, one or several transitions on a symbol, and **ε-transitions** that consume no input: $\delta : Q \times (\Sigma \cup \{\varepsilon\}) \to P(Q)$. It accepts if **some** sequence of choices ends in an accepting state. NFAs are often much smaller and easier to design.
+
+NFA for strings ending in 01: guess when the final "01" starts.
+
+<Mermaid code={`graph LR
+  start(( )) --> A
+  A((A)) -->|0, 1| A
+  A -->|0| B((B))
+  B -->|1| C(((C)))`} caption="Three states; on 0 the NFA can stay in A or move to B" />
+
+### NFA → DFA: subset construction
+
+Each DFA state is a **set** of NFA states (where the NFA could be). Start with the ε-closure of the start state; for each set and symbol, take all NFA moves, then the ε-closure. A DFA state is accepting if it contains an NFA accepting state.
+
+| DFA state | on 0 | on 1 |
+|---|---|---|
+| → $\{A\}$ | $\{A, B\}$ | $\{A\}$ |
+| $\{A, B\}$ | $\{A, B\}$ | $\{A, C\}$ |
+| * $\{A, C\}$ | $\{A, B\}$ | $\{A\}$ |
+
+Only reachable subsets are built (3 here, not $2^3 = 8$), and the result matches the hand-made DFA in the previous section.
+
+- Worst case: an n-state NFA needs $2^n$ DFA states. "The k-th symbol from the end is 1" has a (k + 1)-state NFA but needs $2^k$ DFA states.
+- So **DFA = NFA = ε-NFA** in power; NFAs are only more succinct.
+
+### ε-closure
+
+ε-closure(q) = all states reachable from q using ε-moves only. ε-NFAs make it easy to glue machines together (used in regex → NFA).
+
+### DFA minimization
+
+Two states are **equivalent** if, for every string w, both lead to acceptance or both to rejection. Merge equivalent states (after removing unreachable ones).
+
+**Partition refinement** (Moore/Hopcroft):
+1. Start with two groups: accepting and non-accepting states.
+2. Split a group if two of its states go to different groups on some symbol.
+3. Repeat until nothing splits; each group becomes one state.
+
+Example: states A–F, accepting C, D, E.
+
+| | 0 | 1 |
+|---|---|---|
+| →A | B | C |
+| B | A | D |
+| *C | E | F |
+| *D | E | F |
+| *E | E | F |
+| F | F | F |
+
+Initial groups $\{C, D, E\}$ and $\{A, B, F\}$. On 1, A and B go to the accepting group but F stays non-accepting, so F splits off. No further splits: the minimal DFA has **3 states**, $\{A, B\}$, $\{C, D, E\}$ and $\{F\}$, and recognizes $0^*10^*$ (exactly one 1).
+
+The **minimal DFA is unique** up to renaming states (Myhill–Nerode theorem), so two DFAs recognize the same language iff their minimal DFAs are identical.
+
+### Myhill–Nerode in one line
+
+The number of states in the minimal DFA equals the number of classes of the relation "x ≡ y iff for every z, xz ∈ L ⇔ yz ∈ L". If there are infinitely many classes, L is not regular. For $a^nb^n$ the strings $a, a^2, a^3, \dots$ are pairwise distinguishable (append $b^i$), so it's not regular.
