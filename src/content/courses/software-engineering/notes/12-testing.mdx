@@ -1,0 +1,63 @@
+---
+title: Software testing
+order: 12
+---
+
+Testing shows that a program does what it's intended to and finds defects before use. It can reveal the presence of errors, **not their absence**.
+
+- **Verification**: "Are we building the product right?" (conforms to the specification: reviews, inspections, testing against the spec).
+- **Validation**: "Are we building the right product?" (meets the user's real needs: acceptance testing, prototypes).
+- **Error** (human mistake) → **fault/defect/bug** (in the code) → **failure** (observable wrong behaviour).
+- **Static** V&V (inspections, reviews, static analysis; no execution) complements **dynamic** testing.
+
+### Stages of testing (Sommerville)
+
+| Stage | Who | What |
+|---|---|---|
+| **Development testing** | Developers | **Unit** testing (individual functions/classes), **component** testing (interfaces between units), **system** testing (integrated components) |
+| **Release testing** | Separate test team | Test a complete version before release against the requirements (requirements-based, scenario, **performance** testing including stress tests) |
+| **User testing** | Users/customers | **Alpha** (users with developers, at the developer's site), **beta** (real users in their environment), **acceptance** (customer decides whether to accept) |
+
+Classic levels: unit → integration → system → acceptance. **Integration** strategies: big bang, top-down (uses **stubs** for lower modules), bottom-up (uses **drivers** for higher modules), sandwich.
+
+**Regression testing**: rerun earlier tests after changes to check nothing broke (automated test suites make this cheap). **Smoke testing**: a quick check that the build basically works. **Sanity testing**: a narrow check after a small change.
+
+### Test-driven development (TDD)
+
+Red → green → refactor: write a failing test for a small piece of functionality, write just enough code to pass it, refactor, repeat. Benefits: high coverage, regression suite for free, simpler design, tests as documentation.
+
+### Black-box vs white-box
+
+| Black-box (functional) | White-box (structural, glass-box) |
+|---|---|
+| Based on the specification; code not visible | Based on the code's internal structure |
+| Equivalence partitioning, boundary value analysis, decision tables, state transition, use-case testing | Statement, branch/decision, condition, **path** coverage; cyclomatic complexity |
+| Done by testers, users | Done by developers |
+
+**Equivalence partitioning**: divide inputs into classes the program should treat the same and test one value from each. For an age field valid in 18–60: partitions below 18, 18–60, above 60 (plus non-numeric input).
+
+**Boundary value analysis**: errors cluster at the edges. For 18–60 test **17, 18, 19, 59, 60, 61**.
+
+**Cyclomatic complexity** (McCabe) = number of independent paths = minimum number of test cases for basis-path coverage:
+
+$$V(G) = E - N + 2P = \text{(number of decision points)} + 1$$
+
+```java
+int bucket(int marks) {                        // 0–100 → bucket 0..8
+    if (marks < 0 || marks > 100) return -1;   // decision 1 (|| adds a condition: 2 if counting conditions)
+    int g = 0;
+    while (marks >= 10) { marks -= 10; g++; }  // decision 2
+    if (g >= 8) return 8;                      // decision 3: 80+ share the top bucket
+    return g;
+}
+```
+
+Counting each `if`/`while` as one decision gives V(G) = 3 + 1 = **4** (counting the `||` as a separate condition gives 5). A flow graph with 9 edges and 7 nodes also gives 9 − 7 + 2 = **4**.
+
+### Other testing types
+
+Performance (load, **stress** beyond limits, endurance), security (penetration testing), usability, compatibility, **exploratory** testing, **mutation** testing (inject small faults to see if tests catch them), A/B testing in production.
+
+**Test case** fields: ID, description, preconditions, input data, steps, expected result, actual result, status.
+
+**Defect removal efficiency** = defects found before release ÷ total defects: 90 found before, 10 after → **90 %**.

@@ -1,0 +1,43 @@
+---
+title: Software evolution, maintenance and quality
+order: 13
+---
+
+Most of a system's lifetime cost (often 60–80 %) is spent **after** first release.
+
+### Types of maintenance
+
+| Type | Purpose | Example |
+|---|---|---|
+| **Corrective** | Fix defects | Patch a crash |
+| **Adaptive** | Adapt to a changed environment | New OS version, new tax law, new database |
+| **Perfective** | Add or improve features, performance | New report, faster search |
+| **Preventive** | Improve maintainability to prevent future problems | Refactoring, updating documentation |
+
+**Lehman's laws** (for large evolving systems): continuing change (a system must change or become less useful), increasing complexity (unless work is done to reduce it), and more.
+
+**Legacy systems**: old but business-critical. Options: scrap, keep maintaining, **re-engineer** (restructure/re-document without changing functionality: reverse engineering, program restructuring, data re-engineering), or replace/wrap with new interfaces.
+
+**Refactoring**: improving internal structure without changing external behaviour, in small steps backed by tests. "Code smells" that suggest it: duplicated code, long methods, large classes, switch statements on type, data clumps, speculative generality.
+
+**Technical debt**: shortcuts taken now that make future change more expensive; pay it down deliberately.
+
+### Software quality
+
+- **Quality assurance** (process-focused: standards, process improvement) vs **quality control** (product-focused: testing, reviews).
+- **Reviews and inspections**: walkthroughs, formal inspections (Fagan) with checklists; find defects early and cheaply.
+- **Standards**: ISO 9001 (quality management), ISO/IEC 25010 quality model (functional suitability, performance efficiency, compatibility, usability, reliability, security, maintainability, portability), IEEE 829 test documentation, IEEE 830 SRS.
+- **CMMI** maturity levels: 1 Initial (ad hoc) → 2 Managed → 3 Defined → 4 Quantitatively managed → 5 Optimizing.
+
+### Metrics
+
+| Metric | Meaning |
+|---|---|
+| LOC, function points | Size |
+| Cyclomatic complexity | Control-flow complexity (keep functions ≲ 10) |
+| Coupling, cohesion, depth of inheritance | Design quality (CK metrics for OO) |
+| Defect density | Defects per KLOC |
+| Code coverage | % of statements/branches executed by tests |
+| **MTTF**, **MTTR**, **MTBF = MTTF + MTTR** | Reliability |
+| **Availability** = MTTF ÷ (MTTF + MTTR) | MTTF 1000 h, MTTR 10 h → MTBF 1010 h, availability ≈ **99.0 %** |
+| POFOD, ROCOF | Probability of failure on demand, rate of occurrence of failures |
