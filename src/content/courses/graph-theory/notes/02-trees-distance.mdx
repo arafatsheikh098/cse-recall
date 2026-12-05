@@ -1,0 +1,51 @@
+---
+title: Trees, spanning trees and distance
+order: 2
+---
+
+### Trees
+
+A tree is connected and acyclic; equivalently, connected with n − 1 edges, or acyclic with n − 1 edges, or uniquely path-connected. Every tree with n ≥ 2 has at least two leaves. A forest with k components has n − k edges.
+
+### Counting spanning trees
+
+- **Cayley's formula**: $K_n$ has $n^{n-2}$ spanning trees ($K_4$: 16, $K_5$: 125).
+- $C_n$ has n spanning trees (remove any one edge).
+- **Kirchhoff's matrix-tree theorem**: the number of spanning trees τ(G) equals any cofactor of the Laplacian L = D − A (delete one row and the same column, take the determinant).
+
+Example: the 4-cycle a–b–c–d–a with chord a–c.
+
+$$
+L = \begin{pmatrix} 3 & -1 & -1 & -1 \\ -1 & 2 & -1 & 0 \\ -1 & -1 & 3 & -1 \\ -1 & 0 & -1 & 2 \end{pmatrix}
+\qquad
+\tau = \det\begin{pmatrix} 2 & -1 & 0 \\ -1 & 3 & -1 \\ 0 & -1 & 2 \end{pmatrix} = 8
+$$
+
+Also $K_{2,3}$ has 12 spanning trees ($K_{r,s}$ has $r^{s-1}s^{r-1}$).
+
+- **Deletion–contraction**: τ(G) = τ(G − e) + τ(G / e) for a non-loop edge e.
+- **Minimum spanning trees**: Kruskal and Prim (see *Algorithms*). The cut property and cycle property justify them.
+
+### Distance
+
+d(u, v) is the length of a shortest u–v path (∞ if disconnected); it's a metric.
+
+- **Eccentricity** e(v) = max distance from v to any vertex.
+- **Radius** rad(G) = min eccentricity; **diameter** diam(G) = max eccentricity. Always rad ≤ diam ≤ 2 rad.
+- **Center**: vertices with e(v) = rad. **Periphery**: e(v) = diam.
+- **Jordan**: the center of a tree is one vertex or two adjacent vertices (find it by repeatedly removing all leaves).
+- **Wiener index** W(G) = sum of distances over all unordered pairs (used in chemistry).
+
+Example: edges a–b, b–c, c–d, d–e, b–f, f–g, c–f.
+
+| Vertex | a | b | c | d | e | f | g |
+|---|---|---|---|---|---|---|---|
+| Eccentricity | 4 | 3 | **2** | 3 | 4 | 3 | 4 |
+
+Radius 2, diameter 4, center $\{c\}$, periphery $\{a, e, g\}$, Wiener index 44.
+
+Applications: placing a facility to minimize the worst-case travel (center), network latency bounds (diameter), "six degrees of separation" in social networks.
+
+### Shortest-path algorithms (recap)
+
+BFS (unweighted, O(n + m)), Dijkstra (non-negative weights), Bellman–Ford (negative edges, detects negative cycles), Floyd–Warshall (all pairs, $O(n^3)$). Distances in a weighted graph need these; eccentricities then follow from the all-pairs table.

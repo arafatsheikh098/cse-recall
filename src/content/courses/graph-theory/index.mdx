@@ -1,0 +1,43 @@
+---
+summary: Graph theory beyond the basics. Distance and connectivity, blocks and cut vertices, Euler tours and the Chinese postman problem, Hamiltonian cycles and TSP, matchings and factors, network flows, edge and vertex colouring, planar and perfect graphs.
+prereqs:
+  - Discrete Mathematics (graph basics, trees, Euler and Hamilton paths, planarity, colouring)
+  - Algorithms (BFS, DFS, shortest paths, MST)
+focus:
+  - Eccentricity, radius, diameter and center
+  - Cut vertices, bridges, blocks and k-connectivity (Menger, Whitney)
+  - The Chinese postman problem and TSP (exact and approximate)
+  - Matchings (Hall, König, Berge) and the assignment problem
+  - Max-flow min-cut and Ford–Fulkerson / Edmonds–Karp
+  - Chromatic polynomial, chromatic index and Vizing's theorem
+  - Planar graphs, duals and perfect graphs
+pitfalls:
+  - mistake: Thinking vertex connectivity always equals minimum degree.
+    fix: Whitney's inequality is κ(G) ≤ λ(G) ≤ δ(G). They are often equal (K₅, Petersen) but not always; two K₄'s sharing a single vertex have δ = 3 but κ = 1.
+  - mistake: Confusing the chromatic number χ with the chromatic index χ′.
+    fix: χ colours vertices, χ′ colours edges. Vizing says χ′ is Δ or Δ + 1; there's no such tight bound for χ.
+  - mistake: Assuming a maximal matching is maximum.
+    fix: A maximal matching can't be extended by adding an edge, but a larger matching may exist. Berge's theorem says a matching is maximum iff there is no augmenting path.
+  - mistake: Reading the minimum cut as the cheapest set of edges crossing in either direction.
+    fix: The capacity of an s–t cut counts only edges from the source side S to the sink side T.
+  - mistake: Using the Euler-path test for the Chinese postman problem.
+    fix: If the graph has odd vertices, the postman must repeat edges. Pair up the odd vertices with the minimum total shortest-path distance and add those paths.
+  - mistake: Expecting Ford–Fulkerson to be polynomial.
+    fix: With arbitrary augmenting paths it can be slow (and may not terminate with irrational capacities). Edmonds–Karp (BFS shortest augmenting paths) runs in $O(VE^2)$.
+  - mistake: Calling every graph with χ = ω perfect.
+    fix: Perfect means χ(H) = ω(H) for every **induced subgraph** H, not just the whole graph.
+---
+
+## Why this course matters
+
+Graphs model networks, maps, schedules, dependencies, social connections and circuits. This course covers the results behind practical problems: routing a delivery vehicle over every street (Chinese postman), assigning workers to jobs (matching, Hungarian method), maximizing throughput in a pipeline or network (max flow), scheduling with conflicts (colouring), designing reliable networks (connectivity) and laying out circuits without crossings (planarity).
+
+<Mermaid code={`graph LR
+  B[Basics: degrees, paths, trees, distance] --> C[Connectivity: cut vertices, blocks, Menger]
+  B --> T[Traversals: Euler, postman, Hamilton, TSP]
+  B --> M[Matching and factors]
+  M --> F[Network flow: max-flow min-cut]
+  B --> K[Colouring: χ, chromatic polynomial, χ′]
+  K --> P[Planar and perfect graphs]`} caption="How the topics build on each other" />
+
+Every example answer in this course (distances, blocks, spanning-tree counts, flows, matchings, chromatic polynomials and indices) was computed with networkx and sympy.

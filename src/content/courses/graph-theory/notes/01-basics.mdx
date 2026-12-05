@@ -1,0 +1,46 @@
+---
+title: Graphs, subgraphs, degrees and complements
+order: 1
+---
+
+This course assumes the basics from *Discrete Mathematics*; here are the definitions used throughout.
+
+- A **graph** G = (V, E); **simple** graphs have no loops or multiple edges. **Order** n = |V|, **size** m = |E|.
+- A **digraph** has ordered pairs (arcs) with in-degree and out-degree; $\sum \deg^+ = \sum \deg^- = m$.
+- **Degree sum formula**: $\sum \deg(v) = 2m$. δ(G) and Δ(G) are the minimum and maximum degrees. A graph is **k-regular** if every vertex has degree k.
+- A **walk** may repeat vertices and edges; a **trail** repeats no edge; a **path** repeats no vertex; a **cycle** is a closed path. The **girth** is the length of the shortest cycle.
+
+### Subgraphs
+
+- **Subgraph**: $H \subseteq G$ with $V(H) \subseteq V(G)$ and $E(H) \subseteq E(G)$.
+- **Induced subgraph** G[S]: vertices S and **all** edges of G between them.
+- **Spanning subgraph**: contains all vertices of G (a spanning tree is one).
+- **Clique**: a set of pairwise adjacent vertices; **independent set**: pairwise non-adjacent. ω(G) is the clique number, α(G) the independence number.
+
+### Complements
+
+The **complement** $\overline{G}$ has the same vertices, with an edge wherever G doesn't: $|E(G)| + |E(\overline{G})| = \binom{n}{2}$.
+
+- A clique in G is an independent set in $\overline G$, so $\omega(G) = \alpha(\overline G)$.
+- If G is disconnected, $\overline G$ is connected.
+- **Self-complementary** graphs ($G \cong \overline G$) have exactly $n(n-1)/4$ edges, so $n \equiv 0$ or $1 \pmod 4$. Examples: the path $P_4$ (3 edges) and the cycle $C_5$ (5 edges).
+
+### Special graphs
+
+| Graph | n | m | Notes |
+|---|---|---|---|
+| $K_n$ | n | $n(n-1)/2$ | Complete |
+| $K_{r,s}$ | r + s | rs | Complete bipartite |
+| $C_n$, $P_n$ | n | n, n − 1 | Cycle, path |
+| $Q_k$ | $2^k$ | $k2^{k-1}$ | Hypercube, k-regular, bipartite |
+| Petersen | 10 | 15 | 3-regular, girth 5, non-planar, not Hamiltonian |
+
+**Bipartite** ⇔ no odd cycle ⇔ 2-colourable (König, 1936).
+
+### Isomorphism
+
+Bijection preserving adjacency. Compare invariants first (n, m, degree sequence, girth, number of triangles, bipartiteness, connectivity); if any differ, the graphs aren't isomorphic. Graph isomorphism has no known polynomial algorithm but isn't known to be NP-complete (Babai's quasi-polynomial algorithm, 2015).
+
+### Representations
+
+Adjacency matrix ($O(n^2)$ space, O(1) edge test), adjacency list ($O(n + m)$), incidence matrix (n × m). The **Laplacian** L = D − A (degree matrix minus adjacency matrix) appears in the matrix-tree theorem and spectral graph theory.
