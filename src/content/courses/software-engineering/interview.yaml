@@ -1,0 +1,186 @@
+questions:
+  - q: Explain the SDLC. Which model would you choose for a new project?
+    a: |-
+      The software development life cycle is the set of activities to build software: requirements, design, implementation, testing, deployment and maintenance. Models arrange them differently. Waterfall runs them once in sequence; incremental and Agile models repeat them in short cycles; spiral adds risk analysis to each loop.
+
+      The choice depends on the project: stable, well-understood or regulated requirements suit waterfall or the V-model; unclear or changing requirements suit Agile or prototyping; large high-risk projects suit spiral. For most product teams today I'd pick Scrum with CI/CD, because it gets feedback early and handles change cheaply.
+    followUp: |-
+      When would Agile be a bad choice? (Fixed-scope, fixed-price contracts; safety-critical systems needing heavy up-front certification; customers who can't be involved regularly; large distributed teams without good coordination.)
+    tags: [process]
+
+  - q: What is Agile? How does Scrum work?
+    a: |-
+      Agile is a family of iterative methods built on the Agile Manifesto: deliver working software frequently, collaborate closely with the customer and adapt to change.
+
+      Scrum organizes work in fixed sprints of 1–4 weeks. The product owner keeps an ordered product backlog. In sprint planning the team picks items into a sprint backlog; each day there's a 15-minute daily scrum; at the end the team demos the increment in the sprint review and improves its process in the retrospective. The scrum master coaches the team and removes impediments.
+    followUp: |-
+      Scrum vs Kanban? (Scrum uses fixed sprints and roles; Kanban is continuous flow with WIP limits and no prescribed roles or iterations.)
+    tags: [agile]
+
+  - q: What's the difference between functional and non-functional requirements? Give examples.
+    a: |-
+      Functional requirements describe what the system does: "a customer can reset their password by email", "the system generates a monthly sales report". Non-functional requirements describe how well it does it or constraints on it: performance ("search responds within 2 s for 95 % of requests"), availability (99.9 %), security (passwords hashed with bcrypt), usability, scalability, portability, legal compliance.
+
+      Non-functional requirements must be measurable, and they often drive the architecture more than functional ones do.
+    followUp: |-
+      How would you test a non-functional requirement like performance? (Load and stress tests with a tool such as JMeter or k6, measuring percentile response times under the stated concurrency.)
+    tags: [requirements]
+
+  - q: How do you gather requirements from a client?
+    a: |-
+      Identify all stakeholders first, not just the person paying. Then combine techniques: interviews (open questions, then specific ones), workshops to resolve conflicts, observation of how people work today (ethnography), reviewing existing documents and systems, and scenarios or use cases to walk through concrete situations. For unclear UIs, show prototypes or wireframes early.
+
+      Write requirements so they're testable, prioritize them (e.g. MoSCoW), and validate them with the stakeholders through reviews. Keep them traceable and manage changes through a defined process.
+    followUp: |-
+      What if two stakeholders want conflicting things? (Make the conflict and its cost explicit, tie each to business goals, and let the person with decision authority, usually the product owner, decide.)
+    tags: [requirements]
+
+  - q: Verification vs validation?
+    a: |-
+      Verification asks "are we building the product right?": does it conform to its specification? Reviews, inspections, static analysis and most testing against the spec are verification. Validation asks "are we building the right product?": does it meet the user's real needs? Acceptance testing, user testing and prototypes are validation. A product can pass verification perfectly and still fail validation if the specification was wrong.
+    followUp: |-
+      Is unit testing verification or validation? (Verification: it checks code against its intended design.)
+    tags: [testing]
+
+  - q: Explain the levels of testing.
+    a: |-
+      **Unit testing** checks individual functions or classes in isolation, usually by developers, with mocks for dependencies. **Integration testing** checks that units work together (interfaces, data flow), using top-down (stubs), bottom-up (drivers) or incremental strategies. **System testing** tests the complete integrated system against the requirements, including non-functional tests like performance and security. **Acceptance testing** lets the customer or users decide whether the system is fit for use (alpha, beta, UAT).
+
+      Regression tests are rerun at every level after changes.
+    followUp: |-
+      What is the test pyramid? (Many fast unit tests, fewer integration tests, few slow end-to-end UI tests.)
+    tags: [testing]
+
+  - q: Black-box vs white-box testing. What techniques does each use?
+    a: |-
+      Black-box testing designs tests from the specification without looking at the code: equivalence partitioning (one value per class of inputs the program treats alike), boundary value analysis (min − 1, min, min + 1, max − 1, max, max + 1), decision tables, state transition testing and use-case testing.
+
+      White-box testing designs tests from the code's structure: statement, branch and path coverage, and basis-path testing using cyclomatic complexity V(G) = E − N + 2P, which gives the minimum number of tests to cover all independent paths. Grey-box testing combines both.
+    followUp: |-
+      Test cases for a field that accepts ages 18 to 60? (Partitions below 18, 18–60, above 60, and non-numeric; boundaries 17, 18, 19, 59, 60, 61.)
+    tags: [testing]
+
+  - q: What is a design pattern? Which ones have you used?
+    a: |-
+      A design pattern is a named, reusable solution to a recurring design problem, documented by the Gang of Four in three groups: creational (singleton, factory, builder), structural (adapter, decorator, proxy, facade, composite) and behavioural (strategy, observer, command, iterator, state). They give teams a shared vocabulary and proven designs.
+
+      Good examples to mention: strategy for interchangeable payment or discount methods instead of if/else chains; observer for event listeners and notifications; factory for creating the right implementation from config; adapter to wrap a third-party SDK; builder for objects with many optional parameters.
+    followUp: |-
+      When is a pattern a bad idea? (When it adds indirection without a real need for the flexibility it provides; prefer simple code until variation actually appears.)
+    tags: [patterns]
+
+  - q: Explain the singleton pattern and its problems. How do you make it thread-safe?
+    a: |-
+      A singleton has a private constructor and a static method returning the one instance, used for things like configuration or a connection pool.
+
+      Thread-safe options in Java: an `enum` with one constant (simplest, also safe against serialization and reflection), the holder-class idiom (lazy, the JVM guarantees safe class initialization), or double-checked locking with a `volatile` field.
+
+      Problems: it's global mutable state, it hides dependencies, it makes unit testing hard (can't substitute a fake), and it ties code to a concrete class. Dependency injection with a single instance usually gives the same benefit without these costs.
+    followUp: |-
+      Why must the field be volatile in double-checked locking? (Without it, another thread might see a non-null reference to a partially constructed object due to reordering.)
+    tags: [patterns]
+
+  - q: Adapter vs decorator vs proxy vs facade?
+    a: |-
+      All four wrap other objects, but for different reasons:
+      - **Adapter** gives an existing object a **different** interface that clients expect (wrapping a legacy bank API behind a `PaymentGateway`).
+      - **Decorator** keeps the **same** interface and **adds behaviour**; decorators can be stacked (`BufferedReader` over `FileReader`, milk + caramel on coffee).
+      - **Proxy** keeps the **same** interface and **controls access**: lazy loading, permission checks, caching, remote calls.
+      - **Facade** provides a **new, simpler** interface over a **whole subsystem** (one `placeOrder` hiding inventory, payment and shipping).
+    followUp: |-
+      Is a Spring transactional or caching annotation closer to decorator or proxy? (Implemented as a proxy that intercepts calls; conceptually it adds behaviour, so it sits between the two.)
+    tags: [patterns]
+
+  - q: Explain the observer pattern and give a real use.
+    a: |-
+      A subject keeps a list of observers and notifies each one when its state changes, so the subject doesn't need to know what the observers do. Observers subscribe and unsubscribe at runtime.
+
+      Uses: GUI event listeners (button click handlers), MVC (the model notifies views), push notifications when a new video is published, event buses and message brokers (publish–subscribe at system scale), and reactive frameworks.
+
+      Watch out for memory leaks (forgotten subscriptions), unexpected update cascades, and notification order dependencies.
+    followUp: |-
+      How does publish–subscribe with a broker differ from classic observer? (A broker decouples publishers and subscribers completely; they don't reference each other and may run in different processes, often asynchronously.)
+    tags: [patterns]
+
+  - q: What is MVC? What are its benefits?
+    a: |-
+      Model–View–Controller separates an application into the model (data and business rules), the view (presentation) and the controller (handles input, updates the model and chooses a view). The model doesn't know how it's displayed.
+
+      Benefits: separation of concerns, several views of the same data, UI and business logic developed and tested independently, and easier change of the UI technology. Web frameworks like Spring MVC, Django and Rails use it; variants include MVP and MVVM.
+    followUp: |-
+      Where should validation logic go? (Business-rule validation in the model or service layer, so every entry point enforces it; the view may duplicate simple checks for user experience.)
+    tags: [architecture]
+
+  - q: Monolith vs microservices. When would you choose each?
+    a: |-
+      A monolith is one deployable unit: simple to develop, test, deploy and debug, with transactions in one database, but it scales as a whole and large teams can step on each other. Microservices split the system into small services owned by separate teams, each deployable and scalable independently, communicating over APIs or messages, but you pay for it with distributed-system problems: network failures, latency, eventual consistency, tracing and much more operational work.
+
+      Start with a well-modularized monolith; split out services when there's a clear need: independent scaling, separate team ownership, or different release cycles.
+    followUp: |-
+      How do microservices keep data consistent across services? (Each service owns its database; use sagas with compensating actions and events instead of distributed transactions.)
+    tags: [architecture]
+
+  - q: What do cohesion and coupling mean? Why do they matter?
+    a: |-
+      Cohesion is how closely the responsibilities inside a module belong together; coupling is how much a module depends on others. We want **high cohesion** (a class does one well-defined job, e.g. functional cohesion) and **low coupling** (modules interact through narrow, stable interfaces, ideally passing only data).
+
+      Together they make code easier to understand, test and change: a change stays local instead of rippling through the system. SOLID principles, dependency injection and interfaces are practical ways to achieve this.
+    followUp: |-
+      Give an example of tight coupling and how to fix it. (A service that creates a concrete MySQL repository with new; fix by depending on a repository interface injected through the constructor.)
+    tags: [design]
+
+  - q: How would you estimate a project?
+    a: |-
+      Break the work down (a work breakdown structure or user stories), estimate the pieces, and add them up with a buffer for risk. Use more than one method and compare: analogy with past projects, expert judgement or Delphi, three-point PERT estimates ((o + 4m + p) / 6), algorithmic models like function points or COCOMO for larger projects, and story points with planning poker in Agile, converted to time using measured velocity.
+
+      Estimates are uncertain early (the cone of uncertainty), so give ranges, state assumptions, and re-estimate as you learn.
+    followUp: |-
+      Why do estimates usually come out too low? (Optimism, forgotten work like testing, integration and deployment, unplanned interruptions, and scope creep.)
+    tags: [planning]
+
+  - q: How do you manage risks in a software project?
+    a: |-
+      Follow the cycle: **identify** risks (technology, people, requirements, estimation, tools, organization), **analyse** them by probability and impact (exposure = probability × loss), **plan** responses (avoid: reduce the probability; minimize: reduce the impact; contingency: what we do if it happens; or transfer/accept), and **monitor** them regularly with a risk register and early-warning indicators.
+
+      Example: a dependence on one third-party API. Minimize by wrapping it behind an adapter; contingency by identifying an alternative provider; monitor its changelog and error rates.
+    followUp: |-
+      What are the top risks in most software projects? (Unclear or changing requirements, unrealistic schedules, key-person dependency, integration with external systems, and underestimated non-functional requirements.)
+    tags: [management]
+
+  - q: What is technical debt and how do you handle it?
+    a: |-
+      Technical debt is the future cost of shortcuts taken now: duplicated code, missing tests, outdated dependencies, poor structure. Like financial debt, it charges interest: every change becomes slower and riskier.
+
+      Handle it deliberately: make it visible (tickets, notes on why), take on debt consciously when speed matters, refactor continuously in small tested steps (the boy-scout rule), reserve capacity each sprint for paying it down, and use static analysis and code review to stop it from growing.
+    followUp: |-
+      How do you convince management to spend time on it? (Show its cost in their terms: slower feature delivery, rising defect counts and incidents.)
+    tags: [maintenance]
+
+  - q: What is CI/CD and why does it matter?
+    a: |-
+      **Continuous integration**: developers merge small changes to the main branch frequently, and every commit triggers an automated build and test run, so integration problems show up within minutes. **Continuous delivery**: every passing change is packaged and ready to release at the push of a button; **continuous deployment** releases it automatically.
+
+      Benefits: fast feedback, smaller and safer releases, fewer merge conflicts, reproducible builds and less manual work. It depends on a good automated test suite, version control discipline and monitoring in production.
+    followUp: |-
+      How do you release risky changes safely? (Feature flags, canary or blue-green deployments, and automatic rollback on error metrics.)
+    tags: [agile]
+
+  - q: How do you draw a class diagram for a system? Walk through a small example.
+    a: |-
+      Find candidate classes from nouns in the requirements, give them attributes and operations, then add relationships with multiplicities.
+
+      For a library: `Member`, `Book`, `BookCopy`, `Loan`. A `Book` is composed of one or more `BookCopy` objects (composition: copies don't exist without the book record). A `Member` has 0 to 5 `Loan`s (association with multiplicity). Each `Loan` refers to one `BookCopy`. `Member` and `Librarian` could specialize an abstract `Person` (generalization). Operations: `Member.borrow(copy)`, `Loan.isOverdue()`.
+
+      Show visibility (+ public, − private) and keep the diagram at the level of detail the audience needs.
+    followUp: |-
+      Aggregation vs composition? (Both are whole–part; with composition the part's lifetime depends on the whole, with aggregation the part can exist independently.)
+    tags: [modeling]
+
+  - q: What makes a good code review?
+    a: |-
+      Small pull requests (a few hundred lines), a clear description of what and why, and automated checks (tests, lint, formatting) run before humans look. Reviewers focus on correctness, design, readability, tests, security and edge cases, not style nits a linter can catch. Comments are about the code, not the person, explain the reason, and distinguish blocking issues from suggestions. Turnaround is fast so authors aren't blocked.
+
+      Reviews find defects early, spread knowledge across the team, and keep the codebase consistent.
+    followUp: |-
+      How would you handle a disagreement in a review? (Discuss the trade-off with evidence, fall back on team conventions, and escalate briefly or talk in person rather than leave long comment threads.)
+    tags: [quality]
