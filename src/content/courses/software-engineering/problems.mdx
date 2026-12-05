@@ -1,0 +1,139 @@
+---
+---
+
+Numericals and short design exercises. Numerical answers were computed with a script.
+
+## 1. Choose a process model
+
+For each project, pick a model and justify it: (a) flight-control software for an aircraft; (b) a startup's food-delivery app; (c) a hospital system where doctors can't describe the screens they want; (d) a large, high-risk defence system with new technology.
+
+<Solution>
+(a) **V-model / waterfall**: stable requirements, certification needs thorough documentation and testing at every level.
+
+(b) **Agile (Scrum)**: requirements will change with user feedback; ship small increments quickly.
+
+(c) **Prototyping**: build UI prototypes to discover what the doctors need, then develop.
+
+(d) **Spiral**: risk analysis in every loop, with prototypes to reduce technical risk before committing.
+</Solution>
+
+## 2. Functional or non-functional?
+
+Classify: (a) "Users can reset their password by email." (b) "Pages load in under 2 s on 4G." (c) "The system must comply with Bangladesh's data protection rules." (d) "Admins can export monthly sales as CSV." (e) "The system shall be easy to use."
+
+<Solution>
+(a) Functional. (b) Non-functional (performance, measurable). (c) Non-functional (external/legal). (d) Functional. (e) Non-functional but **badly written**: not verifiable. Rewrite, e.g. "A new cashier can complete a sale after 30 minutes of training, with fewer than 2 errors per hour."
+</Solution>
+
+## 3. Critical path
+
+| Activity | Duration (weeks) | Depends on |
+|---|---|---|
+| A | 3 | |
+| B | 4 | A |
+| C | 2 | A |
+| D | 5 | B, C |
+| E | 3 | C |
+| F | 2 | D, E |
+
+Find the project duration, each activity's slack, and the critical path.
+
+<Solution>
+Forward pass (ES/EF): A 0/3, B 3/7, C 3/5, D 7/12, E 5/8, F 12/14. Backward pass (LS/LF): F 12/14, D 7/12, E 9/12, B 3/7, C 5/7, A 0/3.
+
+Slack: A 0, B 0, **C 2**, D 0, **E 4**, F 0. Duration **14 weeks**; critical path **A → B → D → F**.
+</Solution>
+
+## 4. PERT estimate
+
+An activity has optimistic 4, most likely 6 and pessimistic 14 days. Find the expected time and standard deviation.
+
+<Solution>
+$t_e = (4 + 4 \times 6 + 14)/6 = 42/6 = $ **7 days**. $\sigma = (14 - 4)/6 \approx$ **1.67 days**.
+</Solution>
+
+## 5. Function points
+
+A system has 20 external inputs, 15 external outputs, 10 inquiries, 6 internal logical files and 4 external interface files, all of average complexity (weights 4, 5, 4, 10, 7). The 14 general system characteristics sum to 42. Compute UFP, VAF and FP.
+
+<Solution>
+UFP = 20·4 + 15·5 + 10·4 + 6·10 + 4·7 = 80 + 75 + 40 + 60 + 28 = **283**.
+VAF = 0.65 + 0.01 × 42 = **1.07**. FP = 283 × 1.07 ≈ **302.8**.
+</Solution>
+
+## 6. Basic COCOMO
+
+Estimate effort, development time and average staff for a 32 KLOC organic project. How would the effort change if it were embedded?
+
+<Solution>
+Organic: $E = 2.4 \times 32^{1.05} \approx$ **91.3 person-months**; $D = 2.5 \times 91.3^{0.38} \approx$ **13.9 months**; staff ≈ 91.3 / 13.9 ≈ **6.6 people**.
+
+Embedded: $E = 3.6 \times 32^{1.20} \approx$ **230.4 PM**, $D = 2.5 \times 230.4^{0.32} \approx 14.3$ months, ≈ 16 people. More than 2.5× the effort for the same size because of tight constraints.
+</Solution>
+
+## 7. Risk exposure
+
+A key developer has a 30 % chance of leaving, which would cost about 50,000 Tk in delay and hiring. A second risk: 10 % chance a vendor API changes, costing 200,000 Tk. Which risk should get attention first, and how would you handle each?
+
+<Solution>
+Exposure = probability × loss: developer 0.3 × 50,000 = **15,000 Tk**; API 0.1 × 200,000 = **20,000 Tk**. The API risk has the higher exposure.
+
+- API: **avoid/minimize**: wrap the vendor API behind an adapter so a change touches one class; monitor the vendor's deprecation notices; budget a contingency.
+- Developer: **minimize**: pair programming and documentation so knowledge is shared; **contingency**: identify a backup person.
+</Solution>
+
+## 8. Boundary values and partitions
+
+A loan form accepts an amount from 5,000 to 500,000 Tk (whole numbers). List the equivalence partitions and the boundary test values.
+
+<Solution>
+Partitions: below 5,000 (invalid), 5,000–500,000 (valid), above 500,000 (invalid), non-numeric (invalid).
+
+Boundary values: **4,999, 5,000, 5,001, 499,999, 500,000, 500,001**.
+</Solution>
+
+## 9. Cyclomatic complexity
+
+A control-flow graph has 9 edges and 7 nodes (one connected component). What is V(G), and what does it tell you? What if a function has 4 `if` statements and 1 `while` loop?
+
+<Solution>
+V(G) = 9 − 7 + 2 = **4**: four linearly independent paths, so at least 4 test cases for basis-path coverage.
+
+With 5 decision points (each `if` and the `while`): V(G) = 5 + 1 = **6**.
+</Solution>
+
+## 10. Reliability
+
+A server has MTTF 1000 hours and MTTR 10 hours. Find MTBF and availability.
+
+<Solution>
+MTBF = 1000 + 10 = **1010 h**. Availability = 1000 / 1010 ≈ **99.0 %**.
+</Solution>
+
+## 11. Pick the pattern
+
+Which design pattern fits? (a) Add logging, caching and retry around a service object without changing it, in any combination. (b) Use a third-party SMS SDK whose methods don't match your `Notifier` interface. (c) Let the user choose between bKash, card and cash payment at checkout. (d) Update several dashboard widgets whenever a stock price changes. (e) Give a mobile app one simple call for "checkout" that hides inventory, payment and shipping services. (f) Delay loading a large image until it's shown.
+
+<Solution>
+(a) **Decorator**. (b) **Adapter**. (c) **Strategy** (possibly created by a factory). (d) **Observer**. (e) **Facade**. (f) **Proxy** (virtual proxy).
+</Solution>
+
+## 12. Draw a use case diagram
+
+Library system: members search the catalogue, borrow and return books, and reserve books; librarians add books and manage members; borrowing always requires logging in; paying a fine happens only when a returned book is late.
+
+<Solution>
+Actors: **Member**, **Librarian** (both could specialize a general **User** actor).
+
+Use cases: Search catalogue, Borrow book, Return book, Reserve book (Member); Add book, Manage members (Librarian); Log in.
+
+Relationships: Borrow book **«include»** Log in (always needed). Pay fine **«extend»** Return book (only when late).
+</Solution>
+
+## 13. Communication overhead
+
+A 4-person team grows to 8. How many communication paths are there before and after?
+
+<Solution>
+$n(n-1)/2$: 4 → **6** paths; 8 → **28** paths. Communication overhead grows quadratically, which is one reason behind Brooks's law.
+</Solution>
