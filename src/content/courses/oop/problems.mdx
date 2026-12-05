@@ -1,0 +1,254 @@
+---
+---
+
+Output prediction and design exercises. Every output here was produced by running the code (OpenJDK 11).
+
+## 1. Initialization order
+
+```java
+class B1 { B1() { System.out.print("B1 "); } }
+class B2 extends B1 {
+    B2() { System.out.print("B2 "); }
+    B2(int x) { this(); System.out.print("B2(int) "); }
+}
+class B3 extends B2 { B3() { super(5); System.out.println("B3"); } }
+new B3();
+```
+
+<Solution>
+`B1 B2 B2(int) B3`
+
+`B3()` calls `super(5)` → `B2(int)` calls `this()` → `B2()` implicitly calls `super()` → `B1()` prints first. Then the bodies finish in reverse call order.
+</Solution>
+
+## 2. Static vs instance fields
+
+```java
+class Counter { static int total = 0; int mine = 0; Counter() { total++; mine++; } }
+new Counter(); new Counter(); Counter c = new Counter();
+System.out.println(Counter.total + " " + c.mine);
+```
+
+<Solution>
+`3 1`. `total` is shared by all objects (incremented three times); each object has its own `mine`.
+</Solution>
+
+## 3. Overload resolution
+
+```java
+class X {
+    void print(int a)    { System.out.println("int"); }
+    void print(double a) { System.out.println("double"); }
+    void print(Object a) { System.out.println("Object"); }
+}
+X x = new X();
+x.print('a'); x.print(5L); x.print("s"); x.print(3.0f);
+```
+
+<Solution>
+`int`, `double`, `Object`, `double`.
+
+The compiler prefers primitive **widening** over boxing: `char` → `int`, `long` → `double`, `float` → `double`. A `String` matches only `Object`.
+</Solution>
+
+## 4. Dynamic dispatch over an array
+
+```java
+class Shape { String name() { return "Shape"; } double area() { return 0; } }
+class Sq extends Shape { double s; Sq(double s) { this.s = s; } String name() { return "Square"; } double area() { return s * s; } }
+class Ci extends Shape { double r; Ci(double r) { this.r = r; } String name() { return "Circle"; } double area() { return Math.PI * r * r; } }
+Shape[] shapes = { new Sq(2), new Ci(1), new Shape() };
+for (Shape s : shapes) System.out.printf("%s %.2f%n", s.name(), s.area());
+```
+
+<Solution>
+```
+Square 4.00
+Circle 3.14
+Shape 0.00
+```
+Each call is dispatched on the runtime class of the element, although the array type is `Shape[]`.
+</Solution>
+
+## 5. Overridden method called from a constructor
+
+```java
+class Parent { Parent() { show(); } void show() { System.out.println("Parent"); } }
+class Child extends Parent { int x = 10; @Override void show() { System.out.println("Child x=" + x); } }
+new Child();
+```
+
+<Solution>
+`Child x=0`. Java dispatches to the override even inside `Parent`'s constructor, but `Child`'s field initializers haven't run yet, so `x` still has its default value 0. (In C++ the base version would run.)
+</Solution>
+
+## 6. Strings and wrappers
+
+```java
+String s1 = "java", s2 = "java", s3 = new String("java");
+System.out.println((s1 == s2) + " " + (s1 == s3) + " " + s1.equals(s3) + " " + (s1 == s3.intern()));
+Integer a = 127, b = 127, c = 128, d = 128;
+System.out.println((a == b) + " " + (c == d));
+System.out.println(1 + 2 + "3" + 4 + 5);
+```
+
+<Solution>
+```
+true false true true
+true false
+3345
+```
+Literals share one pooled object; `new String` doesn't. `Integer.valueOf` caches −128..127. `+` is evaluated left to right: 1 + 2 = 3, then string concatenation.
+</Solution>
+
+## 7. Pass-by-value
+
+```java
+static void change(StringBuilder sb) { sb.append(" world"); sb = new StringBuilder("new"); }
+StringBuilder sb = new StringBuilder("hello");
+change(sb);
+System.out.println(sb);
+```
+
+<Solution>
+`hello world`. The method gets a copy of the reference: it mutates the shared object, then rebinds only its local copy.
+</Solution>
+
+## 8. finally and return
+
+```java
+static int f() { try { return 1; } finally { System.out.println("finally runs"); } }
+static int g() { try { return 1; } finally { return 2; } }
+System.out.println(f()); System.out.println(g());
+```
+
+<Solution>
+```
+finally runs
+1
+2
+```
+`finally` runs before the method actually returns; a `return` in `finally` replaces the earlier return value.
+</Solution>
+
+## 9. Field and static method hiding
+
+```java
+class Parent { String name = "parent"; static void hello() { System.out.println("Parent.hello"); } }
+class Child extends Parent { String name = "child"; static void hello() { System.out.println("Child.hello"); } }
+Parent p = new Child();
+System.out.println(p.name + " " + ((Child) p).name);
+p.hello();
+```
+
+<Solution>
+`parent child` then `Parent.hello`. Fields and static methods are bound by the **reference type** at compile time; neither is overridden.
+</Solution>
+
+## 10. Write an immutable value class
+
+Write `Money` holding an amount in paisa and a currency, with `plus`, `equals`, `hashCode` and `toString`.
+
+<Solution>
+```java
+public final class Money {                       // final: no subclass can add mutability
+    private final long paisa;                     // private final fields
+    private final String currency;
+    public Money(long paisa, String currency) {
+        this.paisa = paisa;
+        this.currency = Objects.requireNonNull(currency);
+    }
+    public Money plus(Money o) {                  // returns a new object instead of mutating
+        if (!currency.equals(o.currency)) throw new IllegalArgumentException("currency mismatch");
+        return new Money(paisa + o.paisa, currency);
+    }
+    @Override public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Money)) return false;
+        Money m = (Money) o;
+        return paisa == m.paisa && currency.equals(m.currency);
+    }
+    @Override public int hashCode() { return Objects.hash(paisa, currency); }   // same fields as equals
+    @Override public String toString() { return currency + " " + paisa / 100 + "." + String.format("%02d", paisa % 100); }
+}
+```
+`new Money(1050, "BDT").plus(new Money(250, "BDT"))` prints `BDT 13.00`, and a `HashSet` finds an equal `Money`. Storing money as integer paisa avoids floating-point rounding.
+</Solution>
+
+## 11. Thread-safe counter
+
+Two threads each call `count++` 100,000 times on a shared `int`. Why is the result usually below 200,000? Give two fixes.
+
+<Solution>
+`count++` is read → add → write. Two threads can read the same value and both write value + 1, losing an update (a race condition). One test run gave 173,200.
+
+Fixes: make the increment `synchronized` (mutual exclusion), or use `AtomicInteger.incrementAndGet()` (lock-free compare-and-swap), which gave exactly 200,000. `volatile` alone does **not** fix it.
+</Solution>
+
+## 12. Spot the design problem
+
+```java
+class ReportService {
+    void generate(String type) {
+        if (type.equals("PDF")) { /* PDF logic */ }
+        else if (type.equals("EXCEL")) { /* Excel logic */ }
+        // a new format means editing this method again
+        MySqlDatabase db = new MySqlDatabase();
+        db.save(type);
+    }
+}
+```
+
+<Solution>
+- **Open/closed** violated: every new format edits `generate`. Fix: a `ReportFormatter` interface with `PdfFormatter`, `ExcelFormatter` (strategy pattern), selected by a factory or map.
+- **Dependency inversion** violated: it creates `MySqlDatabase` itself. Fix: depend on a `ReportRepository` interface injected through the constructor (also makes it testable with a fake).
+- **Single responsibility**: formatting and persistence are mixed in one method.
+</Solution>
+
+## 13. Design a parking lot (class sketch)
+
+Requirements: several floors; spots for bikes, cars and buses; issue a ticket at entry; compute the fee at exit.
+
+<Solution>
+<Mermaid code={`classDiagram
+  class ParkingLot {
+    -floors: List~Floor~
+    +park(v) Ticket
+    +exit(t) Payment
+  }
+  class Floor {
+    -spots: List~Spot~
+    +findFree(type) Spot
+  }
+  class Spot {
+    -id
+    -type: SpotType
+    -vehicle: Vehicle
+    +isFree() bool
+  }
+  class Vehicle {
+    <<abstract>>
+    -plate
+    +type() SpotType
+  }
+  class Ticket {
+    -id
+    -spot
+    -entryTime
+  }
+  class FeeStrategy {
+    <<interface>>
+    +fee(ticket, exitTime) Money
+  }
+  ParkingLot "1" *-- "many" Floor
+  Floor "1" *-- "many" Spot
+  Vehicle <|-- Car
+  Vehicle <|-- Bike
+  Vehicle <|-- Bus
+  Spot o-- Vehicle
+  Ticket --> Spot
+  FeeStrategy <|.. HourlyFee
+  ParkingLot --> FeeStrategy`} caption="One reasonable design" />
+
+Talking points: `Vehicle` is abstract (polymorphic `type()`); fee rules are a **strategy** so weekend or monthly pricing can be added without editing `ParkingLot`; `ParkingLot` could be a singleton per site; `findFree` must be synchronized (two cars must not get the same spot).
+</Solution>
