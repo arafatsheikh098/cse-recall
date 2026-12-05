@@ -1,0 +1,55 @@
+---
+title: Ordinary differential equations
+order: 6
+---
+
+Solve the initial value problem $y' = f(x, y)$, $y(x_0) = y_0$ step by step with step size h.
+
+Running example: $y' = x + y$, y(0) = 1, h = 0.1. Exact solution $y = 2e^x - x - 1$, so y(0.1) = 1.1103418 and y(0.2) = 1.2428055.
+
+### Taylor series method
+
+$y(x_0 + h) = y_0 + hy_0' + \frac{h^2}2y_0'' + \frac{h^3}6y_0''' + \cdots$, getting higher derivatives by differentiating the ODE. Here y′ = x + y, y″ = 1 + y′, y‴ = y″, so at 0: y′ = 1, y″ = 2, y‴ = 2, y⁗ = 2. Four terms give y(0.1) ≈ 1.1103417. Accurate but needs derivatives of f.
+
+### Picard's method
+
+Iterate $y_{n+1}(x) = y_0 + \int_{x_0}^x f(t, y_n(t))\,dt$. Starting from $y_0 = 1$: $y_1 = 1 + x + x^2/2$, then $y_2 = 1 + x + x^2 + x^3/6$, … Mostly of theoretical interest (it proves existence and uniqueness).
+
+### Euler's method
+
+$$
+y_{n+1} = y_n + hf(x_n, y_n)
+$$
+
+y(0.1) ≈ 1 + 0.1(0 + 1) = 1.1, y(0.2) ≈ 1.1 + 0.1(0.1 + 1.1) = **1.22** (error 0.023). First order: global error O(h).
+
+### Modified Euler (Heun's method)
+
+Predict with Euler, then average the slopes at both ends:
+
+$$
+k_1 = f(x_n, y_n), \quad k_2 = f(x_n + h, y_n + hk_1), \quad y_{n+1} = y_n + \frac h2(k_1 + k_2)
+$$
+
+y(0.1) ≈ 1.11, y(0.2) ≈ **1.24205**. Second order: O(h²).
+
+### Fourth-order Runge–Kutta (RK4)
+
+$$
+\begin{aligned}
+k_1 &= hf(x_n, y_n), & k_2 &= hf(x_n + \tfrac h2, y_n + \tfrac{k_1}2),\\
+k_3 &= hf(x_n + \tfrac h2, y_n + \tfrac{k_2}2), & k_4 &= hf(x_n + h, y_n + k_3),
+\end{aligned}
+\qquad y_{n+1} = y_n + \frac{k_1 + 2k_2 + 2k_3 + k_4}6
+$$
+
+First step: $k_1$ = 0.1, $k_2$ = 0.11, $k_3$ = 0.1105, $k_4$ = 0.12105, so y(0.1) ≈ 1.1103417. Second step: y(0.2) ≈ **1.2428051** (error 4 × 10⁻⁷). Global error O(h⁴): halving h cuts it about 16-fold. RK4 is the default general-purpose method.
+
+| Method | Order | f evaluations per step | y(0.2) |
+|---|---|---|---|
+| Euler | 1 | 1 | 1.22 |
+| Heun | 2 | 2 | 1.24205 |
+| RK4 | 4 | 4 | 1.2428051 |
+| Exact | | | 1.2428055 |
+
+Beyond these: **adaptive step size** (RK45, `scipy.integrate.solve_ivp`) estimates the error and adjusts h; **multistep** methods (Adams–Bashforth, Milne) reuse previous points; **implicit** methods handle stiff equations, where explicit methods need tiny steps to stay stable. Higher-order ODEs are converted to first-order systems ($y'' = g$ becomes $y_1' = y_2$, $y_2' = g$). Game physics engines use (semi-implicit) Euler for speed and stability.
