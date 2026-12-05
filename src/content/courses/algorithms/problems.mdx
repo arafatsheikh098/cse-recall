@@ -1,0 +1,199 @@
+---
+---
+
+Exam-style problems. Work each one on paper first.
+
+## 1. Solve the recurrences
+
+(a) $T(n) = 9T(n/3) + n$ (b) $T(n) = T(2n/3) + 1$ (c) $T(n) = 3T(n/4) + n \log n$ (d) $T(n) = 2T(n/2) + n \log n$ (e) $T(n) = T(n-1) + n$
+
+<Solution>
+(a) $n^{\log_3 9} = n^2$, and $f = n$ is polynomially smaller → case 1: $\Theta(n^2)$.
+
+(b) $a = 1$, $b = 3/2$, $n^{\log_b a} = n^0 = 1 = f$ → case 2: $\Theta(\log n)$.
+
+(c) $n^{\log_4 3} \approx n^{0.79}$; $f = n \log n$ is polynomially larger, and $3 \cdot \frac{n}{4}\log\frac{n}{4} \le \frac{3}{4} n \log n$ (regularity) → case 3: $\Theta(n \log n)$.
+
+(d) $n^{\log_2 2} = n$, $f = n\log^1 n$ → extended case 2 with k = 1: $\Theta(n \log^2 n)$.
+
+(e) Not master-theorem form. Unroll: $n + (n-1) + \dots + 1 = \Theta(n^2)$.
+</Solution>
+
+## 2. Loop complexity
+
+```c
+for (i = 1; i <= n; i++)
+  for (j = i; j <= n; j *= 2)
+    count++;
+```
+
+<Solution>
+The inner loop runs $\lfloor \log_2(n/i) \rfloor + 1$ times. Every i contributes at least 1; about n/2 values of i (those with i ≤ n/2) contribute a 2nd iteration, about n/4 a 3rd, and so on. Total ≈ n + n/2 + n/4 + … ≈ **2n = Θ(n)**, not Θ(n log n). (Checked by running it: count ≈ 2n.)
+</Solution>
+
+## 3. Quicksort partition
+
+Partition [10, 80, 30, 90, 40, 50, 70] using Lomuto's scheme with the last element as pivot. What's the array afterwards and where does the pivot end up?
+
+<Solution>
+Pivot 70. Elements ≤ 70 (10, 30, 40, 50) are swapped to the front in order: [10, 30, 40, 50, 80, 90, 70]. Finally swap the pivot into position i + 1:
+
+**[10, 30, 40, 50, 70, 90, 80]**, pivot at **index 4**. Everything left of it is ≤ 70, everything right is greater.
+</Solution>
+
+## 4. Counting inversions
+
+How many inversions (pairs with `i < j` and `a[i] > a[j]`) are in [2, 4, 1, 3, 5]? In [8, 4, 2, 1]? How does merge sort count them in O(n log n)?
+
+<Solution>
+[2, 4, 1, 3, 5]: (2,1), (4,1), (4,3) → **3**. [8, 4, 2, 1]: every pair is inverted → $\binom{4}{2}$ = **6**.
+
+During the merge, when an element from the **right** half is placed before the remaining elements of the left half, it forms an inversion with every element still waiting in the left half: add `mid − i` to the count.
+</Solution>
+
+## 5. Activity selection
+
+Activities (start, finish): (1,4) (3,5) (0,6) (5,7) (3,9) (5,9) (6,10) (8,11) (8,12) (2,14) (12,16). Find a maximum set of non-overlapping activities.
+
+<Solution>
+Sort by finish time and greedily take each activity that starts at or after the last finish:
+
+(1,4) → (5,7) → (8,11) → (12,16). **4 activities.**
+</Solution>
+
+## 6. Knapsack: greedy vs DP
+
+Capacity 50. Items (value, weight): (60, 10), (100, 20), (120, 30). Find the best value for (a) fractional and (b) 0/1 knapsack.
+
+<Solution>
+(a) Ratios 6, 5, 4. Take items 1 and 2 fully (160, weight 30), then 20/30 of item 3 (80). **240.**
+
+(b) Greedy by ratio gives 160. Checking all subsets: items 2 + 3 = weight 50, value **220** (optimal). Greedy fails for 0/1.
+</Solution>
+
+## 7. 0/1 knapsack DP table
+
+Capacity 5. Items (value, weight): I1 (12, 2), I2 (10, 1), I3 (20, 3), I4 (15, 2). Fill the table.
+
+<Solution>
+| i \ c | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 (12, 2) | 0 | 0 | 12 | 12 | 12 | 12 |
+| 2 (10, 1) | 0 | 10 | 12 | 22 | 22 | 22 |
+| 3 (20, 3) | 0 | 10 | 12 | 22 | 30 | 32 |
+| 4 (15, 2) | 0 | 10 | 15 | 25 | 30 | **37** |
+
+Answer **37**. Trace back: dp[4][5] ≠ dp[3][5] → I4 taken (c = 3); dp[3][3] = dp[2][3] → I3 not taken; dp[2][3] ≠ dp[1][3] → I2 taken (c = 2); dp[1][2] = 12 → I1 taken. Items **I1, I2, I4** (weight 5).
+</Solution>
+
+## 8. Job sequencing with deadlines
+
+Jobs (deadline, profit): J1 (2, 100), J2 (1, 19), J3 (2, 27), J4 (1, 25), J5 (3, 15). Maximize profit (each job takes one time unit).
+
+<Solution>
+Sort by profit: J1 100, J3 27, J4 25, J2 19, J5 15. Place each in the latest free slot ≤ its deadline:
+
+- J1 → slot 2 · J3 → slot 1 · J4 (deadline 1) → slot 1 taken, skip · J2 → skip · J5 → slot 3
+
+Schedule **J3, J1, J5**, profit **142**.
+</Solution>
+
+## 9. Minimum spanning tree
+
+Edges: A–B 4, A–C 2, B–C 1, B–D 5, C–D 8, C–E 10, D–E 2, D–F 6, E–F 3. Find the MST with Kruskal's and with Prim's (start at A).
+
+<Solution>
+**Kruskal** (sorted): B–C 1 ✓, A–C 2 ✓, D–E 2 ✓, E–F 3 ✓, A–B 4 ✗ (A and B already connected), B–D 5 ✓. Five edges = V − 1, stop.
+
+**Prim** from A: A–C 2, C–B 1, B–D 5, D–E 2, E–F 3.
+
+Both give the same tree, total weight **13**.
+</Solution>
+
+## 10. Dijkstra
+
+Same graph (undirected), source A. Show the order vertices are finalized and the final distances.
+
+<Solution>
+| Finalized | A | B | C | D | E | F |
+|---|---|---|---|---|---|---|
+| A (0) | 0 | 4 | 2 | ∞ | ∞ | ∞ |
+| C (2) | | 3 | | 10 | 12 | ∞ |
+| B (3) | | | | 8 | 12 | ∞ |
+| D (8) | | | | | 10 | 14 |
+| E (10) | | | | | | 13 |
+| F (13) | | | | | | |
+
+Distances: **A 0, B 3, C 2, D 8, E 10, F 13**. Path to F: A → C → B → D → E → F.
+</Solution>
+
+## 11. Bellman-Ford with a negative edge
+
+Directed edges, relaxed in this order: S→A 4, S→B 5, A→C −3, B→A −2, C→D 2, B→D 6. Source S. Show each pass. What would Dijkstra report?
+
+<Solution>
+| Pass | S | A | B | C | D |
+|---|---|---|---|---|---|
+| 1 | 0 | 3 | 5 | 1 | 3 |
+| 2 | 0 | 3 | 5 | **0** | **2** |
+| 3, 4 | no change | | | | |
+
+Final: **A 3, B 5, C 0, D 2**. A 5th pass changes nothing, so there's no negative cycle.
+
+Dijkstra finalizes A = 4 before it relaxes B→A, so it reports **C = 1, D = 3**: wrong.
+</Solution>
+
+## 12. Floyd-Warshall
+
+$$W = \begin{bmatrix} 0 & 3 & \infty & 7 \\ 8 & 0 & 2 & \infty \\ 5 & \infty & 0 & 1 \\ 2 & \infty & \infty & 0 \end{bmatrix}$$
+
+Find the all-pairs shortest distance matrix.
+
+<Solution>
+After running k = 1, 2, 3, 4:
+
+$$D = \begin{bmatrix} 0 & 3 & 5 & 6 \\ 5 & 0 & 2 & 3 \\ 3 & 6 & 0 & 1 \\ 2 & 5 & 7 & 0 \end{bmatrix}$$
+
+For example, 2 → 1 = 5 via 2 → 3 → 4 → 1 (2 + 1 + 2).
+</Solution>
+
+## 13. Matrix chain multiplication
+
+(a) Dimensions 10 × 30, 30 × 5, 5 × 60. (b) Dimensions p = (5, 10, 3, 12, 5, 50, 6). Find the minimum scalar multiplications and the parenthesization.
+
+<Solution>
+(a) $(A_1A_2)A_3$ = 10·30·5 + 10·5·60 = 1500 + 3000 = **4500**. $A_1(A_2A_3)$ = 30·5·60 + 10·30·60 = 9000 + 18000 = 27,000.
+
+(b) **2010** with $((A_1A_2)((A_3A_4)(A_5A_6)))$ (computed with the O(n³) DP).
+</Solution>
+
+## 14. Longest common subsequence
+
+Find the LCS of X = `ABCBDAB` and Y = `BDCABA`.
+
+<Solution>
+Fill the (7 + 1) × (6 + 1) table: match → diagonal + 1, otherwise max(up, left). L[7][6] = **4**. One LCS (tracing back) is **BCBA**; others like BDAB also have length 4.
+</Solution>
+
+## 15. Coin change
+
+Coins 1, 3, 4. Amount 6. (a) Fewest coins? (b) Number of combinations? (c) What does greedy give?
+
+<Solution>
+dp: 0, 1, 2, 1, 1, 2, **2** → (a) **2 coins** (3 + 3).
+
+(b) **4**: 1+1+1+1+1+1, 1+1+1+3, 3+3, 1+1+4.
+
+(c) Greedy takes 4, then 1, then 1 → 3 coins. Not optimal.
+</Solution>
+
+## 16. Topological sort
+
+Edges: 5→11, 7→11, 7→8, 3→8, 3→10, 11→2, 11→9, 11→10, 8→9. Give Kahn's order, always taking the smallest available vertex.
+
+<Solution>
+In-degree 0 at the start: 3, 5, 7. Output 3 (8 and 10 drop to 1), 5 (11 → 1), 7 (11 → 0, 8 → 0), then 8 (9 → 1), 11 (2 → 0, 9 → 0, 10 → 0), 2, 9, 10.
+
+**3, 5, 7, 8, 11, 2, 9, 10.**
+</Solution>
