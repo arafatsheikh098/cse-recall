@@ -1,0 +1,46 @@
+---
+title: Sampling and confidence intervals
+order: 7
+---
+
+A **point estimate** ($\bar x$ for μ, $\hat p$ for p) gives one number; a **confidence interval** gives a range with a stated confidence level.
+
+$$
+\text{estimate} \pm (\text{critical value}) \times (\text{standard error})
+$$
+
+### Mean, σ known (or n large)
+
+$$
+\bar x \pm z_{\alpha/2}\frac{\sigma}{\sqrt n}
+$$
+
+n = 36, $\bar x$ = 50, σ = 12, 95 %: 50 ± 1.96 × 2 = **(46.08, 53.92)**.
+
+### Mean, σ unknown, small sample
+
+Use the **t distribution** with n − 1 degrees of freedom (heavier tails than normal, approaches it as n grows):
+
+$$
+\bar x \pm t_{\alpha/2,\,n-1}\frac{s}{\sqrt n}
+$$
+
+n = 16, $\bar x$ = 72, s = 8, 95 %: $t_{0.025,15} \approx 2.131$, SE = 2, interval ≈ **(67.74, 76.26)**.
+
+### Proportion
+
+$$
+\hat p \pm z_{\alpha/2}\sqrt{\frac{\hat p(1 - \hat p)}{n}}
+$$
+
+120 of 400 users clicked: $\hat p$ = 0.3, SE ≈ 0.0229, 95 % CI ≈ **(0.255, 0.345)**.
+
+### Sample size
+
+For a margin of error E at confidence level 1 − α: $n = \left(z_{\alpha/2}\sigma/E\right)^2$, rounded up. σ = 10, E = 2, 95 %: (1.96 × 10 / 2)² = 96.04 → **97**.
+
+### Interpretation
+
+- A 95 % CI means that 95 % of intervals built this way from repeated samples would contain the true parameter. A single computed interval either contains it or doesn't.
+- Higher confidence → wider interval. Larger n → narrower (width ∝ $1/\sqrt n$, so 4× the data halves the width).
+- **Hypothesis testing** is the dual idea: a two-sided test at level α rejects $H_0: \mu = \mu_0$ exactly when $\mu_0$ lies outside the (1 − α) confidence interval. Type I error = rejecting a true $H_0$ (probability α); type II = failing to reject a false one.

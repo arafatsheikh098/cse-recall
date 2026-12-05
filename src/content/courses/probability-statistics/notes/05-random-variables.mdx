@@ -1,0 +1,54 @@
+---
+title: Random variables, expectation and moment generating functions
+order: 5
+---
+
+A **random variable** X assigns a number to each outcome.
+
+| | Discrete | Continuous |
+|---|---|---|
+| Described by | PMF $p(x) = P(X = x)$ | PDF $f(x)$, with $P(a \le X \le b) = \int_a^b f(x)\,dx$ |
+| Requirement | $\sum p(x) = 1$ | $\int f(x)\,dx = 1$; $P(X = x) = 0$ |
+| CDF $F(x) = P(X \le x)$ | Step function | Continuous; $f = F'$ |
+
+### Expectation and variance
+
+$$
+E[X] = \sum x\,p(x) \quad \text{or} \quad \int x f(x)\,dx, \qquad \text{Var}(X) = E[(X - \mu)^2] = E[X^2] - (E[X])^2
+$$
+
+Example PMF: X = 0, 1, 2, 3 with probabilities 0.1, 0.3, 0.4, 0.2. E[X] = 0.3 + 0.8 + 0.6 = **1.7**; E[X²] = 0.3 + 1.6 + 1.8 = 3.7; Var = 3.7 − 2.89 = **0.81**.
+
+A fair die: E = 3.5, Var = 35/12 ≈ 2.92. Continuous example: f(x) = 2x on [0, 1] gives E = 2/3 and Var = 1/2 − 4/9 = 1/18.
+
+Rules:
+- $E[aX + b] = aE[X] + b$; $\text{Var}(aX + b) = a^2\,\text{Var}(X)$. For the PMF above, E[2X + 3] = 6.4 and Var(2X + 3) = 3.24.
+- $E[X + Y] = E[X] + E[Y]$ **always** (linearity, even if dependent).
+- $\text{Var}(X + Y) = \text{Var}(X) + \text{Var}(Y) + 2\,\text{Cov}(X, Y)$; if independent, the covariance is 0.
+- $\text{Cov}(X, Y) = E[XY] - E[X]E[Y]$; correlation $\rho = \text{Cov}/(\sigma_X\sigma_Y)$. Independent ⇒ uncorrelated, but not the reverse.
+
+Linearity of expectation makes many problems easy: the expected number of fixed points of a random permutation is n × (1/n) = 1.
+
+### Moments and the moment generating function
+
+The r-th raw moment is $E[X^r]$. The **moment generating function**
+
+$$
+M_X(t) = E[e^{tX}], \qquad E[X^r] = M_X^{(r)}(0)
+$$
+
+generates every moment by differentiation, and uniquely determines the distribution. For independent X and Y, $M_{X+Y}(t) = M_X(t)M_Y(t)$, which is how you show a sum of independent Poissons is Poisson.
+
+| Distribution | MGF |
+|---|---|
+| Bernoulli(p) | $1 - p + pe^t$ |
+| Binomial(n, p) | $(1 - p + pe^t)^n$ |
+| Poisson(λ) | $e^{\lambda(e^t - 1)}$ |
+| Exponential(λ) | $\lambda/(\lambda - t)$, $t < \lambda$ |
+| Normal(μ, σ²) | $e^{\mu t + \sigma^2t^2/2}$ |
+
+Example: Poisson. $M'(t) = \lambda e^t M(t)$ so E[X] = λ; $M''(0) = \lambda + \lambda^2$ so Var = λ.
+
+### Joint distributions
+
+For two discrete variables the joint PMF p(x, y) gives marginals $p_X(x) = \sum_y p(x, y)$ and conditionals $p(y \mid x) = p(x, y)/p_X(x)$. X and Y are independent iff $p(x, y) = p_X(x)p_Y(y)$ for all x, y.

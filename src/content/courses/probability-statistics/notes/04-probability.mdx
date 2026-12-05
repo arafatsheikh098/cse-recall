@@ -1,0 +1,58 @@
+---
+title: Probability, conditional probability and Bayes' theorem
+order: 4
+---
+
+### Terminology
+
+- **Random experiment**: outcome uncertain in advance. **Sample space** S: all outcomes. **Event**: a subset of S.
+- **Mutually exclusive**: can't happen together ($A \cap B = \varnothing$). **Exhaustive**: together cover S.
+- **Classical definition**: with n equally likely outcomes, P(A) = (outcomes favourable to A) / n.
+- **Relative frequency**: P(A) ≈ long-run fraction of trials where A occurs. **Axiomatic** (Kolmogorov): P(A) ≥ 0, P(S) = 1, additivity for disjoint events.
+
+### Laws of probability
+
+- Complement: $P(\overline A) = 1 - P(A)$.
+- **Addition law**: $P(A \cup B) = P(A) + P(B) - P(A \cap B)$. A king or a heart from a deck: 4/52 + 13/52 − 1/52 = **4/13**.
+- **Multiplication law**: $P(A \cap B) = P(A)\,P(B \mid A)$. Two aces without replacement: (4/52)(3/51) = **1/221**.
+- **Independence**: $P(A \cap B) = P(A)P(B)$, equivalently $P(B \mid A) = P(B)$.
+- "At least one": 1 − P(none). At least one six in 4 rolls: $1 - (5/6)^4 \approx$ **0.518**.
+- Birthday problem: with 23 people, P(some shared birthday) ≈ **0.507**.
+
+### Conditional probability
+
+$$
+P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \quad P(B) > 0
+$$
+
+### Joint and marginal probabilities
+
+For two variables, the **joint** probabilities $P(X = x, Y = y)$ fill a table; the **marginal** probabilities are its row and column sums; the conditional is a joint divided by a marginal.
+
+| | Smoker | Non-smoker | Marginal |
+|---|---|---|---|
+| Disease | 0.08 | 0.02 | 0.10 |
+| No disease | 0.22 | 0.68 | 0.90 |
+| Marginal | 0.30 | 0.70 | 1 |
+
+P(disease | smoker) = 0.08 / 0.30 ≈ 0.267, versus P(disease | non-smoker) = 0.02 / 0.70 ≈ 0.029.
+
+### Total probability and Bayes' theorem
+
+If $B_1, \dots, B_k$ partition S:
+
+$$
+P(A) = \sum_i P(A \mid B_i)P(B_i), \qquad P(B_j \mid A) = \frac{P(A \mid B_j)P(B_j)}{\sum_i P(A \mid B_i)P(B_i)}
+$$
+
+**Medical test**: prevalence 1 %, sensitivity 99 % (P(+ | disease)), false-positive rate 5 % (P(+ | healthy)).
+
+$$
+P(\text{disease} \mid +) = \frac{0.99 \times 0.01}{0.99 \times 0.01 + 0.05 \times 0.99} = \frac{0.0099}{0.0594} \approx 0.167
+$$
+
+Only about **16.7 %** of positives are true positives, because healthy people vastly outnumber sick ones. A second independent positive test (using 0.167 as the new prior) raises it to about **79.8 %**.
+
+**Factory**: machines A, B, C make 50 %, 30 %, 20 % of items with defect rates 2 %, 3 %, 5 %. P(defective) = 0.010 + 0.009 + 0.010 = **0.029**; P(A | defective) = 0.010/0.029 ≈ **0.345**.
+
+Bayes' theorem is the basis of **naive Bayes** spam filters and Bayesian inference generally: posterior ∝ likelihood × prior.

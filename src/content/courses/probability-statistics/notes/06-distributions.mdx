@@ -1,0 +1,52 @@
+---
+title: Probability distributions
+order: 6
+---
+
+| Distribution | Models | PMF / PDF | Mean | Variance |
+|---|---|---|---|---|
+| **Binomial**(n, p) | Successes in n independent trials | $\binom nk p^k(1-p)^{n-k}$ | np | np(1 − p) |
+| **Geometric**(p) | Trials until the first success | $(1-p)^{k-1}p$, k ≥ 1 | 1/p | $(1-p)/p^2$ |
+| **Poisson**(λ) | Count of rare events in a fixed interval | $e^{-\lambda}\lambda^k/k!$ | λ | λ |
+| **Exponential**(λ) | Waiting time between Poisson events | $\lambda e^{-\lambda x}$, x ≥ 0 | 1/λ | $1/\lambda^2$ |
+| **Normal**(μ, σ²) | Sums of many small effects, measurement error | $\frac{1}{\sigma\sqrt{2\pi}}e^{-(x-\mu)^2/2\sigma^2}$ | μ | σ² |
+| Uniform(a, b) | Equally likely values | $1/(b - a)$ | (a + b)/2 | $(b-a)^2/12$ |
+
+### Binomial
+
+n = 10 trials with p = 0.3: P(X = 3) ≈ **0.2668**, P(X ≤ 2) ≈ 0.3828, mean 3, variance 2.1. Exactly 3 heads in 5 fair tosses: $\binom53/32$ = **0.3125**.
+
+### Geometric
+
+p = 0.2: P(first success on trial 3) = $0.8^2 \times 0.2$ = **0.128**; mean 5 trials; P(X > 5) = $0.8^5 \approx 0.328$. It's **memoryless**: P(X > m + n | X > m) = P(X > n).
+
+### Poisson
+
+λ = 3 calls per minute: P(0) = $e^{-3} \approx 0.0498$, P(2) ≈ **0.2240**, P(at least one) ≈ 0.950, P(X ≤ 2) ≈ 0.4232.
+
+**Poisson approximation to the binomial**: for large n and small p, Binomial(n, p) ≈ Poisson(np). n = 1000, p = 0.002: exact P(X = 0) = 0.13506, Poisson $e^{-2}$ = 0.13534. The sum of independent Poissons is Poisson with the rates added.
+
+### Exponential
+
+Mean 10 minutes (λ = 0.1): P(T > 15) = $e^{-1.5} \approx$ **0.223**, $P(T < 5) \approx 0.393$, median = 10 ln 2 ≈ 6.93. The exponential is the only continuous **memoryless** distribution: a component that has survived 100 hours is as good as new. If arrivals are Poisson with rate λ, inter-arrival times are exponential with mean 1/λ.
+
+### Normal
+
+Standardize with $Z = (X - \mu)/\sigma$ and use the standard normal table Φ(z).
+
+- **68–95–99.7 rule**: within 1, 2, 3 standard deviations.
+- Critical values: $z_{0.05} = 1.645$, $z_{0.025} = 1.96$, $z_{0.005} = 2.576$.
+
+Marks ~ N(70, 10²): P(X > 85) = P(Z > 1.5) ≈ **0.0668**; $P(60 < X < 80) \approx 0.6827$; the 90th percentile is 70 + 1.2816 × 10 ≈ **82.8**.
+
+Normal approximation to the binomial when np ≥ 5 and n(1 − p) ≥ 5, with a continuity correction (P(X ≤ 3) ≈ $P(Y < 3.5)$).
+
+### Central limit theorem
+
+The mean of n independent observations from **any** distribution with mean μ and variance σ² is approximately normal for large n (n ≥ 30 as a rule of thumb):
+
+$$
+\bar X \approx N\!\left(\mu, \frac{\sigma^2}{n}\right), \qquad \text{standard error} = \frac{\sigma}{\sqrt n}
+$$
+
+Samples of 36 from a population with mean 50 and SD 12: SE = 2, so P($\bar X$ > 53) = P(Z > 1.5) ≈ **0.0668**.
