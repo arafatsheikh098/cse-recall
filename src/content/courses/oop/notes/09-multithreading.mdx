@@ -1,0 +1,86 @@
+---
+title: Multithreading and concurrency
+order: 9
+---
+
+A **thread** is an independent path of execution inside a process; threads share the heap but each has its own stack. Java has built-in thread support.
+
+### Creating threads
+
+```java
+class Worker extends Thread {                     // 1. extend Thread
+    public void run() { System.out.println("working"); }
+}
+Runnable task = () -> System.out.println("task");  // 2. implement Runnable (preferred)
+Thread t = new Thread(task);
+t.start();          // start() creates a new thread that calls run()
+t.join();           // wait for it to finish
+
+ExecutorService pool = Executors.newFixedThreadPool(4);   // 3. thread pool (best for real apps)
+Future<Integer> f = pool.submit(() -> 6 * 7);              // Callable returns a value
+System.out.println(f.get());                               // 42 (blocks until done)
+pool.shutdown();
+```
+
+Prefer `Runnable`/`Callable`: the class can still extend something else, and the task is separate from the thread that runs it.
+
+Calling `run()` directly does **not** start a thread; it runs on the current thread like any method. Calling `start()` twice throws `IllegalThreadStateException`.
+
+### Thread lifecycle
+
+<Mermaid code={`stateDiagram-v2
+  [*] --> NEW
+  NEW --> RUNNABLE: start()
+  RUNNABLE --> BLOCKED: waiting for a monitor lock
+  BLOCKED --> RUNNABLE: lock acquired
+  RUNNABLE --> WAITING: wait() / join()
+  WAITING --> RUNNABLE: notify() / thread ends
+  RUNNABLE --> TIMED_WAITING: sleep(ms) / wait(ms)
+  TIMED_WAITING --> RUNNABLE: timeout / notify
+  RUNNABLE --> TERMINATED: run() returns
+  TERMINATED --> [*]`} caption="Thread.State values" />
+
+### Race conditions and synchronization
+
+```java
+int[] counter = {0};
+Runnable r = () -> { for (int i = 0; i < 100_000; i++) counter[0]++; };   // ++ is read-modify-write
+// Two threads running r usually end well below 200,000 (one run gave 173,200).
+```
+
+Fixes:
+
+| Tool | What it does |
+|---|---|
+| `synchronized` method/block | Only one thread at a time holds the object's **monitor lock**; also guarantees visibility |
+| `volatile` field | Reads/writes go to main memory (visibility, ordering) but **not atomicity**: `count++` is still unsafe |
+| `AtomicInteger` etc. | Lock-free atomic operations: `incrementAndGet()` gives exactly 200,000 |
+| `ReentrantLock` | Explicit lock with `tryLock`, timeouts, fairness, multiple conditions |
+| Concurrent collections | `ConcurrentHashMap`, `CopyOnWriteArrayList`, `BlockingQueue` |
+
+```java
+class Counter {
+    private int count;
+    public synchronized void increment() { count++; }    // lock on this
+    public synchronized int get() { return count; }
+}
+```
+
+### wait / notify (producer–consumer)
+
+`wait()`, `notify()` and `notifyAll()` are `Object` methods and must be called while holding that object's lock. Always call `wait()` in a **loop** that rechecks the condition (spurious wakeups). In modern code use a `BlockingQueue`: `put()` blocks when full, `take()` blocks when empty.
+
+### sleep vs wait
+
+| | `Thread.sleep(ms)` | `obj.wait()` |
+|---|---|---|
+| Class | `Thread` (static) | `Object` |
+| Releases the lock? | **No** | **Yes** |
+| Needs synchronized? | No | Yes |
+| Wakes on | Timeout | `notify`/`notifyAll` or timeout |
+
+### Deadlock
+
+Two threads each hold a lock the other needs. Requires mutual exclusion, hold and wait, no preemption and circular wait (see *Operating Systems*). Prevent it by **always acquiring locks in the same global order**, using `tryLock` with a timeout, or holding fewer locks.
+
+Other liveness problems: **starvation** (a thread never gets the lock) and **livelock** (threads keep reacting to each other without progress).

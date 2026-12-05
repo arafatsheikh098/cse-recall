@@ -1,0 +1,93 @@
+---
+title: Generics and the Collections Framework
+order: 8
+---
+
+### Generics
+
+Generics give **compile-time type safety** and remove casts.
+
+```java
+List<String> names = new ArrayList<>();   // diamond operator infers <String>
+names.add("Rahim");
+String n = names.get(0);                  // no cast needed
+// names.add(42);                         // compile error
+
+static <T extends Comparable<T>> T max(List<T> xs) {   // bounded type parameter
+    T best = xs.get(0);
+    for (T x : xs) if (x.compareTo(best) > 0) best = x;
+    return best;
+}
+```
+
+- **Type erasure**: generic types exist only at compile time. At runtime `List<String>` and `List<Integer>` are the same class. So you can't do `new T()`, `new T[n]`, or `instanceof List<String>`, and primitives can't be type arguments (use `Integer`).
+- Generics are **invariant**: `List<String>` is not a `List<Object>`.
+- Wildcards: `List<? extends Number>` (read numbers out, a **producer**), `List<? super Integer>` (put integers in, a **consumer**). Mnemonic: **PECS**, producer extends, consumer super.
+
+### Collections hierarchy
+
+<Mermaid code={`graph TD
+  I[Iterable] --> C[Collection]
+  C --> L[List]
+  C --> S[Set]
+  C --> Q[Queue]
+  L --> AL[ArrayList]
+  L --> LL[LinkedList]
+  S --> HS[HashSet]
+  HS --> LHS[LinkedHashSet]
+  S --> TS["TreeSet (SortedSet)"]
+  Q --> PQ[PriorityQueue]
+  Q --> DQ[Deque]
+  DQ --> AD[ArrayDeque]
+  M["Map (not a Collection)"] --> HM[HashMap]
+  HM --> LHM[LinkedHashMap]
+  M --> TM["TreeMap (SortedMap)"]`} caption="Interfaces and their main implementations" />
+
+| Need | Use | Key operations |
+|---|---|---|
+| Indexed list, mostly reads/appends | `ArrayList` | get O(1), add at end O(1) amortized, insert/remove in middle O(n) |
+| Many inserts/removes at the ends | `ArrayDeque` (or `LinkedList`) | O(1) at both ends |
+| Unique elements, fast lookup | `HashSet` | add/contains O(1) average |
+| Unique, sorted | `TreeSet` (red-black tree) | O(log n) |
+| Key → value | `HashMap` | O(1) average |
+| Key → value, insertion order | `LinkedHashMap` | O(1); can act as an LRU cache |
+| Key → value, sorted keys | `TreeMap` | O(log n), `firstKey`, `floorKey`, ranges |
+| Min/max by priority | `PriorityQueue` (binary heap) | offer/poll O(log n), peek O(1) |
+| Stack | `ArrayDeque` (`push`/`pop`) | Avoid the legacy `Stack` class |
+
+### How HashMap works
+
+1. `key.hashCode()` is mixed (high bits XORed into low bits) and reduced to a bucket index: `(n − 1) & hash`, where the table size n is a power of two (default **16**).
+2. Each bucket holds a linked list of entries; colliding keys are compared with `equals()`.
+3. Since Java 8, a bucket with more than **8** entries becomes a red-black tree (if the table has at least 64 buckets), so the worst case is O(log n) instead of O(n).
+4. When size exceeds capacity × **load factor (0.75)**, the table **doubles** and entries are rehashed.
+
+`HashMap` allows one `null` key and `null` values; it's not thread-safe. `Hashtable` is the legacy synchronized version (no nulls). For concurrency use `ConcurrentHashMap`. `TreeMap` throws `NullPointerException` on a null key (it must compare keys).
+
+### The equals/hashCode contract
+
+- If `a.equals(b)`, then `a.hashCode() == b.hashCode()` **must** hold.
+- Unequal objects may share a hash code (a collision), which only costs performance.
+- Override both together, using the same fields: `return Objects.hash(id, name);`
+- If you override only `equals`, two "equal" objects land in different buckets, and a `HashSet` keeps both.
+
+### Comparable vs Comparator
+
+| | `Comparable<T>` | `Comparator<T>` |
+|---|---|---|
+| Method | `compareTo(T other)` | `compare(T a, T b)` |
+| Defined | Inside the class (its **natural order**) | Outside, as a separate object/lambda |
+| How many | One | Any number of orderings |
+| Example | `String`, `Integer` | `Comparator.comparing(String::length).thenComparing(...)` |
+
+```java
+List<String> words = new ArrayList<>(List.of("pear", "fig", "banana", "kiwi"));
+words.sort(Comparator.comparing(String::length).thenComparing(Comparator.naturalOrder()));
+// [fig, kiwi, pear, banana]
+```
+
+### Iterators are fail-fast
+
+Modifying a collection while iterating over it with a for-each loop (except through the iterator itself) throws `ConcurrentModificationException`. Use `iterator.remove()`, `removeIf(...)`, or collect changes and apply them afterwards.
+
+Watch `List<Integer>.remove`: `list.remove(1)` removes **index** 1; `list.remove(Integer.valueOf(1))` removes the **value** 1.

@@ -1,0 +1,84 @@
+---
+title: Exception handling
+order: 7
+---
+
+An **exception** is an event that disrupts normal flow (bad input, missing file, null reference). Java separates error-handling code from normal code and forces you to deal with recoverable failures.
+
+<Mermaid code={`graph TD
+  T[Throwable] --> E[Error]
+  T --> X[Exception]
+  E --> E1[OutOfMemoryError, StackOverflowError]
+  X --> IO["IOException, SQLException, ... (checked)"]
+  X --> RT[RuntimeException]
+  RT --> R1["NullPointerException, ArithmeticException, ArrayIndexOutOfBounds, ClassCastException, IllegalArgumentException, ... (unchecked)"]`} caption="Exception hierarchy" />
+
+| | Checked | Unchecked |
+|---|---|---|
+| Classes | `Exception` subclasses except `RuntimeException` | `RuntimeException` and `Error` subclasses |
+| Compiler | Forces you to catch or declare with `throws` | No requirement |
+| Meaning | Recoverable, outside the program's control (I/O, network) | Usually programming bugs (null, bad index) |
+| Examples | `IOException`, `FileNotFoundException`, `SQLException`, `InterruptedException` | `NullPointerException`, `ArithmeticException`, `NumberFormatException` |
+
+`Error`s (out of memory, stack overflow) are serious JVM problems; applications shouldn't try to catch them.
+
+### try / catch / finally
+
+```java
+try {
+    int[] q = new int[2];
+    q[2] = 1;                                   // throws
+} catch (ArrayIndexOutOfBoundsException e) {   // most specific first
+    System.out.println("AIOOBE");
+} catch (NumberFormatException | IllegalStateException e) {   // multi-catch (Java 7): unrelated types only
+    ...
+} finally {
+    System.out.println("done");                 // always runs: cleanup
+}
+```
+
+- Order catch blocks from **most specific to most general**; a subclass after its superclass doesn't compile (unreachable).
+- `finally` runs whether or not an exception occurred, even after `return`. It's skipped only if the JVM exits (`System.exit`) or the thread dies.
+- A `return` inside `finally` **overrides** the try's return value and swallows any exception. Never do it.
+
+```java
+static int f() { try { return 1; } finally { System.out.println("finally runs"); } }   // prints, returns 1
+static int g() { try { return 1; } finally { return 2; } }                              // returns 2
+```
+
+### try-with-resources (Java 7)
+
+Any `AutoCloseable` declared in the parentheses is closed automatically, in **reverse order** of opening, even if the body throws.
+
+```java
+try (BufferedReader in = new BufferedReader(new FileReader("data.txt"));
+     PrintWriter out = new PrintWriter("out.txt")) {
+    out.println(in.readLine());
+}   // out closed first, then in
+```
+
+### throw vs throws
+
+- `throw new X(...)`: **throws** one exception object, inside a method body.
+- `throws X, Y`: in a method **signature**, declares the checked exceptions the method may pass to its caller.
+
+### Custom exceptions
+
+```java
+class InsufficientFundsException extends Exception {       // checked: caller must handle it
+    InsufficientFundsException(String msg) { super(msg); }
+}
+void withdraw(double bal, double amt) throws InsufficientFundsException {
+    if (amt > bal) throw new InsufficientFundsException("need " + (amt - bal) + " more");
+}
+```
+
+Extend `Exception` for recoverable business errors the caller should handle; extend `RuntimeException` for misuse/programming errors.
+
+### Good practice
+
+- Catch only what you can handle; let others propagate.
+- Never swallow exceptions with an empty `catch`; at least log them.
+- Preserve the cause when wrapping: `throw new ServiceException("load failed", e);`
+- Use exceptions for exceptional situations, not normal control flow (they're slow to create because of the stack trace).
+- Validate arguments early (fail fast) with `IllegalArgumentException` / `Objects.requireNonNull`.

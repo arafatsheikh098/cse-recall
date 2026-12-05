@@ -1,0 +1,72 @@
+---
+title: Files, streams, serialization and sockets
+order: 10
+---
+
+### Byte streams vs character streams
+
+| | Byte streams | Character streams |
+|---|---|---|
+| Base classes | `InputStream`, `OutputStream` | `Reader`, `Writer` |
+| Unit | 8-bit bytes | 16-bit chars, with charset decoding |
+| Use for | Images, audio, binary files, network | Text files |
+| Examples | `FileInputStream`, `BufferedInputStream`, `DataOutputStream`, `ObjectOutputStream` | `FileReader`, `BufferedReader`, `PrintWriter`, `InputStreamReader` (bridge) |
+
+Java I/O uses the **decorator pattern**: wrap a basic stream in others to add buffering, data types or objects.
+
+```java
+try (BufferedReader in = new BufferedReader(new FileReader("input.txt"));
+     PrintWriter out = new PrintWriter(new FileWriter("output.txt"))) {
+    String line;
+    while ((line = in.readLine()) != null) out.println(line.toUpperCase());
+}
+// Modern NIO.2 shortcuts:
+List<String> lines = Files.readAllLines(Path.of("input.txt"));
+Files.writeString(Path.of("out.txt"), "hello");
+```
+
+Buffering matters: an unbuffered stream makes a system call per byte.
+
+### Serialization
+
+Turning an object into a byte stream (to save it or send it over a network); **deserialization** rebuilds it.
+
+```java
+class Student implements Serializable {        // marker interface: no methods
+    private static final long serialVersionUID = 1L;
+    String name; int roll;
+    transient String password;                  // transient fields are not serialized
+}
+try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("s.dat"))) {
+    oos.writeObject(new Student());
+}
+```
+
+- Static fields aren't serialized (they belong to the class).
+- `serialVersionUID` detects incompatible class versions.
+- Deserializing untrusted data is a known security risk; prefer JSON/protobuf for data exchange.
+
+### Sockets (client–server)
+
+**TCP** (connection-oriented, reliable stream): `ServerSocket` + `Socket`.
+
+```java
+// Server
+try (ServerSocket server = new ServerSocket(5000)) {
+    while (true) {
+        Socket client = server.accept();                       // blocks until a client connects
+        new Thread(() -> handle(client)).start();               // one thread per client
+    }
+}
+// Client
+try (Socket s = new Socket("localhost", 5000);
+     PrintWriter out = new PrintWriter(s.getOutputStream(), true);
+     BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream()))) {
+    out.println("hello");
+    System.out.println(in.readLine());
+}
+```
+
+**UDP** (connectionless datagrams, no delivery guarantee): `DatagramSocket` + `DatagramPacket`; each `send`/`receive` is an independent packet with its own address.
+
+See *Computer Networks* for TCP vs UDP in depth.
