@@ -1,0 +1,51 @@
+---
+title: Determinants and Cramer's rule
+order: 2
+---
+
+The determinant of a square matrix is a scalar that measures how the linear map scales volume (and whether it flips orientation). A is invertible iff det A ≠ 0.
+
+- 2 × 2: $\det\begin{pmatrix}a&b\\c&d\end{pmatrix} = ad - bc$.
+- **Cofactor expansion** along any row or column: $\det A = \sum_j a_{ij}C_{ij}$, where the cofactor $C_{ij} = (-1)^{i+j}M_{ij}$ and the minor $M_{ij}$ is the determinant with row i and column j deleted. Expand along the row or column with the most zeros.
+- Triangular matrix: product of the diagonal.
+
+### Properties
+
+| Operation | Effect on det |
+|---|---|
+| Swap two rows | Changes sign |
+| Multiply a row by k | Multiplies det by k |
+| Add a multiple of one row to another | No change |
+| Transpose | No change (so all row rules hold for columns) |
+| Two equal or proportional rows, or a zero row | det = 0 |
+| Product | det(AB) = det A · det B |
+| Inverse | $\det(A^{-1}) = 1/\det A$ |
+| Scalar | $\det(kA) = k^n \det A$ for n × n |
+
+So the efficient way to compute a determinant is row reduction to triangular form ($O(n^3)$), tracking swaps and scalings. Cofactor expansion is $O(n!)$.
+
+$$
+\det\begin{pmatrix}1&2&3\\4&5&6\\7&8&9\end{pmatrix} = 0
+$$
+
+because row 3 − row 2 = row 2 − row 1, so the rows are linearly dependent.
+
+Geometrically, |det| of a 2 × 2 matrix is the area of the parallelogram spanned by its columns; for 3 × 3 it's the volume of the parallelepiped.
+
+### Cramer's rule
+
+For a square system Ax = b with det A ≠ 0:
+
+$$
+x_i = \frac{\det A_i}{\det A}
+$$
+
+where $A_i$ is A with column i replaced by b.
+
+Example: 3x + 2y = 16, x − y = 2.
+
+$$
+\det A = \begin{vmatrix}3&2\\1&-1\end{vmatrix} = -5, \quad \det A_x = \begin{vmatrix}16&2\\2&-1\end{vmatrix} = -20, \quad \det A_y = \begin{vmatrix}3&16\\1&2\end{vmatrix} = -10
+$$
+
+so x = 4, y = 2. Cramer's rule is elegant for 2 × 2 and 3 × 3 by hand and in proofs, but needs n + 1 determinants, so Gaussian elimination is used in practice.

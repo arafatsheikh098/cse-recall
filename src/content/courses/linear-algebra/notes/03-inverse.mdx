@@ -1,0 +1,53 @@
+---
+title: Adjoint and inverse
+order: 3
+---
+
+A square matrix A is **invertible** (non-singular) if there is $A^{-1}$ with $AA^{-1} = A^{-1}A = I$.
+
+### Adjoint method
+
+The **adjoint** (adjugate) is the transpose of the cofactor matrix: $\text{adj}(A) = [C_{ij}]^T$. Then
+
+$$
+A\,\text{adj}(A) = \det(A)\,I, \qquad A^{-1} = \frac{\text{adj}(A)}{\det A}
+$$
+
+2 × 2 shortcut: swap the diagonal, negate the off-diagonal, divide by the determinant.
+
+$$
+\begin{pmatrix}1&2\\3&4\end{pmatrix}^{-1} = \frac{1}{-2}\begin{pmatrix}4&-2\\-3&1\end{pmatrix} = \begin{pmatrix}-2&1\\3/2&-1/2\end{pmatrix}
+$$
+
+3 × 3 example:
+
+$$
+A = \begin{pmatrix}2&1&1\\1&3&2\\1&0&0\end{pmatrix}, \quad \det A = -1, \quad \text{adj}A = \begin{pmatrix}0&0&-1\\2&-1&-3\\-3&1&5\end{pmatrix}, \quad A^{-1} = \begin{pmatrix}0&0&1\\-2&1&3\\3&-1&-5\end{pmatrix}
+$$
+
+(Expanding det A along row 3 is quickest: $1 \cdot (1\cdot 2 - 1 \cdot 3) = -1$.)
+
+### Gauss–Jordan method
+
+Row-reduce the augmented matrix [A | I]; when the left becomes I, the right is $A^{-1}$. If a zero row appears on the left, A is singular. This is $O(n^3)$ and what you'd do for anything larger than 3 × 3.
+
+### Properties
+
+- $(A^{-1})^{-1} = A$, $(AB)^{-1} = B^{-1}A^{-1}$, $(A^T)^{-1} = (A^{-1})^T$, $(kA)^{-1} = A^{-1}/k$.
+- The inverse is unique. For square matrices a one-sided inverse is automatically two-sided.
+- Inverse of a diagonal matrix: invert each diagonal entry. Orthogonal: $A^{-1} = A^T$.
+
+### The invertible matrix theorem
+
+For an n × n matrix A, these are all equivalent:
+
+1. A is invertible.
+2. det A ≠ 0.
+3. rank A = n (A row-reduces to I; n pivots).
+4. The columns (and rows) are linearly independent and span $\mathbb R^n$.
+5. Ax = 0 has only the trivial solution (null space = $\{0\}$).
+6. Ax = b has exactly one solution for every b.
+7. 0 is not an eigenvalue of A.
+8. $A^T$ is invertible.
+
+In code, rarely form $A^{-1}$ explicitly: solve Ax = b with a factorization instead (`numpy.linalg.solve`).
