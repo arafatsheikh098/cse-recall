@@ -1,0 +1,55 @@
+---
+---
+
+## Errors
+
+- Absolute $|x - \tilde x|$ · relative $|x - \tilde x|/|x|$ · n significant digits if relative error below $5 \times 10^{-n}$
+- Round-off (finite digits) vs truncation (cut-off process)
+- Double: 52-bit fraction, ε ≈ 2.22 × 10⁻¹⁶ (~16 digits) · float ε ≈ 1.19 × 10⁻⁷
+- Never compare floats with == · avoid subtracting nearly equal numbers
+
+## Roots
+
+- Bisection: halve the bracket, $n \ge \log_2((b - a)/\varepsilon)$, linear, always converges
+- False position: $c = \frac{af(b) - bf(a)}{f(b) - f(a)}$
+- Newton: $x_{n+1} = x_n - f(x_n)/f'(x_n)$, quadratic · √N: $x_{n+1} = \frac12(x_n + N/x_n)$
+- Secant: $x_{n+1} = x_n - f(x_n)\frac{x_n - x_{n-1}}{f(x_n) - f(x_{n-1})}$, order 1.618
+- Fixed point x = g(x): converges if $|g'| < 1$ near the root
+
+## Interpolation
+
+- Forward $p = (x - x_0)/h$: $y_0 + p\Delta y_0 + \frac{p(p-1)}{2!}\Delta^2y_0 + \cdots$
+- Backward $p = (x - x_n)/h$: $y_n + p\nabla y_n + \frac{p(p+1)}{2!}\nabla^2y_n + \cdots$
+- Lagrange $\sum y_i\prod_{j \ne i}\frac{x - x_j}{x_i - x_j}$ · divided differences add points incrementally
+- Degree-n data: n-th differences constant · high degree ⇒ Runge oscillation ⇒ splines
+
+## Curve fitting
+
+- Line: $\sum y = na + b\sum x$, $\sum xy = a\sum x + b\sum x^2$
+- $y = ae^{bx}$: fit ln y on x · $y = ax^b$: fit log y on log x
+
+## Calculus
+
+- Forward/backward difference O(h) · central $\frac{f(x+h) - f(x-h)}{2h}$ O(h²) · $f'' \approx \frac{f(x+h) - 2f(x) + f(x-h)}{h^2}$
+- Trapezoidal $\frac h2[y_0 + y_n + 2\sum\text{interior}]$, error O(h²), exact for lines
+- Simpson 1/3 $\frac h3[y_0 + y_n + 4\sum\text{odd} + 2\sum\text{even}]$, n even, O(h⁴), exact for cubics
+- Simpson 3/8: n multiple of 3 · Weddle: n multiple of 6
+
+## ODEs (y′ = f(x, y))
+
+- Euler $y_{n+1} = y_n + hf(x_n, y_n)$ · O(h)
+- Heun: average slopes at both ends · O(h²)
+- RK4: $k_1 = hf(x, y)$, $k_2 = hf(x + \frac h2, y + \frac{k_1}2)$, $k_3 = hf(x + \frac h2, y + \frac{k_2}2)$, $k_4 = hf(x + h, y + k_3)$; $y + \frac{k_1 + 2k_2 + 2k_3 + k_4}6$ · O(h⁴)
+- Higher-order ODE → first-order system · stiff → implicit methods
+
+## Linear systems
+
+- Gaussian elimination with partial pivoting ~ $\frac23n^3$ · LU then $O(n^2)$ per b
+- Jacobi: all updates from the old vector · Gauss–Seidel: use new values at once (faster)
+- Converge if strictly diagonally dominant ($|a_{ii}| > \sum_{j \ne i}|a_{ij}|$)
+
+## Linear programming
+
+- Optimum at a corner of the feasible region
+- Simplex: slacks → entering = most negative objective coefficient → leaving = minimum ratio → pivot → stop when no negatives
+- Shadow price = final objective-row coefficient of a slack · ≥ constraints need artificial variables (Big-M, two-phase)
