@@ -1,0 +1,63 @@
+---
+title: Predicates, quantifiers and proofs
+order: 2
+---
+
+A **predicate** P(x) becomes a proposition once x is given a value from the **domain**.
+
+- **Universal**: $\forall x\, P(x)$ is true if P(x) holds for every x in the domain.
+- **Existential**: $\exists x\, P(x)$ is true if it holds for at least one x.
+- $\exists!x\, P(x)$: exactly one.
+
+### Negation (De Morgan for quantifiers)
+
+$$
+\lnot \forall x\, P(x) \equiv \exists x\, \lnot P(x) \qquad \lnot \exists x\, P(x) \equiv \forall x\, \lnot P(x)
+$$
+
+"Every student passed" negates to "some student did not pass". "There's a perfect program" negates to "every program is imperfect".
+
+Nested quantifiers: push the negation inward, flipping each quantifier.
+
+$$
+\lnot \forall x\, \exists y\, (x + y = 0) \equiv \exists x\, \forall y\, (x + y \ne 0)
+$$
+
+**Order matters**: over the integers, $\forall x\, \exists y\, (x + y = 0)$ is true (choose y = −x), but $\exists y\, \forall x\, (x + y = 0)$ is false (no single y works for every x).
+
+Translating: "Every student in this class has taken a course in Java", with S(x) = x is in the class and J(x) = x took Java: $\forall x\, (S(x) \to J(x))$. "Some student in the class has taken Java": $\exists x\, (S(x) \land J(x))$. Using ∧ with ∀ or → with ∃ is a classic mistake.
+
+### Rules of inference
+
+| Rule | From | Conclude |
+|---|---|---|
+| **Modus ponens** | p, p → q | q |
+| **Modus tollens** | ¬q, p → q | ¬p |
+| Hypothetical syllogism | p → q, q → r | p → r |
+| Disjunctive syllogism | p ∨ q, ¬p | q |
+| Addition | p | p ∨ q |
+| Simplification | p ∧ q | p |
+| Resolution | p ∨ q, ¬p ∨ r | q ∨ r |
+| Universal instantiation | ∀x P(x) | P(c) for any c |
+| Existential generalization | P(c) for some c | ∃x P(x) |
+
+**Fallacies**: affirming the conclusion (from q and p → q conclude p) and denying the hypothesis (from ¬p and p → q conclude ¬q) are **invalid**.
+
+### Proof techniques
+
+| Technique | To prove p → q |
+|---|---|
+| **Direct** | Assume p, derive q |
+| **Contraposition** | Assume ¬q, derive ¬p |
+| **Contradiction** | Assume p and ¬q, derive a contradiction |
+| Cases | Split into exhaustive cases, prove each |
+| Counterexample | To *disprove* a ∀ statement, give one x where it fails |
+| Existence | Constructive (exhibit x) or non-constructive |
+
+**Direct**: if n is odd then $n^2$ is odd. n = 2k + 1, so $n^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$, which is odd.
+
+**Contraposition**: if $n^2$ is even then n is even. Contrapositive: if n is odd then $n^2$ is odd (just proved).
+
+**Contradiction**: $\sqrt{2}$ is irrational. Suppose $\sqrt{2} = a/b$ in lowest terms. Then $a^2 = 2b^2$, so $a^2$ is even, so a is even: a = 2c. Then $4c^2 = 2b^2$, so $b^2 = 2c^2$ and b is even too, contradicting lowest terms.
+
+**Infinitely many primes** (Euclid): suppose $p_1, \dots, p_n$ are all the primes. $N = p_1 p_2 \cdots p_n + 1$ leaves remainder 1 when divided by each $p_i$, so its prime factors are not in the list. Contradiction.

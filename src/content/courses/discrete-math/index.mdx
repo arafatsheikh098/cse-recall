@@ -1,0 +1,47 @@
+---
+summary: The mathematics underneath computer science. Logic and proofs, sets, functions and relations, number theory, induction and recurrences, counting, graphs and trees. Heavily tested in job written exams, GATE-style tests and aptitude rounds.
+prereqs:
+  - School algebra
+focus:
+  - Propositional logic, equivalences, quantifiers and their negation, rules of inference
+  - Proof techniques, especially induction (weak, strong, structural)
+  - Relation properties, equivalence relations, partial orders and closures
+  - GCD, modular arithmetic, inverses, CRT, Fermat and Euler (the maths of RSA and hashing)
+  - Counting (permutations, combinations, stars and bars, pigeonhole, inclusion–exclusion)
+  - Solving linear recurrences
+  - Graph facts (handshake, Euler/Hamilton, planarity, colouring) and tree facts
+pitfalls:
+  - mistake: Treating p → q as equivalent to its converse q → p.
+    fix: p → q is equivalent only to its **contrapositive** ¬q → ¬p. The converse and inverse are equivalent to each other, not to the original.
+  - mistake: Negating "every student passed" as "every student failed".
+    fix: '¬∀x P(x) ≡ ∃x ¬P(x): "some student did not pass".'
+  - mistake: Thinking an implication with a false hypothesis is false.
+    fix: F → anything is **true** (vacuously). p → q is false only when p is true and q is false.
+  - mistake: Using permutations when order doesn't matter (or the reverse).
+    fix: Ask "does rearranging give a different outcome?" Committees and hands of cards are combinations; rankings, passwords and seatings are permutations.
+  - mistake: Counting "at least one" cases directly and double-counting.
+    fix: Use the complement (total − none) or inclusion–exclusion.
+  - mistake: Forgetting the base case, or proving the inductive step for only one specific k.
+    fix: Prove P(base), then assume P(k) for an **arbitrary** k ≥ base and derive P(k + 1).
+  - mistake: Calling a relation antisymmetric because it isn't symmetric.
+    fix: The properties are independent. A relation can be both (equality), neither, or one but not the other.
+  - mistake: Mixing up Euler and Hamilton paths.
+    fix: Euler uses every **edge** once (check degrees, 0 or 2 odd vertices). Hamilton visits every **vertex** once (NP-complete, no simple test).
+---
+
+## Why this course matters
+
+Discrete mathematics is the language of the rest of the degree. Logic drives digital circuits and program verification; relations underlie databases; number theory gives you hashing and RSA; counting gives you probability and complexity analysis; recurrences give running times; graphs and trees model networks, compilers and data structures.
+
+<Mermaid code={`graph TD
+  L[Logic and proofs] --> I[Induction]
+  S[Sets, functions, relations] --> DB[Databases: relational algebra]
+  L --> HW[Digital logic]
+  N[Number theory] --> CR[Cryptography, hashing]
+  I --> R[Recurrences] --> AL[Algorithm analysis]
+  C[Counting] --> P[Probability]
+  G[Graphs and trees] --> NET[Networks, compilers, data structures]`} caption="Where each topic is used later" />
+
+## How exams test it
+
+Written exams favour quick calculations: truth-table questions, negating quantified statements, counting with combinations, inclusion–exclusion, modular exponentiation, number of relations or functions, solving a recurrence, and graph facts (degrees, edges of $K_n$, planarity, chromatic number). Every numerical answer in this course was checked with a script.

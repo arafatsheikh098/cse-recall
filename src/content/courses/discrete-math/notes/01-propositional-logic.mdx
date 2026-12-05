@@ -1,0 +1,68 @@
+---
+title: Propositional logic
+order: 1
+---
+
+A **proposition** is a statement that is either true or false ("7 is prime"). "x + 1 = 3" is not a proposition until x is fixed.
+
+### Connectives
+
+| p | q | ¬p | p ∧ q | p ∨ q | p ⊕ q | p → q | p ↔ q |
+|---|---|---|---|---|---|---|---|
+| T | T | F | T | T | F | T | T |
+| T | F | F | F | T | T | **F** | F |
+| F | T | T | F | T | T | T | F |
+| F | F | T | F | F | F | T | T |
+
+**Implication** p → q ("if p then q", "p only if q", "q is necessary for p", "p is sufficient for q") is false **only** when p is true and q is false. If p is false the implication is vacuously true.
+
+| Name | Form | Equivalent to p → q? |
+|---|---|---|
+| Converse | q → p | No |
+| Inverse | ¬p → ¬q | No (it's equivalent to the converse) |
+| **Contrapositive** | ¬q → ¬p | **Yes** |
+
+Precedence: ¬, then ∧, then ∨, then →, then ↔.
+
+### Tautology, contradiction, contingency
+
+- **Tautology**: true for every assignment ($p \lor \lnot p$).
+- **Contradiction**: false for every assignment ($p \land \lnot p$).
+- **Contingency**: neither.
+- p and q are **logically equivalent** ($p \equiv q$) when $p \leftrightarrow q$ is a tautology.
+- A formula is **satisfiable** if some assignment makes it true (SAT is the first NP-complete problem).
+
+### Key equivalences
+
+| Law | Form |
+|---|---|
+| Implication | $p \to q \equiv \lnot p \lor q$ |
+| Biconditional | $p \leftrightarrow q \equiv (p \to q) \land (q \to p)$ |
+| **De Morgan** | $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ · $\lnot(p \lor q) \equiv \lnot p \land \lnot q$ |
+| Double negation | $\lnot\lnot p \equiv p$ |
+| Distributive | $p \lor (q \land r) \equiv (p \lor q) \land (p \lor r)$ and the dual |
+| Absorption | $p \lor (p \land q) \equiv p$ · $p \land (p \lor q) \equiv p$ |
+| Identity / domination | $p \land T \equiv p$ · $p \lor T \equiv T$ |
+| Negation of implication | $\lnot(p \to q) \equiv p \land \lnot q$ |
+| Exportation | $(p \land q) \to r \equiv p \to (q \to r)$ |
+
+Example: show $\lnot(p \lor (\lnot p \land q)) \equiv \lnot p \land \lnot q$.
+
+$$
+\lnot(p \lor (\lnot p \land q)) \equiv \lnot p \land \lnot(\lnot p \land q) \equiv \lnot p \land (p \lor \lnot q) \equiv (\lnot p \land p) \lor (\lnot p \land \lnot q) \equiv \lnot p \land \lnot q
+$$
+
+### Normal forms
+
+- **DNF** (disjunctive normal form): an OR of AND-terms. Read it off the truth table: one term per row where the formula is true.
+- **CNF** (conjunctive normal form): an AND of OR-clauses. One clause per false row (negate the row's literals).
+
+For $p \to q$: true rows give DNF $(p \land q) \lor (\lnot p \land q) \lor (\lnot p \land \lnot q)$, which simplifies to $\lnot p \lor q$. The only false row is p = T, q = F, so the CNF is the single clause $\lnot p \lor q$.
+
+### Translating English
+
+- "You can access the network only if you are staff or you pay": $a \to (s \lor p)$.
+- "Unless it rains, we play": $\lnot r \to p$, i.e. $r \lor p$.
+- "p is necessary and sufficient for q": $p \leftrightarrow q$.
+
+**Logic puzzles** (knights always tell the truth, knaves always lie): write each statement as a proposition and test the cases with a truth table.
