@@ -1,0 +1,66 @@
+---
+title: Network security essentials
+order: 11
+---
+
+Security goals: **confidentiality**, **integrity**, **authentication**, **non-repudiation**, **availability**.
+
+### Symmetric-key cryptography
+
+One shared secret key encrypts and decrypts. Fast, but the key must be distributed securely, and n users need $n(n-1)/2$ keys.
+
+| Cipher | Block | Key | Notes |
+|---|---|---|---|
+| **DES** | 64 bits | 56 bits | Feistel network, 16 rounds; broken by brute force (1998) |
+| **3DES** | 64 | 112/168 | Encrypt-decrypt-encrypt; slow, retired |
+| **IDEA** | 64 | 128 | Mixes XOR, addition mod $2^{16}$, multiplication mod $2^{16}+1$; used in early PGP |
+| **AES** | 128 | 128/192/256 | Substitution-permutation network; today's standard |
+
+Modes matter: ECB leaks patterns; use CBC, CTR or authenticated modes like **GCM**.
+
+### Public-key cryptography
+
+Each user has a **public key** (shared) and a **private key** (secret). Solves key distribution; much slower, so it's used to exchange a symmetric session key or to sign.
+
+**RSA**:
+1. Choose primes p, q; $n = pq$, $\phi(n) = (p-1)(q-1)$.
+2. Choose e coprime to φ(n); compute $d = e^{-1} \bmod \phi(n)$.
+3. Encrypt $c = m^e \bmod n$; decrypt $m = c^d \bmod n$.
+
+Example: p = 17, q = 11 → n = 187, φ = 160; e = 7 → **d = 23**. Encrypting m = 88 gives **c = 11**, and $11^{23} \bmod 187 = 88$. Security rests on the difficulty of factoring n.
+
+**Diffie–Hellman** lets two parties agree on a shared secret over an open channel (but needs authentication to stop man-in-the-middle).
+
+### Hashes, MACs and digital signatures
+
+- **Cryptographic hash** (SHA-256): fixed-size digest; one-way, collision-resistant. MD5 and SHA-1 are broken for collision resistance.
+- **MAC / HMAC**: hash with a shared key, proves integrity + authenticity between key holders.
+- **Digital signature**: sign the hash of a message with the **private** key; anyone verifies with the **public** key. Gives integrity, authentication and **non-repudiation**.
+- **Certificates / PKI**: a CA signs a binding between a name and a public key (X.509), so you can trust a server's public key.
+
+| To… | Use the… |
+|---|---|
+| Encrypt a message for Bob | Bob's **public** key |
+| Sign a message as Alice | Alice's **private** key |
+| Verify Alice's signature | Alice's **public** key |
+
+### Protecting networks
+
+- **Firewalls**: packet filtering (stateless rules on IP/port), **stateful** inspection (tracks connections), application-level gateways/proxies, next-generation firewalls (deep packet inspection). A **DMZ** holds public-facing servers between two firewalls.
+- **IDS/IPS**: detect (and prevent) attacks by signatures or anomalies.
+- **VPN**: encrypted tunnel over a public network (IPsec at layer 3, TLS-based VPNs).
+- **TLS**: secures HTTP, SMTP, IMAP etc.
+
+### Common attacks
+
+| Attack | What happens | Defence |
+|---|---|---|
+| DoS / DDoS | Flood a target to exhaust resources | Rate limiting, scrubbing services, CDNs |
+| SYN flood | Half-open connections fill the queue | SYN cookies |
+| Man-in-the-middle | Attacker relays and reads/alters traffic | TLS with certificate validation |
+| ARP spoofing | Fake ARP replies redirect LAN traffic | Dynamic ARP inspection, static entries |
+| DNS spoofing | Forged DNS responses | DNSSEC, DoH/DoT |
+| IP spoofing | Forged source address | Ingress/egress filtering |
+| Sniffing | Capturing plaintext traffic | Encryption |
+
+Covered in depth in *Information Security* and *Cryptography*.

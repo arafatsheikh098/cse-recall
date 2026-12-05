@@ -1,0 +1,88 @@
+---
+title: Application layer, DNS, HTTP and email
+order: 10
+---
+
+### Common ports
+
+| Port | Protocol | Transport |
+|---|---|---|
+| 20/21 | FTP data / control | TCP |
+| 22 | SSH, SFTP | TCP |
+| 23 | Telnet | TCP |
+| 25 | SMTP (server to server); 587 for client submission | TCP |
+| 53 | DNS | UDP (TCP for zone transfers and large responses) |
+| 67/68 | DHCP server/client | UDP |
+| 80 / 443 | HTTP / HTTPS | TCP (HTTP/3: UDP 443) |
+| 110 / 143 | POP3 / IMAP | TCP |
+| 161/162 | SNMP / SNMP traps | UDP |
+| 3306 / 5432 | MySQL / PostgreSQL | TCP |
+| 3389 | RDP | TCP |
+
+### DNS
+
+Translates names to IP addresses through a distributed, hierarchical database.
+
+<Mermaid code={`sequenceDiagram
+  participant B as Browser / OS stub
+  participant R as Recursive resolver (ISP)
+  participant Root as Root server
+  participant TLD as .com TLD server
+  participant A as example.com authoritative
+  B->>R: www.example.com?
+  R->>Root: www.example.com?
+  Root-->>R: ask .com servers
+  R->>TLD: www.example.com?
+  TLD-->>R: ask example.com's name servers
+  R->>A: www.example.com?
+  A-->>R: 203.0.113.10 (TTL)
+  R-->>B: 203.0.113.10`} caption="Recursive query from the client, iterative queries from the resolver" />
+
+- Caches at every level (browser, OS, resolver) honour the record's **TTL**.
+- **Record types**: A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail server), NS (name server), TXT (verification, SPF/DKIM), PTR (reverse lookup), SOA (zone info).
+- **Recursive** query: "give me the final answer". **Iterative**: "tell me who to ask next".
+- Threats: cache poisoning (fix: **DNSSEC** signatures), DNS-based DDoS amplification.
+
+### HTTP
+
+Request–response, **stateless** protocol over TCP.
+
+```
+GET /index.html HTTP/1.1
+Host: www.example.com
+Accept: text/html
+
+HTTP/1.1 200 OK
+Content-Type: text/html
+Content-Length: 1256
+```
+
+- Methods: **GET** (read, safe, idempotent), **POST** (create/process), **PUT** (replace, idempotent), **PATCH** (partial update), **DELETE** (idempotent), HEAD, OPTIONS.
+- Status codes: **1xx** informational, **2xx** success (200 OK, 201 Created, 204 No Content), **3xx** redirect (301 permanent, 302 found, 304 not modified), **4xx** client error (400, 401 unauthorized, 403 forbidden, 404, 429 too many requests), **5xx** server error (500, 502 bad gateway, 503 unavailable, 504 gateway timeout).
+- State on top of a stateless protocol: **cookies**, sessions, tokens.
+- Versions: HTTP/1.0 (new connection per request) → **1.1** (persistent connections, pipelining, Host header) → **2** (binary framing, multiplexed streams on one TCP connection, header compression, server push) → **3** (over QUIC/UDP; no TCP head-of-line blocking, faster handshake).
+- **HTTPS** = HTTP over **TLS**: the server proves its identity with a certificate signed by a trusted CA, both sides agree on session keys (e.g. ECDHE), and traffic is encrypted and integrity-protected.
+- Web caching: proxy caches and `Cache-Control`, `ETag` / `If-None-Match` (304 responses).
+
+### Email
+
+- **SMTP** pushes mail (client → server, server → server). **POP3** downloads (and usually deletes) mail; **IMAP** keeps mail on the server and syncs folders across devices.
+- **MIME** extends the 7-bit ASCII email format with headers like `Content-Type` and encodings (base64) for attachments, HTML and non-English text.
+- Anti-spoofing: SPF, DKIM, DMARC (DNS TXT records).
+
+### Other application protocols
+
+- **FTP**: separate control (21) and data (20) connections; active vs passive mode; sends passwords in plaintext (use SFTP/FTPS).
+- **Telnet**: remote terminal in plaintext; replaced by **SSH** (encrypted, key-based authentication, tunnelling).
+- **SNMP**: managers poll agents on devices for variables in the **MIB** (GET, SET, TRAP notifications).
+
+### What happens when you type a URL and press Enter
+
+1. Browser parses the URL; checks HSTS and its caches.
+2. **DNS** resolution (browser cache → OS → resolver → root → TLD → authoritative).
+3. **TCP** three-way handshake with the server (port 443); **ARP** for the gateway's MAC on the way out.
+4. **TLS** handshake: certificate verification, key agreement.
+5. **HTTP** request sent; possibly via load balancers, CDNs and reverse proxies.
+6. Server processes the request (app server, database) and returns a response.
+7. Browser parses HTML, fetches CSS/JS/images (more requests), builds the DOM and render tree, lays out and paints the page.
+8. Connection kept alive for further requests.

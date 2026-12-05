@@ -1,0 +1,59 @@
+---
+title: Socket programming, tools and legacy technologies
+order: 12
+---
+
+### Socket API
+
+<Mermaid code={`sequenceDiagram
+  participant S as TCP server
+  participant C as TCP client
+  Note over S: socket() → bind(port) → listen()
+  Note over S: accept() blocks
+  Note over C: socket()
+  C->>S: connect() (three-way handshake)
+  Note over S: accept() returns a NEW socket for this client
+  C->>S: send()
+  S-->>C: recv() then send() reply
+  C->>S: close()`} caption="TCP: the listening socket only accepts; each client gets its own connected socket" />
+
+UDP has no `listen`/`accept`/`connect` requirement: the server does `socket()` → `bind()` → `recvfrom()`, and the client sends with `sendto()` to an address each time.
+
+```python
+import socket
+# TCP echo server (one client at a time)
+srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # reuse the port after restart (TIME_WAIT)
+srv.bind(("0.0.0.0", 5000))
+srv.listen()
+while True:
+    conn, addr = srv.accept()
+    with conn:
+        while data := conn.recv(1024):
+            conn.sendall(data)
+```
+
+Servers handle many clients with one thread per connection, a thread pool, or event-driven I/O (`select`/`epoll`, async frameworks).
+
+### Troubleshooting tools
+
+| Tool | Use |
+|---|---|
+| `ping` | Reachability and RTT (ICMP echo) |
+| `traceroute` / `tracert` | Path and per-hop latency (TTL expiry) |
+| `ipconfig` / `ip addr` | Local IP configuration |
+| `nslookup` / `dig` | DNS queries |
+| `netstat` / `ss` | Open connections and listening ports |
+| `arp -a` | ARP cache |
+| `curl` | Make HTTP requests, see headers |
+| Wireshark / `tcpdump` | Capture and inspect packets |
+
+A troubleshooting order that follows the layers: cable/link light → IP configuration (got a DHCP address?) → ping the gateway → ping a public IP → resolve a name (DNS) → test the application port.
+
+### Legacy technologies on the syllabus
+
+- **ATM** (asynchronous transfer mode): connection-oriented, fixed **53-byte cells** (5-byte header + 48-byte payload), virtual circuits (VPI/VCI), designed for mixed voice/video/data with QoS. Its adaptation layers (AAL1, AAL5) map traffic into cells. Largely replaced by IP/MPLS and Ethernet.
+- **Token Ring** and **FDDI**: token-passing LANs (see the MAC section).
+- **Frame Relay** and **X.25**: older WAN packet-switching services.
+
+**SDN** (software-defined networking) is the modern idea worth knowing: a central controller programs the forwarding tables of switches (e.g. via OpenFlow), separating the control plane from the data plane.
