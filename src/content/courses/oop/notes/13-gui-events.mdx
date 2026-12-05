@@ -1,0 +1,53 @@
+---
+title: GUI programming and event handling
+order: 13
+---
+
+The syllabus covers AWT, Swing, applets and 2D graphics. Interviews rarely ask for Swing details today, but the **event model** is the same idea used by Android, JavaFX and JavaScript.
+
+### Delegation event model
+
+<Mermaid code={`graph LR
+  U[User clicks] --> S["Event source (JButton)"]
+  S -->|creates| E["Event object (ActionEvent)"]
+  E -->|delivered to| L["Registered listener (ActionListener)"]
+  L --> H["Handler: actionPerformed(e)"]`} caption="Source → event → listener (the observer pattern)" />
+
+```java
+JFrame frame = new JFrame("Counter");
+JButton button = new JButton("Click");
+JLabel label = new JLabel("0");
+int[] clicks = {0};
+button.addActionListener(e -> label.setText(String.valueOf(++clicks[0])));   // register a listener
+frame.setLayout(new FlowLayout());
+frame.add(button); frame.add(label);
+frame.setSize(250, 100);
+frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+frame.setVisible(true);
+```
+
+| Listener | Event | Method(s) |
+|---|---|---|
+| `ActionListener` | Button click, menu item, Enter in a text field | `actionPerformed` |
+| `MouseListener` | Click, press, release, enter, exit | 5 methods (use `MouseAdapter` to override only some) |
+| `KeyListener` | Key typed/pressed/released | 3 methods |
+| `WindowListener` | Window open/close | 7 methods |
+
+**Adapter classes** (`MouseAdapter`, `WindowAdapter`) implement a listener interface with empty methods so you override only what you need.
+
+### AWT vs Swing
+
+| | AWT | Swing |
+|---|---|---|
+| Components | **Heavyweight**: native OS widgets | **Lightweight**: drawn in Java |
+| Look | Platform-dependent | Pluggable look and feel |
+| Richness | Basic | Tables, trees, tabbed panes… |
+| Names | `Button`, `Frame` | `JButton`, `JFrame` |
+
+Swing isn't thread-safe: update components only on the **Event Dispatch Thread** (`SwingUtilities.invokeLater`), and run long tasks in a background thread (`SwingWorker`) so the UI doesn't freeze.
+
+**Layout managers** position components: `FlowLayout` (left to right), `BorderLayout` (north/south/east/west/center), `GridLayout` (equal cells), `BoxLayout`, `GridBagLayout`.
+
+**Custom drawing**: override `paintComponent(Graphics g)` in a `JPanel`, call `super.paintComponent(g)` first, and use `Graphics2D` for shapes, strokes and transforms. Call `repaint()` to request a redraw.
+
+**Applets** (Java programs embedded in web pages, lifecycle `init`, `start`, `stop`, `destroy`) were deprecated in Java 9 and removed from browsers; know the lifecycle only for exams.

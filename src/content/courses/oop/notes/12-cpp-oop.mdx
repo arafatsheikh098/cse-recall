@@ -1,0 +1,81 @@
+---
+title: OOP in C++ and Java vs C++
+order: 12
+---
+
+### Virtual functions and abstract classes
+
+```cpp
+class Shape {
+public:
+    virtual double area() const = 0;            // pure virtual → Shape is abstract
+    virtual ~Shape() = default;                 // virtual destructor: essential for base classes
+};
+class Circle : public Shape {
+    double r;
+public:
+    explicit Circle(double r) : r(r) {}         // member initializer list
+    double area() const override { return 3.14159 * r * r; }
+};
+std::unique_ptr<Shape> s = std::make_unique<Circle>(2.0);
+s->area();                                       // dynamic dispatch through the vtable
+```
+
+- A class with a virtual function gets a hidden **vptr** in every object (here `sizeof` an empty-but-virtual class was 8 bytes vs 1 byte for an empty class).
+- **Constructors don't dispatch virtually**: during `Base`'s constructor the object is still a `Base`, so a virtual call runs `Base`'s version. (Java does the opposite and calls the override.)
+- **Object slicing**: assigning a derived object to a base **value** copies only the base part; virtual calls on it then run the base version. Use pointers or references.
+
+### Virtual destructors
+
+```cpp
+Base* b = new Derived();
+delete b;      // with virtual ~Base(): ~Derived then ~Base
+               // without it: undefined behaviour; typically only ~Base runs → leak
+```
+
+Rule: if a class has any virtual function (it's meant to be used polymorphically), give it a virtual destructor.
+
+### Multiple inheritance and the diamond
+
+```cpp
+struct V { int v = 1; };
+struct L : virtual V {};  struct R : virtual V {};   // virtual inheritance
+struct M : L, R {};       // M has ONE V sub-object; m.v is unambiguous
+// Without "virtual", M would contain two V copies and m.v would be ambiguous (m.L::v, m.R::v).
+```
+
+### Special member functions
+
+| Function | Called when |
+|---|---|
+| Default constructor | `T t;` |
+| Copy constructor `T(const T&)` | Passing/returning by value, `T b = a;` |
+| Copy assignment `operator=` | `b = a;` for an existing b |
+| Move constructor/assignment `T(T&&)` | From temporaries, `std::move` |
+| Destructor `~T()` | Object goes out of scope or is deleted |
+
+**Rule of three/five**: if a class manages a resource and needs a custom destructor, it almost certainly needs a custom copy constructor and copy assignment (and move versions). Otherwise default copies cause double frees (shallow copy). **Rule of zero**: use RAII members (`std::string`, `std::vector`, smart pointers) so none are needed.
+
+**RAII** (resource acquisition is initialization): acquire resources in a constructor and release them in the destructor, so cleanup is automatic and exception-safe. Smart pointers: `unique_ptr` (sole owner), `shared_ptr` (reference counted), `weak_ptr` (non-owning, breaks cycles).
+
+### Other C++ features
+
+- **Operator overloading**: `Complex operator+(const Complex& o) const`.
+- **friend** functions/classes can access private members (used for `operator<<`).
+- **Templates** (compile-time generics, generate code per type) vs Java generics (type erasure).
+- Access specifiers for inheritance: `public`, `protected`, `private` inheritance.
+- `struct` and `class` differ only in default access (public vs private).
+
+### Java vs C++
+
+| Feature | Java | C++ |
+|---|---|---|
+| Memory | Garbage collected | Manual / RAII / smart pointers |
+| Pointers | No explicit pointers (references only) | Pointers and references |
+| Multiple inheritance | Interfaces only | Classes (virtual inheritance for diamonds) |
+| Method dispatch default | Virtual (unless final/static/private) | Non-virtual unless `virtual` |
+| Operator overloading | No (except `+` for String) | Yes |
+| Generics | Type erasure | Templates (code generation) |
+| Platform | Bytecode on JVM | Compiled to native code |
+| Destructors | None (try-with-resources for cleanup) | Yes, deterministic |
+| Pass by | Value (references copied) | Value, reference or pointer |

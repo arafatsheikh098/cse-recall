@@ -1,0 +1,70 @@
+---
+title: SOLID principles and OO design
+order: 11
+---
+
+### Coupling and cohesion
+
+- **Cohesion**: how closely the responsibilities inside one class belong together. Aim **high**.
+- **Coupling**: how much one class depends on another's internals. Aim **low**.
+
+### SOLID
+
+| Principle | Statement | Violation → fix |
+|---|---|---|
+| **S**ingle responsibility | A class should have one reason to change | `Invoice` that calculates, prints and saves itself → split into `Invoice`, `InvoicePrinter`, `InvoiceRepository` |
+| **O**pen/closed | Open for extension, closed for modification | `if (type == CARD) … else if (type == BKASH) …` → `Payment` interface with one class per type |
+| **L**iskov substitution | Subtypes must be usable wherever the base type is expected | `Square extends Rectangle` breaks `setWidth`/`setHeight` expectations → don't inherit; use a common `Shape` |
+| **I**nterface segregation | Many small, client-specific interfaces beat one fat one | `Worker` with `work()` and `eat()` forces robots to implement `eat()` → split `Workable`, `Eatable` |
+| **D**ependency inversion | Depend on abstractions, not concretions | `OrderService` creates `new MySqlRepo()` → inject a `Repository` interface through the constructor |
+
+```java
+// Dependency inversion + open/closed
+interface Notifier { void send(String to, String msg); }
+class EmailNotifier implements Notifier { public void send(String to, String msg) { /* SMTP */ } }
+class SmsNotifier   implements Notifier { public void send(String to, String msg) { /* SMS API */ } }
+
+class OrderService {
+    private final Notifier notifier;                          // abstraction
+    OrderService(Notifier notifier) { this.notifier = notifier; }   // injected
+    void place(String user) { notifier.send(user, "Order placed"); }
+}
+// new OrderService(new SmsNotifier()): no change to OrderService to add a channel
+```
+
+### Other principles
+
+- **DRY** (don't repeat yourself), **KISS** (keep it simple), **YAGNI** (you aren't gonna need it).
+- **Law of Demeter**: talk only to your immediate collaborators (avoid `a.getB().getC().doX()`).
+- **Program to an interface**: `List<String> xs = new ArrayList<>();` not `ArrayList<String> xs`.
+
+### Design patterns you should be able to sketch
+
+| Pattern | Category | Idea | Java example |
+|---|---|---|---|
+| **Singleton** | Creational | Exactly one instance, global access | `Runtime.getRuntime()` |
+| **Factory method** | Creational | Subclass/method decides which class to instantiate | `Calendar.getInstance()` |
+| **Builder** | Creational | Build complex objects step by step | `StringBuilder`, `HttpRequest.newBuilder()` |
+| **Adapter** | Structural | Convert one interface to another | `InputStreamReader` (bytes → chars) |
+| **Decorator** | Structural | Add behaviour by wrapping | `BufferedReader(new FileReader(...))` |
+| **Observer** | Behavioural | Notify subscribers of changes | GUI event listeners |
+| **Strategy** | Behavioural | Swap algorithms at runtime | `Comparator` passed to `sort` |
+| **Iterator** | Behavioural | Traverse without exposing internals | `Iterator` |
+
+```java
+public final class Config {                       // thread-safe lazy singleton (holder idiom)
+    private Config() {}
+    private static class Holder { static final Config INSTANCE = new Config(); }
+    public static Config getInstance() { return Holder.INSTANCE; }
+}
+```
+
+Patterns are covered in depth in *Software Engineering & Design Patterns*.
+
+### Approaching a design question ("design a library system")
+
+1. Clarify requirements and actors (member, librarian).
+2. Pick out **nouns → classes** (`Book`, `BookCopy`, `Member`, `Loan`, `Library`) and **verbs → methods** (`borrow`, `return`, `reserve`).
+3. Define relationships (a `Book` has many `BookCopy`s; a `Loan` links a member and a copy) and multiplicities.
+4. Assign responsibilities (who calculates fines?), apply SOLID, and identify patterns (strategy for fine rules, observer for reservation notifications).
+5. Walk through one use case end to end.
