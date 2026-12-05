@@ -1,0 +1,52 @@
+---
+title: Trees
+order: 12
+---
+
+A **tree** is a connected, acyclic, undirected graph. For a graph with n vertices these are equivalent:
+- G is a tree.
+- There's a **unique simple path** between any two vertices.
+- G is connected and has **n − 1 edges**.
+- G is acyclic and has n − 1 edges.
+- G is connected, but removing any edge disconnects it.
+
+A **forest** is an acyclic graph (a union of trees); with n vertices and c components it has n − c edges.
+
+### Rooted and m-ary trees
+
+Terms: root, parent, child, sibling, ancestor, descendant, leaf, internal vertex, level, height. An **m-ary** tree has at most m children per vertex; a **full** m-ary tree has exactly 0 or m.
+
+A full m-ary tree with i internal vertices has
+
+$$
+n = mi + 1 \text{ vertices}, \qquad l = (m - 1)i + 1 \text{ leaves}
+$$
+
+A full 3-ary tree with 10 internal vertices has 31 vertices and 21 leaves. An m-ary tree of height h has at most $m^h$ leaves, so height ≥ $\lceil \log_m l \rceil$. That's the decision-tree argument for the $\Omega(n \log n)$ sorting lower bound.
+
+**Cayley's formula**: there are $n^{n-2}$ labelled trees on n vertices (16 on 4 vertices, 125 on 5).
+
+### Applications
+
+- **Binary search trees**: insert and search in O(height).
+- **Decision trees**: model sequences of decisions (coin-weighing puzzles, sorting lower bounds).
+- **Prefix codes** and **Huffman coding**: repeatedly merge the two least frequent symbols. With frequencies a 45, b 13, c 12, d 16, e 9, f 5, one optimal code is a = 0, c = 100, b = 101, d = 111, f = 1100, e = 1101, costing **224** bits per 100 characters (vs 300 with a fixed 3-bit code).
+- **Game trees** with minimax (see *Artificial Intelligence*).
+
+### Traversals
+
+| Order | Visit | Use |
+|---|---|---|
+| **Preorder** | Root, left, right | Copy a tree, prefix (Polish) notation |
+| **Inorder** | Left, root, right | Sorted order of a BST, infix notation |
+| **Postorder** | Left, right, root | Delete a tree, postfix (reverse Polish) notation |
+
+For the expression tree of $(3 + 4) \times (5 - 2)$: preorder `× + 3 4 − 5 2`, inorder `3 + 4 × 5 − 2` (needs parentheses), postorder `3 4 + 5 2 − ×`. Evaluating postfix with a stack gives **21**.
+
+### Spanning trees
+
+A **spanning tree** contains every vertex of a connected graph and is a tree. Every connected graph has one; find it with DFS or BFS. $K_n$ has $n^{n-2}$ spanning trees.
+
+A **minimum spanning tree** has the least total weight. **Prim** grows one tree from a start vertex; **Kruskal** adds the cheapest edge that doesn't form a cycle. For the weighted graph in the previous section the MST is a-c (2), b-c (1), b-d (5), d-e (2), e-z (3), total **13**. Full details are in *Algorithms*.
+
+Backtracking over a tree of partial solutions (n-queens, subset sums, graph colouring) is also a tree search.

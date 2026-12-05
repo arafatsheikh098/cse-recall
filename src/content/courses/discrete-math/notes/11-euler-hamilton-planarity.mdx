@@ -1,0 +1,63 @@
+---
+title: Euler and Hamilton paths, shortest paths, planarity and colouring
+order: 11
+---
+
+### Euler paths and circuits
+
+An **Euler circuit** uses every **edge** exactly once and returns to the start; an **Euler path** uses every edge once.
+
+For a connected multigraph:
+- Euler circuit ⇔ **every vertex has even degree**.
+- Euler path (not circuit) ⇔ **exactly two** vertices have odd degree; the path runs between them.
+
+The Königsberg bridge graph has four odd-degree vertices, so no walk crosses each bridge once.
+
+Example: edges A-B, A-C, B-C, B-D, C-D, C-E, D-E give degrees A 2, B 3, C 4, D 3, E 2. B and D are odd, so there's an Euler path from B to D: B-A-C-B-D-C-E-D. Fleury's or Hierholzer's algorithm constructs one in linear time.
+
+### Hamilton paths and circuits
+
+A **Hamilton circuit** visits every **vertex** exactly once and returns. There's no simple criterion: deciding it is **NP-complete**. Sufficient conditions:
+- **Dirac**: n ≥ 3 and every vertex has degree ≥ n/2.
+- **Ore**: n ≥ 3 and $\deg(u) + \deg(v) \ge n$ for every non-adjacent pair u, v.
+
+Graphs with a vertex of degree 1 have no Hamilton circuit. $K_n$ (n ≥ 3) always has one. The example graph above has the Hamilton circuit A-B-D-E-C-A. The travelling salesman problem asks for the cheapest Hamilton circuit.
+
+### Shortest paths
+
+**Dijkstra's algorithm** (non-negative weights) grows a set of vertices whose shortest distance is known, always adding the closest one.
+
+Edges a-b 4, a-c 2, b-c 1, b-d 5, c-d 8, c-e 10, d-e 2, d-z 6, e-z 3. From a: c = 2, b = 3 (via c), d = 8 (via b), e = 10 (via d), z = **13** along a-c-b-d-e-z. Details and Bellman–Ford/Floyd are in *Algorithms*.
+
+### Planarity
+
+A graph is **planar** if it can be drawn without edge crossings. For a connected planar graph:
+
+$$
+v - e + f = 2 \quad \text{(Euler's formula)}
+$$
+
+Corollaries for simple connected planar graphs with v ≥ 3:
+- $e \le 3v - 6$, so $K_5$ (10 > 9) is not planar.
+- If there are no triangles, $e \le 2v - 4$, so $K_{3,3}$ (9 > 8) is not planar.
+- Some vertex has degree ≤ 5.
+
+A planar graph with 6 vertices has at most 12 edges; with exactly 12 edges it has $f = 2 - 6 + 12 = 8$ faces.
+
+**Kuratowski's theorem**: a graph is planar iff it has no subgraph homeomorphic to $K_5$ or $K_{3,3}$ (a subdivision of either). The Petersen graph (10 vertices, 15 edges) is non-planar.
+
+### Colouring
+
+A proper **vertex colouring** gives adjacent vertices different colours. The **chromatic number** χ(G) is the minimum number of colours.
+
+| Graph | χ |
+|---|---|
+| $K_n$ | n |
+| Bipartite with at least one edge (trees, even cycles) | 2 |
+| Odd cycle | 3 |
+| Planar | ≤ 4 (**four colour theorem**) |
+
+- Lower bound: the size of the largest clique. Upper bound: max degree + 1 (greedy).
+- Deciding χ(G) ≤ 3 is NP-complete.
+- Applications: exam timetabling (courses sharing a student can't share a slot), register allocation in compilers, frequency assignment.
+- **Chromatic polynomial** P(G, k) counts proper k-colourings: for a tree with n vertices $k(k-1)^{n-1}$; for $C_4$, $(k-1)^4 + (k-1)$, giving 18 colourings with 3 colours.

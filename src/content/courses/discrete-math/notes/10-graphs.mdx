@@ -1,0 +1,53 @@
+---
+title: Graphs, representation and connectivity
+order: 10
+---
+
+A **graph** G = (V, E) has vertices and edges. **Simple** graphs have no loops or multiple edges; **multigraphs** allow multiple edges; **directed** graphs (digraphs) have ordered edges.
+
+### Degrees and the handshake theorem
+
+$$
+\sum_{v \in V} \deg(v) = 2|E|
+$$
+
+Consequences: the number of odd-degree vertices is even; a graph with degrees 3, 3, 3, 1 can't exist (the sum is odd). In a digraph, $\sum \deg^-(v) = \sum \deg^+(v) = |E|$. 12 people shaking hands once each make $\binom{12}{2} = 66$ handshakes.
+
+Degree sequence 3, 3, 3, 3, 3 is also impossible (odd sum); 3, 3, 2, 2 is possible.
+
+### Special graphs
+
+| Graph | Vertices | Edges | Notes |
+|---|---|---|---|
+| Complete $K_n$ | n | $n(n-1)/2$ | $K_6$ has 15 edges |
+| Cycle $C_n$ | n | n | Bipartite iff n is even |
+| Wheel $W_n$ | n + 1 | 2n | Cycle plus a hub |
+| Hypercube $Q_n$ | $2^n$ | $n2^{n-1}$ | $Q_3$: 8 vertices, 12 edges |
+| Complete bipartite $K_{m,n}$ | m + n | mn | $K_{3,3}$ has 9 edges |
+
+A graph is **bipartite** iff it can be 2-coloured, iff it has **no odd cycle**. Check with BFS colouring.
+
+### Representations
+
+| | Adjacency matrix | Adjacency list | Incidence matrix |
+|---|---|---|---|
+| Space | $O(V^2)$ | $O(V + E)$ | $O(VE)$ |
+| Edge test | O(1) | O(deg) | |
+| Best for | Dense graphs | Sparse graphs | Theory |
+
+The (i, j) entry of $A^k$ counts walks of length k from i to j.
+
+### Isomorphism
+
+$G_1 \cong G_2$ if there's a bijection between vertices preserving adjacency. **Invariants** that must match: number of vertices and edges, degree sequence, number of cycles of each length, connectedness, bipartiteness. Matching invariants don't prove isomorphism; you must exhibit the bijection.
+
+Example: the 4-cycle 1-2-3-4-1 with chord 1-3, and the 4-cycle a-b-c-d-a with chord b-d, are isomorphic: 1 → d, 2 → a, 3 → b, 4 → c (chord endpoints map to chord endpoints, both degree 3).
+
+### Connectivity
+
+- A **path** has no repeated vertices; a **walk** may repeat; a **circuit/cycle** returns to its start.
+- An undirected graph is **connected** if there's a path between every pair; otherwise it splits into **connected components**.
+- **Cut vertex** (articulation point) and **cut edge** (bridge): removing them disconnects the graph.
+- **Vertex connectivity** κ(G) ≤ edge connectivity λ(G) ≤ minimum degree.
+- Digraphs: **strongly connected** (directed path both ways between every pair) vs **weakly connected** (connected ignoring directions).
+- A simple graph with n vertices and more than $\binom{n-1}{2}$ edges must be connected (a disconnected graph on 6 vertices has at most 10 edges).
