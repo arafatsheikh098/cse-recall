@@ -1,0 +1,330 @@
+questions:
+  - q: The statement p → q is false when
+    options: [p is false and q is true, p is true and q is false, both are false, both are true]
+    answer: 1
+    explanation: |-
+      An implication fails only when the hypothesis is true and the conclusion is false. With a false hypothesis it is vacuously true.
+    difficulty: easy
+    tags: [logic]
+  - q: Which is logically equivalent to p → q?
+    options: [q → p, ¬p → ¬q, ¬q → ¬p, p ∧ ¬q]
+    answer: 2
+    explanation: |-
+      The contrapositive ¬q → ¬p is equivalent. The converse (q → p) and inverse (¬p → ¬q) are equivalent to each other but not to p → q; p ∧ ¬q is its negation.
+    difficulty: easy
+    tags: [logic]
+  - q: ¬(p ∧ q) is equivalent to
+    options: [¬p ∧ ¬q, ¬p ∨ ¬q, p ∨ q, ¬p → ¬q]
+    answer: 1
+    explanation: |-
+      De Morgan's law: negating a conjunction gives the disjunction of the negations.
+    difficulty: easy
+    tags: [logic]
+  - q: Which formula is a tautology?
+    options: [p → (p ∧ q), (p ∧ q) → p, p ∧ ¬p, (p → q) → (q → p)]
+    answer: 1
+    explanation: |-
+      If p ∧ q is true then p is true, so (p ∧ q) → p never fails. p → (p ∧ q) fails for p = T, q = F; p ∧ ¬p is a contradiction; the last fails for p = F, q = T.
+    difficulty: medium
+    tags: [logic]
+  - q: How many distinct Boolean functions of 3 variables are there?
+    options: ["8", "64", "256", "512"]
+    answer: 2
+    explanation: |-
+      A truth table on 3 variables has 2³ = 8 rows, and each row can output 0 or 1: 2⁸ = 256 functions.
+    difficulty: medium
+    tags: [logic]
+  - q: The negation of "∀x ∃y P(x, y)" is
+    options: ["∃x ∀y ¬P(x, y)", "∀x ∃y ¬P(x, y)", "∃x ∃y ¬P(x, y)", "∀x ∀y ¬P(x, y)"]
+    answer: 0
+    explanation: |-
+      Push the negation inward, flipping each quantifier: ¬∀x∃y P ≡ ∃x¬∃y P ≡ ∃x∀y ¬P.
+    difficulty: medium
+    tags: [logic]
+  - q: '"Some student in the class has visited Cox''s Bazar" is correctly written as'
+    options: ["∃x (S(x) → V(x))", "∃x (S(x) ∧ V(x))", "∀x (S(x) ∧ V(x))", "∀x (S(x) → V(x))"]
+    answer: 1
+    explanation: |-
+      ∃ pairs with ∧. ∃x (S(x) → V(x)) is true as soon as anyone is not a student, so it doesn't say what we mean.
+    difficulty: medium
+    tags: [logic]
+  - q: From "p → q" and "¬q", concluding "¬p" uses
+    options: [Modus ponens, Modus tollens, Disjunctive syllogism, Affirming the conclusion]
+    answer: 1
+    explanation: |-
+      Modus tollens: if the conclusion is false, the hypothesis must be false.
+    difficulty: easy
+    tags: [proofs]
+  - q: '"If it rains the road is wet. The road is wet. So it rained." This argument is'
+    options: [Valid by modus ponens, Valid by modus tollens, The fallacy of affirming the conclusion, The fallacy of denying the hypothesis]
+    answer: 2
+    explanation: |-
+      From q and p → q you can't conclude p: the road could be wet for another reason.
+    difficulty: easy
+    tags: [proofs]
+  - q: To prove "if n² is even then n is even", the easiest approach is
+    options: [Direct proof, Proof by contraposition, Proof by cases on n², Counterexample]
+    answer: 1
+    explanation: |-
+      The contrapositive "if n is odd then n² is odd" has a one-line direct proof: (2k + 1)² = 2(2k² + 2k) + 1.
+    difficulty: easy
+    tags: [proofs]
+  - q: If |A| = 4, how many elements does P(A × A) have?
+    options: ["16", "256", "65,536", "2^8"]
+    answer: 2
+    explanation: |-
+      |A × A| = 16, so the power set has 2¹⁶ = 65,536 elements.
+    difficulty: medium
+    tags: [sets]
+  - q: How many onto functions are there from a 5-element set to a 3-element set?
+    options: ["60", "125", "150", "243"]
+    answer: 2
+    explanation: |-
+      Inclusion–exclusion: 3⁵ − 3·2⁵ + 3·1⁵ = 243 − 96 + 3 = 150.
+    difficulty: medium
+    tags: [functions, counting]
+  - q: Which set is uncountable?
+    options: [The integers, The rational numbers, 'The real numbers in (0, 1)', The set of all finite bit strings]
+    answer: 2
+    explanation: |-
+      Cantor's diagonal argument shows the reals in any interval are uncountable. The others can each be listed in a sequence.
+    difficulty: medium
+    tags: [sets]
+  - q: How many symmetric relations are there on a set with 4 elements?
+    options: ["2^4", "2^10", "2^12", "2^16"]
+    answer: 1
+    explanation: |-
+      Choose freely for the 4 diagonal pairs and for each of the 6 unordered off-diagonal pairs: 2^(4 + 6) = 2^10 = 1024.
+    difficulty: medium
+    tags: [relations]
+  - q: The relation "less than" (<) on the integers is
+    options: [Reflexive and transitive, 'Irreflexive, antisymmetric and transitive', Symmetric and transitive, An equivalence relation]
+    answer: 1
+    explanation: |-
+      a < a never holds (irreflexive); a < b and b < a can't both hold, so antisymmetry holds vacuously; < is transitive.
+    difficulty: medium
+    tags: [relations]
+  - q: An equivalence relation on a set corresponds to
+    options: [A total order, A partition of the set, A lattice, A function]
+    answer: 1
+    explanation: |-
+      The equivalence classes are non-empty, disjoint and cover the set, which is exactly a partition, and every partition defines an equivalence relation.
+    difficulty: easy
+    tags: [relations]
+  - q: How many equivalence relations are there on a 3-element set?
+    options: ["3", "5", "8", "27"]
+    answer: 1
+    explanation: |-
+      One per partition: the Bell number B₃ = 5 ({abc}, {a|bc}, {b|ac}, {c|ab}, {a|b|c}).
+    difficulty: medium
+    tags: [relations]
+  - q: In the poset of divisors of 12 under "divides", the least upper bound of 4 and 6 is
+    options: ["2", "12", "24", "1"]
+    answer: 1
+    explanation: |-
+      Upper bounds of 4 and 6 among the divisors of 12 are multiples of both: only 12. In general the lub is the lcm and the glb is the gcd.
+    difficulty: medium
+    tags: [relations]
+  - q: Warshall's algorithm computes
+    options: [Shortest paths, The transitive closure, A minimum spanning tree, A topological order]
+    answer: 1
+    explanation: |-
+      Warshall's algorithm computes reachability (transitive closure) in O(n³). Floyd–Warshall applies the same loop structure to shortest distances.
+    difficulty: easy
+    tags: [relations]
+  - q: gcd(1071, 462) is
+    options: ["7", "21", "42", "77"]
+    answer: 1
+    explanation: |-
+      1071 = 2·462 + 147; 462 = 3·147 + 21; 147 = 7·21 + 0, so gcd = 21.
+    difficulty: easy
+    tags: [number-theory]
+  - q: The inverse of 5 modulo 12 is
+    options: ["5", "7", "11", "It doesn't exist"]
+    answer: 0
+    explanation: |-
+      5 · 5 = 25 = 2·12 + 1, so 5 is its own inverse modulo 12.
+    difficulty: medium
+    tags: [number-theory]
+  - q: What is 2¹⁰⁰ mod 13?
+    options: ["1", "3", "9", "12"]
+    answer: 1
+    explanation: |-
+      Fermat: 2¹² ≡ 1 (mod 13). 100 = 8·12 + 4, so 2¹⁰⁰ ≡ 2⁴ = 16 ≡ 3.
+    difficulty: medium
+    tags: [number-theory]
+  - q: φ(21) equals
+    options: ["6", "12", "14", "20"]
+    answer: 1
+    explanation: |-
+      21 = 3·7, so φ(21) = 2·6 = 12.
+    difficulty: easy
+    tags: [number-theory]
+  - q: The smallest positive x with x ≡ 2 (mod 3), x ≡ 3 (mod 5) and x ≡ 2 (mod 7) is
+    options: ["8", "23", "38", "53"]
+    answer: 1
+    explanation: |-
+      CRT gives x ≡ 23 (mod 105). Check: 23 mod 3 = 2, 23 mod 5 = 3, 23 mod 7 = 2.
+    difficulty: medium
+    tags: [number-theory]
+  - q: In RSA with p = 5, q = 11 and e = 3, the private exponent d is
+    options: ["7", "13", "27", "37"]
+    answer: 2
+    explanation: |-
+      φ(n) = 4 · 10 = 40, and 3 · 27 = 81 = 2·40 + 1, so d = 27.
+    difficulty: medium
+    tags: [number-theory]
+  - q: How many positive divisors does 360 have?
+    options: ["12", "18", "24", "36"]
+    answer: 2
+    explanation: |-
+      360 = 2³·3²·5, so (3 + 1)(2 + 1)(1 + 1) = 24.
+    difficulty: easy
+    tags: [number-theory]
+  - q: In a proof by induction, the inductive step proves
+    options: [P(1), P(k) for one specific k, P(k) → P(k + 1) for an arbitrary k, P(k + 1) → P(k)]
+    answer: 2
+    explanation: |-
+      The step must hold for every k from the basis on; combined with the basis it gives P(n) for all n.
+    difficulty: easy
+    tags: [induction]
+  - q: Which statement is most naturally proved with strong induction?
+    options: [1 + 2 + … + n = n(n + 1)/2, Every integer n ≥ 2 is a product of primes, 2ⁿ > n, n³ − n is divisible by 3]
+    answer: 1
+    explanation: |-
+      If n isn't prime, n = ab with smaller factors a and b, so you need the claim for arbitrary smaller numbers, not just n − 1.
+    difficulty: medium
+    tags: [induction]
+  - q: The solution of aₙ = aₙ₋₁ + 2aₙ₋₂ with a₀ = 2 and a₁ = 1 is
+    options: [2ⁿ + 1, 2ⁿ + (−1)ⁿ, 2·3ⁿ − n, (n + 2)·(−1)ⁿ]
+    answer: 1
+    explanation: |-
+      r² − r − 2 = 0 gives r = 2, −1. α + β = 2 and 2α − β = 1, so α = β = 1: aₙ = 2ⁿ + (−1)ⁿ (2, 1, 5, 7, 17, …).
+    difficulty: hard
+    tags: [recurrences]
+  - q: If the characteristic equation of a recurrence has the repeated root 3, the general solution is
+    options: [α3ⁿ, (α + βn)3ⁿ, α3ⁿ + β(−3)ⁿ, αn³]
+    answer: 1
+    explanation: |-
+      A repeated root r₀ contributes α r₀ⁿ + β n r₀ⁿ.
+    difficulty: medium
+    tags: [recurrences]
+  - q: The minimum number of moves for the Tower of Hanoi with 6 discs is
+    options: ["36", "63", "64", "127"]
+    answer: 1
+    explanation: |-
+      Hₙ = 2Hₙ₋₁ + 1 solves to 2ⁿ − 1 = 63.
+    difficulty: easy
+    tags: [recurrences]
+  - q: How many distinct arrangements does the word BANANA have?
+    options: ["60", "120", "360", "720"]
+    answer: 0
+    explanation: |-
+      6! / (3! · 2!) = 720 / 12 = 60 (three A's and two N's).
+    difficulty: easy
+    tags: [counting]
+  - q: How many ways can you choose 6 cookies from 4 kinds (any number of each)?
+    options: ["15", "24", "84", "4096"]
+    answer: 2
+    explanation: |-
+      Combinations with repetition: C(6 + 4 − 1, 6) = C(9, 6) = 84.
+    difficulty: medium
+    tags: [counting]
+  - q: In how many ways can 7 people fill 3 distinct positions (president, secretary, treasurer)?
+    options: ["35", "210", "343", "5040"]
+    answer: 1
+    explanation: |-
+      Order matters, no repetition: P(7, 3) = 7·6·5 = 210.
+    difficulty: easy
+    tags: [counting]
+  - q: The coefficient of x⁴ in (1 + x)⁸ is
+    options: ["28", "56", "70", "256"]
+    answer: 2
+    explanation: |-
+      C(8, 4) = 70.
+    difficulty: easy
+    tags: [counting]
+  - q: A drawer has socks of 3 colours. How many must you take out (in the dark) to be sure of a matching pair?
+    options: ["2", "3", "4", "6"]
+    answer: 2
+    explanation: |-
+      Pigeonhole: with 3 colours, 3 socks could all differ; the 4th must match one of them.
+    difficulty: easy
+    tags: [counting]
+  - q: How many integers from 1 to 100 are divisible by 3 or 5?
+    options: ["47", "53", "33", "40"]
+    answer: 0
+    explanation: |-
+      33 + 20 − 6 = 47 (subtract the multiples of 15 counted twice).
+    difficulty: easy
+    tags: [counting]
+  - q: How many derangements of 4 objects are there?
+    options: ["6", "8", "9", "12"]
+    answer: 2
+    explanation: |-
+      D₄ = 4!(1 − 1 + 1/2 − 1/6 + 1/24) = 12 − 4 + 1 = 9.
+    difficulty: medium
+    tags: [counting]
+  - q: In a group of 20 people where everyone shakes hands with everyone else once, how many handshakes are there?
+    options: ["190", "200", "380", "400"]
+    answer: 0
+    explanation: |-
+      C(20, 2) = 190.
+    difficulty: easy
+    tags: [counting, graphs]
+  - q: Which degree sequence is possible for a simple graph?
+    options: ["3, 3, 3, 3, 3", "3, 3, 3, 1", "3, 3, 2, 2", "4, 1, 1, 1"]
+    answer: 2
+    explanation: |-
+      3, 3, 3, 3, 3 has an odd sum. 3, 3, 3, 1 forces the last vertex to degree 3 on 4 vertices. 4, 1, 1, 1 needs degree 4 with only 3 other vertices. 3, 3, 2, 2 is realized by a 4-cycle plus one chord.
+    difficulty: medium
+    tags: [graphs]
+  - q: A connected graph has an Euler circuit if and only if
+    options: [Every vertex has even degree, Exactly two vertices have odd degree, Every vertex has degree at least n/2, It has no cycles]
+    answer: 0
+    explanation: |-
+      Each visit to a vertex uses one edge in and one edge out, so all degrees must be even. Exactly two odd vertices gives an Euler path, not a circuit.
+    difficulty: easy
+    tags: [graphs]
+  - q: Which graph is NOT planar?
+    options: [K₄, 'K₂,₃', 'K₃,₃', A tree with 100 vertices]
+    answer: 2
+    explanation: |-
+      K₃,₃ has 9 edges but a triangle-free planar graph on 6 vertices has at most 2·6 − 4 = 8.
+    difficulty: easy
+    tags: [graphs]
+  - q: A connected planar graph has 8 vertices and 12 edges. How many faces does a plane drawing have?
+    options: ["4", "6", "8", "18"]
+    answer: 1
+    explanation: |-
+      Euler's formula: f = 2 − v + e = 2 − 8 + 12 = 6. (The cube graph Q₃ is an example.)
+    difficulty: easy
+    tags: [graphs]
+  - q: The chromatic number of the cycle C₇ is
+    options: ["2", "3", "4", "7"]
+    answer: 1
+    explanation: |-
+      An odd cycle isn't bipartite, so it needs 3 colours, and 3 suffice.
+    difficulty: easy
+    tags: [graphs]
+  - q: A tree with 20 vertices has how many edges?
+    options: ["19", "20", "21", "190"]
+    answer: 0
+    explanation: |-
+      Every tree on n vertices has n − 1 edges.
+    difficulty: easy
+    tags: [trees]
+  - q: A full binary tree has 15 internal vertices. How many leaves does it have?
+    options: ["14", "15", "16", "31"]
+    answer: 2
+    explanation: |-
+      For a full m-ary tree, l = (m − 1)i + 1 = 15 + 1 = 16.
+    difficulty: medium
+    tags: [trees]
+  - q: The postfix form of (a + b) * c is
+    options: ["* + a b c", "a b + c *", "a + b * c", "a b c + *"]
+    answer: 1
+    explanation: |-
+      Postorder traversal of the expression tree: left subtree (a b +), right subtree (c), then the root (*). The last option means a * (b + c).
+    difficulty: easy
+    tags: [trees]
