@@ -1,0 +1,53 @@
+---
+title: Data, variables and presentation
+order: 1
+---
+
+**Statistics** is the science of collecting, organizing, summarizing, analysing and interpreting data to make decisions under uncertainty. **Descriptive** statistics summarizes data; **inferential** statistics draws conclusions about a population from a sample.
+
+- **Population**: every unit of interest. **Parameter**: a number describing it (μ, σ).
+- **Sample**: the part actually observed. **Statistic**: a number computed from it ($\bar x$, s).
+- Uses: quality control, polls, clinical trials, A/B testing, finance, ML. Misuses: biased samples, misleading graphs (truncated axes), cherry-picking, confusing correlation with causation, ignoring sample size.
+
+### Types of variables
+
+| Type | Subtype | Example |
+|---|---|---|
+| **Qualitative** (categorical) | Nominal (no order) | Blood group, department |
+| | Ordinal (ordered) | Grade A/B/C, satisfaction level |
+| **Quantitative** (numerical) | Discrete (countable) | Number of children, defects |
+| | Continuous (measured) | Height, time, temperature |
+
+### Scales of measurement
+
+| Scale | Meaningful operations | Example |
+|---|---|---|
+| **Nominal** | =, ≠ (mode) | Gender, ID numbers |
+| **Ordinal** | Order (median, percentiles) | Rankings, Likert scale |
+| **Interval** | Differences (mean, SD); zero is arbitrary | Temperature in °C, calendar years |
+| **Ratio** | Ratios too; true zero | Height, income, Kelvin |
+
+20 °C isn't "twice as hot" as 10 °C (interval scale), but 20 kg is twice 10 kg (ratio scale).
+
+### Collecting data
+
+- **Primary** data: collected first-hand by survey, questionnaire, interview, experiment or observation. **Secondary**: from existing sources (census, reports).
+- A good **questionnaire** is short, uses simple unambiguous questions, avoids leading and double-barrelled questions, orders questions logically, and is pilot-tested.
+- **Sampling**: simple random, stratified, systematic, cluster; avoid convenience samples that bias results.
+
+### Tables and graphs
+
+A **frequency distribution** groups data into classes with frequencies; add relative and cumulative frequencies.
+
+| Graph | Use |
+|---|---|
+| **Bar diagram** | Compare categories (gaps between bars) |
+| **Pie chart** | Parts of a whole (few categories); angle = 360° × share |
+| **Histogram** | Distribution of continuous data (adjacent bars, area ∝ frequency) |
+| **Frequency polygon / curve** | Join histogram midpoints; smooth for a curve |
+| **Ogive** | Cumulative frequency curve; read medians and quartiles from it |
+| **Tree diagram** | Sequential outcomes in probability |
+| Box plot | Median, quartiles and outliers (5-number summary) |
+| Scatter diagram | Relationship between two quantitative variables |
+
+Use bar charts for categories and histograms for numbers. With unequal class widths, plot **frequency density** (frequency ÷ width) in a histogram.

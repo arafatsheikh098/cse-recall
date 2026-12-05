@@ -1,0 +1,58 @@
+---
+title: Measures of location and dispersion
+order: 2
+---
+
+Example data (10 marks): 45, 52, 60, 60, 67, 70, 72, 78, 85, 91.
+
+### Location
+
+| Measure | Definition | Example |
+|---|---|---|
+| **Arithmetic mean** | $\bar x = \frac{1}{n}\sum x_i$ | **68** |
+| **Median** | Middle value of sorted data (average of two middle values if n is even) | (67 + 70)/2 = **68.5** |
+| **Mode** | Most frequent value | **60** |
+| Geometric mean | $\sqrt[n]{x_1 \cdots x_n}$; growth rates | GM of 2 and 8 = 4 |
+| Harmonic mean | $n / \sum (1/x_i)$; average speeds, rates | HM of 2 and 8 = 3.2 |
+
+For positive data, **AM ≥ GM ≥ HM** (5 ≥ 4 ≥ 3.2 for 2 and 8). The mean uses all values but is pulled by outliers; the median is robust; the mode works for categorical data.
+
+Properties: $\sum (x_i - \bar x) = 0$; the mean minimizes $\sum (x_i - a)^2$ and the median minimizes $\sum |x_i - a|$. Adding a constant shifts all three; multiplying scales them.
+
+**Quantiles** split sorted data: quartiles $Q_1, Q_2, Q_3$ (25 %, 50 %, 75 %), deciles, percentiles. Several interpolation conventions exist; with linear interpolation the example gives $Q_1$ = 60, $Q_3$ = 76.5. The **interquartile range** IQR = $Q_3 - Q_1$; values beyond 1.5 × IQR from the quartiles are flagged as outliers in box plots.
+
+### Grouped data
+
+| Class | 0–10 | 10–20 | 20–30 | 30–40 | 40–50 |
+|---|---|---|---|---|---|
+| f | 5 | 8 | 15 | 12 | 10 |
+| Cumulative | 5 | 13 | 28 | 40 | 50 |
+
+- **Mean** = $\sum f m / N$ using class midpoints m: (5·5 + 8·15 + 15·25 + 12·35 + 10·45)/50 = **27.8**.
+- **Median** $= L + \dfrac{N/2 - F}{f_m} h$: the median class holds the 25th value (20–30), so 20 + (25 − 13)/15 × 10 = **28**.
+- **Mode** $= L + \dfrac{f_1 - f_0}{2f_1 - f_0 - f_2} h$: modal class 20–30, so 20 + (15 − 8)/(30 − 8 − 12) × 10 = **27**.
+
+Empirical relation for moderately skewed data: mode ≈ 3 median − 2 mean.
+
+### Dispersion
+
+| Measure | Formula | Example |
+|---|---|---|
+| Range | max − min | 46 |
+| Mean absolute deviation | $\frac1n\sum \lvert x_i - \bar x\rvert$ | 11.2 |
+| **Population variance** | $\sigma^2 = \frac1n\sum (x_i - \mu)^2$ | 185.2 |
+| **Sample variance** | $s^2 = \frac{1}{n-1}\sum (x_i - \bar x)^2$ | 205.78 |
+| Standard deviation | square root of the variance | σ = 13.61, s = 14.34 |
+| **Coefficient of variation** | CV = $s / \bar x$ × 100 % | 21.1 % |
+
+Shortcut: $\sigma^2 = \frac1n\sum x_i^2 - \bar x^2$. Grouped variance: $\sum f(m - \bar x)^2 / N$ = 152.16 for the table above (σ ≈ 12.34).
+
+SD is unchanged by adding a constant and scales by |c| when multiplying by c. **CV** compares variability across data with different units or means: the lower CV is more consistent.
+
+### Moments, skewness and kurtosis
+
+- The r-th **central moment** $\mu_r = \frac1n\sum (x_i - \bar x)^r$. $\mu_1 = 0$, $\mu_2 = \sigma^2$.
+- **Skewness** $\gamma_1 = \mu_3 / \sigma^3$: positive = long right tail (mean > median > mode, e.g. incomes); negative = long left tail; 0 = symmetric. Pearson's coefficient: $3(\bar x - \text{median}) / s$.
+- **Kurtosis** $\beta_2 = \mu_4 / \sigma^4$; the normal distribution has 3. Excess kurtosis = $\beta_2 - 3$: positive = **leptokurtic** (peaked, heavy tails), negative = **platykurtic** (flat), 0 = **mesokurtic**.
+
+The example data is nearly symmetric (skewness 0.03) and slightly platykurtic (excess kurtosis −0.88).
