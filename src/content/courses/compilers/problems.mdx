@@ -1,0 +1,169 @@
+---
+---
+
+FIRST/FOLLOW sets and parse tables here were computed by script.
+
+## 1. Phases on one statement
+
+Show the output of each phase for `position = initial + rate * 60` (all floats).
+
+<Solution>
+- Lexer: `<id,1> <=> <id,2> <+> <id,3> <*> <60>`
+- Parser: tree with `=` at the root, `+` as its right child, `*` below `+`.
+- Semantic: `60` is int, so insert `inttofloat(60)`.
+- TAC: `t1 = inttofloat(60)`, `t2 = id3 * t1`, `t3 = id2 + t2`, `id1 = t3`.
+- Optimized: `t1 = id3 * 60.0`, `id1 = id2 + t1`.
+- Code: `LDF R2, id3` · `MULF R2, R2, #60.0` · `LDF R1, id2` · `ADDF R1, R1, R2` · `STF id1, R1`.
+</Solution>
+
+## 2. Count tokens
+
+How many tokens are in `int max(int a, int b) { return a > b ? a : b; }`?
+
+<Solution>
+`int · max · ( · int · a · , · int · b · ) · { · return · a · > · b · ? · a · : · b · ; · }` → **20** tokens.
+</Solution>
+
+## 3. Remove left recursion
+
+Remove left recursion from $S \to Sa \mid Sb \mid c \mid d$, and from $E \to E + T \mid T$.
+
+<Solution>
+$S \to cS' \mid dS'$, $S' \to aS' \mid bS' \mid \varepsilon$.
+
+$E \to TE'$, $E' \to +TE' \mid \varepsilon$.
+</Solution>
+
+## 4. Left factoring
+
+Left-factor $A \to abc \mid abd \mid ae \mid f$.
+
+<Solution>
+First factor out a: $A \to aA' \mid f$, $A' \to bc \mid bd \mid e$. Then factor b: $A' \to bA'' \mid e$, $A'' \to c \mid d$.
+</Solution>
+
+## 5. FIRST and FOLLOW
+
+Compute FIRST and FOLLOW for: $S \to aBDh$, $B \to cC$, $C \to bC \mid \varepsilon$, $D \to EF$, $E \to g \mid \varepsilon$, $F \to f \mid \varepsilon$.
+
+<Solution>
+| | FIRST | FOLLOW |
+|---|---|---|
+| S | a | \$ |
+| B | c | g f h |
+| C | b ε | g f h |
+| D | g f ε | h |
+| E | g ε | f h |
+| F | f ε | h |
+
+FOLLOW(B) = FIRST(D) − ε plus FIRST(h), because D can vanish. C is at the end of B's rule, so FOLLOW(C) = FOLLOW(B).
+</Solution>
+
+## 6. LL(1) table
+
+Build the LL(1) table for $E \to TE'$, $E' \to +TE' \mid \varepsilon$, $T \to FT'$, $T' \to *FT' \mid \varepsilon$, $F \to (E) \mid id$, and parse `id + id * id`.
+
+<Solution>
+| | id | + | * | ( | ) | \$ |
+|---|---|---|---|---|---|---|
+| E | TE′ | | | TE′ | | |
+| E′ | | +TE′ | | | ε | ε |
+| T | FT′ | | | FT′ | | |
+| T′ | | ε | *FT′ | | ε | ε |
+| F | id | | | (E) | | |
+
+No cell has two entries, so the grammar is LL(1). The parse uses, in order: E → TE′, T → FT′, F → id, T′ → ε, E′ → +TE′, T → FT′, F → id, T′ → *FT′, F → id, T′ → ε, E′ → ε, accepting after 17 steps (see the LL(1) notes for the full trace).
+</Solution>
+
+## 7. Is it LL(1)?
+
+Is $S \to iEtSS' \mid a$, $S' \to eS \mid \varepsilon$, $E \to b$ LL(1)?
+
+<Solution>
+**No.** FIRST(eS) = $\{e\}$ and FOLLOW(S′) = FOLLOW(S) = `{e, $}`, so M[S′, e] contains both S′ → eS and S′ → ε. This is the dangling-else ambiguity; parsers resolve it by choosing S′ → eS.
+</Solution>
+
+## 8. SLR parse
+
+Using the SLR table for the expression grammar, parse `id * id + id`.
+
+<Solution>
+s5, r6 (F → id), r4 (T → F), s7, s5, r6, r3 (T → T * F), r2 (E → T), s6, s5, r6, r4, r1 (E → E + T), **accept**. The full stack trace is in the bottom-up parsing notes.
+</Solution>
+
+## 9. LR(1) vs LALR
+
+For $S \to AA$, $A \to aA \mid b$, how many states do the LR(0), LR(1) and LALR(1) automata have?
+
+<Solution>
+LR(0): **7**. Canonical LR(1): **10** (three pairs of states differ only in lookahead, `a/b` vs `$`). LALR(1): merge states with equal cores → **7**. The grammar is LALR(1), so merging causes no conflicts.
+</Solution>
+
+## 10. Three-address code
+
+Write TAC, quadruples and triples for `a = b * -c + b * -c`, then optimize with a DAG.
+
+<Solution>
+TAC: `t1 = minus c`, `t2 = b * t1`, `t3 = minus c`, `t4 = b * t3`, `t5 = t2 + t4`, `a = t5`.
+
+Quadruples: (minus, c, , t1), (*, b, t1, t2), (minus, c, , t3), (*, b, t3, t4), (+, t2, t4, t5), (=, t5, , a).
+
+Triples: (0) minus c · (1) * b (0) · (2) minus c · (3) * b (2) · (4) + (1) (3) · (5) = a (4).
+
+DAG: `t1 = minus c`, `t2 = b * t1`, `a = t2 + t2` (3 instructions; with b = 2, c = 3 both give −12).
+</Solution>
+
+## 11. Basic blocks
+
+Find the leaders and basic blocks:
+
+```
+1) i = 1
+2) s = 0
+3) if i > n goto 8
+4) t1 = 4 * i
+5) s = s + a[t1]
+6) i = i + 1
+7) goto 3
+8) return s
+```
+
+<Solution>
+Leaders: 1 (first), 3 (target of 7), 4 (after the conditional jump), 8 (target of 3, and after the goto). Blocks B1 = 1–2, B2 = 3, B3 = 4–7, B4 = 8. Edges: B1 → B2, B2 → B3, B2 → B4, B3 → B2; B2–B3 is a loop. Strength reduction can replace `t1 = 4 * i` with `t1 = t1 + 4` (initialising t1 = 4 before the loop).
+</Solution>
+
+## 12. Parameter passing
+
+```cpp
+void f(int x, int y) { x = x + 1; y = y + x; }
+int a = 1; f(a, a);
+```
+
+What is a afterwards under call by value, call by reference and copy-restore?
+
+<Solution>
+Value: **1**. Reference: x and y both alias a, so a = 2 and then a = 2 + 2 = **4**. Copy-restore: x = 2, y = 1 + 2 = 3; copying back x then y gives **3**. (Value and reference verified with clang++.)
+</Solution>
+
+## 13. Array address
+
+`int a[10][20]` is stored row-major starting at address 1000 with 4-byte ints. What is the address of `a[3][5]`? Give the TAC.
+
+<Solution>
+1000 + (3 × 20 + 5) × 4 = 1000 + 260 = **1260**.
+
+```
+t1 = i * 20
+t2 = t1 + j
+t3 = t2 * 4
+t4 = a[t3]     // a's base address
+```
+</Solution>
+
+## 14. Annotated parse tree
+
+Using the desk-calculator SDD, compute the value of `3 * 5 + 4` and say whether the SDD is S-attributed.
+
+<Solution>
+F.val = 3, F.val = 5, T.val = 15; F.val = 4, T.val = 4; E.val = 15 + 4 = **19**. All attributes are synthesized, so it's **S-attributed** (and therefore also L-attributed).
+</Solution>
