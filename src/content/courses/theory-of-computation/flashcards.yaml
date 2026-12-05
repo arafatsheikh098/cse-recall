@@ -1,0 +1,217 @@
+cards:
+  - q: Formal definition of a DFA?
+    a: |-
+      A 5-tuple $(Q, \Sigma, \delta, q_0, F)$: finite states, alphabet, transition function $Q \times \Sigma \to Q$, start state, set of accepting states.
+    tags: [automata]
+  - q: How does an NFA differ from a DFA?
+    a: |-
+      Several (or zero) moves per symbol and ε-moves; it accepts if any path accepts. Same power as a DFA, often far fewer states.
+    tags: [automata]
+  - q: What is the subset construction?
+    a: |-
+      Converts an NFA to a DFA whose states are sets of NFA states (with ε-closures). Worst case $2^n$ states.
+    tags: [automata]
+  - q: Which language needs exponentially more DFA states than NFA states?
+    a: |-
+      "The k-th symbol from the end is 1": a (k + 1)-state NFA, but the DFA needs $2^k$ states.
+    tags: [automata]
+  - q: How do you minimize a DFA?
+    a: |-
+      Remove unreachable states; start with groups {accepting} and {non-accepting}; split groups whose states go to different groups on some symbol; repeat until stable; merge each group.
+    tags: [automata]
+  - q: What does the Myhill–Nerode theorem say?
+    a: |-
+      L is regular iff the relation "x and y can't be distinguished by any suffix" has finitely many classes; that number is the size of the minimal DFA.
+    tags: [automata]
+  - q: How do you build a DFA for $L_1 \cap L_2$?
+    a: |-
+      Product construction: states are pairs (p, q), run both DFAs in parallel, accept when both accept.
+    tags: [automata]
+  - q: The three regular operations?
+    a: |-
+      Union, concatenation and Kleene star.
+    tags: [regex]
+  - q: Regular expression for binary strings with no two consecutive 1s?
+    a: |-
+      $(0 + 10)^*(\varepsilon + 1)$.
+    tags: [regex]
+  - q: What does Kleene's theorem state?
+    a: |-
+      A language is regular iff it is described by a regular expression iff it is recognized by a finite automaton.
+    tags: [regex]
+  - q: What is Arden's rule?
+    a: |-
+      If ε ∉ A, the equation $X = AX + B$ has the unique solution $X = A^*B$.
+    tags: [regex]
+  - q: Closure properties of regular languages?
+    a: |-
+      Union, concatenation, star, intersection, complement, difference, reversal, homomorphism.
+    tags: [regex]
+  - q: State the pumping lemma for regular languages.
+    a: |-
+      There's a p such that any $s \in L$, $|s| \ge p$, splits as xyz with $|xy| \le p$, $|y| > 0$ and $xy^iz \in L$ for all i ≥ 0.
+    tags: [pumping]
+  - q: In a pumping lemma proof, what do you choose and what does the adversary choose?
+    a: |-
+      You choose the string s (in terms of p) and the pump count i. The adversary chooses p and the split xyz; you must defeat every valid split.
+    tags: [pumping]
+  - q: Can the pumping lemma prove a language is regular?
+    a: |-
+      No. It's a necessary condition only; some non-regular languages satisfy it. To prove regularity, build an automaton or regex.
+    tags: [pumping]
+  - q: Name four non-regular languages.
+    a: |-
+      $a^nb^n$, even palindromes $ww^R$, $ww$, equal numbers of 0s and 1s (also $a^{n^2}$, balanced parentheses).
+    tags: [pumping]
+  - q: What is a regular (right-linear) grammar?
+    a: |-
+      Rules of the form $A \to aB$, $A \to a$ or $A \to \varepsilon$. It generates exactly the regular languages.
+    tags: [grammars]
+  - q: Grammar for $a^nb^n$?
+    a: |-
+      $S \to aSb \mid \varepsilon$.
+    tags: [grammars]
+  - q: Grammar for balanced parentheses?
+    a: |-
+      $S \to (S) \mid SS \mid \varepsilon$.
+    tags: [grammars]
+  - q: When is a CFG ambiguous?
+    a: |-
+      When some string has two distinct parse trees (equivalently two leftmost derivations).
+    tags: [grammars]
+  - q: How do you remove ambiguity from an expression grammar?
+    a: |-
+      One nonterminal per precedence level ($E \to E + T \mid T$, $T \to T * F \mid F$, $F \to (E) \mid id$), with left recursion for left associativity.
+    tags: [grammars]
+  - q: What is an inherently ambiguous language?
+    a: |-
+      A CFL for which every grammar is ambiguous, e.g. $\{a^ib^jc^k : i = j \text{ or } j = k\}$.
+    tags: [grammars]
+  - q: What is Chomsky normal form?
+    a: |-
+      Every rule is $A \to BC$ or $A \to a$ (plus $S \to \varepsilon$ if needed). A string of length n has a derivation of exactly 2n − 1 steps.
+    tags: [grammars]
+  - q: What does the CYK algorithm do, and how fast is it?
+    a: |-
+      Decides membership of a string in a CNF grammar's language by dynamic programming over substrings, in $O(n^3 |G|)$.
+    tags: [grammars]
+  - q: What is a pushdown automaton?
+    a: |-
+      An NFA with an unbounded stack; transitions depend on the state, input symbol (or ε) and top of the stack. Recognizes exactly the CFLs.
+    tags: [pda]
+  - q: Are deterministic PDAs as powerful as nondeterministic ones?
+    a: |-
+      No. DPDAs recognize only deterministic CFLs; $ww^R$ needs nondeterminism to guess the middle.
+    tags: [pda]
+  - q: State the pumping lemma for CFLs.
+    a: |-
+      Long strings split as uvxyz with $|vxy| \le p$, $|vy| > 0$, and $uv^ixy^iz \in L$ for all i ≥ 0.
+    tags: [pumping, pda]
+  - q: Is $a^nb^nc^n$ context-free?
+    a: |-
+      No. With $|vxy| \le p$, pumping can change at most two of the three blocks.
+    tags: [pumping]
+  - q: Under which operations are CFLs NOT closed?
+    a: |-
+      Intersection and complement. (They are closed under union, concatenation, star and intersection with a regular language.)
+    tags: [pda]
+  - q: Which problems about CFGs are undecidable?
+    a: |-
+      Equivalence of two CFGs, ambiguity, whether $L(G) = \Sigma^*$, whether two CFLs intersect.
+    tags: [decidability]
+  - q: Components of a Turing machine?
+    a: |-
+      Finite control, an infinite tape, a read/write head moving left or right, and accept and reject states. It may loop forever.
+    tags: [tm]
+  - q: Recognizable vs decidable?
+    a: |-
+      Recognizable: a TM accepts exactly L, possibly looping on other inputs. Decidable: a TM accepts L and halts on every input.
+    tags: [tm, decidability]
+  - q: Are nondeterministic TMs more powerful than deterministic ones?
+    a: |-
+      Not in what they can compute; a DTM simulates an NTM by breadth-first search, with exponential slowdown.
+    tags: [tm]
+  - q: What is the Church–Turing thesis?
+    a: |-
+      Every effectively computable function can be computed by a Turing machine. It's a thesis, not a provable theorem.
+    tags: [tm]
+  - q: What was Hilbert's tenth problem and how was it resolved?
+    a: |-
+      Find an algorithm deciding whether a polynomial equation has integer solutions. Matiyasevich (1970) showed no such algorithm exists.
+    tags: [tm, decidability]
+  - q: What is a universal Turing machine?
+    a: |-
+      A TM that takes ⟨M, w⟩ and simulates M on w: the model of a stored-program computer.
+    tags: [tm]
+  - q: What does a linear bounded automaton recognize?
+    a: |-
+      Context-sensitive languages, e.g. $a^nb^nc^n$.
+    tags: [tm]
+  - q: Sketch the proof that $A_{TM}$ is undecidable.
+    a: |-
+      If a decider H existed, build D that runs H on ⟨M, ⟨M⟩⟩ and does the opposite. D on ⟨D⟩ accepts iff it doesn't accept: contradiction (diagonalization).
+    tags: [decidability]
+  - q: When is a language decidable in terms of recognizability?
+    a: |-
+      Exactly when both the language and its complement are recognizable.
+    tags: [decidability]
+  - q: Is the complement of $A_{TM}$ recognizable?
+    a: |-
+      No. $A_{TM}$ is recognizable but not decidable, so its complement can't be recognizable.
+    tags: [decidability]
+  - q: How do reductions prove undecidability?
+    a: |-
+      Reduce a known undecidable problem A to B: a decider for B would decide A, so B is undecidable.
+    tags: [decidability]
+  - q: State Rice's theorem.
+    a: |-
+      Every non-trivial property of the language recognized by a Turing machine is undecidable.
+    tags: [decidability]
+  - q: Name three decidable problems about DFAs.
+    a: |-
+      Acceptance of a string, emptiness, and equivalence of two DFAs.
+    tags: [decidability]
+  - q: What is Post's correspondence problem?
+    a: |-
+      Given dominoes with top and bottom strings, is there a sequence where the tops and bottoms read the same? Undecidable.
+    tags: [decidability]
+  - q: Define P and NP.
+    a: |-
+      P: decidable in polynomial time by a deterministic TM. NP: decidable in polynomial time by a nondeterministic TM, i.e. yes-instances have polynomially verifiable certificates.
+    tags: [complexity]
+  - q: NP-hard vs NP-complete?
+    a: |-
+      NP-hard: every NP problem reduces to it in polynomial time. NP-complete: NP-hard and in NP.
+    tags: [complexity]
+  - q: What does the Cook–Levin theorem say?
+    a: |-
+      SAT is NP-complete.
+    tags: [complexity]
+  - q: Is 2-SAT NP-complete?
+    a: |-
+      No, it's in P (implication graph and strongly connected components). 3-SAT is NP-complete.
+    tags: [complexity]
+  - q: How do you prove a problem X is NP-complete?
+    a: |-
+      Show X ∈ NP with a polynomial verifier, then reduce a known NP-complete problem to X in polynomial time.
+    tags: [complexity]
+  - q: Relationship between vertex cover, independent set and clique?
+    a: |-
+      S is a vertex cover iff V − S is an independent set; an independent set in G is a clique in the complement graph.
+    tags: [complexity]
+  - q: Why isn't the O(nt) subset-sum DP polynomial?
+    a: |-
+      t takes only log t bits to write, so O(nt) is exponential in input size: pseudo-polynomial.
+    tags: [complexity]
+  - q: Known inclusions among P, NP, PSPACE and EXPTIME?
+    a: |-
+      P ⊆ NP ⊆ PSPACE ⊆ EXPTIME, and P ≠ EXPTIME. Whether P = NP is open.
+    tags: [complexity]
+  - q: Las Vegas vs Monte Carlo algorithms?
+    a: |-
+      Las Vegas: always correct, random running time (randomized quicksort). Monte Carlo: bounded time, small chance of error (Miller–Rabin).
+    tags: [complexity]
+  - q: Give a 2-approximation for vertex cover.
+    a: |-
+      Repeatedly pick an uncovered edge and add both endpoints. The chosen edges form a matching, and any cover needs one endpoint of each.
+    tags: [complexity]
