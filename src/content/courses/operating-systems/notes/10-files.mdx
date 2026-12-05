@@ -1,0 +1,46 @@
+---
+title: File systems
+order: 10
+---
+
+A **file** is a named collection of related data on secondary storage. Attributes: name, type, size, location, protection, timestamps, owner. Operations: create, open, read, write, seek, close, delete, truncate.
+
+The OS keeps an **open-file table** (per process and system-wide) with the file pointer, open count, and location on disk.
+
+### Access methods
+
+- **Sequential**: read/write in order (tapes, logs).
+- **Direct (relative)**: read block n directly (databases).
+- **Indexed**: an index points to blocks (ISAM).
+
+### Directory structures
+
+Single-level → two-level (per user) → **tree** (hierarchical; absolute vs relative paths) → **acyclic graph** (shared files via **hard links** or **symbolic links**) → general graph (needs garbage collection or cycle checks).
+
+**Hard link**: another directory entry for the same inode; the file is deleted only when the link count reaches 0. **Symbolic (soft) link**: a small file containing a path; it breaks if the target is removed and can cross file systems.
+
+### Allocation methods
+
+| Method | How | Pros | Cons |
+|---|---|---|---|
+| **Contiguous** | File occupies consecutive blocks (start, length) | Fast sequential and direct access | External fragmentation; hard to grow |
+| **Linked** | Each block points to the next | No external fragmentation; easy to grow | Slow direct access; a broken pointer loses the rest |
+| **FAT** | The linked-list pointers live in a table at the start of the disk | Direct access by following the table (which can be cached) | The table must be in memory for speed |
+| **Indexed** | An index block lists all of a file's blocks | Fast direct access; no external fragmentation | Index block overhead; large files need multi-level or linked indexes |
+
+**UNIX inode**: 12 direct block pointers + 1 single-indirect + 1 double-indirect + 1 triple-indirect. Small files are fast; huge files are still possible.
+
+Example: 4 KB blocks and 4-byte pointers → 1024 pointers per block. Max file size ≈ 12 × 4 KB + 1024 × 4 KB + 1024² × 4 KB + 1024³ × 4 KB ≈ **4 TB**.
+
+### Free-space management
+
+| Method | Idea |
+|---|---|
+| **Bit vector (bitmap)** | 1 bit per block. Easy to find contiguous free space; needs n/8 bytes |
+| **Linked list** | Free blocks linked together. No wasted space, slow traversal |
+| **Grouping** | First free block stores the addresses of n free blocks |
+| **Counting** | Store (first block, count) runs |
+
+### Reliability
+
+**Journaling (log-structured metadata)**: write intended metadata changes to a journal first, then apply them. After a crash, replay the journal instead of scanning the whole disk (ext4, NTFS). **Consistency checking** (`fsck`) is the slow fallback.

@@ -1,0 +1,47 @@
+---
+title: What an OS does, and how it's built
+order: 1
+---
+
+**Operating system**: the program that manages hardware resources and provides services to application programs. The core part that's always in memory is the **kernel**.
+
+Roles: resource allocator (CPU, memory, I/O), control program (prevents errors and misuse), and an extended machine (clean abstractions like files and processes).
+
+### User mode vs kernel mode
+
+The CPU has a **mode bit**. Privileged instructions (I/O, changing page tables, disabling interrupts) only run in **kernel mode**. User programs ask the kernel for services through **system calls**, which trap into kernel mode.
+
+<Mermaid code={`sequenceDiagram
+  participant App as User program
+  participant K as Kernel
+  App->>K: system call (e.g. read) → trap, mode bit = kernel
+  K->>K: validate args, do I/O
+  K-->>App: return value, mode bit = user`} />
+
+System call categories: process control (`fork`, `exec`, `exit`, `wait`), file management (`open`, `read`, `write`, `close`), device management (`ioctl`), information (`getpid`, `time`), communication (`pipe`, `socket`, `shmget`).
+
+**Interrupts** (hardware, asynchronous: keyboard, timer, disk done) vs **traps/exceptions** (software, synchronous: system call, divide by zero, page fault). Both transfer control to the kernel through a vector table.
+
+### Kernel structures
+
+| Structure | Idea | Pros | Cons | Example |
+|---|---|---|---|---|
+| Monolithic | Whole OS in one kernel address space | Fast (function calls) | One bug can crash all; hard to maintain | Traditional UNIX, Linux |
+| Layered | Layer n uses only layer n−1 | Easy to verify and debug | Hard to define layers; slower | THE OS |
+| Microkernel | Minimal kernel (IPC, scheduling, basic memory); drivers and file systems in user space | Reliable, secure, extensible | IPC overhead | Mach, QNX, MINIX 3 |
+| Modular | Monolithic core + loadable modules | Flexible and fast | Modules still run in kernel mode | Linux (LKMs) |
+| Hybrid | Mix of the above | Practical balance | Complexity | Windows NT, macOS (XNU) |
+
+### Batch → multiprogramming → time sharing
+
+- **Batch**: jobs run one after another with no interaction.
+- **Multiprogramming**: several jobs in memory; when one waits for I/O, the CPU switches to another. Goal: **CPU utilization**.
+- **Multitasking / time sharing**: switch so often (time slices) that every user gets interactive response. Goal: **response time**.
+- **Multiprocessing**: more than one CPU. Symmetric (SMP, all CPUs equal) vs asymmetric (master/slave).
+- **Real-time**: hard (deadlines must be met: pacemakers, airbags) vs soft (deadlines usually met: video streaming).
+
+### Buffering vs spooling vs caching
+
+- **Buffering**: temporary storage to cope with speed or size mismatch between producer and consumer (keyboard buffer).
+- **Spooling** (Simultaneous Peripheral Operations On-Line): queue whole jobs on disk for a slow device so many processes can "use" it at once. Classic example: the **print spooler**.
+- **Caching**: keep a *copy* of frequently used data in faster storage.

@@ -1,0 +1,49 @@
+---
+title: Protection and security
+order: 11
+---
+
+**Protection** is the internal mechanism that controls which processes and users can access which resources. **Security** defends the system against external and internal attacks.
+
+**Principle of least privilege**: give every program and user only the rights it needs.
+
+### Domains and the access matrix
+
+A **domain** is a set of (object, rights) pairs. The **access matrix** has domains as rows, objects as columns, and rights in the cells.
+
+| | file1 | file2 | printer |
+|---|---|---|---|
+| D1 | read | | |
+| D2 | | read, write | print |
+| D3 | read, execute | | |
+
+The matrix is sparse, so it's implemented as either:
+- **Access control lists (ACLs)**: store each **column** with its object: "who can access this file". Easy to answer "who can access X?" and to revoke rights. Used by UNIX permissions and Windows ACLs.
+- **Capability lists**: store each **row** with its domain: "what this process can access", as unforgeable tickets. Easy to answer "what can D access?"; revocation is harder.
+
+UNIX permissions are a compact ACL: `rwx` for owner, group and others (e.g. `chmod 754` = `rwxr-xr--`).
+
+**Revocation** questions: immediate or delayed? selective or general? partial or total? temporary or permanent?
+
+### Authentication
+
+Something you **know** (password), **have** (token, phone), or **are** (biometric). Combining two of these is two-factor authentication.
+
+- Store passwords as **salted hashes**, never plaintext.
+- **One-time passwords (OTP)**: valid for one login (hardware tokens, TOTP apps). They defeat replay attacks.
+
+### Threats
+
+| Program threats | System and network threats |
+|---|---|
+| **Trojan horse**: looks useful, does harm | **Worm**: self-replicating over a network |
+| **Trap door / backdoor**: hidden entry point | **Port scanning** |
+| **Logic bomb**: triggers on a condition | **Denial of service (DoS/DDoS)** |
+| **Stack/buffer overflow**: overwrite the return address | |
+| **Virus**: attaches itself to other programs | |
+
+Threat monitoring: audit logs, intrusion detection systems, anomaly detection.
+
+**Encryption**: symmetric (one shared key: AES) vs asymmetric (public/private key pair: RSA). Details are in *Information Security*.
+
+**Computer-security classification** (the US DoD "Orange Book" TCSEC): divisions D (minimal) → C (discretionary protection: C1, C2) → B (mandatory protection: B1–B3) → A (verified design: A1).

@@ -1,0 +1,94 @@
+---
+title: Process synchronization
+order: 5
+---
+
+### Race condition
+
+When the outcome depends on the timing of concurrent accesses to shared data. `count++` compiles to three steps:
+
+```
+load  R1, count     ; R1 = 5
+add   R1, 1         ; R1 = 6
+store count, R1
+```
+
+If two threads interleave these steps, both may load 5 and both store 6: one increment is **lost**.
+
+### The critical-section problem
+
+The **critical section** is the code that touches shared data. A solution must satisfy:
+
+1. **Mutual exclusion**: at most one process in its critical section.
+2. **Progress**: if nobody is inside, the choice of who enters next can't be postponed indefinitely (and only processes trying to enter take part in deciding).
+3. **Bounded waiting**: there's a limit on how many times others can enter before a waiting process gets its turn (no starvation).
+
+**Peterson's solution** (2 processes, software only):
+
+```c
+// shared: bool flag[2] = {false, false}; int turn;
+flag[i] = true; turn = j;               // I want in, but you go first
+while (flag[j] && turn == j) ;          // busy wait
+/* critical section */
+flag[i] = false;
+```
+
+It satisfies all three requirements, but isn't guaranteed on modern CPUs that reorder memory operations without memory barriers.
+
+**Hardware support**: atomic instructions like **test-and-set** and **compare-and-swap (CAS)** let you build spinlocks.
+
+### Mutex locks
+
+`acquire()` and `release()` around the critical section. A **spinlock** busy-waits (good when the expected wait is shorter than a context switch, on multicore). A blocking mutex puts the thread to sleep.
+
+### Semaphores
+
+An integer S accessed only through two atomic operations:
+
+```c
+wait(S)   { while (S <= 0) /* block */; S--; }     // also P(), down()
+signal(S) { S++; /* wake a waiter */ }              // also V(), up()
+```
+
+- **Counting semaphore**: any non-negative value, used for a pool of N identical resources.
+- **Binary semaphore**: 0 or 1, used like a lock.
+- Ordering trick: to make statement S2 run after S1 in another process, initialize `sync = 0`; the first process does `S1; signal(sync);` and the second does `wait(sync); S2;`.
+
+**Mutex vs semaphore**: a mutex is a *lock with an owner*: only the locker unlocks. A semaphore is a *signalling counter*: any thread can signal it. Use a mutex for mutual exclusion and a semaphore for counting resources or ordering events.
+
+### Monitors and condition variables
+
+A **monitor** is a language construct (e.g. Java `synchronized`) in which only one thread is active inside at a time. **Condition variables** let a thread wait inside the monitor: `wait()` releases the monitor lock and sleeps; `signal()` wakes one waiter.
+
+```c
+pthread_mutex_lock(&m);
+while (!ready)                      // always a while, never an if
+    pthread_cond_wait(&cv, &m);
+/* use the shared state */
+pthread_mutex_unlock(&m);
+```
+
+### Classic problems
+
+**Bounded buffer (producer–consumer)**: semaphores `mutex = 1`, `empty = N`, `full = 0`.
+
+```c
+// Producer                       // Consumer
+wait(empty);                      wait(full);
+wait(mutex);                      wait(mutex);
+  insert item;                      remove item;
+signal(mutex);                    signal(mutex);
+signal(full);                     signal(empty);
+```
+
+Swapping `wait(empty)` and `wait(mutex)` in the producer can **deadlock**: the producer holds the mutex while sleeping on a full buffer, so the consumer can never enter.
+
+**Readers–writers**: many readers may read together; a writer needs exclusive access. The first variant favours readers (writers may starve); the second favours writers.
+
+**Dining philosophers**: five philosophers and five chopsticks. If each picks up the left chopstick first, all can deadlock. Fixes: allow at most four to sit at once, pick up both chopsticks atomically, or make one philosopher pick right-first (breaks circular wait).
+
+### Other terms
+
+- **Priority inversion**: a high-priority task waits on a lock held by a low-priority task, while a medium-priority task keeps the low one from running. Fix: **priority inheritance** (famous Mars Pathfinder bug).
+- **Busy waiting** wastes CPU; blocking costs context switches.
+- **Atomic operations / lock-free** structures use CAS instead of locks.

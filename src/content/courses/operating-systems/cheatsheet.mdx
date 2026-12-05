@@ -1,0 +1,76 @@
+---
+---
+
+## Processes and threads
+
+- States: New → Ready → Running → (Waiting → Ready) → Terminated
+- PCB: PID, state, PC, registers, scheduling info, memory info (page table base), open files
+- `fork()`: 0 in child, child PID in parent, −1 on error. n forks → $2^n$ processes
+- Zombie = exited, not yet `wait()`ed. Orphan = parent died, adopted by init
+- Threads share code, data, heap, files. Own: TID, PC, registers, **stack**
+- IPC: shared memory (fastest), message passing, pipes, message queues, signals, sockets, RPC
+- Amdahl: $\text{speedup} \le 1 / (S + (1-S)/N)$
+
+## Scheduling
+
+- **TAT = CT − AT**, **WT = TAT − BT**, RT = first run − AT
+- FCFS: convoy effect · SJF: optimal avg WT (non-preemptive) · SRTF: preemptive SJF
+- Priority: starvation → **aging** · RR: no starvation, q too big → FCFS, too small → overhead
+- MLFQ: processes move between queues; favours short/interactive
+- SJF prediction: $\tau_{n+1} = \alpha t_n + (1-\alpha)\tau_n$
+
+## Synchronization
+
+- Critical section requirements: **mutual exclusion, progress, bounded waiting**
+- Peterson (2 processes): `flag[i]=true; turn=j; while(flag[j] && turn==j);`
+- Semaphore: `wait/P` decrements (blocks at 0), `signal/V` increments
+- Producer–consumer: `mutex=1, empty=N, full=0`; always `wait(empty)` **before** `wait(mutex)`
+- Mutex has an owner; a semaphore doesn't · condition wait always in a `while` loop
+- Priority inversion → priority inheritance
+
+## Deadlock
+
+- Coffman: **mutual exclusion, hold & wait, no preemption, circular wait** (all four)
+- RAG: no cycle → no deadlock; cycle + single instances → deadlock; multiple instances → maybe
+- Prevention (break a condition) · **Avoidance (Banker's, safe state)** · Detection & recovery · Ignore
+- **Need = Max − Allocation**; safe if some order finishes everyone
+- Deadlock-free if $R \ge n(k-1) + 1$
+
+## Memory
+
+- Internal fragmentation: inside allocated block (fixed partitions, paging's last page)
+- External fragmentation: free memory scattered (variable partitions, segmentation)
+- First fit / best fit / worst fit · compaction fixes external fragmentation
+- Physical = frame × page size + offset · page bits = $\log_2(\text{page size})$ for the offset
+- Page table size = #pages × PTE size (32-bit, 4 KB, 4 B → 4 MB)
+- **EAT with TLB** = $h(t_{TLB} + t_m) + (1-h)(t_{TLB} + 2t_m)$
+- **EAT with faults** = $(1-p)t_m + p \cdot t_{fault}$
+
+## Virtual memory
+
+- Page fault: trap → find frame (evict victim) → disk read → update table → restart instruction
+- FIFO (Belady's anomaly) · OPT (min faults, needs future) · LRU (stack algorithm) · Clock/second chance
+- Classic string `7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1`, 3 frames: FIFO 15, LRU 12, OPT 9
+- Belady string `1 2 3 4 1 2 5 1 2 3 4 5`: FIFO 3 frames 9, 4 frames 10
+- Thrashing → working set model, page-fault frequency, reduce multiprogramming
+
+## Disk
+
+- Access = seek + rotational latency + transfer; avg latency = ½ rotation (7200 RPM → 4.17 ms)
+- FCFS · SSTF (starvation) · SCAN (elevator) · C-SCAN · LOOK · C-LOOK
+- Head 53, queue `98 183 37 122 14 124 65 67`: FCFS 640, SSTF 236, SCAN↓ 236, LOOK↓ 208
+- RAID 0 striping · 1 mirroring · 5 distributed parity (1 failure) · 6 double parity · 10 mirror+stripe
+
+## Files
+
+- Allocation: contiguous (fast, external frag) · linked (no random access) · FAT · indexed (inode)
+- inode: 12 direct + single + double + triple indirect
+- Free space: bitmap, linked list, grouping, counting
+- Hard link = same inode · soft link = path file
+- Journaling = log metadata first, replay after crash
+
+## Protection
+
+- Access matrix → ACL (per object, column) vs capability list (per domain, row)
+- UNIX `rwx` owner/group/others · `chmod 754` = `rwxr-xr--`
+- Threats: trojan, trap door, logic bomb, buffer overflow, virus, worm, DoS

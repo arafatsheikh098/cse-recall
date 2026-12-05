@@ -1,0 +1,69 @@
+---
+title: Processes and IPC
+order: 2
+---
+
+A **process** is a program in execution. A program is a passive file on disk; a process is active, with its own state.
+
+**Memory layout** of a process (low → high addresses): **text** (code) → **data** (initialized globals) → **BSS** (uninitialized globals) → **heap** (grows up, `malloc`) → … → **stack** (grows down, function frames).
+
+### Process states
+
+<Mermaid code={`stateDiagram-v2
+  [*] --> New
+  New --> Ready: admitted
+  Ready --> Running: scheduler dispatch
+  Running --> Ready: interrupt / time slice over
+  Running --> Waiting: I/O or event wait
+  Waiting --> Ready: I/O or event done
+  Running --> Terminated: exit
+  Terminated --> [*]`} caption="Five-state process model" />
+
+Extended models add **suspended ready** and **suspended blocked** states (swapped out to disk).
+
+### Process Control Block (PCB)
+
+The kernel's record for each process: PID, state, program counter, CPU registers, scheduling info (priority, queue pointers), memory-management info (page table base, limits), accounting info, I/O status (open files).
+
+### Context switch
+
+Saving the current process's state into its PCB and loading another's. It's **pure overhead** (no useful work). Cost: saving and restoring registers, switching address spaces, and above all **cache and TLB pollution** afterwards.
+
+### Schedulers
+
+| Scheduler | Decides | Frequency |
+|---|---|---|
+| Long-term (job) | Which jobs are admitted into memory; controls the degree of multiprogramming | Rare |
+| Short-term (CPU) | Which ready process gets the CPU next | Very frequent (ms) |
+| Medium-term | Swap processes out/in to reduce memory pressure | Occasional |
+
+A good long-term mix balances **I/O-bound** and **CPU-bound** processes.
+
+### Creating processes in UNIX
+
+```c
+pid_t pid = fork();            // duplicate the calling process
+if (pid < 0)       perror("fork failed");
+else if (pid == 0) execlp("ls", "ls", "-l", NULL);   // child: replace its image
+else               wait(NULL);                        // parent: wait for child
+```
+
+- `fork()` returns **0 in the child**, the **child's PID in the parent**. Modern kernels use **copy-on-write**, so pages are copied only when one side writes.
+- `exec()` replaces the process image; it doesn't return on success.
+- n consecutive `fork()` calls create $2^n$ processes in total ($2^n - 1$ new ones).
+
+**Zombie**: a child that has exited but whose parent hasn't called `wait()` yet; its PCB entry remains. **Orphan**: a child whose parent exited first; it's adopted by `init`/`systemd`, which reaps it.
+
+### Interprocess communication (IPC)
+
+| Mechanism | How | Notes |
+|---|---|---|
+| **Shared memory** | Map the same region into both address spaces | Fastest (no kernel copy after setup); you must synchronize yourself |
+| **Message passing** | `send`/`receive` through the kernel | Easier, works across machines; slower |
+| Pipes | One-way byte stream; anonymous (parent–child) or named (FIFO) | `ls \| grep` |
+| Message queues | Kernel-held queue of typed messages | |
+| Signals | Asynchronous notification (`SIGKILL`, `SIGINT`) | |
+| Sockets | Endpoint for communication, local or over a network | Client–server systems |
+| RPC | Call a procedure on another machine as if local | Stubs marshal parameters |
+
+Message passing can be **blocking (synchronous)** or **non-blocking (asynchronous)** on each side.

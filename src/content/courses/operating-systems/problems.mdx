@@ -1,0 +1,212 @@
+---
+---
+
+Exam-style numericals. Work each one on paper first.
+
+All scheduling problems use this process set:
+
+| Process | Arrival | Burst |
+|---|---|---|
+| P1 | 0 | 5 |
+| P2 | 1 | 3 |
+| P3 | 2 | 1 |
+| P4 | 3 | 2 |
+| P5 | 4 | 3 |
+
+## 1. FCFS
+
+Draw the Gantt chart and find the average TAT and WT.
+
+<Solution>
+Gantt: `| P1 0–5 | P2 5–8 | P3 8–9 | P4 9–11 | P5 11–14 |`
+
+| | CT | TAT = CT − AT | WT = TAT − BT |
+|---|---|---|---|
+| P1 | 5 | 5 | 0 |
+| P2 | 8 | 7 | 4 |
+| P3 | 9 | 7 | 6 |
+| P4 | 11 | 8 | 6 |
+| P5 | 14 | 10 | 7 |
+
+Average TAT = 37/5 = **7.4**. Average WT = 23/5 = **4.6**.
+</Solution>
+
+## 2. SJF (non-preemptive)
+
+<Solution>
+At t = 0 only P1 is present, so it runs to 5. At t = 5 all others are waiting: shortest is P3 (1), then P4 (2), then P2 and P5 (both 3; tie broken by arrival → P2).
+
+Gantt: `| P1 0–5 | P3 5–6 | P4 6–8 | P2 8–11 | P5 11–14 |`
+
+| | CT | TAT | WT |
+|---|---|---|---|
+| P1 | 5 | 5 | 0 |
+| P2 | 11 | 10 | 7 |
+| P3 | 6 | 4 | 3 |
+| P4 | 8 | 5 | 3 |
+| P5 | 14 | 10 | 7 |
+
+Average TAT = 34/5 = **6.8**. Average WT = 20/5 = **4.0**.
+</Solution>
+
+## 3. SRTF (preemptive SJF)
+
+<Solution>
+- t=0: P1 (remaining 5).
+- t=1: P2 arrives (3), shorter than P1's remaining 4 → preempt, run P2.
+- t=2: P3 arrives (1), shorter than P2's remaining 2 → run P3; it finishes at 3.
+- t=3: P2 (2), P4 (2), P1 (4) → P2 (earlier arrival on a tie), finishes at 5.
+- t=5: P4 (2), P5 (3), P1 (4) → P4 to 7, then P5 to 10, then P1 to 14.
+
+Gantt: `| P1 0–1 | P2 1–2 | P3 2–3 | P2 3–5 | P4 5–7 | P5 7–10 | P1 10–14 |`
+
+| | CT | TAT | WT |
+|---|---|---|---|
+| P1 | 14 | 14 | 9 |
+| P2 | 5 | 4 | 1 |
+| P3 | 3 | 1 | 0 |
+| P4 | 7 | 4 | 2 |
+| P5 | 10 | 6 | 3 |
+
+Average TAT = 29/5 = **5.8**. Average WT = 15/5 = **3.0**: the lowest of all four algorithms, as expected.
+</Solution>
+
+## 4. Round Robin, quantum = 2
+
+Convention: a new arrival joins the queue before a process whose quantum just expired.
+
+<Solution>
+- 0–2 P1 (rem 3). Arrived by t=2: P2, P3. Queue: P2, P3, P1
+- 2–4 P2 (rem 1). Arrived: P4, P5. Queue: P3, P1, P4, P5, P2
+- 4–5 P3 done. 5–7 P1 (rem 1). 7–9 P4 done. 9–11 P5 (rem 1). 11–12 P2 done. 12–13 P1 done. 13–14 P5 done.
+
+| | CT | TAT | WT |
+|---|---|---|---|
+| P1 | 13 | 13 | 8 |
+| P2 | 12 | 11 | 8 |
+| P3 | 5 | 3 | 2 |
+| P4 | 9 | 6 | 4 |
+| P5 | 14 | 10 | 7 |
+
+Average TAT = 43/5 = **8.6**. Average WT = 29/5 = **5.8**. Worse average than SJF, but no process waited long for its *first* turn.
+</Solution>
+
+## 5. Banker's algorithm
+
+Resources A = 10, B = 5, C = 7. Available = (3, 3, 2).
+
+| | Allocation | Max |
+|---|---|---|
+| P0 | 0 1 0 | 7 5 3 |
+| P1 | 2 0 0 | 3 2 2 |
+| P2 | 3 0 2 | 9 0 2 |
+| P3 | 2 1 1 | 2 2 2 |
+| P4 | 0 0 2 | 4 3 3 |
+
+(a) Compute Need. (b) Is the system safe? (c) Can P1's request (1, 0, 2) be granted immediately?
+
+<Solution>
+**(a)** Need = Max − Allocation: P0 (7,4,3), P1 (1,2,2), P2 (6,0,0), P3 (0,1,1), P4 (4,3,1).
+
+**(b)** Work = (3,3,2).
+- P1: need (1,2,2) ≤ work → Work = (5,3,2)
+- P3: (0,1,1) ≤ (5,3,2) → Work = (7,4,3)
+- P4: (4,3,1) ≤ (7,4,3) → Work = (7,4,5)
+- P0: (7,4,3) ≤ (7,4,5) → Work = (7,5,5)
+- P2: (6,0,0) ≤ (7,5,5) → Work = (10,5,7)
+
+**Safe**, with safe sequence ⟨P1, P3, P4, P0, P2⟩ (other safe sequences also exist).
+
+**(c)** Request (1,0,2) ≤ Need P1 (1,2,2) ✓ and ≤ Available (3,3,2) ✓. Pretend to grant: Available = (2,3,0), Allocation P1 = (3,0,2), Need P1 = (0,2,0). Safety check: P1 → (5,3,2), P3 → (7,4,3), P4 → (7,4,5), P0 → (7,5,5), P2 → (10,5,7). Still safe → **grant it**.
+</Solution>
+
+## 6. Page replacement
+
+Reference string `7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1`, 3 frames, initially empty. Count faults for FIFO, LRU and OPT.
+
+<Solution>
+**FIFO = 15**, **LRU = 12**, **OPT = 9**.
+
+OPT trace (frames after each fault): 7 → 7 0 → 7 0 1 → 2 0 1 (evict 7: used furthest away) → 2 0 3 (at 3, evict 1) → 2 4 3 (at 4, evict 0) → 2 0 3 (at 0, evict 4) → 2 0 1 (at 1, evict 3) → 7 0 1 (at 7, evict 2). That's 9 faults; every other reference is a hit.
+
+LRU differs from OPT because it looks backwards. For example, at the reference to 4 it evicts 1 (least recently used), which is reused soon after, causing extra faults.
+</Solution>
+
+## 7. Belady's anomaly
+
+Count FIFO faults for `1 2 3 4 1 2 5 1 2 3 4 5` with 3 and with 4 frames.
+
+<Solution>
+3 frames: **9** faults. 4 frames: **10** faults. More frames gave *more* faults: that's Belady's anomaly, which only FIFO-like (non-stack) algorithms show.
+</Solution>
+
+## 8. Disk scheduling
+
+Cylinders 0–199, head at 53 (previously moving toward 0). Queue: `98, 183, 37, 122, 14, 124, 65, 67`. Total head movement for FCFS, SSTF, SCAN and LOOK?
+
+<Solution>
+- **FCFS**: 45 + 85 + 146 + 85 + 108 + 110 + 59 + 2 = **640**
+- **SSTF**: 53 → 65 → 67 → 37 → 14 → 98 → 122 → 124 → 183 = 12 + 2 + 30 + 23 + 84 + 24 + 2 + 59 = **236**
+- **SCAN** (toward 0): 53 → 37 → 14 → 0 → 65 → … → 183 = 53 + 183 = **236**
+- **LOOK** (toward 0): 53 → 37 → 14 → 65 → … → 183 = 39 + 169 = **208**
+</Solution>
+
+## 9. Effective access time with a TLB
+
+TLB lookup 20 ns, memory access 100 ns, TLB hit ratio 80%. Find the EAT. What hit ratio gives 125 ns?
+
+<Solution>
+EAT = 0.8 × (20 + 100) + 0.2 × (20 + 200) = 96 + 44 = **140 ns**.
+
+For 125 ns: $h \cdot 120 + (1-h) \cdot 220 = 125 \Rightarrow 220 - 100h = 125 \Rightarrow h = 0.95$ → **95%**.
+</Solution>
+
+## 10. EAT with page faults
+
+Memory access 200 ns, page-fault service time 8 ms. If 1 in 1000 accesses faults, what's the EAT? What fault rate keeps slowdown under 10%?
+
+<Solution>
+EAT = 0.999 × 200 + 0.001 × 8,000,000 ns = 199.8 + 8000 = **8199.8 ns ≈ 8.2 µs** (a 41× slowdown).
+
+Under 10% means EAT below 220 ns: $200 + p(8{,}000{,}000 - 200) < 220 \Rightarrow p < 2.5 \times 10^{-6}$, i.e. fewer than **1 fault per ~400,000 accesses**.
+</Solution>
+
+## 11. Address translation
+
+Page size 1 KB. Page table: page 0 → frame 5, page 1 → frame 2, page 2 → frame 9, page 3 → frame 7. Translate logical address 3085.
+
+<Solution>
+Page = ⌊3085 / 1024⌋ = **3**, offset = 3085 − 3072 = **13**.
+
+Frame 7 → physical = 7 × 1024 + 13 = **7181**.
+</Solution>
+
+## 12. Page table size and address split
+
+A system has 32-bit logical addresses, 4 KB pages and 4-byte page table entries. (a) How many bits are the offset and page number? (b) How big is a single-level page table?
+
+<Solution>
+(a) 4 KB = $2^{12}$ → **12-bit offset**, 32 − 12 = **20-bit page number**.
+
+(b) $2^{20}$ entries × 4 B = **4 MB** per process, which is why hierarchical page tables are used.
+</Solution>
+
+## 13. Minimum resources to avoid deadlock
+
+3 processes each need up to 4 tape drives. What's the minimum number of drives that guarantees no deadlock?
+
+<Solution>
+$R = n(k - 1) + 1 = 3 \times 3 + 1 = $ **10**. With 9, each could hold 3 and wait forever.
+</Solution>
+
+## 14. Counting processes from fork
+
+How many times is "hi" printed?
+
+```c
+int main() { fork(); fork(); fork(); printf("hi\n"); }
+```
+
+<Solution>
+Each `fork()` doubles the number of processes: $2^3 = 8$ processes, each prints once → **8**.
+</Solution>

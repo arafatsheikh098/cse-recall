@@ -1,0 +1,60 @@
+---
+title: Deadlocks
+order: 6
+---
+
+**Deadlock**: a set of processes each waiting for a resource held by another process in the set, so none can proceed.
+
+### The four necessary conditions (Coffman)
+
+All four must hold **simultaneously**:
+1. **Mutual exclusion**: at least one resource is non-sharable.
+2. **Hold and wait**: a process holds resources while waiting for others.
+3. **No preemption**: resources can't be forcibly taken away.
+4. **Circular wait**: P0 waits for P1, P1 for P2, …, Pn for P0.
+
+### Resource-allocation graph (RAG)
+
+Process nodes (circles), resource nodes (boxes with dots for instances), request edges P → R, assignment edges R → P.
+
+- No cycle → **no deadlock**.
+- Cycle + **one instance per resource type** → **deadlock**.
+- Cycle + multiple instances → deadlock is **possible**, not certain.
+
+### Four ways to handle deadlock
+
+| Strategy | Idea | Example |
+|---|---|---|
+| **Prevention** | Make one condition impossible | Request all resources at once (no hold-and-wait); order resources and request in increasing order (no circular wait) |
+| **Avoidance** | Grant a request only if the system stays in a **safe state** | **Banker's algorithm** |
+| **Detection & recovery** | Let deadlocks happen, detect them periodically, then recover | Wait-for graph cycle detection; kill processes or preempt resources |
+| **Ignore** (ostrich) | Assume deadlocks are rare; reboot if needed | Most general-purpose OSes (Linux, Windows) for user resources |
+
+Breaking circular wait with a **global lock order** is the most practical prevention technique, and it's what you'd say in an interview.
+
+### Banker's algorithm
+
+Data for n processes and m resource types: `Available[m]`, `Max[n][m]`, `Allocation[n][m]`, **`Need = Max − Allocation`**.
+
+**Safety algorithm**:
+1. `Work = Available`, `Finish[i] = false` for all i.
+2. Find i with `Finish[i] == false` and `Need[i] ≤ Work`. If none, go to step 4.
+3. `Work += Allocation[i]`, `Finish[i] = true`, go to step 2.
+4. If every `Finish[i]` is true, the state is **safe**; the order you picked is a **safe sequence**.
+
+**Resource request** from Pi: check `Request ≤ Need[i]` (otherwise error) and `Request ≤ Available` (otherwise wait). Pretend to allocate, run the safety algorithm, and grant only if the new state is safe.
+
+Complexity: O(m × n²).
+
+**Safe state** = there exists some order in which every process can finish. **Unsafe ≠ deadlocked**: unsafe only means the OS can no longer *guarantee* avoiding deadlock.
+
+### Quick formula
+
+n processes each need at most k instances of one resource type. Deadlock is impossible if the number of instances $R \ge n(k-1) + 1$: even if every process holds k − 1, one more instance lets someone finish.
+
+### Recovery
+
+- **Process termination**: abort all deadlocked processes, or abort one at a time until the cycle is broken (choose a victim by priority, work done, resources held).
+- **Resource preemption**: take resources from a victim and roll it back. Watch for starvation (the same victim chosen every time).
+
+**Livelock**: processes keep changing state in response to each other but make no progress (two people stepping aside in a corridor).

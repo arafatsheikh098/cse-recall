@@ -1,0 +1,66 @@
+---
+title: CPU scheduling
+order: 4
+---
+
+### Definitions you must get right
+
+| Term | Formula / meaning |
+|---|---|
+| Arrival time (AT) | When the process enters the ready queue |
+| Burst time (BT) | CPU time it needs |
+| Completion time (CT) | When it finishes |
+| **Turnaround time (TAT)** | **CT − AT** |
+| **Waiting time (WT)** | **TAT − BT** (time spent in the ready queue) |
+| Response time (RT) | First time on CPU − AT |
+| Throughput | Processes completed per unit time |
+| CPU utilization | Busy time / total time |
+
+**Preemptive**: the OS can take the CPU away (timer interrupt or a higher-priority arrival). **Non-preemptive**: a process keeps the CPU until it blocks or finishes.
+
+**Dispatcher latency**: time to stop one process and start another.
+
+### The algorithms
+
+| Algorithm | Rule | Preemptive? | Pros | Cons |
+|---|---|---|---|---|
+| **FCFS** | First come, first served | No | Simple, fair in order | **Convoy effect**: short jobs stuck behind a long one |
+| **SJF** | Shortest burst next | No | **Optimal average WT** (non-preemptive) | Needs burst prediction; starvation of long jobs |
+| **SRTF** | Shortest *remaining* time next | Yes (SJF's preemptive form) | Optimal average WT overall | Starvation, more context switches |
+| **Priority** | Highest priority next | Either | Expresses importance | **Starvation** → fix with **aging** |
+| **Round Robin** | FCFS with time quantum q | Yes | Good response time, no starvation | Higher avg TAT; q choice is critical |
+| **Multilevel queue** | Separate queues (e.g. system, interactive, batch), fixed priority between queues | Yes | Different policies per class | Rigid; lower queues can starve |
+| **Multilevel feedback queue** | Processes **move** between queues based on behaviour | Yes | Adapts: favours short/interactive jobs, ages long ones | Many parameters to tune |
+
+SJF burst prediction uses exponential averaging: $\tau_{n+1} = \alpha\, t_n + (1-\alpha)\,\tau_n$.
+
+**Round Robin quantum**: too large → becomes FCFS; too small → mostly context switching. With n processes and quantum q, no process waits more than $(n-1)\,q$ for its next turn.
+
+### Worked example
+
+| Process | AT | BT |
+|---|---|---|
+| P1 | 0 | 5 |
+| P2 | 1 | 3 |
+| P3 | 2 | 1 |
+| P4 | 3 | 2 |
+| P5 | 4 | 3 |
+
+| Algorithm | Gantt chart | Avg TAT | Avg WT |
+|---|---|---|---|
+| FCFS | P1 0–5, P2 5–8, P3 8–9, P4 9–11, P5 11–14 | 7.4 | 4.6 |
+| SJF (non-preemptive) | P1 0–5, P3 5–6, P4 6–8, P2 8–11, P5 11–14 | 6.8 | 4.0 |
+| SRTF | P1 0–1, P2 1–2, P3 2–3, P2 3–5, P4 5–7, P5 7–10, P1 10–14 | 5.8 | **3.0** |
+| RR (q = 2) | P1 0–2, P2 2–4, P3 4–5, P1 5–7, P4 7–9, P5 9–11, P2 11–12, P1 12–13, P5 13–14 | 8.6 | 5.8 |
+
+The full step-by-step working is in **Problems**.
+
+<Callout type="exam">
+Round Robin tie rule: when a new process arrives at the same instant the running process's quantum expires, the usual convention (and the one used here) is to put the **new arrival in the queue first**, then the preempted process. State your convention in an exam.
+</Callout>
+
+### Multiprocessor and real-time scheduling (quick facts)
+
+- **Processor affinity**: keep a process on the same core to reuse its warm cache. **Load balancing**: push/pull migration between cores.
+- **Rate Monotonic**: static priority, shorter period = higher priority. **EDF (earliest deadline first)**: dynamic priority, nearest deadline runs first.
+- **Linux CFS**: picks the task with the smallest *virtual runtime*, kept in a **red-black tree**.

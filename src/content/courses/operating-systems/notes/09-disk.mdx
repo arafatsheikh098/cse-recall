@@ -1,0 +1,61 @@
+---
+title: Disks, I/O and disk scheduling
+order: 9
+---
+
+### Disk structure and access time
+
+A hard disk has platters → tracks → sectors; the same track on all platters forms a **cylinder**.
+
+$$\text{Access time} = \text{seek time} + \text{rotational latency} + \text{transfer time}$$
+
+- **Seek time**: move the arm to the right cylinder (the dominant cost, which is why disk scheduling minimizes head movement).
+- **Average rotational latency** = half a rotation = $\frac{1}{2} \cdot \frac{60}{\text{RPM}}$ s. At 7200 RPM: 4.17 ms.
+
+SSDs have no moving parts, so seek-based scheduling matters little; they have their own concerns (write amplification, wear leveling, TRIM).
+
+### Disk scheduling algorithms
+
+| Algorithm | Behaviour | Notes |
+|---|---|---|
+| **FCFS** | Serve in arrival order | Fair, but lots of head movement |
+| **SSTF** | Nearest request next | Less movement; **starvation** of far requests |
+| **SCAN** (elevator) | Sweep to one end, then reverse | Goes all the way to the disk end |
+| **C-SCAN** | Sweep one way, jump back to the start, sweep again | More uniform wait time |
+| **LOOK** | Like SCAN, but turns at the last request | |
+| **C-LOOK** | Like C-SCAN, but only as far as the last request | Common in practice |
+
+**Classic example**: cylinders 0–199, head at **53**, queue `98, 183, 37, 122, 14, 124, 65, 67`.
+
+| Algorithm | Order | Total head movement |
+|---|---|---|
+| FCFS | 98, 183, 37, 122, 14, 124, 65, 67 | **640** |
+| SSTF | 65, 67, 37, 14, 98, 122, 124, 183 | **236** |
+| SCAN (moving toward 0) | 37, 14, **0**, 65, 67, 98, 122, 124, 183 | **236** |
+| LOOK (moving toward 0) | 37, 14, 65, 67, 98, 122, 124, 183 | **208** |
+| C-SCAN (moving toward 199, counting the return jump) | 65 … 183, **199**, **0**, 14, 37 | **382** |
+| C-LOOK (moving toward 199, counting the return jump) | 65 … 183, 14, 37 | **322** |
+
+<Callout type="exam">
+Textbooks differ on whether the C-SCAN/C-LOOK return jump counts as head movement. Say which convention you use. Without counting the jump, C-SCAN here is 146 + 37 = 183 and C-LOOK is 130 + 23 = 153.
+</Callout>
+
+### I/O techniques
+
+- **Programmed I/O (polling)**: the CPU keeps checking device status. Wastes CPU.
+- **Interrupt-driven I/O**: the device interrupts when ready.
+- **DMA (direct memory access)**: a DMA controller moves whole blocks between device and memory and interrupts once at the end. Used for disks and networks.
+
+I/O software layers: user-level I/O library → device-independent OS software (naming, buffering, caching, spooling) → device drivers → interrupt handlers → hardware.
+
+### RAID
+
+| Level | Technique | Survives | Note |
+|---|---|---|---|
+| RAID 0 | Striping | **No** disk failure | Fastest, no redundancy |
+| RAID 1 | Mirroring | 1 disk (per mirror) | 50% capacity |
+| RAID 5 | Striping + **distributed parity** | 1 disk | Good read speed; writes cost a parity update |
+| RAID 6 | Striping + double parity | 2 disks | |
+| RAID 10 | Mirrored pairs, striped | 1 per pair | Fast and reliable, 50% capacity |
+
+**Stable storage**: write each block to two independent disks in sequence, so a crash in the middle leaves at least one good copy.

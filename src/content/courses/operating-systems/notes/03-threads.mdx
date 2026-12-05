@@ -1,0 +1,42 @@
+---
+title: Threads
+order: 3
+---
+
+A **thread** is the unit of CPU scheduling inside a process. Threads of one process **share** code, data, heap and open files. Each thread has its **own** thread ID, program counter, registers and stack.
+
+### Process vs thread
+
+| | Process | Thread |
+|---|---|---|
+| Address space | Separate | Shared with sibling threads |
+| Creation / switch cost | High | Low |
+| Communication | IPC (pipes, shared memory, sockets) | Directly through shared memory |
+| Crash isolation | One process crashing doesn't affect others | One thread crashing can kill the whole process |
+| Synchronization needed? | Only for shared resources | Yes, for any shared data |
+
+Benefits of multithreading: responsiveness (UI stays alive while work continues), resource sharing, economy (cheaper than processes), and scalability on multicore CPUs.
+
+**Concurrency vs parallelism**: concurrency means multiple tasks make progress (possibly interleaved on one core). Parallelism means tasks literally run at the same time on multiple cores.
+
+**Amdahl's law**: with a serial fraction S and N cores, $\text{speedup} \le \frac{1}{S + \frac{1-S}{N}}$. If 25% is serial, even infinite cores give at most 4× speedup.
+
+### User threads vs kernel threads
+
+- **User-level threads**: managed by a library in user space. Very fast to create and switch, but the kernel sees one process: one blocking system call blocks all of them, and they can't use multiple cores.
+- **Kernel-level threads**: managed by the OS. Can run in parallel on multiple cores, and one blocking doesn't block the others. Slower to manage.
+
+**Mapping models**: many-to-one (green threads), **one-to-one** (Linux, Windows: each user thread maps to a kernel thread), many-to-many.
+
+```c
+#include <pthread.h>
+void* work(void* arg) { printf("thread %ld\n", (long)arg); return NULL; }
+
+int main(void) {
+    pthread_t t[4];
+    for (long i = 0; i < 4; i++) pthread_create(&t[i], NULL, work, (void*)i);
+    for (int i = 0; i < 4; i++) pthread_join(t[i], NULL);
+}
+```
+
+Related ideas: **thread pools** (reuse a fixed set of worker threads instead of creating one per request), and the difference between `fork()` (new process) and `pthread_create()` (new thread in the same process).

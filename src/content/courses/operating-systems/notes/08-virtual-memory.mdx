@@ -1,0 +1,61 @@
+---
+title: Virtual memory and page replacement
+order: 8
+---
+
+**Virtual memory** lets a process run with only part of it in RAM. Benefits: programs larger than physical memory, more processes in memory at once (higher multiprogramming), less I/O to load programs, and easy sharing (shared libraries, copy-on-write `fork`).
+
+### Demand paging
+
+Load a page only when it's first used (a **lazy swapper**). Accessing a page marked invalid causes a **page fault**:
+
+1. Trap to the OS; check the access is legal (otherwise segfault).
+2. Find a free frame (or pick a **victim** with a replacement algorithm; write it back if dirty).
+3. Schedule a disk read of the page into the frame.
+4. Update the page table (valid bit = 1).
+5. Restart the instruction that faulted.
+
+$$\text{EAT} = (1-p)\cdot t_{mem} + p \cdot t_{\text{page fault}}$$
+
+Example: memory 200 ns, fault service 8 ms, p = 1/1000 → EAT = 0.999 × 200 + 0.001 × 8,000,000 ≈ **8.2 µs**, a 40× slowdown. To keep slowdown under 10%, p must be below about 1 in 400,000. Page faults have to be *very* rare.
+
+**Copy-on-write**: after `fork()`, parent and child share pages read-only; a page is copied only when one of them writes it.
+
+### Page replacement algorithms
+
+| Algorithm | Evicts | Notes |
+|---|---|---|
+| **FIFO** | Oldest page loaded | Simple; suffers from **Belady's anomaly** |
+| **Optimal (OPT / MIN)** | Page not used for the longest time in the future | Fewest possible faults; impossible in practice (needs the future); used as a benchmark |
+| **LRU** | Page not used for the longest time in the past | Good approximation of OPT; costly to implement exactly (counters or a stack) |
+| **Second chance (Clock)** | FIFO, but skip pages with reference bit = 1 (clear the bit) | Practical LRU approximation |
+| Enhanced second chance | Uses (reference, dirty) pairs; prefers (0, 0) | Avoids writing dirty pages |
+| LFU / MFU | Least / most frequently used | Rarely used |
+
+**Reference string** `7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1`, 3 frames:
+
+| FIFO | LRU | OPT |
+|---|---|---|
+| **15** faults | **12** faults | **9** faults |
+
+**Belady's anomaly**: with FIFO, more frames can cause *more* faults. String `1 2 3 4 1 2 5 1 2 3 4 5`: 3 frames → **9** faults, 4 frames → **10** faults. **Stack algorithms** (LRU, OPT) never show it: the set of pages in memory with n frames is always a subset of the set with n + 1.
+
+### Frame allocation
+
+- **Equal allocation** vs **proportional allocation** (frames ∝ process size).
+- **Global replacement** (take a frame from any process: better throughput) vs **local** (only from your own frames: more predictable).
+
+### Thrashing
+
+When processes don't have enough frames for their active pages, they fault constantly. The CPU sits idle waiting on disk; the OS sees low CPU use and **adds more processes**, which makes it worse.
+
+<Mermaid code={`xychart-beta
+  title "Thrashing"
+  x-axis "Degree of multiprogramming" [1, 2, 3, 4, 5, 6, 7, 8]
+  y-axis "CPU utilization %" 0 --> 100
+  line [30, 55, 72, 84, 90, 80, 45, 15]`} />
+
+Fixes:
+- **Working-set model**: the working set WS(Δ) is the set of pages referenced in the last Δ references. If the sum of working sets exceeds the available frames, **suspend a process**.
+- **Page-fault frequency (PFF)**: give a process more frames if its fault rate is too high, take frames away if it's too low.
+- **Locality of reference** (temporal and spatial) is the reason virtual memory works at all.

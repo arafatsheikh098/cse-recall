@@ -1,0 +1,143 @@
+questions:
+  - q: What is an operating system, and what are its main functions?
+    a: |-
+      The software that manages hardware and provides services to programs. Main functions: **process management** (creation, scheduling, synchronization), **memory management** (allocation, virtual memory), **storage and file management**, **I/O and device management**, and **protection and security**. It acts as a resource allocator and as an abstraction layer.
+    tags: [basics]
+
+  - q: Process vs thread?
+    a: |-
+      A process is an independent program in execution with its own address space. A thread is a unit of execution inside a process; threads share the process's code, data, heap and files, but each has its own stack, registers and PC.
+
+      Threads are cheaper to create and switch, and they communicate through shared memory, but a bug in one thread can corrupt or crash the whole process. Processes are isolated from each other.
+    followUp: |-
+      When would you choose multiple processes over threads? (Isolation and fault tolerance, e.g. browser tabs, or to avoid a language's global interpreter lock.)
+    tags: [process, threads]
+
+  - q: What happens during a context switch?
+    a: |-
+      1. A timer interrupt or system call enters the kernel.
+      2. The CPU state (PC, registers, stack pointer) is saved in the current process's PCB.
+      3. The scheduler picks the next process.
+      4. The memory context is switched (page table base register; possibly a TLB flush).
+      5. The new process's registers are restored and it resumes.
+
+      It's pure overhead, and the bigger hidden cost is cold caches and TLB afterwards.
+    tags: [process]
+
+  - q: What does fork() do, and how is it efficient?
+    a: |-
+      It creates a child process that is a copy of the parent. It returns 0 in the child, the child's PID in the parent, and −1 on error. Usually followed by `exec()` in the child to load a new program.
+
+      It's efficient because of **copy-on-write**: pages are shared read-only and copied only when either process writes to them.
+    tags: [process]
+
+  - q: Compare the main CPU scheduling algorithms.
+    a: |-
+      - **FCFS**: simple, but short jobs wait behind long ones (convoy effect).
+      - **SJF/SRTF**: minimum average waiting time, but needs burst estimates and can starve long jobs.
+      - **Priority**: starvation fixed by aging.
+      - **Round Robin**: fair and responsive; the quantum trades response time against switching overhead.
+      - **MLFQ**: adapts to behaviour, favouring interactive jobs. Most real OSes use variants of it (Linux uses CFS, which is fairness-based).
+    tags: [scheduling]
+
+  - q: What is a race condition? How do you prevent it?
+    a: |-
+      A bug where the result depends on the timing of concurrent accesses to shared data. For example, `count++` is load–add–store, and two threads interleaving those steps can lose an update.
+
+      Prevent it by making the critical section mutually exclusive (mutex, semaphore, monitor), using atomic operations (CAS, `std::atomic`), or avoiding shared mutable state (message passing, immutability).
+    tags: [sync]
+
+  - q: Mutex vs semaphore?
+    a: |-
+      A **mutex** provides mutual exclusion and has **ownership**: the thread that locks it must unlock it (this allows priority inheritance and error checking). A **semaphore** is a counter with atomic wait/signal and no owner. It's used to limit access to N resources (counting) or to signal between threads (e.g. producer → consumer).
+
+      A binary semaphore can act like a lock but lacks ownership semantics.
+    tags: [sync]
+
+  - q: Explain the producer–consumer problem and its solution.
+    a: |-
+      Producers put items into a bounded buffer and consumers take them out. Producers must wait when the buffer is full, consumers when it's empty, and buffer access must be mutually exclusive.
+
+      Solution with three semaphores: `empty = N`, `full = 0`, `mutex = 1`. The producer does `wait(empty); wait(mutex); add; signal(mutex); signal(full)`. The consumer is symmetric. Or use a mutex with two condition variables (`notFull`, `notEmpty`).
+    followUp: |-
+      What goes wrong if you swap `wait(empty)` and `wait(mutex)`? (Deadlock when the buffer is full.)
+    tags: [sync]
+
+  - q: What is a deadlock? What are the necessary conditions?
+    a: |-
+      A set of processes each waiting for a resource held by another member of the set, so none can proceed. All four Coffman conditions must hold: **mutual exclusion, hold and wait, no preemption, circular wait**.
+
+      Handling: prevention (break a condition, e.g. lock ordering), avoidance (Banker's algorithm), detection and recovery, or ignoring it (most desktop OSes).
+    followUp: |-
+      How would you avoid deadlock when two threads need locks A and B? (Always acquire them in the same global order, or use try-lock with back-off.)
+    tags: [deadlock]
+
+  - q: Deadlock vs starvation vs livelock?
+    a: |-
+      - **Deadlock**: processes block forever waiting on each other.
+      - **Starvation**: a process waits indefinitely because others keep being favoured, though the system as a whole makes progress.
+      - **Livelock**: processes are active and keep reacting to each other, but make no progress.
+    tags: [deadlock]
+
+  - q: Explain virtual memory and why it's useful.
+    a: |-
+      Each process gets its own large, contiguous-looking address space. Virtual pages map to physical frames via page tables, and pages not currently in RAM live on disk and are loaded on demand (page faults).
+
+      Benefits: run programs larger than RAM, isolation between processes, more processes in memory, easy sharing (shared libraries, copy-on-write), and simpler programming (no manual overlays).
+    tags: [virtual-memory]
+
+  - q: What is paging and how is an address translated?
+    a: |-
+      Memory is split into fixed-size pages (virtual) and frames (physical). A virtual address = page number + offset. The MMU looks up the page number, first in the **TLB**, then in the page table, to get the frame number. Physical address = frame × page size + offset.
+
+      Paging eliminates external fragmentation. Multi-level page tables keep the tables small.
+    tags: [memory]
+
+  - q: What is a page fault, and what does the OS do?
+    a: |-
+      An access to a page that isn't in physical memory. The OS: traps, validates the address (segfault if invalid), finds a free frame or evicts a victim (writing it back if dirty), reads the page from disk, updates the page table, and restarts the instruction.
+
+      Page faults cost milliseconds versus nanoseconds for memory, so fault rates must be tiny.
+    tags: [virtual-memory]
+
+  - q: Compare page replacement algorithms.
+    a: |-
+      - **OPT**: evict the page used furthest in the future. Optimal but impossible; a benchmark.
+      - **FIFO**: simple, but can evict hot pages and shows Belady's anomaly.
+      - **LRU**: a good approximation of OPT, but exact tracking is expensive.
+      - **Clock / second chance**: approximates LRU using reference bits. Used in practice.
+    tags: [virtual-memory]
+
+  - q: What is thrashing and how do you handle it?
+    a: |-
+      Processes keep faulting because they don't have enough frames for their working sets, so the CPU mostly waits on disk. A naive OS sees low CPU utilization and admits even more processes, making it worse.
+
+      Fixes: the working-set model (only run processes whose working sets fit), page-fault-frequency control, suspending processes, or adding RAM.
+    tags: [virtual-memory]
+
+  - q: Internal vs external fragmentation?
+    a: |-
+      **Internal**: allocated memory larger than requested; the leftover inside the block is wasted (fixed partitions, the last page with paging). **External**: free memory is split into small non-contiguous holes, so a large request fails despite enough total free space (variable partitions, segmentation). Fixes for external fragmentation: compaction, paging.
+    tags: [memory]
+
+  - q: What are user mode and kernel mode, and what is a system call?
+    a: |-
+      A hardware mode bit restricts privileged instructions to kernel mode, which protects the OS from applications. A system call is the controlled entry point: a program executes a trap instruction, the CPU switches to kernel mode and jumps to the handler, the kernel performs the service, and returns to user mode.
+    tags: [basics]
+
+  - q: How do processes communicate?
+    a: |-
+      **Shared memory** (fastest; needs synchronization) or **message passing** via the kernel: pipes (parent–child byte streams), named pipes (FIFOs), message queues, signals (asynchronous notifications), and sockets (local or over a network). RPC builds procedure-call semantics on top of message passing.
+    tags: [ipc]
+
+  - q: What is the difference between a hard link and a soft link?
+    a: |-
+      A **hard link** is another directory entry pointing to the same inode. The file exists until every link is removed; it can't cross file systems or link to directories. A **soft (symbolic) link** is a separate file storing a path. It can cross file systems, but it dangles if the target is deleted.
+    tags: [files]
+
+  - q: How does disk scheduling work, and which algorithm would you choose?
+    a: |-
+      It orders pending requests to minimize head movement (seek time). FCFS is fair but slow. SSTF minimizes movement but starves far requests. SCAN/LOOK sweep back and forth like an elevator. C-SCAN/C-LOOK sweep one way for more uniform waiting times.
+
+      For HDDs, LOOK or C-LOOK is a good general choice. SSDs have no seek time, so Linux uses simple schedulers (`none`/`mq-deadline`) for them.
+    tags: [disk]

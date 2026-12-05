@@ -1,0 +1,36 @@
+---
+title: Distributed systems and a Linux case study
+order: 12
+---
+
+### Distributed operating systems
+
+- **Network OS**: users know there are multiple machines and access them explicitly (ssh, ftp).
+- **Distributed OS**: users see a single system. It provides data migration, computation migration and process migration transparently.
+
+Why distribute: resource sharing, computation speed-up, reliability (one failing machine isn't fatal), communication.
+
+**Communication protocols**: layered (the OSI and TCP/IP models from *Computer Networks*), plus RPC and message passing.
+
+### Distributed file systems (DFS)
+
+- **Naming transparency**: the name doesn't reveal where the file is stored. **Location independence**: the name doesn't change when the file moves.
+- **Remote file access** uses caching on the client. The issue is **cache consistency**: write-through, delayed write, or server callbacks.
+
+| Stateful server | Stateless server |
+|---|---|
+| Remembers which clients opened which files | Each request is self-contained (file, offset) |
+| Shorter requests, better performance | Simple crash recovery: nothing to rebuild |
+| Server crash loses state; needs recovery protocol | Longer requests |
+| Example: AFS | Example: NFS v2/v3 |
+
+**File replication**: copies on several machines improve availability and read performance, but updates must keep replicas consistent.
+
+### Linux case study (quick facts)
+
+- **Monolithic kernel with loadable modules.**
+- Processes and threads are both **tasks**, created with `clone()` using flags that decide what's shared.
+- Scheduler: **CFS** (red-black tree ordered by virtual runtime). Real-time classes `SCHED_FIFO` and `SCHED_RR`.
+- Memory: demand paging, multi-level page tables, buddy allocator for physical pages, slab allocator for kernel objects.
+- File systems: **VFS** layer on top of ext4, XFS, Btrfs and others. Everything is a file, including `/proc` and `/dev`.
+- IPC: pipes, signals, System V and POSIX shared memory, message queues and semaphores, sockets.

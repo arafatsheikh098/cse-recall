@@ -1,0 +1,72 @@
+---
+title: Memory management, paging and segmentation
+order: 7
+---
+
+### Address binding and the MMU
+
+A program uses **logical (virtual) addresses**; RAM uses **physical addresses**. The **MMU** (memory-management unit) translates at run time. The simplest MMU uses a **base (relocation) register** and a **limit register**: physical = base + logical, trapping if logical ≥ limit.
+
+Binding can happen at compile time, load time or **execution time** (needed for swapping and paging).
+
+**Swapping**: moving a whole process between memory and disk. **Overlays** (historic): keep only the needed part of a program in memory, managed by the programmer.
+
+### Contiguous allocation
+
+Each process occupies one contiguous block.
+
+- **Fixed partitions**: memory divided in advance → **internal fragmentation** (unused space inside a partition).
+- **Variable partitions**: holes of different sizes → **external fragmentation** (enough total free memory, but not contiguous).
+
+Placement strategies for variable partitions:
+
+| Strategy | Picks | Notes |
+|---|---|---|
+| **First fit** | First hole big enough | Fast; generally good |
+| **Best fit** | Smallest hole big enough | Leaves tiny useless holes; must search all |
+| **Worst fit** | Largest hole | Leaves big holes; generally worst |
+| Next fit | First fit starting from the last allocation | |
+
+Fixes for external fragmentation: **compaction** (shuffle processes together; expensive), or non-contiguous allocation (paging, segmentation). The **50-percent rule**: with first fit, about N/2 blocks are lost to fragmentation for every N allocated.
+
+### Paging
+
+Split logical memory into fixed-size **pages** and physical memory into same-size **frames**. Any page can go in any frame, so there's **no external fragmentation** (only internal, in the last page).
+
+Logical address = **page number p** + **offset d**. With page size $2^n$ and a logical address of m bits: p is the high $m - n$ bits, d the low $n$ bits.
+
+$$\text{physical address} = \text{frame}(p) \times \text{page size} + d$$
+
+<Mermaid code={`graph LR
+  LA["Logical address<br/>p | d"] --> PT["Page table<br/>p → f"]
+  PT --> PA["Physical address<br/>f | d"]`} />
+
+**Page table size** = (number of pages) × (entry size). For a 32-bit address space with 4 KB pages: $2^{32}/2^{12} = 2^{20}$ entries × 4 B = **4 MB per process**. That's why we need:
+
+- **Multi-level (hierarchical) page tables**: page the page table itself; only the parts in use need to exist.
+- **Hashed page tables** (for large address spaces) and **inverted page tables** (one entry per *physical frame*, shared by all processes; smaller, but searching is slower).
+
+Each entry also holds **valid/invalid**, **dirty** (modified), **referenced**, and **protection** (read/write/execute) bits.
+
+### TLB (translation lookaside buffer)
+
+A small, fast associative cache of recent page → frame translations. Without it, every memory access would need two memory accesses (page table + data).
+
+$$\text{EAT} = h\,(t_{TLB} + t_{mem}) + (1-h)\,(t_{TLB} + 2\,t_{mem})$$
+
+Example: TLB 20 ns, memory 100 ns, hit ratio 80% → 0.8 × 120 + 0.2 × 220 = **140 ns**. (Some textbooks ignore TLB time: 0.8 × 100 + 0.2 × 200 = 120 ns.)
+
+On a context switch, the TLB is flushed unless entries are tagged with an **ASID** (address-space ID).
+
+### Segmentation
+
+Memory is divided into variable-size **segments** that match the program's logical structure (code, data, stack, heap). Address = (segment number s, offset d). The segment table holds a **base** and **limit** per segment; d must be less than the limit.
+
+| | Paging | Segmentation |
+|---|---|---|
+| Unit size | Fixed (pages) | Variable (segments) |
+| Visible to programmer? | No | Yes (logical units) |
+| Fragmentation | Internal | External |
+| Sharing and protection | Per page | Per logical unit (more natural) |
+
+**Segmentation with paging** (e.g. x86): segment → linear address → page table → physical address. This combines logical units with no external fragmentation.

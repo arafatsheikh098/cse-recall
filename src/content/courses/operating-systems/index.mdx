@@ -1,0 +1,61 @@
+---
+summary: The software layer that shares one machine safely among many programs. CPU scheduling, synchronization, deadlock, and memory are asked in nearly every backend, systems and government IT exam.
+prereqs:
+  - Data Structures (queues, linked lists, trees)
+  - Computer Architecture basics (registers, interrupts, memory hierarchy)
+  - C programming (pointers, processes in labs)
+focus:
+  - Process vs thread, process states, context switching
+  - Scheduling numericals (FCFS, SJF, SRTF, Priority, Round Robin) and their trade-offs
+  - Race conditions, mutex vs semaphore, classic synchronization problems
+  - The four deadlock conditions, Banker's algorithm
+  - Paging, TLB, effective access time, page replacement (FIFO/LRU/OPT), thrashing
+  - Disk scheduling numericals and file allocation methods
+pitfalls:
+  - mistake: Saying a binary semaphore and a mutex are exactly the same.
+    fix: A mutex has **ownership**. Only the thread that locked it may unlock it, and it may support priority inheritance. A semaphore is a signalling counter that any thread may `signal`.
+  - mistake: Computing waiting time as start time − arrival time under preemptive scheduling.
+    fix: For preemptive algorithms use **WT = TAT − burst**, where **TAT = completion − arrival**. A process can wait several separate times.
+  - mistake: Believing more frames always means fewer page faults.
+    fix: FIFO can show **Belady's anomaly** (more frames → more faults). Stack algorithms like LRU and OPT never do.
+  - mistake: Claiming Banker's algorithm prevents deadlock by breaking a Coffman condition.
+    fix: Banker's is deadlock **avoidance**. It grants a request only if the resulting state is still safe. **Prevention** structurally negates one of the four conditions.
+  - mistake: Confusing an unsafe state with deadlock.
+    fix: Every deadlocked state is unsafe, but an unsafe state is only a state that *may* lead to deadlock.
+  - mistake: Thinking paging removes all fragmentation.
+    fix: Paging removes **external** fragmentation but still has **internal** fragmentation in each process's last page (half a page on average).
+  - mistake: Using `if` instead of `while` around a condition-variable wait.
+    fix: Always re-check the condition in a `while` loop. Spurious wake-ups and other threads can change the state before you run again.
+  - mistake: Mixing up the time quantum trade-off in Round Robin.
+    fix: Very large quantum → behaves like FCFS. Very small → context-switch overhead dominates. A common rule is that ~80% of CPU bursts should fit inside one quantum.
+  - mistake: Assuming a thread has its own address space.
+    fix: Threads of one process **share** code, data, heap and open files. Each thread has only its own registers, program counter and stack.
+---
+
+## Why this course matters
+
+An operating system does two jobs: it **abstracts** the hardware (files instead of disk blocks, processes instead of raw CPU time, virtual memory instead of physical RAM) and it **arbitrates** between competing programs (who runs next, who gets memory, who may touch which file).
+
+Interviewers use OS questions to check whether you understand what really happens when your code runs: why a multithreaded program can produce wrong results, why a server slows down under memory pressure, what `fork()` does.
+
+<Mermaid code={`graph TD
+  OS[Operating System] --> PM[Process management]
+  OS --> MM[Memory management]
+  OS --> SM[Storage & files]
+  OS --> PS[Protection & security]
+  PM --> P[Processes & threads]
+  PM --> S[CPU scheduling]
+  PM --> SY[Synchronization]
+  PM --> D[Deadlocks]
+  MM --> PG[Paging & segmentation]
+  MM --> VM[Virtual memory]
+  SM --> DS[Disk scheduling]
+  SM --> FS[File systems]`} caption="Topic map" />
+
+## The five things to be able to explain cold
+
+1. **What happens on a context switch**: save the registers and PC to the PCB, update state, pick the next process, restore its context, possibly flush the TLB.
+2. **Why race conditions happen**: `count++` is load–add–store; interleaving loses updates. Fix with a critical section.
+3. **The four deadlock conditions**: mutual exclusion, hold and wait, no preemption, circular wait.
+4. **How virtual memory works**: page tables map virtual pages to frames; a page fault loads the missing page from disk; the TLB caches translations.
+5. **What `fork()` returns**: 0 in the child, the child's PID in the parent, −1 on failure.

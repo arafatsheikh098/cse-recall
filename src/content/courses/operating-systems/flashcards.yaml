@@ -1,0 +1,229 @@
+cards:
+  - q: What is a system call?
+    a: |-
+      The interface through which a user program requests a kernel service (e.g. `read`, `fork`). It traps into kernel mode, the kernel does the work, then returns to user mode.
+    tags: [basics]
+  - q: Why do CPUs have user mode and kernel mode?
+    a: |-
+      To protect the system. Privileged instructions (I/O, changing page tables, disabling interrupts) only run in kernel mode, so a buggy or malicious program can't take over the hardware.
+    tags: [basics]
+  - q: Monolithic kernel vs microkernel?
+    a: |-
+      **Monolithic**: all OS services in kernel space; fast, but one bug can crash everything (Linux). **Microkernel**: only IPC, scheduling and basic memory in the kernel; drivers and file systems in user space; more reliable, slower due to IPC (QNX, MINIX).
+    tags: [basics]
+  - q: Multiprogramming vs multitasking (time sharing)?
+    a: |-
+      **Multiprogramming**: several jobs in memory; switch when one waits for I/O. Goal: CPU utilization. **Multitasking**: switch frequently on a timer. Goal: interactive response time.
+    tags: [basics]
+  - q: What is spooling? Give the classic example.
+    a: |-
+      Simultaneous Peripheral Operations On-Line: queue whole jobs on disk for a slow device so many processes can submit at once. Classic example: the **print spooler**.
+    tags: [basics]
+  - q: Interrupt vs trap?
+    a: |-
+      **Interrupt**: asynchronous, from hardware (timer, keyboard, disk done). **Trap/exception**: synchronous, caused by the running instruction (system call, divide by zero, page fault).
+    tags: [basics]
+  - q: Program vs process?
+    a: |-
+      A **program** is a passive file on disk. A **process** is a program in execution, with a PC, registers, stack, heap and an OS state.
+    tags: [process]
+  - q: Name the five process states.
+    a: |-
+      New, Ready, Running, Waiting (Blocked), Terminated.
+    tags: [process]
+  - q: What does a PCB contain?
+    a: |-
+      PID, process state, program counter, CPU registers, scheduling info (priority, queue pointers), memory info (page table base/limits), accounting info, and I/O status (open files).
+    tags: [process]
+  - q: What is a context switch, and why is it overhead?
+    a: |-
+      Saving the running process's state into its PCB and loading another's. No useful work is done during it, and afterwards the caches and TLB are cold for the new process.
+    tags: [process]
+  - q: What does `fork()` return?
+    a: |-
+      **0** in the child, the **child's PID** in the parent, **−1** on failure.
+    tags: [process]
+  - q: Zombie vs orphan process?
+    a: |-
+      **Zombie**: has exited but its parent hasn't called `wait()`; its PCB entry lingers. **Orphan**: its parent exited first; it's adopted by init/systemd.
+    tags: [process]
+  - q: Long-term vs short-term vs medium-term scheduler?
+    a: |-
+      **Long-term**: admits jobs into memory (degree of multiprogramming). **Short-term**: picks the next ready process for the CPU (runs every few ms). **Medium-term**: swaps processes out and back in.
+    tags: [process, scheduling]
+  - q: Shared memory vs message passing?
+    a: |-
+      **Shared memory**: fastest (no kernel copy after setup), but you must synchronize. **Message passing**: kernel handles send/receive; simpler and works across machines, but slower.
+    tags: [ipc]
+  - q: What does a thread share with other threads of the same process, and what does it own?
+    a: |-
+      **Shares**: code, data, heap, open files. **Owns**: thread ID, program counter, registers, stack.
+    tags: [threads]
+  - q: User-level vs kernel-level threads?
+    a: |-
+      **User-level**: managed by a library, very fast, but one blocking call blocks all and they can't run on multiple cores. **Kernel-level**: managed by the OS, can run in parallel, slower to create and switch.
+    tags: [threads]
+  - q: Concurrency vs parallelism?
+    a: |-
+      **Concurrency**: multiple tasks make progress, possibly interleaved on one core. **Parallelism**: tasks run at the same instant on multiple cores.
+    tags: [threads]
+  - q: Turnaround time and waiting time formulas?
+    a: |-
+      **TAT = completion − arrival**. **WT = TAT − burst**.
+    tags: [scheduling]
+  - q: Which algorithm gives the minimum average waiting time?
+    a: |-
+      **SJF** (non-preemptive, among non-preemptive algorithms), and **SRTF** overall. Both need to know burst lengths in advance.
+    tags: [scheduling]
+  - q: What is the convoy effect?
+    a: |-
+      In FCFS, many short processes wait behind one long CPU-bound process, which lowers CPU and device utilization.
+    tags: [scheduling]
+  - q: What is starvation and how does aging fix it?
+    a: |-
+      A process waits indefinitely because others keep being chosen (priority or SJF scheduling). **Aging** gradually raises the priority of processes that have waited long.
+    tags: [scheduling]
+  - q: Effect of a very large vs very small Round Robin quantum?
+    a: |-
+      **Very large**: degenerates into FCFS. **Very small**: context-switch overhead dominates. A rule of thumb: ~80% of CPU bursts should be shorter than the quantum.
+    tags: [scheduling]
+  - q: What is a multilevel feedback queue?
+    a: |-
+      Several ready queues of different priority, where processes **move between queues**: CPU-hungry ones are demoted, long waiters are promoted. It favours short and interactive jobs without needing burst predictions.
+    tags: [scheduling]
+  - q: What is a race condition?
+    a: |-
+      When the result depends on the timing of concurrent accesses to shared data, e.g. two threads doing `count++` and losing an update.
+    tags: [sync]
+  - q: Three requirements for a critical-section solution?
+    a: |-
+      **Mutual exclusion**, **progress**, **bounded waiting**.
+    tags: [sync]
+  - q: What do `wait(S)` and `signal(S)` do on a semaphore?
+    a: |-
+      `wait` (P): decrement S, blocking if it would go below 0. `signal` (V): increment S and wake a waiting process. Both are atomic.
+    tags: [sync]
+  - q: Mutex vs semaphore?
+    a: |-
+      A **mutex** is a lock with ownership: only the thread that locked it unlocks it. A **semaphore** is a counter any thread can signal, used to count resources or order events.
+    tags: [sync]
+  - q: Producer–consumer semaphores and their initial values?
+    a: |-
+      `mutex = 1`, `empty = N` (free slots), `full = 0` (filled slots).
+    tags: [sync]
+  - q: What is a monitor?
+    a: |-
+      A high-level synchronization construct where only one thread can be active inside at a time; condition variables (`wait`/`signal`) let threads wait for conditions inside it. Java `synchronized` is an example.
+    tags: [sync]
+  - q: What is priority inversion and how is it fixed?
+    a: |-
+      A high-priority task waits for a lock held by a low-priority task, which is itself preempted by medium-priority tasks. Fix: **priority inheritance**: the lock holder temporarily inherits the waiter's high priority.
+    tags: [sync]
+  - q: Spinlock vs blocking lock, when is a spinlock better?
+    a: |-
+      On multicore systems when the expected wait is shorter than the cost of two context switches. Otherwise blocking saves CPU.
+    tags: [sync]
+  - q: The four necessary conditions for deadlock?
+    a: |-
+      **Mutual exclusion, hold and wait, no preemption, circular wait**. All four must hold at once.
+    tags: [deadlock]
+  - q: Deadlock prevention vs avoidance?
+    a: |-
+      **Prevention**: design the system so one of the four conditions can't occur. **Avoidance**: decide per request, at run time, whether granting keeps the system in a **safe state** (Banker's algorithm).
+    tags: [deadlock]
+  - q: In Banker's algorithm, what is Need?
+    a: |-
+      **Need = Max − Allocation**: the remaining resources each process may still request.
+    tags: [deadlock]
+  - q: Does a cycle in a resource-allocation graph always mean deadlock?
+    a: |-
+      Only if each resource type has a **single instance**. With multiple instances, a cycle means deadlock is possible, not certain.
+    tags: [deadlock]
+  - q: Most practical way to prevent deadlock in real code?
+    a: |-
+      Impose a **global ordering on locks** and always acquire them in that order. This breaks circular wait.
+    tags: [deadlock]
+  - q: Internal vs external fragmentation?
+    a: |-
+      **Internal**: wasted space *inside* an allocated block (fixed partitions, the last page in paging). **External**: enough total free memory exists, but it's split into non-contiguous holes (variable partitions, segmentation).
+    tags: [memory]
+  - q: First fit vs best fit vs worst fit?
+    a: |-
+      **First fit**: first hole big enough (fast). **Best fit**: smallest hole big enough (leaves tiny holes). **Worst fit**: largest hole. First and best fit usually beat worst fit.
+    tags: [memory]
+  - q: How does paging translate an address?
+    a: |-
+      Split the logical address into page number p and offset d. Look up p in the page table to get frame f. Physical address = f × page size + d.
+    tags: [memory]
+  - q: What is a TLB and why is it needed?
+    a: |-
+      A small, fast associative cache of recent page → frame translations. Without it, every memory access would need an extra memory access to read the page table.
+    tags: [memory]
+  - q: EAT formula with a TLB?
+    a: |-
+      $h(t_{TLB} + t_m) + (1-h)(t_{TLB} + 2t_m)$, where h is the hit ratio.
+    tags: [memory]
+  - q: Paging vs segmentation?
+    a: |-
+      **Paging**: fixed-size pages, invisible to the programmer, internal fragmentation. **Segmentation**: variable-size logical units (code, stack, heap), visible to the programmer, external fragmentation.
+    tags: [memory]
+  - q: Why use multi-level page tables?
+    a: |-
+      A single-level table for a large address space is huge (32-bit with 4 KB pages → 4 MB per process). Multi-level tables only allocate the parts of the table actually in use.
+    tags: [memory]
+  - q: What happens on a page fault?
+    a: |-
+      Trap to the OS → check the access is valid → find a free frame (evict a victim if needed, writing it back if dirty) → read the page from disk → update the page table → restart the faulting instruction.
+    tags: [virtual-memory]
+  - q: What is Belady's anomaly?
+    a: |-
+      With FIFO replacement, giving a process **more frames can increase page faults**. Example: `1 2 3 4 1 2 5 1 2 3 4 5` → 9 faults with 3 frames, 10 with 4.
+    tags: [virtual-memory]
+  - q: Why can't OPT page replacement be implemented?
+    a: |-
+      It evicts the page that won't be used for the longest time **in the future**, which the OS can't know. It's used as a benchmark.
+    tags: [virtual-memory]
+  - q: How does the Clock (second-chance) algorithm work?
+    a: |-
+      Pages sit in a circular FIFO. On replacement, check the pointed-to page's reference bit: if 1, clear it and advance; if 0, evict it. It approximates LRU cheaply.
+    tags: [virtual-memory]
+  - q: What is thrashing, and how do you fix it?
+    a: |-
+      The system spends more time paging than executing because processes lack frames for their working sets. Fix: working-set model or page-fault-frequency control, and lowering the degree of multiprogramming (suspend processes).
+    tags: [virtual-memory]
+  - q: What is copy-on-write?
+    a: |-
+      After `fork()`, parent and child share pages marked read-only. A page is copied only when one of them writes to it, making `fork` cheap.
+    tags: [virtual-memory]
+  - q: Components of disk access time?
+    a: |-
+      **Seek time** + **rotational latency** + **transfer time**. Seek time usually dominates.
+    tags: [disk]
+  - q: SSTF disk scheduling's main problem?
+    a: |-
+      **Starvation**: requests far from the head can wait indefinitely if nearer requests keep arriving.
+    tags: [disk]
+  - q: SCAN vs C-SCAN?
+    a: |-
+      **SCAN** (elevator) services requests in both directions. **C-SCAN** services in one direction only, then jumps back to the start, giving more uniform waiting times.
+    tags: [disk]
+  - q: What does DMA do?
+    a: |-
+      A DMA controller transfers whole blocks between a device and memory without the CPU, interrupting the CPU once when the transfer finishes.
+    tags: [io]
+  - q: RAID 0, 1 and 5 in one line each?
+    a: |-
+      **RAID 0**: striping, fast, no redundancy. **RAID 1**: mirroring. **RAID 5**: striping with distributed parity, survives one disk failure.
+    tags: [disk]
+  - q: Contiguous vs linked vs indexed file allocation?
+    a: |-
+      **Contiguous**: fast, but external fragmentation and hard to grow. **Linked**: no fragmentation, but no fast random access. **Indexed**: an index block lists all blocks; fast random access (UNIX inodes).
+    tags: [files]
+  - q: Hard link vs symbolic link?
+    a: |-
+      **Hard link**: another directory entry for the same inode; data stays until the link count is 0; same file system only. **Symbolic link**: a file containing a path; breaks if the target is deleted; can cross file systems.
+    tags: [files]
+  - q: Access control list vs capability list?
+    a: |-
+      **ACL**: per object, lists who may do what (a column of the access matrix). **Capability list**: per domain/process, lists what it may access (a row).
+    tags: [protection]
