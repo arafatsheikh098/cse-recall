@@ -1,0 +1,63 @@
+---
+title: Dynamic memory allocation
+order: 8
+---
+
+Use the **heap** when the size is known only at runtime, or when data must outlive the function that creates it.
+
+| Function (`<stdlib.h>`) | Does | Initial contents |
+|---|---|---|
+| `malloc(bytes)` | Allocates a block | **Garbage** |
+| `calloc(count, size)` | Allocates count × size bytes | **Zeroed** |
+| `realloc(p, newBytes)` | Resizes; may move the block (copies the old contents) | New part is garbage |
+| `free(p)` | Releases the block | |
+
+All return `void *` (no cast needed in C) and **NULL on failure**.
+
+```c
+int n = 5;
+int *a = malloc(n * sizeof *a);        // sizeof *a stays correct if the type changes
+if (a == NULL) { perror("malloc"); exit(1); }
+for (int i = 0; i < n; i++) a[i] = i * i;
+
+int *tmp = realloc(a, 10 * sizeof *a);  // keep the old pointer until success is known
+if (tmp == NULL) { free(a); exit(1); }
+a = tmp;
+
+free(a);
+a = NULL;                               // avoid a dangling pointer
+```
+
+### A dynamic 2-D array
+
+```c
+int **m = malloc(rows * sizeof *m);
+for (int i = 0; i < rows; i++) m[i] = calloc(cols, sizeof **m);
+m[2][3] = 7;
+for (int i = 0; i < rows; i++) free(m[i]);   // free in reverse order of allocation
+free(m);
+```
+
+### Stack vs heap
+
+| | Stack | Heap |
+|---|---|---|
+| Managed by | Compiler (automatic) | Programmer (`malloc`/`free`) |
+| Speed | Very fast | Slower (allocator bookkeeping) |
+| Size | Small (a few MB) | Large (limited by RAM/virtual memory) |
+| Lifetime | Until the function returns | Until `free` |
+| Problems | Stack overflow (deep recursion, huge local arrays) | Leaks, fragmentation, dangling pointers |
+
+### Memory bugs
+
+| Bug | Example | Effect |
+|---|---|---|
+| **Memory leak** | Losing the last pointer to a block without freeing it | Memory use grows |
+| **Double free** | `free(p); free(p);` | Heap corruption / crash |
+| **Use after free** | `free(p); p[0] = 1;` | Undefined behaviour, security holes |
+| **Buffer overflow** | Writing past the allocated size | Corrupts other data |
+| Freeing non-heap memory | `free(&x)` for a local | Crash |
+
+Tools: **Valgrind**, AddressSanitizer (`-fsanitize=address`).
+
+`free(NULL)` is safe and does nothing.

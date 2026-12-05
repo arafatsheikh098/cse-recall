@@ -1,0 +1,64 @@
+---
+title: Pointers with functions, arrays and strings
+order: 7
+---
+
+### Returning several values
+
+```c
+void minMax(const int *a, int n, int *mn, int *mx) {
+    *mn = *mx = a[0];
+    for (int i = 1; i < n; i++) {
+        if (a[i] < *mn) *mn = a[i];
+        if (a[i] > *mx) *mx = a[i];
+    }
+}
+int lo, hi;
+minMax(arr, 5, &lo, &hi);
+```
+
+### Never return the address of a local
+
+```c
+int *bad(void)  { int x = 5; return &x; }                    // dangling: x dies on return
+int *good(void) { int *p = malloc(sizeof *p); *p = 5; return p; }   // caller must free(p)
+```
+
+### Function pointers
+
+A function's name is (decays to) its address, so you can store it and call through it: the C way to pass behaviour around (callbacks, dispatch tables).
+
+```c
+int add(int a, int b) { return a + b; }
+int mul(int a, int b) { return a * b; }
+
+int (*op)(int, int) = add;   // pointer to a function taking (int, int), returning int
+op(3, 4);                     // 7
+op = mul;
+op(3, 4);                     // 12
+
+int (*table[])(int, int) = { add, mul };   // array of function pointers
+table[1](2, 5);                             // 10
+
+// qsort takes a comparison callback:
+int cmp(const void *a, const void *b) { return *(const int *)a - *(const int *)b; }   // fine for small values
+qsort(arr, n, sizeof arr[0], cmp);
+```
+
+Note `int *f(int)` is a function returning `int *`, while `int (*f)(int)` is a pointer to a function returning `int`.
+
+### Arrays of pointers vs pointer to array
+
+```c
+char *names[] = {"Rahim", "Karim", "Ayesha"};   // array of 3 char pointers (jagged strings)
+int (*rowPtr)[3] = mat;                          // pointer to an array of 3 ints (one row)
+```
+
+### Command-line arguments
+
+```c
+int main(int argc, char *argv[]) {
+    // ./prog input.txt 5  →  argc = 3, argv[0] = "./prog", argv[1] = "input.txt", argv[2] = "5"
+    int n = atoi(argv[2]);
+}
+```
