@@ -1,0 +1,57 @@
+---
+---
+
+## Basics
+
+- $\sum \deg = 2m$ · δ, Δ · k-regular · girth = shortest cycle
+- Induced subgraph G[S] keeps all edges among S · spanning subgraph keeps all vertices
+- $m(G) + m(\overline G) = \binom n2$ · ω(G) = α($\overline G$) · self-complementary ⇒ n ≡ 0, 1 (mod 4) ($P_4$, $C_5$)
+- Bipartite ⇔ no odd cycle
+
+## Trees and distance
+
+- Tree: connected, acyclic, n − 1 edges, unique paths · ≥ 2 leaves
+- τ($K_n$) = $n^{n-2}$ · τ($C_n$) = n · τ($K_{r,s}$) = $r^{s-1}s^{r-1}$ · matrix-tree: any cofactor of L = D − A
+- e(v) = max distance · rad = min e · diam = max e · rad ≤ diam ≤ 2 rad · tree center: 1 vertex or 2 adjacent
+
+## Connectivity
+
+- Cut vertex, bridge (edge on no cycle), block (maximal 2-connected piece or bridge)
+- Tarjan: cut vertex if child v has low(v) ≥ disc(u); bridge if low(v) > disc(u); root: ≥ 2 children
+- κ ≤ λ ≤ δ (Whitney) · κ($K_n$) = n − 1 · κ($K_{r,s}$) = min(r, s)
+- Menger: min separator = max number of disjoint paths · 2-connected ⇔ every two vertices on a common cycle
+
+## Traversals
+
+- Euler tour ⇔ connected, all degrees even · trail ⇔ exactly 2 odd · Hierholzer O(m)
+- Chinese postman: total weight + min-weight pairing of odd vertices by shortest paths
+- Hamiltonian: NP-complete · Dirac δ ≥ n/2 · Ore deg u + deg v ≥ n · needs 2-connected, 1-tough
+- TSP: $(n-1)!/2$ tours · Held–Karp $O(n^22^n)$ · metric: MST 2×, Christofides 1.5×
+
+## Matching
+
+- Berge: maximum ⇔ no augmenting path · maximal ≥ ½ maximum
+- Hall: saturates X ⇔ |N(S)| ≥ |S| ∀S ⊆ X · k-regular bipartite ⇒ perfect matching
+- König: bipartite ν = β · Gallai α + β = n
+- Tutte: perfect matching ⇔ odd(G − S) ≤ |S| ∀S · Petersen: cubic bridgeless ⇒ perfect matching
+- Hopcroft–Karp $O(m\sqrt n)$ · Hungarian $O(n^3)$ · blossom (general graphs)
+
+## Flow
+
+- Capacity + conservation · cut capacity counts S → T edges only
+- Max flow = min cut · integral capacities ⇒ integral max flow
+- Ford–Fulkerson O(m·|f*|) · Edmonds–Karp $O(nm^2)$ · Dinic $O(n^2m)$
+- Min cut = vertices reachable from s in the final residual graph
+
+## Colouring
+
+- ω ≤ χ ≤ Δ + 1 · Brooks χ ≤ Δ (unless complete or odd cycle) · planar χ ≤ 4
+- P(G, k) = P(G − e, k) − P(G / e, k) · $K_n$: $k^{\underline n}$ · tree: $k(k-1)^{n-1}$ · $C_n$: $(k-1)^n + (-1)^n(k-1)$
+- Vizing Δ ≤ χ′ ≤ Δ + 1 · bipartite χ′ = Δ · $K_n$: n − 1 (even n), n (odd n) · Petersen χ′ = 4
+
+## Planar and perfect
+
+- n − m + f = 2 · m ≤ 3n − 6 · triangle-free m ≤ 2n − 4 · some vertex of degree ≤ 5
+- Kuratowski (subdivision) / Wagner (minor) of $K_5$ or $K_{3,3}$ · linear-time testing
+- Dual: $n^* = f$, $m^* = m$ · cr($K_5$) = cr($K_{3,3}$) = 1
+- Perfect: χ = ω for every induced subgraph · bipartite, chordal, interval, comparability · no odd hole or antihole (SPGT)
