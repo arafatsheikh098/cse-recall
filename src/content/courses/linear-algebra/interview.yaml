@@ -1,0 +1,86 @@
+questions:
+  - q: What is an eigenvector, intuitively, and where do eigenvectors show up in computing?
+    a: |-
+      An eigenvector of A is a direction that A doesn't rotate, only stretches: Av = λv, where λ is the stretch factor. Repeatedly applying A makes the component along the largest |λ| dominate, which is why eigenvectors describe long-run behaviour.
+
+      In computing:
+      - **PageRank**: the ranking is the eigenvector for eigenvalue 1 of the web's transition matrix, found by power iteration.
+      - **PCA**: the principal components are eigenvectors of the covariance matrix; eigenvalues give the variance captured.
+      - **Markov chains**: the stationary distribution is a left eigenvector for λ = 1.
+      - **Spectral clustering** and graph partitioning use eigenvectors of the graph Laplacian.
+      - Stability of iterative methods and of dynamical systems depends on whether |λ| < 1.
+    followUp: |-
+      How would you find the dominant eigenvector of a huge sparse matrix? (Power iteration: repeatedly multiply a vector by A and normalize; each step is one sparse matrix-vector product. Convergence speed depends on |λ₂/λ₁|.)
+    tags: [eigen]
+
+  - q: How would you solve a large system Ax = b in code?
+    a: |-
+      Don't compute A⁻¹. For a dense square system, use an LU factorization with partial pivoting (`numpy.linalg.solve` / LAPACK): O(n³) once, then O(n²) per right-hand side, and more accurate than forming the inverse. If A is symmetric positive definite, use Cholesky (half the work). For overdetermined systems use QR or SVD (`lstsq`).
+
+      For large sparse systems (millions of unknowns from meshes or graphs), use sparse direct solvers or iterative methods such as conjugate gradient (symmetric positive definite) or GMRES, usually with a preconditioner. Check the condition number: if it's huge, the answer may be meaningless no matter which solver you use.
+    followUp: |-
+      What does a condition number of 10¹² mean in double precision? (You can lose about 12 of the roughly 16 significant digits, so the solution may be accurate to only about 4 digits.)
+    tags: [systems, factorizations]
+
+  - q: Explain the rank of a matrix and why it matters.
+    a: |-
+      Rank is the number of linearly independent rows (equivalently columns): the dimension of the space the matrix actually maps onto. You compute it from the number of pivots after elimination, or the number of non-zero singular values (numerically, singular values above a tolerance).
+
+      It tells you whether Ax = b is solvable and how many free parameters the solutions have (rank–nullity), whether features in a dataset are redundant (a rank-deficient design matrix breaks plain least squares), and how compressible data is: a low-rank matrix such as user–item ratings can be stored and predicted from a few factors.
+    followUp: |-
+      How does Netflix-style recommendation use low rank? (Approximate the ratings matrix as UVᵀ with a small inner dimension k, i.e. users and items as k-dimensional factor vectors, fitted to the known entries.)
+    tags: [rank]
+
+  - q: What does the SVD give you, and how is it used in machine learning?
+    a: |-
+      Every matrix factors as A = UΣVᵀ: an orthogonal rotation, a scaling along axes by the singular values, then another rotation. Keeping only the k largest singular values gives the best possible rank-k approximation (Eckart–Young).
+
+      Uses: **PCA** (right singular vectors of centred data are the principal directions), **dimensionality reduction** and denoising, **latent semantic analysis** for text, **recommender systems**, image compression, the **pseudo-inverse** for least squares when AᵀA is singular, and the **condition number** σ_max/σ_min to judge numerical stability.
+    followUp: |-
+      Why compute PCA with the SVD instead of eigen-decomposing the covariance matrix? (Forming XᵀX squares the condition number and loses precision; the SVD works on X directly.)
+    tags: [factorizations]
+
+  - q: How does linear regression relate to linear algebra?
+    a: |-
+      With a design matrix X (one row per sample, one column per feature plus a column of ones) we want Xβ ≈ y. There's usually no exact solution, so least squares picks β minimizing ‖Xβ − y‖². Geometrically, Xβ̂ is the orthogonal projection of y onto the column space of X, so the residual is perpendicular to every column: Xᵀ(y − Xβ̂) = 0, the **normal equations** XᵀXβ̂ = Xᵀy.
+
+      Solve with QR or SVD rather than inverting XᵀX. If columns are nearly dependent (multicollinearity), XᵀX is ill-conditioned; ridge regression adds λI to make it well-conditioned and invertible.
+    followUp: |-
+      When does XᵀX fail to be invertible? (When X's columns are linearly dependent, e.g. duplicate features or more features than samples.)
+    tags: [factorizations]
+
+  - q: Why are matrices used for transformations in computer graphics?
+    a: |-
+      Rotation, scaling, shear and reflection are linear maps, so each is a matrix, and applying several in sequence is one matrix product computed once and applied to millions of vertices (which GPUs do in parallel). Translation isn't linear, so graphics uses **homogeneous coordinates**: a 3-D point becomes (x, y, z, 1) and every affine transform, plus perspective projection, becomes a 4 × 4 matrix.
+
+      Order matters because matrix multiplication isn't commutative: rotating then translating differs from translating then rotating. Normals transform with the inverse transpose of the model matrix to stay perpendicular under non-uniform scaling.
+    followUp: |-
+      What's the determinant of a rotation matrix, and what does a negative determinant indicate? (1; a negative determinant means the transform includes a reflection, which flips triangle winding order.)
+    tags: [matrices]
+
+  - q: What's the difference between the dot product and the cross product, with an application of each?
+    a: |-
+      The **dot product** a · b = |a||b| cos θ is a scalar: it measures alignment. Zero means perpendicular. Uses: angle and projection calculations, lighting (brightness ∝ normal · light direction), back-face culling, cosine similarity between embedding vectors in search and recommendation.
+
+      The **cross product** a × b (3-D only) is a vector perpendicular to both, with length |a||b| sin θ (the parallelogram's area); its direction follows the right-hand rule. Uses: surface normals from two triangle edges, torque, testing which side of a line a point is on (the sign of the 2-D cross product in convex hull and segment intersection algorithms).
+    followUp: |-
+      How do you test if three points are collinear or which way they turn? (Compute the 2-D cross product of (B − A) and (C − A): zero means collinear, positive means a counter-clockwise turn.)
+    tags: [vectors]
+
+  - q: What is a gradient, and why is it central to machine learning?
+    a: |-
+      The gradient ∇f of a scalar function is the vector of its partial derivatives. It points in the direction of steepest increase and its length is the rate of increase; it's perpendicular to level sets.
+
+      Training a model means minimizing a loss L(θ). **Gradient descent** updates θ ← θ − η∇L(θ), stepping downhill. Backpropagation is just the chain rule computing ∇L efficiently for all parameters. Variants (SGD, momentum, Adam) differ in how they estimate and scale the gradient. The second-derivative matrix (Hessian) describes curvature: positive definite at a minimum.
+    followUp: |-
+      What happens if the learning rate is too large? (Updates overshoot the minimum and can diverge; for a quadratic loss, convergence needs η below 2/λ_max of the Hessian.)
+    tags: [vectors]
+
+  - q: When is a matrix diagonalizable, and why would you want that?
+    a: |-
+      An n × n matrix is diagonalizable when it has n linearly independent eigenvectors; then A = PDP⁻¹ with eigenvectors in P and eigenvalues in D. That's guaranteed with n distinct eigenvalues and for every real symmetric matrix (with orthogonal P). It fails for defective matrices like [[1, 1], [0, 1]].
+
+      Diagonalizing turns a coupled problem into independent one-dimensional ones: Aᵏ = PDᵏP⁻¹ gives fast matrix powers (Fibonacci numbers, Markov chains after k steps), and x′ = Ax splits into independent exponentials. In general (even non-diagonalizable) cases, the Jordan form or the SVD plays a similar role.
+    followUp: |-
+      How do you compute the n-th Fibonacci number in O(log n)? (Raise [[1, 1], [1, 0]] to the n-th power by repeated squaring; its eigenvalues are the golden ratio φ and −1/φ, which also gives Binet's closed form.)
+    tags: [eigen]
