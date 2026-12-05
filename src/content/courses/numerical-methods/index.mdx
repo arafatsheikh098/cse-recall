@@ -1,0 +1,41 @@
+---
+summary: Computing answers that algebra can't give in closed form. Error analysis and floating point, root finding, interpolation, curve fitting, numerical differentiation and integration, ordinary differential equations, iterative linear solvers and linear programming with the simplex method.
+prereqs:
+  - Calculus (derivatives, integrals, Taylor series)
+  - Linear Algebra (matrices, Gaussian elimination)
+focus:
+  - Absolute, relative, round-off and truncation error; why 0.1 + 0.2 ≠ 0.3
+  - Bisection, Newton–Raphson and secant, with their convergence rates
+  - Newton forward/backward and Lagrange interpolation
+  - Least-squares line and curve fitting
+  - Trapezoidal and Simpson's rules with their error orders
+  - Euler and fourth-order Runge–Kutta
+  - Jacobi vs Gauss–Seidel; the simplex method
+pitfalls:
+  - mistake: Comparing floating-point numbers with ==.
+    fix: Most decimals (0.1) have no exact binary representation. Compare with a tolerance, abs(a − b) ≤ ε · max(|a|, |b|).
+  - mistake: Using Simpson's 1/3 rule with an odd number of intervals.
+    fix: Simpson's 1/3 rule needs an **even** number of intervals; 3/8 needs a multiple of 3; Weddle's rule needs a multiple of 6.
+  - mistake: Assuming Newton–Raphson always converges.
+    fix: It converges quadratically only near a simple root. A poor start, f′ ≈ 0 or a multiple root can make it diverge, cycle or slow to linear. Bisection is slow but guaranteed once the root is bracketed.
+  - mistake: Using more interpolation points to get a better fit.
+    fix: High-degree polynomials through equally spaced points oscillate wildly near the ends (Runge's phenomenon). Use piecewise (spline) interpolation or least squares instead.
+  - mistake: Making the step size h as small as possible in numerical differentiation.
+    fix: Truncation error shrinks with h but round-off error grows like ε/h. There is an optimal h (about √ε ≈ 10⁻⁸ for forward differences in double precision).
+  - mistake: Running Jacobi or Gauss–Seidel on any matrix.
+    fix: Convergence is guaranteed for strictly diagonally dominant (or symmetric positive-definite, for Gauss–Seidel) matrices. Reorder equations to put the large coefficients on the diagonal.
+---
+
+## Why this course matters
+
+Most real equations have no closed-form solution: the root of a transcendental equation, the integral of a function known only at sample points, the trajectory of a non-linear system. Numerical methods give approximate answers with **known error**. They're behind simulations, graphics (physics engines integrate ODEs every frame), machine learning (optimization is iterative root finding on the gradient), finance and every scientific library. Understanding floating point is also essential for writing correct everyday code.
+
+<Mermaid code={`graph LR
+  E[Errors and floating point] --> R[Root finding]
+  E --> I[Interpolation]
+  I --> DI[Differentiation and integration]
+  I --> CF[Curve fitting]
+  DI --> ODE[ODE solvers]
+  LS[Linear systems] --> LP[Linear programming]`} caption="Course map" />
+
+Every numerical example was computed in Python (numpy, scipy, sympy).
