@@ -1,0 +1,15 @@
+---
+/** <Callout type="tip|warn|interview|exam" title="...">...</Callout> */
+interface Props { type?: 'tip' | 'warn' | 'interview' | 'exam'; title?: string }
+const { type = 'tip', title } = Astro.props;
+const styles = {
+  tip: { box: 'border-sky-300 bg-sky-50 dark:border-sky-800 dark:bg-sky-950/40', head: 'text-sky-800 dark:text-sky-300', label: 'Tip' },
+  warn: { box: 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40', head: 'text-amber-800 dark:text-amber-300', label: 'Watch out' },
+  interview: { box: 'border-violet-300 bg-violet-50 dark:border-violet-800 dark:bg-violet-950/40', head: 'text-violet-800 dark:text-violet-300', label: 'Interview angle' },
+  exam: { box: 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40', head: 'text-rose-800 dark:text-rose-300', label: 'Exam favourite' },
+}[type];
+---
+<aside class:list={['my-4 rounded-lg border-l-4 px-4 py-3', styles.box]}>
+  <p class:list={['!mt-0 !mb-1 text-sm font-semibold', styles.head]}>{title ?? styles.label}</p>
+  <div class="text-[0.95em] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"><slot /></div>
+</aside>

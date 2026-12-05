@@ -1,0 +1,101 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import BookmarkButton from '../components/BookmarkButton.tsx';
+import { catalogEntry, trackById, SEMESTER_NAMES } from '../data/catalog';
+import { getEntry } from 'astro:content';
+import { getNotes } from '../lib/courses';
+import { url } from '../lib/url';
+
+export type Tab = 'overview' | 'notes' | 'cheatsheet' | 'flashcards' | 'quiz' | 'interview' | 'problems' | 'pitfalls';
+
+interface Props {
+  slug: string;
+  tab: Tab;
+}
+const { slug, tab } = Astro.props;
+const meta = catalogEntry(slug);
+const track = trackById(meta.track);
+const course = await getEntry('courses', slug);
+
+const [notes, cheat, cards, quiz, interview, problems] = await Promise.all([
+  getNotes(slug),
+  getEntry('cheatsheets', slug),
+  getEntry('flashcards', slug),
+  getEntry('quizzes', slug),
+  getEntry('interviews', slug),
+  getEntry('problems', slug),
+]);
+
+const tabs: { id: Tab; label: string; href: string; count?: number; show: boolean }[] = [
+  { id: 'overview', label: 'Overview', href: '', show: true },
+  { id: 'notes', label: 'Notes', href: 'notes', count: notes.length, show: notes.length > 0 },
+  { id: 'cheatsheet', label: 'Cheat sheet', href: 'cheatsheet', show: !!cheat },
+  { id: 'flashcards', label: 'Flashcards', href: 'flashcards', count: cards?.data.cards.length, show: !!cards },
+  { id: 'quiz', label: 'Quiz', href: 'quiz', count: quiz?.data.questions.length, show: !!quiz },
+  { id: 'interview', label: 'Interview Q&A', href: 'interview', count: interview?.data.questions.length, show: !!interview },
+  { id: 'problems', label: 'Problems', href: 'problems', show: !!problems },
+  { id: 'pitfalls', label: 'Pitfalls', href: 'pitfalls', count: course?.data.pitfalls.length, show: (course?.data.pitfalls.length ?? 0) > 0 },
+];
+const tabLabel = tabs.find((t) => t.id === tab)!.label;
+const base = url(`/courses/${slug}`);
+const pageTitle = tab === 'overview' ? meta.title : `${meta.title}: ${tabLabel}`;
+---
+
+<BaseLayout title={pageTitle} searchable={tab === 'notes' || tab === 'cheatsheet' || tab === 'problems' || tab === 'overview'}>
+  <div class="mb-6" data-pagefind-ignore>
+    <nav class="mb-2 text-sm text-slate-500" aria-label="Breadcrumb">
+      <a href={url('/')} class="hover:underline">Dashboard</a>
+      <span class="mx-1">/</span>
+      <a href={url(`/tracks/${track.id}`)} class="hover:underline">{track.name}</a>
+    </nav>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{meta.title}</h1>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          {meta.codes.map((c) => <span class="chip">{c}</span>)}
+          <a href={url(`/semesters/${meta.semester}`)} class="chip hover:underline">{SEMESTER_NAMES[meta.semester - 1]} semester</a>
+          <span class="chip" title="How often this course comes up in interviews and job exams">
+            Interview weight
+            <span class="ml-1 tracking-tighter" style={`color:${track.color}`}>{'●'.repeat(meta.interviewWeight)}</span><span class="tracking-tighter text-slate-300 dark:text-slate-600">{'●'.repeat(5 - meta.interviewWeight)}</span>
+          </span>
+        </div>
+      </div>
+      <BookmarkButton client:idle bookmarkKey={`${slug}/${tab}`} title={pageTitle} href={tab === 'overview' ? base : `${base}/${tab}`} />
+    </div>
+    <nav class="no-print -mx-4 mt-5 overflow-x-auto border-b border-slate-200 px-4 dark:border-slate-800" aria-label="Course sections">
+      <ul class="flex gap-1 text-sm">
+        {
+          tabs
+            .filter((t) => t.show)
+            .map((t) => (
+              <li>
+                <a
+                  href={t.href ? `${base}/${t.href}` : base}
+                  aria-current={t.id === tab ? 'page' : undefined}
+                  class:list={[
+                    '-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 font-medium',
+                    t.id === tab
+                      ? 'border-accent-600 text-accent-700 dark:text-accent-100'
+                      : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:hover:text-slate-200',
+                  ]}
+                >
+                  {t.label}
+                  {t.count ? <span class="rounded-full bg-slate-100 px-1.5 text-[11px] text-slate-500 dark:bg-slate-800">{t.count}</span> : null}
+                </a>
+              </li>
+            ))
+        }
+      </ul>
+    </nav>
+  </div>
+  <span hidden data-pagefind-meta={`title:${pageTitle}`}></span>
+  <div data-last-title={pageTitle} data-last-href={tab === 'overview' ? base : `${base}/${tab}`} id="course-page">
+    <slot />
+  </div>
+</BaseLayout>
+
+<script>
+  import { setLastVisited } from '../lib/progress';
+  const el = document.getElementById('course-page');
+  if (el?.dataset.lastTitle && el.dataset.lastHref) setLastVisited(el.dataset.lastTitle, el.dataset.lastHref);
+</script>

@@ -1,0 +1,91 @@
+---
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+import { url } from '../lib/url';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Mark the page body for the Pagefind search index. */
+  searchable?: boolean;
+}
+const { title, description = 'Revise every CSE course you took: notes, cheat sheets, flashcards, quizzes and interview Q&A.', searchable = false } = Astro.props;
+
+const nav = [
+  { href: '/', label: 'Dashboard' },
+  { href: '/exam', label: 'Exam mode' },
+  { href: '/interview-sprint', label: 'Interview sprint' },
+  { href: '/search', label: 'Search' },
+  { href: '/progress', label: 'Progress' },
+];
+const current = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
+const isActive = (href: string) => (href === '/' ? current === '/' : current.startsWith(href));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+    <title>{title === 'CSE Recall' ? title : `${title} · CSE Recall`}</title>
+    <script is:inline>
+      // Apply the saved theme before paint to avoid a flash.
+      (() => {
+        const saved = localStorage.getItem('cse-aio-theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 btn-primary">Skip to content</a>
+    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
+      <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
+        <a href={url('/')} class="flex shrink-0 items-center gap-2 font-bold tracking-tight">
+          <span class="grid size-8 place-items-center rounded-lg bg-accent-600 text-sm text-white">CSE</span>
+          <span class="hidden sm:inline">Recall</span>
+        </a>
+        <nav class="-mx-1 flex flex-1 gap-1 overflow-x-auto text-sm" aria-label="Main">
+          {
+            nav.map((n) => (
+              <a
+                href={url(n.href)}
+                aria-current={isActive(n.href) ? 'page' : undefined}
+                class:list={[
+                  'whitespace-nowrap rounded-md px-2.5 py-1.5 font-medium transition',
+                  isActive(n.href)
+                    ? 'bg-accent-50 text-accent-700 dark:bg-accent-600/20 dark:text-accent-100'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800',
+                ]}
+              >
+                {n.label}
+              </a>
+            ))
+          }
+        </nav>
+        <button id="theme-toggle" type="button" class="btn-ghost !px-2.5" aria-label="Toggle dark mode">
+          <svg class="size-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+          <svg class="hidden size-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="mx-auto max-w-7xl px-4 py-6 sm:py-8" data-pagefind-body={searchable ? '' : undefined}>
+      <slot />
+    </main>
+
+    <footer class="mx-auto max-w-7xl px-4 pb-10 pt-6 text-xs text-slate-500">
+      Built for revising the B.Sc. CSE curriculum (University of Chittagong). Your progress stays in this browser; back it up from the Progress page.
+    </footer>
+
+    <script>
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('cse-aio-theme', dark ? 'dark' : 'light');
+        window.dispatchEvent(new Event('cse-aio-theme'));
+      });
+    </script>
+  </body>
+</html>
