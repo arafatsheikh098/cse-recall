@@ -1,0 +1,138 @@
+questions:
+  - q: Why does discrete mathematics matter for a software engineer?
+    a: |-
+      It's the maths of things you can count and enumerate, which is what computers manipulate. Logic underlies conditionals, circuits and program correctness; sets and relations underlie databases and type systems; induction and recurrences let you prove algorithms correct and analyse their running time; counting and probability size search spaces and hash tables; number theory gives hashing, checksums and public-key cryptography; graphs and trees model networks, dependencies, compilers and most data structures.
+    followUp: |-
+      Give one place where you used it directly. (Examples: complexity analysis with recurrences, modular arithmetic in a hash function, a topological sort for build dependencies.)
+    tags: [basics]
+
+  - q: Explain p → q, and why it's true when p is false.
+    a: |-
+      p → q promises "whenever p holds, q holds". The only way to break that promise is p true and q false. When p is false the promise wasn't tested, so it isn't broken: the implication is vacuously true. It's equivalent to ¬p ∨ q and to its contrapositive ¬q → ¬p, but not to its converse q → p.
+
+      In code, `if (p) assert(q);` passes whenever p is false, which is the same idea.
+    followUp: |-
+      "All my unicorns can fly." True or false if you have no unicorns? (Vacuously true: ∀x (Unicorn(x) → Flies(x)) has no counterexample.)
+    tags: [logic]
+
+  - q: How would you simplify a complex boolean condition in code?
+    a: |-
+      Apply logical equivalences: De Morgan to remove negated groups (`!(a && b)` → `!a || !b`), absorption (`a || (a && b)` → `a`), distribution to factor out common terms, and replace `if (x) return true; else return false;` with `return x;`. Use early returns (guard clauses) to flatten nesting. For conditions with many variables, a truth table or Karnaugh map shows the minimal form, and tests over all combinations confirm nothing changed.
+    followUp: |-
+      Is `!(x > 5 && y < 3)` the same as `x <= 5 || y >= 3`? (Yes, by De Morgan, assuming no NaN values.)
+    tags: [logic]
+
+  - q: What is mathematical induction, and how does it relate to recursion and loops?
+    a: |-
+      To prove P(n) for all n ≥ b, prove the basis P(b), then show that P(k) implies P(k + 1) for arbitrary k. Strong induction assumes all earlier cases.
+
+      Recursion is the same structure in code: base case = basis, recursive call = inductive hypothesis. Proving a recursive function correct is an induction on the input size. A loop invariant is induction over iterations: true initially, preserved by each iteration, so true when the loop ends, which combined with the exit condition gives correctness.
+    followUp: |-
+      State a loop invariant for binary search. (If the target is in the array, it lies in a[lo..hi].)
+    tags: [induction]
+
+  - q: Explain the pigeonhole principle with a programming example.
+    a: |-
+      If n items go into k boxes with n > k, some box gets at least two; generally some box gets at least ⌈n/k⌉.
+
+      Examples: a hash function from a big key space to m buckets must have collisions; among n + 1 numbers in the range 1..n there's a duplicate (the basis of "find the duplicate number"); a lossless compressor can't shrink every input; among any 13 people two share a birth month; in a sequence of n numbers some prefix sums share a remainder mod n, so some non-empty contiguous block sums to a multiple of n.
+    followUp: |-
+      Why does a birthday-style collision happen much sooner than the pigeonhole bound? (With 365 days, 23 people already give a 50.7 % chance of a shared birthday; collisions appear around √m items, which is why hash sizes must be large.)
+    tags: [counting]
+
+  - q: When do you use permutations versus combinations?
+    a: |-
+      Ask whether rearranging the chosen items gives a different outcome. If yes (rankings, passwords, seating, assigning distinct roles), use permutations: P(n, r) = n!/(n − r)!, or nʳ with repetition. If no (committees, card hands, subsets), use combinations: C(n, r), or C(n + r − 1, r) with repetition.
+
+      Example: 7 people for president, secretary and treasurer: 7·6·5 = 210. A 3-person committee from 7: C(7, 3) = 35 = 210 / 3!.
+    followUp: |-
+      How many paths from the top-left to the bottom-right of a 4 × 4 grid moving only right or down? (Choose which 4 of the 8 moves are "right": C(8, 4) = 70.)
+    tags: [counting]
+
+  - q: What is inclusion–exclusion? Where does it show up?
+    a: |-
+      To count a union, add the sizes of the sets, subtract the pairwise intersections, add the triple intersections, and so on. For two sets |A ∪ B| = |A| + |B| − |A ∩ B|.
+
+      It shows up in counting integers divisible by some of a set of primes (1..1000 divisible by 2, 3 or 5: 734), onto functions, derangements, Euler's totient, the probability of a union of events, and query planning (estimating the size of OR conditions).
+    followUp: |-
+      How many of 1..100 are divisible by 3 or 5? (33 + 20 − 6 = 47.)
+    tags: [counting]
+
+  - q: How would you solve a linear recurrence like Fibonacci in closed form?
+    a: |-
+      Guess aₙ = rⁿ, which turns aₙ = c₁aₙ₋₁ + c₂aₙ₋₂ into the characteristic equation r² − c₁r − c₂ = 0. With distinct roots the general solution is α₁r₁ⁿ + α₂r₂ⁿ; with a repeated root r₀ it's (α₁ + α₂n)r₀ⁿ. Use the initial values to find the α's.
+
+      For Fibonacci, r = (1 ± √5)/2, giving Binet's formula Fₙ = (φⁿ − ψⁿ)/√5, so Fₙ grows like 1.618ⁿ. In code you'd use iteration (O(n)) or matrix exponentiation (O(log n)) rather than floating-point Binet for large n.
+    followUp: |-
+      How do you compute Fₙ mod m for n = 10¹⁸? (Fast exponentiation of the 2 × 2 matrix [[1, 1], [1, 0]] modulo m: O(log n) multiplications.)
+    tags: [recurrences]
+
+  - q: How does modular arithmetic appear in programming?
+    a: |-
+      Hash tables index with h(k) mod m; circular buffers wrap with (i + 1) % n; random number generators use (a·x + c) mod m; checksums and check digits (ISBN, Luhn) use weighted sums mod 10 or 11; contest problems ask for answers mod 10⁹ + 7 to avoid overflow; and cryptography (RSA, Diffie–Hellman) relies on modular exponentiation and inverses.
+
+      Watch out for negative numbers: in C and Java −7 % 3 is −1, so use ((a % m) + m) % m for a mathematical remainder.
+    followUp: |-
+      Why is 10⁹ + 7 a popular modulus? (It's prime, so every non-zero value has an inverse, and the product of two values fits in a 64-bit integer.)
+    tags: [number-theory]
+
+  - q: Explain the Euclidean algorithm and how to compute a modular inverse.
+    a: |-
+      gcd(a, b) = gcd(b, a mod b), stopping when the remainder is 0. Each two steps at least halve the larger number, so it takes O(log min(a, b)) steps.
+
+      The extended algorithm also tracks coefficients s and t with sa + tb = gcd(a, b). If gcd(a, m) = 1, then sa ≡ 1 (mod m), so s mod m is the inverse of a. For example 1 = 2·43 − 5·17, so 17⁻¹ ≡ −5 ≡ 38 (mod 43). If m is prime you can also use Fermat: a⁻¹ ≡ a^(m−2) (mod m).
+    followUp: |-
+      Why must gcd(a, m) be 1? (If d = gcd(a, m) > 1, every multiple of a mod m is a multiple of d, so it can never equal 1.)
+    tags: [number-theory]
+
+  - q: How does RSA work, mathematically?
+    a: |-
+      Pick two large primes p and q, set n = pq and φ(n) = (p − 1)(q − 1). Choose e coprime to φ(n) (often 65537) and compute d = e⁻¹ mod φ(n) with the extended Euclidean algorithm. The public key is (n, e), the private key is d. Encrypt c = mᵉ mod n; decrypt m = cᵈ mod n. It works because ed ≡ 1 (mod φ(n)), so m^(ed) ≡ m by Euler's theorem.
+
+      Security rests on factoring n being hard: knowing p and q gives φ(n) and hence d. Toy example: p = 5, q = 11, e = 3 gives d = 27; m = 9 encrypts to 14 and decrypts back to 9.
+    followUp: |-
+      Why isn't textbook RSA used directly? (It's deterministic and malleable; real systems use padding such as OAEP, and usually encrypt a symmetric key rather than the data.)
+    tags: [number-theory]
+
+  - q: What's the difference between a relation that is a function, an equivalence relation and a partial order?
+    a: |-
+      A **function** relates each element of the domain to exactly one element of the codomain. An **equivalence relation** is reflexive, symmetric and transitive; it groups elements into disjoint classes (same remainder mod n, same connected component). A **partial order** is reflexive, antisymmetric and transitive; it ranks elements where some pairs may be incomparable (subset inclusion, "divides", task dependencies).
+
+      In code: equivalence relations underlie union–find and grouping/hash keys; partial orders underlie topological sorting and version vectors; `equals`/`hashCode` and `compareTo` must respect these properties or collections misbehave.
+    followUp: |-
+      What goes wrong if a Comparator isn't transitive? (Sorting can throw "Comparison method violates its general contract" or produce inconsistent orders.)
+    tags: [relations]
+
+  - q: Euler path vs Hamilton path. Why is one easy and the other hard?
+    a: |-
+      An Euler path uses every **edge** once. A connected graph has an Euler circuit iff all degrees are even, and an Euler path iff exactly two vertices have odd degree; Hierholzer's algorithm finds it in O(E).
+
+      A Hamilton path visits every **vertex** once. No local degree condition characterizes it; deciding whether one exists is NP-complete, so in general you need exponential search (backtracking, or DP over subsets in O(2ⁿn²)). Dirac's theorem (all degrees ≥ n/2) is sufficient but not necessary.
+    followUp: |-
+      Where do Euler paths appear in practice? (Route inspection and snow-plough problems, DNA fragment assembly with de Bruijn graphs, drawing a figure without lifting the pen.)
+    tags: [graphs]
+
+  - q: What properties characterize a tree, and why are they useful in algorithms?
+    a: |-
+      A tree on n vertices is connected and acyclic, has exactly n − 1 edges, and has a unique path between any two vertices; adding any edge creates exactly one cycle and removing any edge disconnects it.
+
+      These facts drive algorithms: a spanning tree of a connected graph has n − 1 edges, so Kruskal stops after n − 1 additions; detecting a cycle while adding edges (union–find) tells you whether the result is still a tree; "connected with n − 1 edges" is a quick validity check in problems like "is this graph a valid tree?".
+    followUp: |-
+      How many labelled trees are there on n vertices? (Cayley's formula, nⁿ⁻²; 125 for n = 5.)
+    tags: [trees]
+
+  - q: "Puzzle: 100 lockers start closed. Student k toggles every k-th locker, for k = 1 to 100. Which lockers end open?"
+    a: |-
+      Locker n is toggled once for each divisor of n. Divisors come in pairs (d, n/d) except when d = n/d, so only **perfect squares** have an odd number of divisors and end open: 1, 4, 9, …, 100, which is **10 lockers**.
+    followUp: |-
+      How many trailing zeros does 100! have? (Count factors of 5: 20 + 4 = 24.)
+    tags: [number-theory, puzzles]
+
+  - q: Graph colouring in practice. Where would you use it?
+    a: |-
+      A proper colouring assigns colours so adjacent vertices differ; the chromatic number is the minimum needed. Practical uses: exam or meeting scheduling (vertices are courses, edges join courses sharing a student, colours are time slots); register allocation in compilers (variables live at the same time can't share a register); assigning radio frequencies to nearby towers; map colouring (planar graphs need at most 4).
+
+      Finding the optimum is NP-hard, so in practice you use greedy colouring (at most max degree + 1 colours) with good vertex orderings such as largest degree first, or DSatur.
+    followUp: |-
+      How do you check if a graph is 2-colourable? (BFS/DFS colouring; it fails exactly when you find an odd cycle. That's the bipartiteness test.)
+    tags: [graphs]
