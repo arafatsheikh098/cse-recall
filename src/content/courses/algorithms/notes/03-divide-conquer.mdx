@@ -1,0 +1,87 @@
+---
+title: Divide and conquer
+order: 3
+---
+
+**Divide** the problem into smaller subproblems, **conquer** them recursively, **combine** the results.
+
+### Binary search
+
+Halve a sorted range each step: $T(n) = T(n/2) + 1 = \Theta(\log n)$.
+
+```cpp
+// first index with a[i] >= x (lower_bound); returns n if none
+int lowerBound(const vector<int>& a, int x) {
+    int lo = 0, hi = a.size();            // answer lies in [lo, hi]
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] < x) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+}
+```
+
+**Binary search on the answer**: if a yes/no condition is monotone in some value (minimum ship capacity, square root, minimum time), binary-search that value.
+
+### Finding maximum and minimum together
+
+Naively: 2(n − 1) comparisons. Divide and conquer (or comparing elements in pairs): compare the pair, then the smaller with the current min and the larger with the current max. Total **⌈3n/2⌉ − 2** comparisons, which is optimal.
+
+### Merge sort
+
+Split in half, sort both halves recursively, **merge** the two sorted halves in linear time.
+
+```cpp
+void mergeSort(vector<int>& a, int l, int r, vector<int>& tmp) {   // sorts a[l..r)
+    if (r - l < 2) return;
+    int m = (l + r) / 2;
+    mergeSort(a, l, m, tmp); mergeSort(a, m, r, tmp);
+    int i = l, j = m, k = l;
+    while (i < m && j < r) tmp[k++] = (a[i] <= a[j]) ? a[i++] : a[j++];   // <= keeps it stable
+    while (i < m) tmp[k++] = a[i++];
+    while (j < r) tmp[k++] = a[j++];
+    for (k = l; k < r; k++) a[k] = tmp[k];
+}
+```
+
+$\Theta(n \log n)$ in **every** case, **stable**, O(n) extra space. Good for linked lists and external sorting (data larger than RAM). Merge-sort variants also count **inversions** in O(n log n).
+
+### Quicksort
+
+Pick a **pivot**, **partition** so smaller elements go left and larger go right, then recurse on both sides. There's no combine step.
+
+```cpp
+int partition(vector<int>& a, int lo, int hi) {   // Lomuto, pivot = a[hi]
+    int pivot = a[hi], i = lo - 1;
+    for (int j = lo; j < hi; j++)
+        if (a[j] <= pivot) swap(a[++i], a[j]);
+    swap(a[i + 1], a[hi]);
+    return i + 1;
+}
+void quickSort(vector<int>& a, int lo, int hi) {
+    if (lo < hi) { int p = partition(a, lo, hi); quickSort(a, lo, p - 1); quickSort(a, p + 1, hi); }
+}
+```
+
+| Case | When | Recurrence | Time |
+|---|---|---|---|
+| Best/average | Pivot splits roughly evenly | $T(n) = 2T(n/2) + n$ | $\Theta(n \log n)$ |
+| Worst | Pivot is always min or max (sorted input with first/last pivot) | $T(n) = T(n-1) + n$ | $\Theta(n^2)$ |
+
+**Randomized quicksort**: choose the pivot uniformly at random. The expected time is O(n log n) for **every** input; no particular input is bad. Expected comparisons ≈ 1.39 n log₂ n.
+
+Other improvements: median-of-three pivot, switching to insertion sort for small subarrays, three-way partitioning for many duplicates, and **introsort** (falls back to heapsort if recursion gets too deep).
+
+**Quickselect** finds the k-th smallest element in O(n) on average by recursing into only one side.
+
+### Merge sort vs quicksort
+
+| | Merge sort | Quicksort |
+|---|---|---|
+| Worst case | O(n log n) | O(n²) (rare with random pivot) |
+| Extra space | O(n) | O(log n) stack, in place |
+| Stable | Yes | No |
+| Cache behaviour | Good | **Excellent**, usually fastest in practice |
+| Best for | Linked lists, external sorting, stability needed | In-memory arrays |
+
+Other divide-and-conquer classics: Strassen's matrix multiplication (7 multiplications instead of 8), Karatsuba integer multiplication, closest pair of points in O(n log n), fast exponentiation ($x^n$ in O(log n)).

@@ -1,0 +1,47 @@
+---
+title: Analysis foundations and asymptotic notation
+order: 1
+---
+
+An **algorithm** is a finite, well-defined sequence of steps that turns input into output. Properties: input, output, definiteness, finiteness, effectiveness.
+
+We analyze algorithms in the **RAM model**: each simple operation (arithmetic, comparison, memory access) costs one unit. We count operations as a function of the input size n.
+
+- **Worst case**: an upper bound for every input (most commonly quoted).
+- **Average case**: expected cost over a distribution of inputs.
+- **Best case**: rarely useful on its own.
+
+### Asymptotic notation
+
+| Notation | Meaning | Analogy |
+|---|---|---|
+| $f = O(g)$ | $f(n) \le c\,g(n)$ for all $n \ge n_0$ | ≤ (upper bound) |
+| $f = \Omega(g)$ | $f(n) \ge c\,g(n)$ for all $n \ge n_0$ | ≥ (lower bound) |
+| $f = \Theta(g)$ | both O and Ω | = (tight bound) |
+| $f = o(g)$ | $f/g \to 0$ | strictly less |
+| $f = \omega(g)$ | $f/g \to \infty$ | strictly greater |
+
+Useful facts:
+- Drop constants and lower-order terms: $3n^2 + 10n\log n + 7 = \Theta(n^2)$.
+- $\log_a n = \Theta(\log_b n)$ for any constant bases, so the base doesn't matter inside O.
+- $\log(n!) = \Theta(n \log n)$ (Stirling).
+- Any polynomial grows slower than any exponential: $n^{100} = o(2^n)$.
+- $\sum_{i=1}^{n} i = \frac{n(n+1)}{2} = \Theta(n^2)$; $\sum_{i=1}^{n} \frac{1}{i} = \Theta(\log n)$ (harmonic series); $\sum_{i=0}^{n} 2^i = 2^{n+1}-1$.
+
+### Counting loops
+
+```c
+for (i = 0; i < n; i++)            // n
+  for (j = 0; j < n; j++)          // × n      → Θ(n²)
+for (i = 1; i < n; i *= 2)         // log n    → Θ(log n)
+for (i = 0; i < n; i++)
+  for (j = 0; j < i; j++)          // 0+1+…+(n−1) = n(n−1)/2 → Θ(n²)
+for (i = 1; i <= n; i++)
+  for (j = 1; j <= n; j += i)      // n/1 + n/2 + … + n/n = n·H(n) → Θ(n log n)
+```
+
+**Space complexity** counts extra memory: auxiliary arrays, recursion stack depth, hash tables.
+
+<Callout type="interview">
+Always say what n is. For a graph, state complexity in V and E. For strings, use the length. For a matrix, use rows × columns.
+</Callout>

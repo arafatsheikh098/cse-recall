@@ -1,0 +1,64 @@
+---
+summary: How to design algorithms (divide & conquer, greedy, dynamic programming, graph search) and prove how fast they are. Every coding interview round tests this course.
+prereqs:
+  - Data Structures (heaps, hash tables, graphs, union-find)
+  - Discrete Mathematics (induction, recurrences, logarithms)
+focus:
+  - Stating and justifying time/space complexity, including recurrences via the master theorem
+  - Merge sort vs quicksort trade-offs; binary search variants
+  - Recognizing greedy vs DP problems; classic DP (knapsack, LCS, edit distance, LIS, coin change)
+  - Graph algorithms. BFS/DFS, topological sort, Dijkstra, Bellman-Ford, MST
+  - Interview patterns. Two pointers, sliding window, prefix sums, backtracking
+  - P, NP, NP-complete in plain words
+pitfalls:
+  - mistake: Using Dijkstra's algorithm on a graph with negative edge weights.
+    fix: Dijkstra assumes a finalized vertex never improves. With negative edges use **Bellman-Ford** (it also detects negative cycles).
+  - mistake: Applying a greedy choice to the 0/1 knapsack problem.
+    fix: Greedy by value/weight ratio is optimal only for the **fractional** knapsack. 0/1 knapsack needs dynamic programming.
+  - mistake: Saying quicksort is O(n log n) without qualification.
+    fix: Average O(n log n), worst case O(n²) (already-sorted input with a first/last pivot). Randomized pivots make the worst case very unlikely.
+  - mistake: Forgetting that the master theorem needs the form aT(n/b) + f(n).
+    fix: Recurrences like T(n) = T(n−1) + n or T(n) = T(n/3) + T(2n/3) + n need substitution or a recursion tree.
+  - mistake: Writing DP without defining the state first.
+    fix: Always write down what `dp[i][j]` means in words, then the recurrence, the base cases, and the order of filling.
+  - mistake: Claiming NP means "not polynomial".
+    fix: NP = problems whose solutions can be **verified** in polynomial time. P ⊆ NP; whether P = NP is open.
+  - mistake: Running a topological sort on a graph without checking for cycles.
+    fix: A topological order exists only for a DAG. In Kahn's algorithm, if fewer than V vertices are output, there's a cycle.
+  - mistake: Off-by-one errors in binary search.
+    fix: Pick one invariant (e.g. answer in `[lo, hi)`), keep it in every branch, and test on arrays of size 0, 1 and 2.
+---
+
+## Why this course matters
+
+Data Structures tells you *what* to store. Algorithms tells you *how* to solve a problem efficiently and how to prove it. Interviewers watch how you go from a brute-force idea to an optimal one, and whether you can name the paradigm that gets you there.
+
+<Mermaid code={`graph TD
+  A[Algorithm design] --> DC[Divide & conquer]
+  A --> G[Greedy]
+  A --> DP[Dynamic programming]
+  A --> GR[Graph search]
+  A --> BT[Backtracking / branch & bound]
+  DC --> MS[Merge sort, quicksort, binary search]
+  G --> MST[MST, Dijkstra, activity selection, Huffman]
+  DP --> KS[Knapsack, LCS, edit distance, MCM, Bellman-Ford, Floyd-Warshall]
+  GR --> TS[BFS, DFS, topological sort, SCC]
+  A --> NP[NP-completeness & approximation]`} caption="Topic map" />
+
+## From brute force to optimal: the interview script
+
+1. Restate the problem and clarify the input size and constraints.
+2. Give a brute-force solution and its complexity.
+3. Find the bottleneck. Repeated work suggests DP or memoization; searching suggests sorting, hashing or binary search; "best so far" suggests greedy or a heap.
+4. Improve, state the new complexity, and justify correctness.
+5. Code it, then test edge cases (empty input, one element, duplicates, negatives).
+
+| Input size n | Feasible complexity (≈10⁸ simple operations per second) |
+|---|---|
+| ≤ 10–12 | O(n!) |
+| ≤ 20–25 | O(2ⁿ) |
+| ≤ 500 | O(n³) |
+| ≤ 5,000 | O(n²) |
+| ≤ 10⁶ | O(n log n) |
+| ≤ 10⁸ | O(n) |
+| larger | O(log n) or O(1) |

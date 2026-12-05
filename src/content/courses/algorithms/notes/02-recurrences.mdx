@@ -1,0 +1,54 @@
+---
+title: Recurrences and the master theorem
+order: 2
+---
+
+Recursive algorithms are described by **recurrences**: merge sort is $T(n) = 2T(n/2) + \Theta(n)$.
+
+### Substitution method
+
+Guess the form, then prove it by induction. Example: guess $T(n) \le c\,n \log n$ for $T(n) = 2T(n/2) + n$:
+$T(n) \le 2c\frac{n}{2}\log\frac{n}{2} + n = cn\log n - cn + n \le cn\log n$ when $c \ge 1$. ✓
+
+### Recursion-tree method
+
+Draw the calls level by level and add up the work per level.
+
+For $T(n) = 2T(n/2) + n$: every level does n work and there are $\log_2 n$ levels, so the total is $\Theta(n \log n)$.
+
+For $T(n) = T(n/3) + T(2n/3) + n$: each level does at most n work, and the longest path has $\log_{3/2} n$ levels, so the total is $O(n \log n)$. (The master theorem can't handle this one.)
+
+### Master theorem
+
+For $T(n) = a\,T(n/b) + f(n)$ with $a \ge 1$, $b > 1$, compare $f(n)$ with $n^{\log_b a}$ (the work done at the leaves):
+
+| Case | Condition | Result |
+|---|---|---|
+| 1 (leaves dominate) | $f(n) = O(n^{\log_b a - \epsilon})$ | $T(n) = \Theta(n^{\log_b a})$ |
+| 2 (balanced) | $f(n) = \Theta(n^{\log_b a} \log^k n)$, $k \ge 0$ | $T(n) = \Theta(n^{\log_b a} \log^{k+1} n)$ |
+| 3 (root dominates) | $f(n) = \Omega(n^{\log_b a + \epsilon})$ and $a f(n/b) \le c f(n)$ for some $c < 1$ | $T(n) = \Theta(f(n))$ |
+
+| Recurrence | $n^{\log_b a}$ | Case | Answer | Algorithm |
+|---|---|---|---|---|
+| $T(n) = T(n/2) + 1$ | 1 | 2 | $\Theta(\log n)$ | Binary search |
+| $T(n) = 2T(n/2) + 1$ | n | 1 | $\Theta(n)$ | Tree traversal, max–min |
+| $T(n) = 2T(n/2) + n$ | n | 2 | $\Theta(n \log n)$ | Merge sort |
+| $T(n) = 2T(n/2) + n\log n$ | n | 2 (k = 1) | $\Theta(n \log^2 n)$ | |
+| $T(n) = 4T(n/2) + n^2$ | $n^2$ | 2 | $\Theta(n^2 \log n)$ | |
+| $T(n) = 8T(n/2) + n^2$ | $n^3$ | 1 | $\Theta(n^3)$ | Naive recursive matrix multiply |
+| $T(n) = 7T(n/2) + n^2$ | $n^{2.81}$ | 1 | $\Theta(n^{\log_2 7})$ | Strassen |
+| $T(n) = 3T(n/4) + n\log n$ | $n^{0.79}$ | 3 | $\Theta(n \log n)$ | |
+| $T(n) = 3T(n/2) + n$ | $n^{1.58}$ | 1 | $\Theta(n^{\log_2 3})$ | Karatsuba multiplication |
+
+### Recurrences the master theorem doesn't cover
+
+| Recurrence | Answer | Example |
+|---|---|---|
+| $T(n) = T(n-1) + 1$ | $\Theta(n)$ | Linear recursion, factorial |
+| $T(n) = T(n-1) + n$ | $\Theta(n^2)$ | Quicksort worst case, selection sort |
+| $T(n) = 2T(n-1) + 1$ | $\Theta(2^n)$ | Tower of Hanoi |
+| $T(n) = T(n-1) + T(n-2) + 1$ | $\Theta(\phi^n)$, $\phi \approx 1.618$ | Naive Fibonacci |
+
+<Callout type="tip">
+Why the master theorem works (proof idea): the recursion tree has $\log_b n$ levels, level i has $a^i$ nodes each doing $f(n/b^i)$ work, and there are $a^{\log_b n} = n^{\log_b a}$ leaves. The three cases ask whether the total is dominated by the leaves, spread evenly across levels, or dominated by the root.
+</Callout>
