@@ -1,0 +1,41 @@
+---
+title: Linear programming and the simplex method
+order: 8
+---
+
+A **linear program** maximizes or minimizes a linear objective subject to linear constraints. Standard form: maximize $c^Tx$ subject to $Ax \le b$, $x \ge 0$.
+
+**Example** (a production plan): maximize Z = 3x + 5y subject to x ≤ 4, 2y ≤ 12, 3x + 2y ≤ 18, x, y ≥ 0.
+
+### Graphical method (two variables)
+
+The constraints cut out a convex polygon, the **feasible region**. A linear objective attains its optimum at a **corner point** (vertex), so evaluate Z at each:
+
+| Corner | Z = 3x + 5y |
+|---|---|
+| (0, 0) | 0 |
+| (4, 0) | 12 |
+| (4, 3) | 27 |
+| **(2, 6)** | **36** |
+| (0, 6) | 30 |
+
+Optimum Z = **36** at x = 2, y = 6.
+
+Special cases: an **unbounded** objective (the region extends forever in an improving direction), **infeasible** (no point satisfies every constraint), and **multiple optima** (the objective is parallel to a binding edge).
+
+### The simplex method
+
+Moves from vertex to vertex, improving Z each time, until no improvement is possible.
+
+1. Add a **slack variable** to each ≤ constraint: x + s₁ = 4, 2y + s₂ = 12, 3x + 2y + s₃ = 18. Start at the origin with basis (s₁, s₂, s₃).
+2. **Entering variable**: the most negative entry in the objective row (Z − 3x − 5y = 0, so y enters).
+3. **Leaving variable** by the **minimum ratio test** (right-hand side ÷ positive entries of the entering column): s₂ gives 12/2 = 6, s₃ gives 18/2 = 9, so s₂ leaves.
+4. Pivot (row operations so y's column becomes a unit vector). Now y = 6, Z = 30, and the objective row is Z − 3x + 2.5s₂ = 30.
+5. x enters (−3). Ratios: s₁ gives 4/1 = 4, s₃ gives 6/3 = 2, so s₃ leaves. After pivoting: x = 2, y = 6, s₁ = 2, Z = **36**.
+6. The objective row is now Z + 1.5s₂ + s₃ = 36 with no negative coefficients: **optimal**.
+
+The final objective-row coefficients of the slacks (1.5 for constraint 2, 1 for constraint 3) are the **shadow prices**: how much Z would rise per extra unit of that resource. Constraint 1 has slack 2 left over and a shadow price of 0.
+
+For ≥ or = constraints, add **artificial variables** and use the Big-M or two-phase method. Every LP has a **dual** LP whose optimum equals the primal optimum (strong duality); the dual variables are the shadow prices.
+
+Simplex is exponential in the worst case but very fast in practice; interior-point methods are polynomial. Applications: production planning, diet and blending problems, transportation and assignment, network flows, scheduling and resource allocation. With integer variables it becomes integer programming (NP-hard, solved by branch and bound).

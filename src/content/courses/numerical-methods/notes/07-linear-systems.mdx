@@ -1,0 +1,50 @@
+---
+title: Solving linear systems numerically
+order: 7
+---
+
+### Direct methods
+
+- **Gaussian elimination with partial pivoting**: reduce to upper triangular form, choosing the largest pivot in each column, then back-substitute. About $\frac23n^3$ operations.
+- **Gauss–Jordan**: eliminate above and below each pivot to get the identity; about 50 % more work, convenient for inverses.
+- **LU (Doolittle or Crout)**: factor once, then solve each right-hand side in $O(n^2)$. **Cholesky** for symmetric positive-definite matrices.
+- **Tridiagonal systems** (from splines and 1-D PDEs): the Thomas algorithm in O(n).
+
+Direct methods give the exact answer apart from round-off in a fixed number of steps.
+
+### Iterative methods
+
+Start from a guess and improve it. Each sweep costs only a matrix-vector product, which is cheap for large **sparse** systems.
+
+Example: 4x + y + z = 6, x + 5y + 2z = 8, x + 2y + 6z = 9 (solution (1, 1, 1)), starting at (0, 0, 0).
+
+**Jacobi**: compute every new value from the **previous** iterate.
+
+$$
+x^{(k+1)} = \frac{6 - y^{(k)} - z^{(k)}}4, \quad y^{(k+1)} = \frac{8 - x^{(k)} - 2z^{(k)}}5, \quad z^{(k+1)} = \frac{9 - x^{(k)} - 2y^{(k)}}6
+$$
+
+| k | x | y | z |
+|---|---|---|---|
+| 1 | 1.5 | 1.6 | 1.5 |
+| 2 | 0.725 | 0.7 | 0.7167 |
+| 3 | 1.1458 | 1.1683 | 1.1458 |
+
+**Gauss–Seidel**: use each new value **immediately** in the same sweep.
+
+| k | x | y | z |
+|---|---|---|---|
+| 1 | 1.5 | 1.3 | 0.8167 |
+| 2 | 0.9708 | 1.0792 | 0.9785 |
+| 3 | 0.9856 | 1.0115 | 0.9986 |
+
+Gauss–Seidel typically converges about twice as fast and needs only one vector of storage; Jacobi updates are independent, so they parallelize well.
+
+**Convergence**: both converge for any start if the matrix is **strictly diagonally dominant** ($|a_{ii}| > \sum_{j \ne i}|a_{ij}|$ in every row); Gauss–Seidel also for symmetric positive-definite matrices. Rearrange equations to make the matrix diagonally dominant if possible. **SOR** (successive over-relaxation) accelerates Gauss–Seidel with a factor ω between 1 and 2; **conjugate gradient** is the modern choice for large symmetric positive-definite systems.
+
+| | Direct | Iterative |
+|---|---|---|
+| Cost | $O(n^3)$ (dense) | O(nonzeros) per sweep |
+| Result | Exact up to round-off | Approximate, to a tolerance |
+| Best for | Small/medium dense systems | Large sparse systems |
+| Fill-in | Can destroy sparsity | Preserves sparsity |
