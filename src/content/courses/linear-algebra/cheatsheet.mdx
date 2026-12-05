@@ -1,0 +1,60 @@
+---
+---
+
+## Matrix algebra
+
+- (m × n)(n × p) = m × p · AB ≠ BA in general · tr(AB) = tr(BA)
+- $(AB)^T = B^TA^T$ · $(AB)^{-1} = B^{-1}A^{-1}$ · $(A^T)^{-1} = (A^{-1})^T$
+- Symmetric $A^T = A$ · skew $A^T = -A$ · orthogonal $A^TA = I$ · idempotent $A^2 = A$
+- $A = \frac12(A + A^T) + \frac12(A - A^T)$
+
+## Determinants
+
+- 2 × 2: ad − bc · triangular: product of the diagonal
+- Swap rows: −det · scale a row by k: ×k · add a row multiple: unchanged
+- det(AB) = det A det B · det $A^T$ = det A · det $A^{-1}$ = 1/det A · det(kA) = $k^n$ det A
+- det(adj A) = $(\det A)^{n-1}$ · Cramer $x_i = \det A_i / \det A$
+
+## Inverse
+
+- $A^{-1} = \text{adj}A/\det A$ · 2 × 2: $\frac{1}{ad - bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}$
+- Gauss–Jordan: [A | I] → [I | $A^{-1}$]
+- Invertible ⇔ det ≠ 0 ⇔ rank n ⇔ independent columns ⇔ Ax = 0 only trivially ⇔ 0 not an eigenvalue
+
+## Rank and systems
+
+- Rank = pivots = independent rows = independent columns = largest non-zero minor
+- Row operations keep the row space, null space and rank (not the column space)
+- rank A ≠ rank [A | b]: none · = n: unique · = r, below n: infinite (n − r free variables)
+- Ax = 0 non-trivial ⇔ rank below n · general solution = particular + null space
+
+## Vector spaces
+
+- Independent ⇔ rank = number of vectors · more than n vectors in $\mathbb R^n$ are dependent
+- Basis = independent + spanning · dimension = size of any basis
+- Rank–nullity: rank + nullity = n (columns)
+- dim C(A) = dim C($A^T$) = r · dim N(A) = n − r · dim N($A^T$) = m − r
+- Gram–Schmidt: $u_k = v_k - \sum_{j} \frac{v_k \cdot u_j}{u_j \cdot u_j}u_j$
+
+## Eigenvalues
+
+- det(A − λI) = 0 · Σλ = trace · Πλ = det · triangular: diagonal entries
+- $A^k$: $\lambda^k$ · $A^{-1}$: 1/λ · A + cI: λ + c
+- Cayley–Hamilton: A satisfies its characteristic polynomial
+- Diagonalizable ⇔ n independent eigenvectors (geometric = algebraic multiplicity) · distinct λ ⇒ diagonalizable
+- Symmetric: real λ, orthogonal eigenvectors, $A = QDQ^T$ · positive definite ⇔ all λ > 0
+- $A^k = PD^kP^{-1}$
+
+## Factorizations
+
+- LU (PA = LU): solve systems, $O(n^3)$ once then $O(n^2)$ per b · Cholesky $LL^T$ for SPD
+- QR: least squares, eigenvalue algorithm · normal equations $A^TA\hat x = A^Tb$
+- SVD $U\Sigma V^T$: every matrix · σ = √eig($A^TA$) · rank = non-zero σ · best rank-k · PCA · condition number $\sigma_{\max}/\sigma_{\min}$
+
+## Vectors
+
+- a · b = |a||b| cos θ · |a × b| = |a||b| sin θ = parallelogram area
+- proj = $\frac{a \cdot b}{b \cdot b}b$ · [a b c] = det = volume, 0 ⇔ coplanar
+- a × (b × c) = (a · c)b − (a · b)c
+- ∇φ (steepest ascent) · ∇ · F (sources) · ∇ × F (rotation) · ∇ × ∇φ = 0 · ∇ · (∇ × F) = 0
+- Directional derivative = ∇φ · u (u a unit vector) · Stokes, Gauss divergence theorems
