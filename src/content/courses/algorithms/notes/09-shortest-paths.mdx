@@ -1,0 +1,65 @@
+---
+title: Shortest paths
+order: 9
+---
+
+| Algorithm | Problem | Negative edges? | Time | Paradigm |
+|---|---|---|---|---|
+| BFS | Single source, unweighted | n/a | O(V + E) | Graph search |
+| DAG relaxation | Single source on a DAG | ✅ | O(V + E) | DP in topological order |
+| **Dijkstra** | Single source, non-negative weights | ❌ | O((V + E) log V) with a binary heap | Greedy |
+| **Bellman-Ford** | Single source, any weights | ✅ + detects negative cycles | O(VE) | DP |
+| **Floyd-Warshall** | All pairs | ✅ (no negative cycles) | O(V³) | DP |
+| Johnson | All pairs, sparse | ✅ | O(VE log V) | Reweight + Dijkstra |
+
+**Relaxation**: if `d[u] + w(u, v) < d[v]`, set `d[v] = d[u] + w(u, v)` and `parent[v] = u`. Every algorithm here is a strategy for the order of relaxations.
+
+### Dijkstra
+
+Keep a min-priority queue keyed by tentative distance. Pop the closest unfinished vertex, **finalize** it, relax its outgoing edges.
+
+```python
+import heapq
+def dijkstra(adj, s):                 # adj[u] = [(v, w)]
+    dist = {s: 0}
+    pq = [(0, s)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]: continue      # stale entry
+        for v, w in adj[u]:
+            if d + w < dist.get(v, float('inf')):
+                dist[v] = d + w
+                heapq.heappush(pq, (dist[v], v))
+    return dist
+```
+
+On the MST example graph (undirected, from A): A 0, C 2, B 3, D 8, E 10, F 13. Path to F: A → C → B → D → E → F.
+
+**Why negative edges break it**: edges S→A 4, S→B 5, A→C −3, B→A −2, C→D 2, B→D 6. Dijkstra finalizes A = 4 before seeing S→B→A = 3, and reports C = 1, D = 3. The true answers (Bellman-Ford) are A 3, C 0, D 2.
+
+### Bellman-Ford
+
+Relax **every edge V − 1 times** (a shortest path has at most V − 1 edges). Then do one more pass: if anything still improves, there's a **negative-weight cycle** reachable from the source.
+
+On the graph above: S 0, A 3, B 5, C 0, D 2. No negative cycle.
+
+Used in distance-vector routing (RIP).
+
+### Floyd-Warshall
+
+$$d_k[i][j] = \min\big(d_{k-1}[i][j],\ d_{k-1}[i][k] + d_{k-1}[k][j]\big)$$
+
+"Shortest path from i to j using only vertices 1..k as intermediates". Three nested loops with **k outermost**.
+
+```python
+for k in range(n):
+    for i in range(n):
+        for j in range(n):
+            D[i][j] = min(D[i][j], D[i][k] + D[k][j])
+```
+
+A negative value on the diagonal (`D[i][i] < 0`) means a negative cycle. Also computes the **transitive closure** (Warshall's algorithm) with OR/AND instead of min/+.
+
+<Callout type="interview">
+"Which shortest-path algorithm would you use?" Ask: weighted or not? Negative weights? One source or all pairs? Dense or sparse? Then pick from the table and justify it.
+</Callout>

@@ -1,0 +1,50 @@
+---
+title: NP-completeness and coping with hardness
+order: 11
+---
+
+### The classes (decision problems)
+
+- **P**: solvable in polynomial time, $O(n^k)$. Sorting, shortest paths, MST, matching.
+- **NP**: a proposed solution (certificate) can be **verified** in polynomial time. Equivalently, solvable in polynomial time by a non-deterministic machine. P ⊆ NP.
+- **NP-hard**: at least as hard as every NP problem. Every NP problem reduces to it. It need not be in NP (e.g. the halting problem, optimization versions).
+- **NP-complete (NPC)**: in NP **and** NP-hard. The hardest problems in NP.
+
+<Mermaid code={`graph TD
+  subgraph NPH["NP-hard"]
+    NPC["NP-complete: SAT, 3-SAT, Clique, Vertex cover, Hamiltonian cycle, TSP decision, Subset sum, 0/1 Knapsack decision, Graph colouring"]
+    H["Halting problem, TSP optimization"]
+  end
+  subgraph NP
+    P["P: sorting, shortest path, MST, 2-SAT"]
+    NPC
+  end`} caption="If P ≠ NP (believed but unproven)" />
+
+### Reductions
+
+$A \le_p B$ (A reduces to B) means: a polynomial-time transformation turns any instance of A into an instance of B with the same answer. So **B is at least as hard as A**.
+
+To prove a new problem X is NP-complete:
+1. Show X ∈ NP (give a polynomial-time verifier).
+2. Reduce a **known** NP-complete problem **to** X.
+
+The direction matters: reduce *from* the known hard problem *to* the new one.
+
+**Cook–Levin theorem**: SAT is NP-complete (the first one). Chain: SAT → 3-SAT → Clique → Vertex Cover → …, 3-SAT → Subset Sum, Hamiltonian cycle → TSP.
+
+If **any** NP-complete problem has a polynomial algorithm, then P = NP.
+
+### Coping with NP-hardness
+
+1. **Exact but exponential**, fine for small n: backtracking, branch & bound, DP over subsets (TSP in $O(2^n n^2)$), pseudo-polynomial DP (knapsack in O(nW)).
+2. **Special cases**: 2-SAT, trees, bipartite graphs and DAGs often have polynomial algorithms.
+3. **Approximation algorithms** with a proven ratio:
+   - Vertex cover: take both endpoints of any uncovered edge, repeat. At most **2×** optimal.
+   - Metric TSP: MST + preorder walk is at most **2×** optimal; Christofides is **1.5×**.
+   - Set cover: greedy is within a factor of ln n.
+   - Knapsack has an FPTAS (arbitrarily close to optimal).
+4. **Heuristics** with no guarantee but good in practice: greedy, local search, hill climbing, simulated annealing, genetic algorithms, tabu search.
+
+<Callout type="exam">
+Common MCQ trap: "NP problems cannot be solved in polynomial time". False. Every problem in P is also in NP; we just don't know whether the NP-complete ones can be.
+</Callout>

@@ -1,0 +1,48 @@
+---
+title: Backtracking and branch & bound
+order: 10
+---
+
+**Backtracking** builds a solution one choice at a time and abandons (prunes) a partial solution as soon as it can't lead to a valid answer. It's a DFS over the **state-space tree**.
+
+```python
+def backtrack(state):
+    if is_solution(state):
+        record(state); return
+    for choice in candidates(state):
+        if is_valid(state, choice):       # prune early
+            apply(state, choice)
+            backtrack(state)
+            undo(state, choice)            # the "backtrack" step
+```
+
+### Classic problems
+
+| Problem | Choices per level | Worst-case size |
+|---|---|---|
+| Subsets / power set | include or exclude element i | $2^n$ |
+| Permutations | any unused element | $n!$ |
+| Combinations (choose k) | next element after the last | $\binom{n}{k}$ |
+| **N-Queens** | column for the queen in row r | $n!$ (heavily pruned) |
+| Sudoku | digit 1–9 for the next empty cell | $9^{\text{empty}}$ (pruned) |
+| Subset sum | include or exclude | $2^n$ |
+| Graph colouring (m colours) | colour of vertex i | $m^n$ |
+| Hamiltonian cycle | next unvisited neighbour | $n!$ |
+
+**N-Queens**: place n queens so none attack each other. Track used columns and both diagonals (`r − c` and `r + c`) in sets for O(1) checks. Number of solutions: n = 4 → **2**, n = 5 → 10, n = 6 → 4, n = 8 → **92**.
+
+**Subset sum**: set (3, 34, 4, 12, 5, 2), target 9 → (4, 5) and (3, 4, 2). Sort first, and stop a branch when the running sum exceeds the target.
+
+### Branch and bound
+
+Used for **optimization** problems. Like backtracking, but each node gets a **bound** on the best value reachable from it. If the bound can't beat the best solution found so far, prune the subtree.
+
+- 0/1 knapsack: the bound is the **fractional-knapsack** value of the remaining items (an optimistic estimate).
+- Travelling salesman: the bound is a reduced-cost-matrix or MST-based lower bound.
+- Exploration order: FIFO (BFS), LIFO (DFS) or **least-cost** (best bound first, using a priority queue).
+
+| | Backtracking | Branch & bound |
+|---|---|---|
+| Problem type | Decision / enumerate all | Optimization |
+| Search | DFS | DFS, BFS or best-first |
+| Prunes when | Constraint violated | Bound no better than current best |

@@ -1,0 +1,81 @@
+---
+title: Graph traversal, topological sort and SCC
+order: 8
+---
+
+Both traversals visit every vertex and edge once: **O(V + E)** with adjacency lists, O(V²) with a matrix.
+
+### BFS (breadth-first search)
+
+Explore level by level with a **queue**. Gives the **shortest path in edges** in an unweighted graph.
+
+```python
+from collections import deque
+def bfs(adj, s):
+    dist = {s: 0}
+    q = deque([s])
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            if v not in dist:              # mark when ENQUEUED, not when dequeued
+                dist[v] = dist[u] + 1
+                q.append(v)
+    return dist
+```
+
+### DFS (depth-first search)
+
+Go as deep as possible, then backtrack (recursion or an explicit **stack**). Record discovery and finish times.
+
+Edge types in a directed DFS: **tree**, **back** (to an ancestor, which means a **cycle**), **forward** (to a descendant), **cross** (everything else). An undirected DFS has only tree and back edges.
+
+Example (neighbours in alphabetical order): A–B, A–C, B–D, B–E, C–F, E–F, starting at A.
+- BFS: **A B C D E F**
+- DFS: **A B D E F C**
+
+| Use | BFS | DFS |
+|---|---|---|
+| Shortest path (unweighted) | ✅ | ❌ |
+| Cycle detection | ✅ (undirected) | ✅ (back edges, directed too) |
+| Topological sort | ✅ Kahn | ✅ reverse finish order |
+| Connected components, flood fill | ✅ | ✅ |
+| Bipartite check | ✅ 2-colouring | ✅ |
+| Memory | O(width) | O(depth) |
+
+### Topological sort
+
+A linear order of a **DAG**'s vertices so every edge u → v has u before v (task scheduling, build systems, course prerequisites).
+
+- **Kahn's algorithm (BFS)**: repeatedly output a vertex with in-degree 0 and remove its edges. If fewer than V vertices come out, the graph has a cycle.
+- **DFS**: output vertices in **reverse order of finishing time**.
+
+Example edges: 5→11, 7→11, 7→8, 3→8, 3→10, 11→2, 11→9, 11→10, 8→9. Kahn's, always taking the smallest available vertex: **3, 5, 7, 8, 11, 2, 9, 10**. A DAG can have many valid orders.
+
+### Strongly connected components (SCC)
+
+In a directed graph, an SCC is a maximal set where every vertex reaches every other.
+
+**Kosaraju's algorithm** (O(V + E)):
+1. Run DFS on G and record vertices by finish time.
+2. Reverse every edge (transpose graph).
+3. Run DFS on the transpose in **decreasing finish time**; each tree is one SCC.
+
+**Tarjan's algorithm** does it in one DFS using low-link values.
+
+Example edges: A→B, B→C, C→A, B→D, D→E, E→F, F→D, G→F, G→H, H→I, I→J, J→G, J→K. SCCs: **A B C**, **D E F**, **G H I J** and **K** on its own.
+
+<Mermaid code={`graph LR
+  subgraph S1[SCC 1]
+  A-->B-->C-->A
+  end
+  subgraph S2[SCC 2]
+  D-->E-->F-->D
+  end
+  subgraph S3[SCC 3]
+  G-->H-->I-->J-->G
+  end
+  B-->D
+  G-->F
+  J-->K`} caption="Collapsing each SCC to one node gives a DAG (the condensation graph)" />
+
+Related: **articulation points** and **bridges** (vertices/edges whose removal disconnects the graph) are found with DFS low-link values, also O(V + E).
