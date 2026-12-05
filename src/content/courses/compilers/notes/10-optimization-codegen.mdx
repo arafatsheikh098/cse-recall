@@ -1,0 +1,81 @@
+---
+title: Code optimization and code generation
+order: 10
+---
+
+Optimizations must preserve the program's meaning, should speed it up (or shrink it) on average, and must be worth the compile time.
+
+### Basic blocks and flow graphs
+
+A **basic block** is a maximal sequence of instructions entered only at the first and left only at the last. **Leaders** start blocks: (1) the first instruction; (2) any target of a jump; (3) any instruction right after a jump.
+
+```
+1) i = 1
+2) s = 0
+3) if i > n goto 8
+4) t1 = 4 * i
+5) s = s + a[t1]
+6) i = i + 1
+7) goto 3
+8) return s
+```
+
+Leaders: 1, 3, 4 and 8. Blocks: **B1** = 1–2, **B2** = 3, **B3** = 4–7, **B4** = 8. Flow graph edges: B1 → B2, B2 → B3 and B4, B3 → B2. The cycle B2 ⇄ B3 is a **loop** (B2 dominates B3, and B3 → B2 is a back edge). Running it with n = 4 and a = 3, 5, 7, 9 returns s = 24.
+
+### DAG for a basic block
+
+A DAG represents each distinct computation once, which finds **common subexpressions** automatically. For `a = b * -c + b * -c`, the node for `minus c` and the node for `b * (minus c)` are shared:
+
+```
+t1 = minus c
+t2 = b * t1
+a  = t2 + t2
+```
+
+Three instructions instead of six (same result: with b = 2, c = 3 both versions give −12).
+
+### Principal sources of optimization
+
+| Optimization | Before | After |
+|---|---|---|
+| **Constant folding** | `x = 2 * 3.14` | `x = 6.28` |
+| **Constant propagation** | `n = 10; y = n * 2` | `y = 20` |
+| **Common subexpression elimination** | `a = b + c; d = b + c` | `a = b + c; d = a` |
+| **Copy propagation** | `x = y; z = x + 1` | `z = y + 1` |
+| **Dead code elimination** | `x = 5;` (x never used) or `if (false) …` | removed |
+| **Loop-invariant code motion** | `while (i < n) { t = a * b; … }` | `t = a * b;` hoisted before the loop |
+| **Strength reduction** | `t1 = 4 * i` inside the loop | `t1 = t1 + 4` each iteration |
+| **Induction variable elimination** | Both i and t1 = 4i in the loop | Test t1 against 4n, drop i |
+| Loop unrolling | 4 iterations of one statement | One iteration of 4 statements |
+| Function inlining | Call to a small function | Its body inline |
+
+**Local** optimizations work within one basic block (DAGs); **global** ones work across blocks using **data-flow analysis**: reaching definitions (for constant propagation), live variables (for dead code and register allocation), available expressions (for global CSE).
+
+**Peephole optimization** looks at a small window of target instructions: remove redundant loads/stores (`MOV R0, a` then `MOV a, R0`), eliminate unreachable code and jumps to jumps, algebraic simplification (`x + 0`, `x * 1`), and use cheaper machine idioms (`x * 2` as a shift, `INC` for `+ 1`).
+
+### Code generation
+
+Issues the code generator handles:
+- **Instruction selection**: choose instruction sequences for each IR operation (tree tiling); cost depends on addressing modes.
+- **Register allocation**: decide which values live in registers. Build an **interference graph** (variables live at the same time interfere) and **colour** it with k colours for k registers; if that fails, **spill** some variables to memory.
+- **Instruction ordering**: schedule to avoid pipeline stalls; evaluation order affects register needs.
+
+A simple code generator keeps **register descriptors** (what each register holds) and **address descriptors** (where each variable's current value is) and uses `getReg` to choose registers.
+
+```
+// a = b * -c + b * -c with the DAG-optimized code
+LD  R1, c
+NEG R1, R1
+LD  R2, b
+MUL R1, R2, R1    // t2 = b * (minus c)
+ADD R1, R1, R1    // a = t2 + t2
+ST  a, R1
+```
+
+### Features of some common compilers
+
+| Language | Compiler characteristics |
+|---|---|
+| **FORTRAN** | Designed for numerical speed. Early compilers used static allocation (no recursion until Fortran 90) and pioneered loop optimization, array/vector optimizations and register allocation; arrays are column-major |
+| **Pascal** | Designed for one-pass compilation: declare before use, strong typing, nested procedures (access links/displays), range checking; Pascal-P compiled to portable P-code |
+| **C** | Separate compilation and linking, preprocessor, a small language close to the hardware, stack allocation with recursion, pointer arithmetic that limits alias analysis, undefined behaviour that lets optimizers assume more; GCC and Clang share a multi-pass architecture with a target-independent IR |
