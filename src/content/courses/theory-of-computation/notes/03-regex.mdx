@@ -1,0 +1,43 @@
+---
+title: Regular expressions, closure and regular grammars
+order: 3
+---
+
+### Regular expressions
+
+Built from ∅, ε and symbols with three **regular operations**: union $R_1 + R_2$ (or $R_1 \mid R_2$), concatenation $R_1R_2$, and Kleene star $R^*$ (zero or more). Precedence: star, then concatenation, then union. $R^+ = RR^*$.
+
+| Language over $\{0, 1\}$ | Regular expression |
+|---|---|
+| Ends in 01 | $(0+1)^*01$ |
+| Contains 101 | $(0+1)^*101(0+1)^*$ |
+| Exactly one 1 | $0^*10^*$ |
+| At least two 1s | $(0+1)^*1(0+1)^*1(0+1)^*$ |
+| No two consecutive 1s | $(0 + 10)^*(\varepsilon + 1)$ |
+| Even length | $((0+1)(0+1))^*$ |
+| Starts and ends with the same symbol | $0(0+1)^*0 + 1(0+1)^*1 + 0 + 1$ |
+
+The "no 11" expression was checked against every binary string up to length 8.
+
+Useful identities: $\varepsilon R = R$, $\varnothing R = \varnothing$, $R + \varnothing = R$, $(R^*)^* = R^*$, $\varnothing^* = \varepsilon$, $(a + b)^* = (a^*b^*)^*$, $R^*R^* = R^*$.
+
+### Kleene's theorem: regex ⇔ finite automata
+
+- **Regex → NFA** (Thompson's construction): build small ε-NFAs for symbols and combine them for union (new start with ε to both), concatenation (ε from the first's accept to the second's start) and star (loop back plus an ε bypass). Size is linear in the regex.
+- **DFA → regex**: **state elimination**. Convert to a generalized NFA whose edges carry regexes, then remove states one by one: a path $p \xrightarrow{R_1} q \xrightarrow{R_2} r$ with a self-loop $R_3$ on q becomes $p \xrightarrow{R_1R_3^*R_2} r$. Or use Arden's rule: $X = AX + B$ has solution $X = A^*B$ (when ε ∉ A).
+
+### Closure properties of regular languages
+
+Closed under **union, concatenation, star, intersection, complement, difference, reversal, homomorphism**. These give a quick way to prove regularity, or (combined with a known non-regular language) non-regularity: if L were regular, $L \cap a^*b^*$ would be too.
+
+**Decidable** questions for regular languages: membership, emptiness, finiteness, equivalence of two DFAs, and containment. All are easy because DFAs are finite.
+
+### Regular grammars
+
+A **right-linear** grammar has rules $A \to aB$, $A \to a$ or $A \to \varepsilon$. Each nonterminal is a state; $A \to aB$ is a transition. Right-linear (or left-linear) grammars generate exactly the regular languages; mixing left- and right-linear rules can generate non-regular languages.
+
+Strings ending in 01: $S \to 0S \mid 1S \mid 0B$, $B \to 1$.
+
+### Practice notes
+
+Real regex engines (`(a|b)*abb` in Java, Python, JavaScript) add backreferences and lookaround, which go **beyond** regular languages, and backtracking engines can take exponential time on patterns like `(a+)+b`. Engines based on automata (RE2, Rust's regex) guarantee linear time.

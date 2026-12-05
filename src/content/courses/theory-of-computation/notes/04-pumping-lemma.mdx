@@ -1,0 +1,48 @@
+---
+title: Non-regular languages and the pumping lemma
+order: 4
+---
+
+A finite automaton has finitely many states, so it can't count without bound. Languages like $a^nb^n$, balanced parentheses, palindromes and $\{ww\}$ are **not regular**.
+
+### Pumping lemma for regular languages
+
+If L is regular, there is a **pumping length** p such that every $s \in L$ with $|s| \ge p$ can be split $s = xyz$ with:
+1. $xy^iz \in L$ for every $i \ge 0$,
+2. $|y| > 0$,
+3. $|xy| \le p$.
+
+Why: a DFA with p states reading p symbols must repeat a state; the loop between the repeats is y and can be traversed any number of times.
+
+### Using it (proof by contradiction, as a game)
+
+1. Assume L is regular with pumping length p (you don't know p).
+2. **You** choose a string $s \in L$ with $|s| \ge p$, cleverly, in terms of p.
+3. The **adversary** chooses any split xyz satisfying conditions 2 and 3.
+4. **You** choose an i such that $xy^iz \notin L$, for every possible split.
+
+**$L = \{a^nb^n : n \ge 0\}$ is not regular.** Choose $s = a^pb^p$. Since $|xy| \le p$, y lies inside the a's: $y = a^k$ with k ≥ 1. Pump with i = 2: $a^{p+k}b^p \notin L$. Contradiction.
+
+**$L = \{ww^R\}$ (even palindromes) is not regular.** Choose $s = 0^p110^p$. Again y is all 0s from the first block; pumping makes the first block longer than the last, so it's no longer a palindrome.
+
+**$L = \{a^{n^2}\}$ is not regular.** Choose $s = a^{p^2}$. With $1 \le |y| \le p$, $xy^2z$ has length between $p^2 + 1$ and $p^2 + p < (p+1)^2$, so it's not a perfect square.
+
+**$L = \{0^m1^n : m \ne n\}$**: easier with closure. If L were regular, so would be its complement intersected with $0^*1^*$, which is $0^n1^n$. Contradiction.
+
+### Common mistakes
+
+- Picking a specific p (like 3). p is unknown; your string must be written in terms of p.
+- Showing one split fails. You must show **every** valid split fails (the $|xy| \le p$ condition usually forces y into a known block).
+- Using the lemma to "prove" a language regular. Some non-regular languages satisfy the pumping conditions.
+
+### Regular or not? Quick intuition
+
+| Language | Regular? | Reason |
+|---|---|---|
+| $a^nb^m$ | Yes | $a^*b^*$ |
+| $a^nb^n$ | No | Needs unbounded counting |
+| $a^nb^n$ with $n \le 100$ | Yes | Finite language |
+| Binary numbers divisible by 7 | Yes | Track remainder: 7 states |
+| Equal numbers of 01 and 10 substrings | Yes | They always differ by at most 1; it depends on first and last symbols |
+| Equal numbers of 0s and 1s | No | Unbounded count |
+| $\{ww : w \in \{0, 1\}^*\}$ | No | Must remember the whole first half |
