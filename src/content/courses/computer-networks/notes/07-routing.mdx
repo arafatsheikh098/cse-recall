@@ -1,0 +1,43 @@
+---
+title: Routing algorithms and protocols
+order: 7
+---
+
+**Forwarding** (data plane): look up the destination in the routing table and send the packet out the right interface, using **longest prefix match**. **Routing** (control plane): build those tables.
+
+Longest prefix match: with entries `10.0.0.0/8 → A` and `10.1.0.0/16 → B`, a packet to 10.1.5.5 goes to **B** (more specific). `0.0.0.0/0` is the **default route**.
+
+### Distance vector (Bellman-Ford)
+
+Each router knows only the cost to its neighbours. Periodically it sends its whole table (**distance vector**) to its neighbours, and updates: $D_x(y) = \min_v \big(c(x, v) + D_v(y)\big)$.
+
+- Simple, little memory, but slow convergence.
+- **Count-to-infinity** problem: when a link fails, routers can keep increasing each other's distance. Fixes: **split horizon** (don't advertise a route back to the neighbour you learned it from), **poison reverse** (advertise it back with infinite cost), maximum hop count, hold-down timers.
+- **RIP**: hop count metric, max **15** hops (16 = infinity), updates every 30 s, UDP port 520.
+
+### Link state (Dijkstra)
+
+Each router floods **link-state advertisements** (its links and costs) to **every** router, so all have the complete topology map, then runs **Dijkstra** to compute shortest paths.
+
+- Fast convergence, no count-to-infinity, more memory and CPU.
+- **OSPF**: cost based on bandwidth, hierarchical **areas** (area 0 is the backbone), runs directly over IP (protocol 89). **IS-IS** is similar.
+
+| | Distance vector | Link state |
+|---|---|---|
+| Knowledge | Neighbours' tables only | Full topology |
+| Shares | Whole table with neighbours | Own links with everyone |
+| Algorithm | Bellman-Ford | Dijkstra |
+| Convergence | Slow, loops possible | Fast |
+| Examples | RIP (EIGRP is an advanced hybrid) | OSPF, IS-IS |
+
+### Hierarchical routing: inside vs between networks
+
+- An **autonomous system (AS)** is a network under one administration (an ISP, a large company), identified by an AS number.
+- **Interior** gateway protocols (IGP) inside an AS: RIP, OSPF, IS-IS, EIGRP. Goal: best path.
+- **Exterior** gateway protocol between ASes: **BGP** (path vector, over TCP port 179). Goal: reachability under **policy** (business relationships), with loop prevention by checking the AS path.
+
+**Static routing**: entered manually, good for small/stub networks. **Dynamic**: protocols adapt to failures.
+
+### Multicast
+
+Deliver one stream to a group (class D, 224.0.0.0/4) without sending a copy per receiver. Hosts join groups with **IGMP**; routers build distribution trees (e.g. PIM, using reverse-path forwarding).

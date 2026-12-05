@@ -1,0 +1,55 @@
+---
+title: Transport layer, UDP and TCP connections
+order: 8
+---
+
+The transport layer provides **process-to-process** delivery using **port numbers** (16 bits). A connection is identified by the 4-tuple (source IP, source port, destination IP, destination port) plus protocol: a **socket pair**.
+
+Ports: **well-known** 0–1023, registered 1024–49151, dynamic/ephemeral 49152–65535.
+
+### UDP
+
+Header: **8 bytes** (source port, destination port, length, checksum). No connection, no ordering, no retransmission, no flow or congestion control; message boundaries are preserved.
+
+Use it for: DNS queries, DHCP, SNMP, VoIP and video calls, online games, streaming, and as the base for **QUIC** (HTTP/3).
+
+### TCP
+
+Connection-oriented, reliable, ordered **byte stream**, full duplex, with flow and congestion control.
+
+Header: **20–60 bytes**: ports, **sequence number** (byte number of the first data byte), **acknowledgement number** (next byte expected), header length, flags (**SYN, ACK, FIN, RST, PSH, URG**), **window** (receive window for flow control), checksum, urgent pointer, options (MSS, window scale, SACK, timestamps).
+
+### TCP vs UDP
+
+| | TCP | UDP |
+|---|---|---|
+| Connection | Yes (handshake) | No |
+| Reliability | ACKs, retransmission | None |
+| Order | Guaranteed | Not guaranteed |
+| Flow / congestion control | Yes | No |
+| Header | 20–60 bytes | 8 bytes |
+| Data unit | Byte stream | Message (datagram) |
+| Speed / latency | Higher overhead | Lower |
+| Used by | HTTP/1.1, HTTP/2, HTTPS, SMTP, FTP, SSH | DNS, DHCP, VoIP, games, streaming, QUIC |
+
+### Three-way handshake
+
+<Mermaid code={`sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: SYN, seq = x
+  S-->>C: SYN + ACK, seq = y, ack = x + 1
+  C->>S: ACK, seq = x + 1, ack = y + 1
+  Note over C,S: ESTABLISHED: data can flow`} caption="SYN consumes one sequence number; initial sequence numbers are random" />
+
+Why three and not two? Both sides must choose and **confirm** an initial sequence number, and an old duplicate SYN must not open a connection the client never asked for.
+
+**SYN flood** attack: send many SYNs and never complete the handshake, filling the server's half-open queue. Defence: **SYN cookies**.
+
+### Connection termination
+
+Four segments: FIN →, ← ACK, ← FIN, ACK →. Each direction closes independently (**half-close**). The side that closes first waits in **TIME_WAIT** for 2 × MSL so a lost final ACK can be resent and old segments die out.
+
+Key states: CLOSED → LISTEN (server) → SYN_SENT / SYN_RECEIVED → ESTABLISHED → FIN_WAIT_1 → FIN_WAIT_2 → TIME_WAIT → CLOSED; the passive closer goes CLOSE_WAIT → LAST_ACK → CLOSED.
+
+**RST** aborts a connection immediately (e.g. connecting to a closed port).

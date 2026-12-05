@@ -1,0 +1,44 @@
+---
+title: TCP reliability, flow control and congestion control
+order: 9
+---
+
+### Reliability
+
+- **Cumulative ACKs**: ACK n means "I've received every byte before n".
+- **Retransmission timeout (RTO)** based on measured RTT:
+  - $\text{EstimatedRTT} = (1 - \alpha)\,\text{EstimatedRTT} + \alpha\,\text{SampleRTT}$, α = 0.125
+  - $\text{DevRTT} = (1 - \beta)\,\text{DevRTT} + \beta\,|\text{SampleRTT} - \text{EstimatedRTT}|$, β = 0.25
+  - $\text{RTO} = \text{EstimatedRTT} + 4 \cdot \text{DevRTT}$
+  - Example: Est = 100 ms, Dev = 25 ms, new sample 120 ms → Dev = 23.75, Est = 102.5, **RTO = 197.5 ms**. (Karn's rule: don't take samples from retransmitted segments; double the RTO after each timeout.)
+- **Fast retransmit**: **3 duplicate ACKs** → resend the missing segment without waiting for the timeout.
+- **SACK** (selective acknowledgement) option reports which blocks arrived.
+
+### Flow control
+
+The receiver advertises its free buffer space in the **window** field (rwnd). The sender keeps unacknowledged data ≤ rwnd. If rwnd = 0, the sender sends periodic **window probes**. Avoiding tiny segments: **Nagle's algorithm** (sender) and delayed ACKs / Clark's solution (receiver) prevent **silly window syndrome**.
+
+### Congestion control
+
+The sender keeps a **congestion window** (cwnd) and sends at most **min(cwnd, rwnd)** unacknowledged bytes. Loss is read as a sign of congestion.
+
+| Phase | Rule |
+|---|---|
+| **Slow start** | Start at cwnd = 1 MSS (now often 10); **double every RTT** (+1 MSS per ACK) until cwnd reaches **ssthresh** |
+| **Congestion avoidance** | Above ssthresh, grow **+1 MSS per RTT** (additive increase) |
+| **Timeout** | ssthresh = cwnd / 2; cwnd = 1; back to slow start |
+| **3 duplicate ACKs** (Reno) | **Fast recovery**: ssthresh = cwnd / 2; cwnd = ssthresh (+3); continue in congestion avoidance |
+
+TCP **Tahoe** treats any loss like a timeout (cwnd → 1). TCP **Reno** adds fast recovery. This **AIMD** (additive increase, multiplicative decrease) makes competing flows converge to a fair share. Modern stacks use **CUBIC** (Linux default) or **BBR** (models bandwidth and RTT instead of reacting to loss).
+
+Example (Tahoe, ssthresh = 8 MSS, timeout during round 7): cwnd per RTT = 1, 2, 4, 8, 9, 10, **11** → timeout → ssthresh = 5 → 1, 2, 4, 5, 6 …
+
+<Mermaid code={`xychart-beta
+  title "TCP Tahoe cwnd (MSS) per round"
+  x-axis [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  y-axis "cwnd" 0 --> 12
+  line [1, 2, 4, 8, 9, 10, 11, 1, 2, 4, 5, 6]`} caption="Slow start, congestion avoidance, timeout, slow start to the new ssthresh 5" />
+
+<Callout type="interview">
+"Flow control vs congestion control?" Flow control: don't overwhelm the **receiver** (rwnd, set by the receiver). Congestion control: don't overwhelm the **network** (cwnd, estimated by the sender from loss/delay).
+</Callout>
