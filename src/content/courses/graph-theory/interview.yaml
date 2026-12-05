@@ -1,0 +1,99 @@
+questions:
+  - q: How would you find single points of failure in a computer network?
+    a: |-
+      Model routers as vertices and links as edges. A router whose failure disconnects the network is a **cut vertex**; a link whose failure disconnects it is a **bridge**. Tarjan's algorithm finds both in O(V + E) with one DFS: track each vertex's discovery time and low-link (the earliest discovery time reachable from its subtree using one back edge). A tree edge (u, v) is a bridge if low(v) > disc(u); u is a cut vertex if some child has low(v) ≥ disc(u) (the root if it has two or more DFS children).
+
+      To remove single points of failure, make the network 2-connected (every pair of routers on a common cycle), e.g. by adding links between blocks.
+    followUp: |-
+      How would you measure how robust the network is overall? (Vertex and edge connectivity: by Menger's theorem, κ equals the number of disjoint paths between the worst pair, computed with max-flow.)
+    tags: [connectivity]
+
+  - q: Explain the max-flow min-cut theorem and give a real application.
+    a: |-
+      In a network with capacities, the most flow you can send from s to t equals the smallest total capacity of edges you'd have to cut to separate s from t. Ford–Fulkerson finds it by repeatedly pushing flow along augmenting paths in the residual graph (which includes backward edges to undo earlier choices); Edmonds–Karp uses BFS paths for O(VE²). After the last augmentation, the vertices reachable from s form a minimum cut.
+
+      Applications: network bandwidth planning, bipartite matching (unit capacities), image segmentation (min cut between foreground and background), project selection, airline crew scheduling, and finding the bottleneck links in a pipeline.
+    followUp: |-
+      Why are backward edges necessary? (A greedy first path can block the optimum; backward edges let a later path reroute flow that was sent the wrong way.)
+    tags: [flow]
+
+  - q: How would you assign N workers to N tasks to minimize total cost?
+    a: |-
+      It's the assignment problem: a minimum-cost perfect matching in a complete bipartite graph. The **Hungarian method** solves it in O(n³): reduce rows and columns by their minimums, cover the zeros with the fewest lines, adjust by the smallest uncovered value until n lines are needed, then read the assignment from independent zeros. In code, use `scipy.optimize.linear_sum_assignment`. It can also be solved as min-cost flow or linear programming.
+
+      If you only need *some* valid assignment (no costs), use bipartite matching: Hopcroft–Karp in O(E√V).
+    followUp: |-
+      What if workers have preferences instead of costs, and you want no pair that would rather swap? (That's the stable marriage problem, solved by Gale–Shapley in O(n²).)
+    tags: [matching]
+
+  - q: Maximal vs maximum matching. How do you find a maximum matching?
+    a: |-
+      A **maximal** matching can't be extended by adding one more edge, but a larger matching may exist; a **maximum** matching has the largest possible size. Greedy gives a maximal matching (at least half the maximum).
+
+      Berge's theorem: a matching is maximum iff there's no **augmenting path** (alternating path between two unmatched vertices). So algorithms repeatedly find and flip augmenting paths: Kuhn's DFS algorithm (O(VE)) or Hopcroft–Karp (O(E√V)) for bipartite graphs, and Edmonds' blossom algorithm for general graphs, which handles odd cycles.
+    followUp: |-
+      Why are odd cycles a problem for simple augmenting-path search? (In a bipartite graph every alternating path has a consistent side; odd cycles break that, so the search can miss paths unless blossoms are contracted.)
+    tags: [matching]
+
+  - q: Euler tour vs Hamiltonian cycle. Why is one easy and the other hard?
+    a: |-
+      An Euler tour uses every edge once. It exists iff the graph is connected and every vertex has even degree, and Hierholzer's algorithm builds it in O(E). The condition is local: each visit enters and leaves a vertex through two edges.
+
+      A Hamiltonian cycle visits every vertex once. There's no local criterion; deciding existence is NP-complete. You can use sufficient conditions (Dirac: δ ≥ n/2), necessary ones (2-connected, 1-tough), or exponential algorithms like DP over subsets in O(n²2ⁿ).
+    followUp: |-
+      What's the Chinese postman problem? (Covering every edge at least once with minimum total length: add the cheapest pairing of odd-degree vertices by shortest paths, then take an Euler tour. It's polynomial, unlike TSP.)
+    tags: [euler, hamilton]
+
+  - q: How would you approach the travelling salesman problem in practice?
+    a: |-
+      For small n (≤ ~20) solve exactly with Held–Karp DP in O(n²2ⁿ) or branch and bound. For larger instances, use heuristics: build a tour with nearest neighbour, greedy edge selection or Christofides (≤ 1.5× optimal when distances obey the triangle inequality), then improve it with local search (2-opt, 3-opt, Lin–Kernighan) or metaheuristics (simulated annealing, genetic algorithms). Industrial solvers (Concorde, OR-Tools) combine these with integer programming and cutting planes.
+
+      Real routing problems add capacities, time windows and multiple vehicles (VRP), so a solver library is usually the right choice.
+    followUp: |-
+      Why does the triangle inequality matter for approximation? (Shortcutting a repeated vertex never increases cost, which the MST-doubling and Christofides bounds rely on; without it no constant factor is achievable unless P = NP.)
+    tags: [tsp]
+
+  - q: How would you schedule exams so that no student has two exams at the same time, using as few slots as possible?
+    a: |-
+      Build a conflict graph: each exam is a vertex, with an edge between exams that share a student. A valid schedule is a proper vertex colouring, and the minimum number of slots is the chromatic number χ(G).
+
+      Computing χ is NP-hard, so use greedy colouring with a good order (largest degree first, or DSatur, which picks the vertex with the most differently coloured neighbours). Bounds: ω(G) ≤ χ(G) ≤ Δ(G) + 1, so the largest group of mutually conflicting exams is a lower bound. Add constraints like room capacity on top.
+    followUp: |-
+      If every conflict came from overlapping time intervals, could you colour optimally? (Yes: interval graphs are perfect, and greedy colouring in order of start time uses exactly ω colours.)
+    tags: [colouring]
+
+  - q: What does Vizing's theorem say and where does edge colouring come up?
+    a: |-
+      Edge colouring gives edges at the same vertex different colours; each colour class is a matching. Vizing's theorem: for a simple graph the chromatic index χ′ is either Δ or Δ + 1. Bipartite graphs always achieve Δ (König), and complete graphs on an even number of vertices do too; odd complete graphs, odd cycles and the Petersen graph need Δ + 1.
+
+      Uses: scheduling round-robin tournaments (each round is a matching; K₂ₙ splits into 2n − 1 rounds), scheduling data transfers where each device can do one at a time, and assigning frequencies to links.
+    followUp: |-
+      How many rounds does a round-robin tournament with 8 teams need? (χ′(K₈) = 7.)
+    tags: [colouring]
+
+  - q: How do you test whether a graph is planar, and why would you care?
+    a: |-
+      Quick filters: a simple planar graph with n ≥ 3 has m ≤ 3n − 6 (m ≤ 2n − 4 if triangle-free), from Euler's formula n − m + f = 2. Exact characterization: Kuratowski's theorem (no subdivision of K₅ or K₃,₃). In practice use a linear-time algorithm (Hopcroft–Tarjan, Boyer–Myrvold), available in networkx as `check_planarity`, which also returns an embedding or a Kuratowski subgraph as a certificate.
+
+      It matters for circuit and PCB layout (wires that can't cross on one layer), map rendering, graph drawing, and because many NP-hard problems are easier on planar graphs.
+    followUp: |-
+      Is the Petersen graph planar? (No: it contains a subdivision of K₃,₃ and has a K₅ minor.)
+    tags: [planar]
+
+  - q: What is a perfect graph, and why do algorithm designers care?
+    a: |-
+      A graph is perfect if, in every induced subgraph, the chromatic number equals the size of the largest clique. Bipartite graphs, chordal graphs, interval graphs and comparability graphs are perfect; odd cycles of length ≥ 5 are the simplest non-perfect graphs. The strong perfect graph theorem says a graph is perfect iff it has no odd hole or odd antihole.
+
+      Algorithmically, colouring, maximum clique and maximum independent set are NP-hard in general but polynomial on perfect graphs, so recognizing that your conflict graph is, say, an interval graph turns a hard problem into a greedy one.
+    followUp: |-
+      Give a real problem that produces an interval graph. (Assigning meeting rooms or registers to time intervals; the minimum number of rooms equals the maximum number of overlapping intervals.)
+    tags: [perfect]
+
+  - q: How would you compute the "center" of a network, for example where to place a server?
+    a: |-
+      Compute all-pairs shortest-path distances (BFS from every vertex if unweighted, O(V·(V + E)); Dijkstra or Floyd–Warshall if weighted). Each vertex's eccentricity is its largest distance; the **center** is the set of vertices with minimum eccentricity (the radius), which minimizes worst-case latency. To minimize average latency instead, choose the vertex with the smallest total distance (the median). The diameter (max eccentricity) bounds the worst-case latency of the whole network.
+
+      For a tree, peel off leaves layer by layer; the last one or two vertices are the center.
+    followUp: |-
+      What's the relationship between radius and diameter? (rad ≤ diam ≤ 2·rad.)
+    tags: [distance]
