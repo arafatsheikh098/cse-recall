@@ -1,0 +1,62 @@
+---
+title: Stochastic processes and Markov chains
+order: 8
+---
+
+A **stochastic process** is a family of random variables $\{X(t)\}$ indexed by time: discrete time ($X_0, X_1, \dots$) or continuous time; discrete or continuous state space. Examples: the number of jobs in a server, a random walk, stock prices.
+
+### Discrete-time Markov chains
+
+The **Markov property**: the future depends only on the present state, not the past.
+
+$$
+P(X_{n+1} = j \mid X_n = i, X_{n-1}, \dots, X_0) = P(X_{n+1} = j \mid X_n = i) = p_{ij}
+$$
+
+The **transition matrix** P has rows summing to 1. n-step probabilities are the entries of $P^n$ (Chapman–Kolmogorov: $P^{(m+n)} = P^{(m)}P^{(n)}$).
+
+**Weather example**: states Sunny, Rainy.
+
+$$
+P = \begin{pmatrix} 0.8 & 0.2 \\ 0.4 & 0.6 \end{pmatrix}, \qquad P^2 = \begin{pmatrix} 0.72 & 0.28 \\ 0.56 & 0.44 \end{pmatrix}
+$$
+
+If it's sunny today, P(rainy in two days) = **0.28**.
+
+<Mermaid code={`graph LR
+  S((Sunny)) -->|0.8| S
+  S -->|0.2| R((Rainy))
+  R -->|0.4| S
+  R -->|0.6| R`} caption="Two-state weather chain" />
+
+### Stationary distribution
+
+A distribution π with $\pi P = \pi$ and $\sum \pi_i = 1$. For the weather chain: $\pi_S = 0.8\pi_S + 0.4\pi_R$ gives $\pi_S = 2\pi_R$, so **π = (2/3, 1/3)**: in the long run it's sunny two days in three.
+
+Classification:
+- **Irreducible**: every state reachable from every other.
+- **Aperiodic**: returns to a state aren't restricted to multiples of some d > 1.
+- **Recurrent** (returns with probability 1) vs **transient**; **absorbing** states can't be left.
+- An irreducible, aperiodic, finite chain (ergodic) has a unique stationary distribution, and $P^n$ converges to it from any start. The mean return time to state i is $1/\pi_i$.
+
+A 3-state chain with P = [[0.5, 0.5, 0], [0.25, 0.5, 0.25], [0, 0.5, 0.5]] has π = (0.25, 0.5, 0.25), so the mean return time to state 1 is 4 steps.
+
+Applications: PageRank (stationary distribution of a random surfer), text generation, weather and credit-rating models, MCMC sampling, queueing.
+
+### Continuous-time Markov chains
+
+The process stays in state i for an **exponential** time with rate $q_i$, then jumps. Described by a **generator (rate) matrix** Q with off-diagonal rates $q_{ij}$ and rows summing to 0. Stationary distribution: $\pi Q = 0$, $\sum \pi_i = 1$ (**balance equations**: rate out = rate in for each state).
+
+Machine example: fails at rate λ = 0.1 per hour, repaired at rate μ = 0.5 per hour. Balance: $\lambda\pi_{up} = \mu\pi_{down}$, so availability $\pi_{up} = \mu/(\lambda + \mu)$ = 0.5/0.6 ≈ **0.833**.
+
+### Birth–death processes
+
+A CTMC on 0, 1, 2, … that moves only to neighbours: births (arrivals) at rate $\lambda_n$, deaths (departures) at rate $\mu_n$. The balance equations between neighbouring states give
+
+$$
+\lambda_{n}\pi_n = \mu_{n+1}\pi_{n+1} \quad\Rightarrow\quad \pi_n = \pi_0 \prod_{k=0}^{n-1} \frac{\lambda_k}{\mu_{k+1}}
+$$
+
+with $\pi_0$ fixed by normalization. Every M/M/… queue is a birth–death process, which is where the queueing formulas come from.
+
+**Poisson process**: the counting process with independent increments, N(t) ~ Poisson(λt), exponential inter-arrival times. A pure birth process with constant rate.

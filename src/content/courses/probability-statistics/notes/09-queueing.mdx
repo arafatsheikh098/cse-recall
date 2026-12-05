@@ -1,0 +1,66 @@
+---
+title: Queueing models
+order: 9
+---
+
+**Kendall notation** A/S/c/K: arrival process / service distribution / number of servers / system capacity. M = Markovian (Poisson arrivals or exponential service), D = deterministic, G = general.
+
+Notation: λ = arrival rate, μ = service rate per server, ρ = λ/(cμ) = utilization, L = mean number in system, $L_q$ = mean in queue, W = mean time in system, $W_q$ = mean wait in queue.
+
+### Little's law
+
+$$
+L = \lambda W, \qquad L_q = \lambda W_q
+$$
+
+It holds for almost any stable system, regardless of distributions. 20 requests per hour each spending 0.25 hours in the system means an average of **5** in the system. Also $W = W_q + 1/\mu$.
+
+### M/M/1
+
+Poisson arrivals, exponential service, one server, unlimited queue. Stable iff **$\rho = \lambda/\mu < 1$**.
+
+| Quantity | Formula | λ = 8, μ = 10 per hour |
+|---|---|---|
+| Utilization | ρ = λ/μ | 0.8 |
+| P(system empty) | $P_0 = 1 - \rho$ | 0.2 |
+| P(n in system) | $(1 - \rho)\rho^n$; P(N ≥ n) = $\rho^n$ | P(N ≥ 3) = 0.512 |
+| L | $\rho/(1 - \rho)$ | **4** |
+| $L_q$ | $\rho^2/(1 - \rho)$ | 3.2 |
+| W | $1/(\mu - \lambda)$ | **0.5 h** |
+| $W_q$ | $\rho/(\mu - \lambda)$ | 0.4 h |
+
+Time in system is exponential with rate μ − λ: P(W > 0.5 h) = $e^{-1} \approx 0.368$.
+
+As ρ → 1, L and W blow up like 1/(1 − ρ): going from 80 % to 90 % utilization doubles the waiting time. That's why servers are not run near 100 % load.
+
+### M/M/1/K (finite capacity)
+
+At most K customers; arrivals finding the system full are **blocked** (lost).
+
+$$
+P_n = \frac{(1 - \rho)\rho^n}{1 - \rho^{K+1}} \quad (\rho \ne 1), \qquad \lambda_{\text{eff}} = \lambda(1 - P_K)
+$$
+
+λ = 8, μ = 10, K = 3: $P_0 \approx 0.339$, blocking probability $P_3 \approx$ **0.173**, L ≈ 1.225, $\lambda_{\text{eff}} \approx 6.61$, W = L/$\lambda_{\text{eff}}$ ≈ 0.185 h. Stable for any ρ because the queue can't grow without bound. Models router buffers and call centres with limited lines.
+
+### M/G/1 and the Pollaczek–Khinchine formula
+
+Poisson arrivals, **general** service time S with mean E[S] and variance Var(S), ρ = λE[S]:
+
+$$
+L_q = \frac{\lambda^2\,\text{Var}(S) + \rho^2}{2(1 - \rho)}
+$$
+
+λ = 8, E[S] = 0.1 h, SD 0.05 h: ρ = 0.8, $L_q$ = (64 × 0.0025 + 0.64)/0.4 = **2.0**, $W_q$ = 0.25 h. For deterministic service (**M/D/1**, Var = 0) $L_q$ = 1.6, exactly half of the M/M/1 value 3.2. **Variability causes waiting**: reducing service-time variance reduces queues even at the same mean.
+
+### M/M/c (several servers)
+
+With λ = 8 and two servers each at μ = 5 (ρ = 0.8): $P_0 = 1/9$, $L_q \approx 2.84$, $W_q \approx 0.356$ h, W ≈ 0.556 h. One fast server (μ = 10) gives a shorter W (0.5 h) but a longer queue wait; pooling servers in one queue beats separate queues.
+
+### Queueing networks
+
+- **Open network**: jobs arrive from outside and eventually leave. **Jackson's theorem**: with Poisson arrivals, exponential service and probabilistic routing, each node behaves like an independent M/M/1 with its total arrival rate (found from the traffic equations $\lambda_i = \gamma_i + \sum_j \lambda_j p_{ji}$).
+  Two servers in series with λ = 4, μ₁ = 6, μ₂ = 5: $L_1$ = 2, $L_2$ = 4, end-to-end W = (2 + 4)/4 = **1.5**.
+- **Closed network**: a fixed number of jobs circulates (e.g. N users each thinking then submitting requests). Solved by **mean value analysis** (MVA).
+
+Applications: capacity planning for web servers and databases, router buffer sizing, CPU scheduling analysis, call centre staffing, checkout lanes.
