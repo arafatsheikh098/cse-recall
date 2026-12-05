@@ -1,0 +1,128 @@
+---
+---
+
+All answers were computed in Python.
+
+## 1. Bisection
+
+Find the root of $x^3 - x - 2 = 0$ in [1, 2] with four bisection steps. How many steps guarantee an error below $10^{-6}$?
+
+<Solution>
+Midpoints: 1.5 (f = −0.125, root in [1.5, 2]), 1.75 (f = 1.609, [1.5, 1.75]), 1.625 (f = 0.666, [1.5, 1.625]), **1.5625** (f = 0.252). True root ≈ 1.52138.
+
+Need $2^{-n} \le 10^{-6}$, so **n = 20**.
+</Solution>
+
+## 2. Newton–Raphson
+
+Solve $x^3 - x - 2 = 0$ from $x_0 = 1.5$, and find √10 from $x_0 = 3$.
+
+<Solution>
+$x_{n+1} = x_n - \frac{x_n^3 - x_n - 2}{3x_n^2 - 1}$: 1.521739, 1.5213798, **1.5213797**.
+
+√10: $x_{n+1} = \frac12(x_n + 10/x_n)$: 3.166667, 3.162281, **3.1622777**.
+</Solution>
+
+## 3. Secant method
+
+Apply the secant method to $x^3 - x - 2$ starting from 1 and 2.
+
+<Solution>
+f(1) = −2, f(2) = 4. $x_2 = 2 - 4 \cdot \frac{1}{6} = 1.3333$. Continuing: 1.4627, 1.5312, 1.52093, **1.521376**.
+</Solution>
+
+## 4. Newton's forward and backward interpolation
+
+| x | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| y | 1 | 3 | 11 | 31 |
+
+Estimate y(0.5) and y(2.5).
+
+<Solution>
+Differences: Δ = 2, 8, 20; Δ² = 6, 12; Δ³ = 6.
+
+Forward, p = 0.5: 1 + 0.5(2) + (−0.125)(6) + (0.0625)(6) = **1.625**.
+
+Backward, p = −0.5: 31 + (−0.5)(20) + (−0.125)(12) + (−0.0625)(6) = **19.125**.
+
+(The data is $x^3 + x + 1$, so both are exact.)
+</Solution>
+
+## 5. Lagrange interpolation
+
+Find y(2) from (0, 1), (1, 3), (3, 55).
+
+<Solution>
+$1 \cdot \frac{(1)(-1)}{(-1)(-3)} + 3 \cdot \frac{(2)(-1)}{(1)(-2)} + 55 \cdot \frac{(2)(1)}{(3)(2)} = -\frac13 + 3 + \frac{55}3 =$ **21**. The polynomial is $8x^2 - 6x + 1$.
+</Solution>
+
+## 6. Least-squares line
+
+Fit y = a + bx to (1, 2), (2, 3), (3, 5), (4, 4), (5, 6).
+
+<Solution>
+Σx = 15, Σy = 20, Σxy = 69, Σx² = 55.
+
+20 = 5a + 15b and 69 = 15a + 55b ⇒ b = **0.9**, a = **1.3**: y = 1.3 + 0.9x.
+</Solution>
+
+## 7. Numerical integration
+
+Evaluate $\int_0^1 \frac{dx}{1 + x^2}$ with n = 6 by the trapezoidal rule, Simpson's 1/3 rule and Weddle's rule, and estimate π.
+
+<Solution>
+h = 1/6; y = 1, 0.97297, 0.9, 0.8, 0.69231, 0.59016, 0.5.
+
+Trapezoidal: $\frac{h}{2}[1.5 + 2(3.95544)]$ ≈ **0.784241**.
+
+Simpson: $\frac h3[1.5 + 4(0.97297 + 0.8 + 0.59016) + 2(0.9 + 0.69231)]$ ≈ **0.785398**, so π ≈ 3.141592.
+
+Weddle: $\frac{3h}{10}[1 + 5(0.97297) + 0.9 + 6(0.8) + 0.69231 + 5(0.59016) + 0.5]$ ≈ **0.785400**.
+
+Exact π/4 = 0.785398.
+</Solution>
+
+## 8. Numerical differentiation
+
+Estimate the derivative of sin x at x = 1 with h = 0.1 using forward and central differences.
+
+<Solution>
+Forward: (sin 1.1 − sin 1)/0.1 ≈ **0.49736**. Central: (sin 1.1 − sin 0.9)/0.2 ≈ **0.53940**. True cos 1 ≈ 0.54030: the central difference error (0.0009) is about 50× smaller than the forward one (0.0429).
+</Solution>
+
+## 9. Euler and RK4
+
+Solve y′ = x + y, y(0) = 1, to x = 0.2 with h = 0.1 by Euler and by RK4.
+
+<Solution>
+Euler: y(0.1) = 1 + 0.1(1) = 1.1; y(0.2) = 1.1 + 0.1(1.2) = **1.22**.
+
+RK4 step 1: $k_1$ = 0.1, $k_2$ = 0.1(0.05 + 1.05) = 0.11, $k_3$ = 0.1(0.05 + 1.055) = 0.1105, $k_4$ = 0.1(0.1 + 1.1105) = 0.12105. y(0.1) = 1 + (0.1 + 0.22 + 0.221 + 0.12105)/6 = 1.1103417. Step 2 gives y(0.2) ≈ **1.2428051**.
+
+Exact $2e^{0.2} - 1.2$ = 1.2428055.
+</Solution>
+
+## 10. Gauss–Seidel
+
+Solve 4x + y + z = 6, x + 5y + 2z = 8, x + 2y + 6z = 9 by Gauss–Seidel from (0, 0, 0), three iterations.
+
+<Solution>
+The matrix is strictly diagonally dominant, so it converges.
+
+1: x = 6/4 = 1.5, y = (8 − 1.5)/5 = 1.3, z = (9 − 1.5 − 2.6)/6 = 0.8167.
+
+2: (0.9708, 1.0792, 0.9785). 3: **(0.9856, 1.0115, 0.9986)** → exact (1, 1, 1).
+</Solution>
+
+## 11. Simplex
+
+Maximize Z = 3x + 5y subject to x ≤ 4, 2y ≤ 12, 3x + 2y ≤ 18, x, y ≥ 0.
+
+<Solution>
+Slacks s₁, s₂, s₃. **y** enters (−5); ratios 12/2 = 6 (s₂) and 18/2 = 9 (s₃), so s₂ leaves: y = 6, Z = 30.
+
+**x** enters (−3); ratios 4/1 = 4 (s₁) and 6/3 = 2 (s₃), so s₃ leaves: x = 2.
+
+Final objective row Z + 1.5s₂ + s₃ = 36, all non-negative: optimum **Z = 36 at (2, 6)**, matching the best corner point. Shadow prices 0, 1.5 and 1.
+</Solution>
