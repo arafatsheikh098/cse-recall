@@ -1,0 +1,84 @@
+---
+title: Trees and binary trees
+order: 6
+---
+
+A **tree** is a connected acyclic graph with a designated root. With n nodes it has exactly **n − 1 edges**.
+
+Terms: root, parent, child, sibling, leaf (no children), internal node, **depth** (edges from root to node), **height** (edges on the longest path from node down to a leaf; a single node has height 0), level, degree (number of children), subtree.
+
+### Binary tree facts (memorize these)
+
+| Fact | Formula |
+|---|---|
+| Max nodes at level i (root = level 0) | $2^i$ |
+| Max nodes in a tree of height h | $2^{h+1} - 1$ |
+| Min height with n nodes | $\lceil \log_2(n+1) \rceil - 1$ |
+| Leaves vs degree-2 nodes (any binary tree) | $n_0 = n_2 + 1$ |
+| Null pointers in a linked binary tree with n nodes | $n + 1$ |
+| Number of distinct binary tree shapes with n nodes | Catalan number $\frac{1}{n+1}\binom{2n}{n}$ |
+
+**Types**
+- **Full (strict)**: every node has 0 or 2 children.
+- **Complete**: all levels full except possibly the last, which is filled **left to right**. Heaps are complete, so they fit in an array.
+- **Perfect**: all internal nodes have 2 children and all leaves are on the same level.
+- **Balanced**: heights of left and right subtrees differ by at most 1 at every node (AVL definition).
+- **Skewed / degenerate**: every node has one child; really a linked list.
+
+**Array representation** (0-indexed): children of `i` are `2i+1`, `2i+2`; parent is `(i−1)/2`. (1-indexed: `2i`, `2i+1`, parent `i/2`.)
+
+### Traversals
+
+<Mermaid code={`graph TD
+  A((A)) --> B((B))
+  A --> C((C))
+  B --> D((D))
+  B --> E((E))
+  C --> F((F))`} caption="Example tree" />
+
+| Traversal | Order | Result for the tree above | Typical use |
+|---|---|---|---|
+| Preorder | Node, Left, Right | A B D E C F | Copy/serialize a tree |
+| Inorder | Left, Node, Right | D B E A F C | BST → sorted order |
+| Postorder | Left, Right, Node | D E B F C A | Delete/free a tree, evaluate expression trees |
+| Level order | BFS, level by level | A B C D E F | Shortest-depth questions, printing by level |
+
+```cpp
+void inorder(Node* r)  { if (!r) return; inorder(r->left); visit(r); inorder(r->right); }
+
+// Iterative inorder with an explicit stack
+void inorderIter(Node* r) {
+    stack<Node*> st;
+    while (r || !st.empty()) {
+        while (r) { st.push(r); r = r->left; }
+        r = st.top(); st.pop();
+        visit(r);
+        r = r->right;
+    }
+}
+
+// Level order with a queue
+void levelOrder(Node* r) {
+    if (!r) return;
+    queue<Node*> q; q.push(r);
+    while (!q.empty()) {
+        Node* x = q.front(); q.pop(); visit(x);
+        if (x->left) q.push(x->left);
+        if (x->right) q.push(x->right);
+    }
+}
+```
+
+All traversals are O(n) time. Recursive ones use O(h) stack space; level order uses O(w), where w is the maximum width.
+
+### Rebuilding a tree from traversals
+
+Inorder + preorder (or inorder + postorder) gives a **unique** tree. The first element of preorder (last of postorder) is the root; find it in the inorder sequence to split the left and right subtrees, then recurse.
+
+<Callout type="interview">
+Most tree questions are "recursion on subtrees": height = 1 + max(height(L), height(R)); count nodes; check if two trees are identical or mirror images; diameter; lowest common ancestor. Practice writing these in 3–5 lines each.
+</Callout>
+
+### Expression trees
+
+Internal nodes are operators, leaves are operands. Inorder gives infix (needs parentheses), preorder gives prefix, postorder gives postfix.

@@ -1,0 +1,37 @@
+---
+title: Augmented structures, tries and other useful structures
+order: 13
+---
+
+### Augmenting a data structure (syllabus method)
+
+1. Choose an underlying structure (often a red-black tree).
+2. Decide what extra information to store in each node.
+3. Verify the extra info can be **maintained in O(log n)** during inserts, deletes and rotations.
+4. Write the new operations that use it.
+
+**Order-statistic tree**: store `size` (number of nodes in the subtree) in each node of a red-black tree. Then:
+- `select(i)` (the i-th smallest key) and `rank(x)` (position of x in sorted order) both take **O(log n)**.
+- A rotation only changes the sizes of the two rotated nodes, so maintenance is O(1) per rotation.
+
+**Interval tree**: each node stores an interval [low, high], keyed by `low`, plus `max` = the largest `high` in its subtree. Searching for *any* interval that overlaps [a, b] takes O(log n): if the left child exists and `left.max ≥ a`, go left; otherwise go right. Used in scheduling and calendar conflicts, and for geometric/genomic range queries.
+
+### Trie (prefix tree)
+
+Each edge is a character, and a path from the root spells a prefix. Insert and search take **O(L)** for a key of length L, independent of how many keys are stored.
+
+Uses: autocomplete, spell check, IP routing (longest-prefix match), word games. The trade-off is memory: up to alphabet-size pointers per node.
+
+### Other structures worth recognizing
+
+| Structure | One-line summary | Typical query |
+|---|---|---|
+| **Segment tree** | Tree over array ranges | Range sum/min + point update, both O(log n) |
+| **Fenwick tree (BIT)** | Compact prefix-sum tree | Prefix sums + updates, O(log n) |
+| **Skip list** | Linked lists with express lanes | Expected O(log n) search; used in Redis sorted sets |
+| **LRU cache** | Hash map + doubly linked list | get/put in O(1), evict the least recently used |
+| **Bloom filter** | Bit array + k hash functions | "Definitely not present" or "maybe present"; no false negatives |
+
+<Callout type="interview">
+"Design an LRU cache with O(1) get and put." This is one of the most-asked design-a-data-structure questions. A hash map from key → list node, plus a doubly linked list ordered by recency. On access, move the node to the front. On insert when full, remove the tail and its map entry.
+</Callout>

@@ -1,0 +1,70 @@
+---
+summary: How data is organized in memory, and what each organization makes cheap or expensive. Almost every coding interview round is a test of this course.
+prereqs:
+  - Structured Programming in C (pointers, structs, recursion)
+  - Big-O notation (covered briefly in section 1)
+focus:
+  - Picking the right structure for a problem and justifying it with time/space complexity
+  - Linked list manipulation (reverse, detect cycle, find middle, merge)
+  - Stack/queue applications (balanced brackets, expression conversion, monotonic stack, BFS)
+  - Binary tree traversals and recursion on trees; BST properties
+  - Heaps / priority queues for top-k and scheduling problems
+  - Hash tables, collisions and load factor
+  - Union-Find for connectivity questions
+pitfalls:
+  - mistake: Saying a linked list gives O(1) insertion "anywhere".
+    fix: Insertion is O(1) only once you already hold a pointer to the position. Finding the position is O(n).
+  - mistake: Claiming build-heap is O(n log n).
+    fix: Bottom-up build-heap is O(n), because most nodes sit near the bottom and sift down only a short distance. Inserting n items one at a time is O(n log n).
+  - mistake: Assuming a BST always gives O(log n) search.
+    fix: Only a balanced BST does. Inserting sorted keys builds a skewed tree with height n, so operations become O(n). AVL and Red-Black trees fix this.
+  - mistake: Forgetting the `front == rear` ambiguity in an array-based circular queue.
+    fix: Either keep a `count`, or leave one slot empty so that "full" is `(rear + 1) % N == front`.
+  - mistake: Mixing up the hash table's average and worst case.
+    fix: Average O(1) assumes a good hash function and a bounded load factor. The worst case is O(n) when everything collides.
+  - mistake: Treating inorder traversal alone as enough to rebuild a binary tree.
+    fix: You need inorder plus preorder, or inorder plus postorder. Preorder plus postorder is not unique unless the tree is full.
+  - mistake: Using recursion on a tree or list of 10⁶ nodes without thinking about stack depth.
+    fix: Deep recursion can overflow the call stack. Use an explicit stack or an iterative version for skewed or very deep structures.
+  - mistake: Calling an array's dynamic append O(1) worst case.
+    fix: It is O(1) **amortized**. A single append that triggers a resize costs O(n).
+  - mistake: Writing union-find without path compression or union by rank.
+    fix: Without them a find can degrade to O(n). With both, operations take near-constant amortized time, O(α(n)).
+---
+
+## Why this course matters
+
+A data structure is a contract: it makes some operations cheap by making others expensive. Interviewers rarely ask you to recite a definition. They give a problem and watch whether you reach for the structure that turns an O(n²) idea into O(n log n) or O(n).
+
+<Mermaid code={`graph LR
+  DS[Data Structures] --> L[Linear]
+  DS --> NL[Non-linear]
+  DS --> H[Hashing]
+  L --> A[Array]
+  L --> LL[Linked list]
+  L --> S[Stack]
+  L --> Q[Queue / Deque]
+  NL --> T[Trees]
+  NL --> G[Graphs]
+  T --> BT[Binary tree]
+  T --> BST[BST / AVL / Red-Black]
+  T --> HP[Heap]
+  T --> BP[B / B+ tree]
+  T --> TR[Trie]
+  H --> HT[Hash table]
+  DS --> DSU[Disjoint set]`} caption="Topic map" />
+
+## How to choose a structure (the one table to remember)
+
+| You need… | Reach for | Why |
+|---|---|---|
+| Index access by position | Array / dynamic array | O(1) random access, cache friendly |
+| Frequent insert/delete in the middle while iterating | Linked list | O(1) splice once you hold the node |
+| Last-in-first-out, undo, nested structure | Stack | push/pop O(1) |
+| First-in-first-out, BFS, buffering | Queue / circular buffer | enqueue/dequeue O(1) |
+| Fast lookup by key, no order needed | Hash table | O(1) average |
+| Lookup by key **and** sorted order / range queries | Balanced BST (TreeMap) | O(log n), in-order is sorted |
+| Repeatedly get min/max | Heap (priority queue) | O(1) peek, O(log n) push/pop |
+| Prefix search on strings | Trie | O(length of key) |
+| "Are these two connected?" with merges | Disjoint set (Union-Find) | ~O(1) amortized |
+| Disk-based index | B+ tree | Few disk reads per lookup |

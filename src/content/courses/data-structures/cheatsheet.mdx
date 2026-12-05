@@ -1,0 +1,80 @@
+---
+---
+
+## Complexity of core operations
+
+| Structure | Access | Search | Insert | Delete | Notes |
+|---|---|---|---|---|---|
+| Array | O(1) | O(n) | O(n) | O(n) | O(log n) search if sorted |
+| Dynamic array | O(1) | O(n) | O(1)* end / O(n) middle | O(n) | *amortized |
+| Singly linked list | O(n) | O(n) | O(1) at head | O(1) given predecessor | |
+| Doubly linked list | O(n) | O(n) | O(1) given node | O(1) given node | |
+| Stack / Queue | n/a | O(n) | O(1) | O(1) | |
+| Hash table | n/a | O(1) avg, O(n) worst | O(1) avg | O(1) avg | load factor α = n/m |
+| BST (unbalanced) | n/a | O(h), worst O(n) | O(h) | O(h) | inorder = sorted |
+| AVL / Red-Black | n/a | O(log n) | O(log n) | O(log n) | rotations keep h = O(log n) |
+| Binary heap | O(1) peek | O(n) | O(log n) | O(log n) extract | build-heap **O(n)** |
+| Trie | n/a | O(L) | O(L) | O(L) | L = key length |
+| Union-Find | n/a | O(α(n)) find | O(α(n)) union | n/a | rank + path compression |
+| B+ tree | n/a | O(log n) | O(log n) | O(log n) | few disk I/Os, leaves linked |
+
+## Formulas
+
+- Row-major address: $B + w[(i-lr)\cdot C + (j-lc)]$
+- Column-major address: $B + w[(j-lc)\cdot R + (i-lr)]$
+- Max nodes at level i: $2^i$. Max nodes with height h: $2^{h+1}-1$
+- Leaves = degree-2 nodes + 1: $n_0 = n_2 + 1$
+- Null links in n-node binary tree: $n+1$
+- Distinct binary trees with n nodes: $\frac{1}{n+1}\binom{2n}{n}$ (n = 3 → 5)
+- Heap (0-indexed): children $2i+1, 2i+2$; parent $\lfloor (i-1)/2 \rfloor$
+- Tower of Hanoi moves: $2^n - 1$
+- Expected probes (open addressing, unsuccessful): $\frac{1}{1-\alpha}$
+- Comparison sort lower bound: $\Omega(n \log n)$
+
+## Traversals (tree: A → B, C; B → D, E; C → F)
+
+| Pre (NLR) | In (LNR) | Post (LRN) | Level |
+|---|---|---|---|
+| A B D E C F | D B E A F C | D E B F C A | A B C D E F |
+
+Unique tree from: **in + pre** or **in + post**. Not from pre + post (unless the tree is full).
+
+## Stack applications
+
+- Balanced brackets · infix → postfix (shunting-yard) · postfix evaluation · undo · DFS · recursion · monotonic stack (next greater element)
+- Precedence: `^` (right-assoc) > `* /` > `+ -`
+
+## Queue variants
+
+- Circular queue: full when `(rear+1) % N == front`, empty when `front == rear`
+- Deque: both ends. Priority queue: heap.
+- Queue from 2 stacks: O(1) amortized.
+
+## Hashing
+
+- Division method: choose m **prime**
+- Chaining: O(1 + α). Open addressing: linear (primary clustering), quadratic (secondary clustering), double hashing (best)
+- Open addressing deletes need **tombstones**
+- Rehash ×2 when α > threshold (Java: 0.75)
+
+## Balanced trees
+
+- **AVL**: |balance| ≤ 1; LL → R rotation, RR → L, LR → L then R, RL → R then L
+- **Red-Black**: root black; no red-red; equal black-height; height ≤ 2 log(n+1)
+- **B-tree order m**: ≤ m children, ≥ ⌈m/2⌉ (non-root), all leaves same depth
+- **B+ tree**: data only in leaves, leaves linked → range scans
+
+## Sorting
+
+| Sort | Average | Worst | Space | Stable |
+|---|---|---|---|---|
+| Bubble / Insertion | n² | n² | 1 | Yes |
+| Selection | n² | n² | 1 | No |
+| Merge | n log n | n log n | n | Yes |
+| Quick | n log n | n² | log n | No |
+| Heap | n log n | n log n | 1 | No |
+| Counting / Radix | n + k / d(n + b) | same | k / n + b | Yes |
+
+## Pick the structure
+
+LIFO → stack · FIFO/BFS → queue · key lookup → hash map · sorted + range → balanced BST · min/max repeatedly → heap · prefix → trie · connectivity → union-find · disk index → B+ tree · O(1) LRU → hash map + doubly linked list

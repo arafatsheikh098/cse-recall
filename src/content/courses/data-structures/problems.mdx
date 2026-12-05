@@ -1,0 +1,184 @@
+---
+---
+
+Exam-style problems. Try each on paper before opening the solution.
+
+## 1. Array address (row-major)
+
+`int A[-2..5][3..12]` is stored row-major from base address 500, with 2 bytes per element. Find the address of `A[3][7]`.
+
+<Solution>
+Rows: −2..5 → R = 8. Columns: 3..12 → C = 10.
+
+addr = 500 + 2 × [(3 − (−2)) × 10 + (7 − 3)] = 500 + 2 × (50 + 4) = 500 + 108 = **608**.
+</Solution>
+
+## 2. Same array, column-major
+
+Same array, but stored column-major. Address of `A[3][7]`?
+
+<Solution>
+addr = 500 + 2 × [(7 − 3) × 8 + (3 − (−2))] = 500 + 2 × (32 + 5) = 500 + 74 = **574**.
+</Solution>
+
+## 3. Infix to postfix and prefix
+
+Convert `A + B * (C - D) / E ^ F ^ G` to postfix and prefix.
+
+<Solution>
+`^` is right-associative, so `E ^ F ^ G` = `E ^ (F ^ G)` → postfix `E F G ^ ^`.
+
+`B * (C - D) / (E^F^G)`: `*` and `/` have equal precedence and are left-associative → `(B * (C-D)) / (E^F^G)`.
+
+**Postfix**: `A B C D - * E F G ^ ^ / +`
+
+**Prefix**: `+ A / * B - C D ^ E ^ F G`
+</Solution>
+
+## 4. Evaluate postfix
+
+Evaluate `6 2 3 + - 3 8 2 / + * 2 ^ 3 +`.
+
+<Solution>
+| Token | Stack |
+|---|---|
+| 6 2 3 | 6 2 3 |
+| + | 6 5 |
+| − | 1 |
+| 3 8 2 | 1 3 8 2 |
+| / | 1 3 4 |
+| + | 1 7 |
+| * | 7 |
+| 2 ^ | 49 |
+| 3 + | **52** |
+</Solution>
+
+## 5. Rebuild a tree
+
+Preorder: `A B D E C F G`, Inorder: `D B E A F C G`. Draw the tree and give its postorder.
+
+<Solution>
+Root = A (first in preorder). In the inorder sequence, `D B E` is left of A and `F C G` is right.
+
+Left: preorder `B D E`, so root B with children D and E. Right: preorder `C F G`, so root C with children F and G.
+
+<Mermaid code={`graph TD
+  A((A)) --> B((B))
+  A --> C((C))
+  B --> D((D))
+  B --> E((E))
+  C --> F((F))
+  C --> G((G))`} />
+
+**Postorder**: `D E B F G C A`
+</Solution>
+
+## 6. BST insert and delete
+
+Insert into an empty BST: 50, 30, 70, 20, 40, 60, 80, 35, 45. Then delete 30. Give the inorder and preorder after deletion.
+
+<Solution>
+Tree before deletion: 50 has children 30 and 70; 30 has 20 and 40; 40 has 35 and 45; 70 has 60 and 80.
+
+30 has two children. Its inorder successor is min(right subtree of 30) = **35**. Replace 30 with 35, then delete the old 35 (a leaf).
+
+Result: 50 → (35, 70); 35 → (20, 40); 40 → (–, 45); 70 → (60, 80).
+
+Inorder: 20 35 40 45 50 60 70 80 (still sorted ✓)
+
+Preorder: 50 35 20 40 45 70 60 80
+</Solution>
+
+## 7. Build a max-heap
+
+Build a max-heap from `[4, 1, 3, 2, 16, 9, 10, 14, 8, 7]` using bottom-up heapify. Show the final array.
+
+<Solution>
+n = 10, so heapify indices 4 down to 0 (0-indexed).
+
+- i=4 (16): children 7 → no change.
+- i=3 (2): children 14, 8 → swap with 14 → `[4,1,3,14,16,9,10,2,8,7]`
+- i=2 (3): children 9, 10 → swap with 10 → `[4,1,10,14,16,9,3,2,8,7]`
+- i=1 (1): children 14, 16 → swap with 16 → then 1 vs child 7 → swap → `[4,16,10,14,7,9,3,2,8,1]`
+- i=0 (4): children 16, 10 → swap with 16; 4 vs children 14, 7 → swap with 14; 4 vs children 2, 8 → swap with 8.
+
+**Final**: `[16, 14, 10, 8, 7, 9, 3, 2, 4, 1]`
+</Solution>
+
+## 8. AVL insertions
+
+Insert 10, 20, 30, 25, 28 into an empty AVL tree. Name each rotation.
+
+<Solution>
+- 10, 20, 30: 10 becomes unbalanced (−2), **RR case** → left rotation at 10. Tree: 20 → (10, 30).
+- 25: goes to 30's left. Balanced.
+- 28: goes under 25 (right). 30 now has balance +2 (left-heavy) and the new node is in the right subtree of its left child → **LR case**: left-rotate 25, then right-rotate 30. Subtree becomes 28 → (25, 30).
+
+Final: 20 → (10, 28); 28 → (25, 30).
+</Solution>
+
+## 9. Hashing with linear probing
+
+Table size 10, h(k) = k mod 10, linear probing. Insert 72, 27, 36, 24, 63, 81, 92, 101. Show the table.
+
+<Solution>
+| Key | h | Slot used |
+|---|---|---|
+| 72 | 2 | 2 |
+| 27 | 7 | 7 |
+| 36 | 6 | 6 |
+| 24 | 4 | 4 |
+| 63 | 3 | 3 |
+| 81 | 1 | 1 |
+| 92 | 2 | 2,3,4 taken → **5** |
+| 101 | 1 | 1..7 taken → **8** |
+
+Table: `[_, 81, 72, 63, 24, 92, 36, 27, 101, _]`. Notice the cluster from 1 to 8: that's **primary clustering**.
+</Solution>
+
+## 10. Double hashing
+
+m = 11, $h_1(k) = k \bmod 11$, $h_2(k) = 7 - (k \bmod 7)$. Insert 58, 14, 91, 25 (in that order).
+
+<Solution>
+- 58: h₁ = 3 → slot 3.
+- 14: h₁ = 3 (taken). h₂ = 7 − 0 = 7 → (3 + 7) mod 11 = **10**.
+- 91: h₁ = 3 (taken). h₂ = 7 − 0 = 7 → 10 (taken) → (3 + 14) mod 11 = **6**.
+- 25: h₁ = 3 (taken). h₂ = 7 − 4 = 3 → (3 + 3) mod 11 = 6 (taken) → (3 + 6) mod 11 = **9**.
+</Solution>
+
+## 11. Huffman code
+
+Frequencies: a:5, b:9, c:12, d:13, e:16, f:45. Build the Huffman codes and compute the total bits.
+
+<Solution>
+Merges (smallest two each time): 5+9=14 → 12+13=25 → 14+16=30 → 25+30=55 → 45+55=100.
+
+One valid code: f=0, c=100, d=101, a=1100, b=1101, e=111.
+
+Bits = 45·1 + 12·3 + 13·3 + 5·4 + 9·4 + 16·3 = 45 + 36 + 39 + 20 + 36 + 48 = **224** (vs 300 with fixed 3-bit codes).
+</Solution>
+
+## 12. Union-Find trace
+
+Elements 1–6. Union by rank with path compression: union(1,2), union(3,4), union(2,4), union(5,6), find(1)?, union(4,6). How many sets remain?
+
+<Solution>
+- `{1,2}`, `{3,4}`, then union(2,4) merges them → `{1,2,3,4}`
+- `{5,6}`
+- union(4,6) merges everything → **1 set** `{1..6}`.
+
+find(1) returned the root of `{1,2,3,4}` and compressed 1's path to point directly at that root.
+</Solution>
+
+## 13. Circular queue
+
+A circular queue of size 5 (one slot kept empty, so capacity 4) starts with front = rear = 0. Do: enqueue A, B, C; dequeue; enqueue D, E; enqueue F. What are front and rear, and what happens on enqueue F?
+
+<Solution>
+- Enqueue A, B, C → rear = 3. Dequeue → front = 1.
+- Enqueue D → rear = 4. Enqueue E → rear = (4 + 1) mod 5 = 0.
+- Enqueue F: full check `(rear + 1) % 5 == front` → `1 == 1` → **overflow**, F is rejected.
+
+Final: front = 1, rear = 0, queue holds B C D E.
+</Solution>

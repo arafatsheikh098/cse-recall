@@ -1,0 +1,63 @@
+---
+title: Binary search trees
+order: 7
+---
+
+**BST property**: for every node, all keys in the left subtree are **smaller** and all keys in the right subtree are **larger**. Consequence: an **inorder traversal visits keys in sorted order**.
+
+### Operations: all O(h)
+
+h is the height: **O(log n) if balanced, O(n) if skewed** (e.g. after inserting already-sorted keys).
+
+```cpp
+Node* search(Node* r, int k) {
+    while (r && r->key != k) r = (k < r->key) ? r->left : r->right;
+    return r;
+}
+
+Node* insert(Node* r, int k) {
+    if (!r) return new Node(k);
+    if (k < r->key) r->left = insert(r->left, k);
+    else if (k > r->key) r->right = insert(r->right, k);
+    return r;                                  // duplicates ignored
+}
+```
+
+**Min** = leftmost node; **max** = rightmost node.
+
+**Inorder successor** of x: if x has a right subtree, it's the minimum of that subtree. Otherwise it's the lowest ancestor whose left child is also an ancestor of x.
+
+### Deletion: three cases
+
+1. **Leaf**: just remove it.
+2. **One child**: replace the node with its child.
+3. **Two children**: replace the key with its **inorder successor** (min of the right subtree), or predecessor, then delete that successor node. The successor has at most one child, so this falls back to case 1 or 2.
+
+```cpp
+Node* erase(Node* r, int k) {
+    if (!r) return r;
+    if (k < r->key) r->left = erase(r->left, k);
+    else if (k > r->key) r->right = erase(r->right, k);
+    else {
+        if (!r->left)  { Node* t = r->right; delete r; return t; }
+        if (!r->right) { Node* t = r->left;  delete r; return t; }
+        Node* s = r->right; while (s->left) s = s->left;   // successor
+        r->key = s->key;
+        r->right = erase(r->right, s->key);
+    }
+    return r;
+}
+```
+
+<Callout type="interview">
+"Validate a BST." Checking only `left < node < right` at each node is **wrong**: a deep node can violate an ancestor's bound. Pass a (min, max) range down the recursion, or check that the inorder sequence is strictly increasing.
+</Callout>
+
+### BST vs hash table
+
+| | BST (balanced) | Hash table |
+|---|---|---|
+| Search/insert/delete | O(log n) worst | O(1) average, O(n) worst |
+| Sorted iteration, min/max, floor/ceiling, range queries | Yes, efficient | No |
+| Memory | Pointers per node | Array + buckets |
+| Examples | C++ `std::map`, Java `TreeMap` | C++ `unordered_map`, Java `HashMap`, Python `dict` |

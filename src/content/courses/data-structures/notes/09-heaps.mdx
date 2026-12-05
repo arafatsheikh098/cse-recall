@@ -1,0 +1,65 @@
+---
+title: Heaps and priority queues
+order: 9
+---
+
+A **binary heap** is a **complete binary tree** stored in an array that satisfies the **heap property**:
+- **Max-heap**: every parent ≥ its children, so the max is at the root.
+- **Min-heap**: every parent ≤ its children.
+
+A heap is **not** sorted: siblings have no order, and you cannot search a heap faster than O(n).
+
+### Operations
+
+| Operation | Cost | How |
+|---|---|---|
+| Peek max/min | O(1) | `A[0]` |
+| Insert | O(log n) | Append at the end, **sift up** (swap with parent while larger) |
+| Extract max/min | O(log n) | Move the last element to the root, **sift down** (swap with the larger child) |
+| Build heap from n items | **O(n)** | Call heapify (sift down) on indices n/2 − 1 down to 0 |
+| Increase/decrease key | O(log n) | Sift up or down |
+
+```cpp
+void siftDown(vector<int>& a, int n, int i) {          // max-heap "heapify"
+    while (true) {
+        int l = 2*i + 1, r = 2*i + 2, big = i;
+        if (l < n && a[l] > a[big]) big = l;
+        if (r < n && a[r] > a[big]) big = r;
+        if (big == i) return;
+        swap(a[i], a[big]); i = big;
+    }
+}
+void buildHeap(vector<int>& a) {
+    for (int i = a.size()/2 - 1; i >= 0; --i) siftDown(a, a.size(), i);
+}
+```
+
+**Why is build-heap O(n)?** About n/2 nodes are leaves (0 work), n/4 sift down at most 1 level, n/8 at most 2, and so on: $\sum_h \frac{n}{2^{h+1}} \cdot h = O(n)$.
+
+### Heapsort
+
+Build a max-heap, then repeatedly swap the root with the last element, shrink the heap by one, and sift down.
+
+- **O(n log n) in every case**, **in-place** (O(1) extra space).
+- **Not stable**, and in practice slower than quicksort because of poor cache behavior.
+
+### Priority queue uses
+
+- Dijkstra's and Prim's algorithms
+- OS/process scheduling, event simulation
+- **Top-k problems**: keep a **min-heap of size k** to find the k largest elements in O(n log k)
+- Median of a stream: a max-heap for the lower half plus a min-heap for the upper half
+- Merge k sorted lists: O(N log k)
+
+### Huffman coding (greedy + min-heap)
+
+Builds an optimal **prefix-free** code for compression:
+1. Put every symbol in a min-heap keyed by frequency.
+2. Repeatedly extract the two smallest, create a parent with frequency = their sum, and insert the parent.
+3. Left edge = 0, right edge = 1. Frequent symbols end up with short codes.
+
+Runs in O(n log n). No code is a prefix of another, so decoding is unambiguous.
+
+### Binomial heaps (syllabus topic)
+
+A collection of **binomial trees** $B_k$ (with $2^k$ nodes), at most one of each order, like the binary representation of n. The main benefit is that **union/merge takes O(log n)**, versus O(n) for binary heaps. Fibonacci heaps go further (O(1) amortized insert and decrease-key), which improves Dijkstra's theoretical bound to O(E + V log V).

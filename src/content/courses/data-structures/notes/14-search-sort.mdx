@@ -1,0 +1,46 @@
+---
+title: Searching and sorting summary
+order: 14
+---
+
+### Searching
+
+| Method | Requirement | Time |
+|---|---|---|
+| Linear search | none | O(n) |
+| Binary search | **sorted**, random access | O(log n) |
+| Hash lookup | hash table | O(1) average |
+| BST search | BST | O(h) |
+| Interpolation search | sorted and uniformly distributed | O(log log n) average, O(n) worst |
+
+```cpp
+int binarySearch(const vector<int>& a, int x) {
+    int lo = 0, hi = (int)a.size() - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;      // avoids int overflow of (lo+hi)
+        if (a[mid] == x) return mid;
+        if (a[mid] < x) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;
+}
+```
+
+Binary search also works "on the answer": find the first index where a monotone condition becomes true (lower_bound, minimum capacity, square root, and so on).
+
+### Sorting algorithms
+
+| Algorithm | Best | Average | Worst | Space | Stable | Notes |
+|---|---|---|---|---|---|---|
+| Bubble | O(n) | O(n²) | O(n²) | O(1) | Yes | O(n) best only with an early-exit flag |
+| Selection | O(n²) | O(n²) | O(n²) | O(1) | No | Fewest swaps: O(n) |
+| Insertion | O(n) | O(n²) | O(n²) | O(1) | Yes | Great for small or nearly-sorted input |
+| Merge | O(n log n) | O(n log n) | O(n log n) | O(n) | Yes | Linked lists, external sorting |
+| Quick | O(n log n) | O(n log n) | O(n²) | O(log n) | No | Fastest in practice; worst case with bad pivots |
+| Heap | O(n log n) | O(n log n) | O(n log n) | O(1) | No | Guaranteed bound, in place |
+| Counting | O(n + k) | O(n + k) | O(n + k) | O(k) | Yes | Small integer range k |
+| Radix | O(d(n + b)) | O(d(n + b)) | O(d(n + b)) | O(n + b) | Yes | d digits, base b |
+| Bucket | O(n + k) | O(n + k) | O(n²) | O(n) | Yes | Uniformly distributed input |
+
+- **Lower bound for comparison sorts is Ω(n log n)**: a decision tree with n! leaves has height ≥ log₂ n!.
+- **Stable** = equal keys keep their original relative order. This matters when you sort by multiple fields in sequence.
+- Library sorts: C++ `std::sort` is introsort (quick + heap + insertion). Python and Java (for objects) use **TimSort** (merge + insertion, stable).

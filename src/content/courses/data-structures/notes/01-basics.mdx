@@ -1,0 +1,26 @@
+---
+title: Basics, ADTs and complexity
+order: 1
+---
+
+**Data structure**: a way to store and organize data so that specific operations are efficient.
+**Abstract Data Type (ADT)**: the *what* (operations and their behavior, e.g. a Stack offers push/pop/peek). A data structure is the *how* (an array or a linked list implementing that stack).
+
+Operations every course asks about: **traversal, search, insertion, deletion, sorting, merging**.
+
+### Linear vs non-linear
+
+- **Linear**: elements form a sequence. Array, linked list, stack, queue.
+- **Non-linear**: hierarchical or networked. Trees, graphs.
+
+### Big-O in one minute
+
+$$f(n) = O(g(n)) \iff \exists\, c>0,\ n_0 : f(n) \le c\,g(n)\ \ \forall n \ge n_0$$
+
+- $O$: upper bound, $\Omega$: lower bound, $\Theta$: tight bound.
+- Growth order: $1 < \log n < \sqrt n < n < n\log n < n^2 < n^3 < 2^n < n!$
+- **Amortized** cost: the average cost per operation over a worst-case *sequence* of operations (e.g. dynamic-array append).
+
+<Callout type="interview">
+When you state a complexity, say which case you mean (best, average, worst, or amortized) and what $n$ is. "O(1) average, O(n) worst case for hash lookups" sounds much stronger than "O(1)".
+</Callout>

@@ -1,0 +1,51 @@
+---
+title: Hashing
+order: 10
+---
+
+A **hash table** maps a key to an array index with a **hash function** h(k), giving **O(1) average** insert, search and delete.
+
+### A good hash function
+
+- Deterministic, and fast to compute.
+- Spreads keys **uniformly** across buckets.
+- Uses all of the key (e.g. every character of a string).
+
+Common methods:
+- **Division**: $h(k) = k \bmod m$. Choose **m prime** and not close to a power of 2.
+- **Multiplication**: $h(k) = \lfloor m \cdot (kA \bmod 1) \rfloor$ with $0 < A < 1$ (Knuth suggests $A \approx 0.618$).
+- **Mid-square**, **folding** (split the key into parts and add them). Classic textbook methods.
+- Strings: polynomial rolling hash $\sum s_i \cdot p^i \bmod M$ (also used in Rabin–Karp).
+
+### Collisions
+
+Two keys with the same hash are unavoidable (pigeonhole principle). Two families of fixes:
+
+**1. Separate chaining**: each bucket holds a linked list (or a small tree). Expected chain length = **load factor** α = n/m. Search costs O(1 + α).
+
+**2. Open addressing**: all keys live in the table itself. On a collision, **probe** for another slot:
+
+| Probing | Sequence for attempt i | Problem |
+|---|---|---|
+| Linear | $(h(k) + i) \bmod m$ | **Primary clustering**: long runs of filled slots |
+| Quadratic | $(h(k) + c_1 i + c_2 i^2) \bmod m$ | **Secondary clustering**; may not reach every slot |
+| Double hashing | $(h_1(k) + i \cdot h_2(k)) \bmod m$ | Best spread; $h_2(k)$ must never be 0 |
+
+Deleting under open addressing needs a **tombstone** ("deleted") marker. If you just empty the slot, later searches stop too early.
+
+### Load factor and rehashing
+
+- Chaining tolerates α > 1. Open addressing needs $\alpha < 1$ and slows sharply as $\alpha \to 1$. Expected probes for an unsuccessful search ≈ $\frac{1}{1-\alpha}$.
+- When α crosses a threshold (Java `HashMap`: 0.75), **allocate a table about 2× larger and reinsert everything**. That one step is O(n), but inserts stay **O(1) amortized**.
+
+<Callout type="interview">
+"How does Java's HashMap work?" An array of buckets: `hash(key)` → index → a linked list per bucket, which turns into a **red-black tree** once it holds more than 8 entries (Java 8+). It resizes ×2 at load factor 0.75. Keys need consistent `equals()` and `hashCode()`: equal objects **must** have equal hash codes.
+</Callout>
+
+### Perfect hashing
+
+For a **static** set of keys, use two-level hashing: the first level hashes into buckets, and each bucket gets its own secondary table of size (bucket size)² with a collision-free hash. Gives **O(1) worst-case** lookup with O(n) expected total space. Used for compiler keyword tables.
+
+### Typical uses
+
+Dictionaries/maps and sets, caches, counting frequencies, deduplication, two-sum style lookups, symbol tables in compilers, database hash joins and indexes.

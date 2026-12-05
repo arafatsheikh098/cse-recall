@@ -1,0 +1,47 @@
+---
+title: Arrays and dynamic arrays
+order: 2
+---
+
+An **array** stores elements of one type in **contiguous memory**. That single fact gives you everything else:
+
+- Access by index is O(1): `address(A[i]) = base + i × w` (w = element size in bytes).
+- Insert or delete in the middle is O(n): everything after the position must shift.
+- Excellent **cache locality**: neighbours are loaded together, so scanning an array is very fast in practice.
+
+### Address calculation (exam favourite)
+
+For a 2-D array `A[R][C]` with lower bounds `lr`, `lc`, element size `w`, base address `B`:
+
+$$\text{Row-major: } \ \text{addr}(A[i][j]) = B + w\,[\,(i-lr)\cdot C + (j-lc)\,]$$
+
+$$\text{Column-major: } \ \text{addr}(A[i][j]) = B + w\,[\,(j-lc)\cdot R + (i-lr)\,]$$
+
+C/C++/Java/Python (NumPy default) use **row-major**. Fortran and MATLAB use **column-major**.
+
+<Callout type="exam">
+"A[10][20] is stored row-major starting at 1000, 4 bytes per element, indices from 0. Find the address of A[5][7]."
+→ 1000 + 4 × (5 × 20 + 7) = 1000 + 4 × 107 = **1428**.
+</Callout>
+
+### Dynamic arrays (vector, ArrayList, Python list)
+
+A fixed array that **doubles its capacity** when full. Copying all n elements on resize is O(n), but it happens so rarely that append is **O(1) amortized**.
+
+Why doubling works: after n appends, total copy work is $1 + 2 + 4 + \dots + n < 2n$, so the average per append is constant. Growing by a *fixed amount* (e.g. +10 each time) instead gives O(n²) total, i.e. O(n) per append.
+
+| Operation | Static array | Dynamic array |
+|---|---|---|
+| Access `A[i]` | O(1) | O(1) |
+| Append at end | n/a | O(1) amortized |
+| Insert/delete at position | O(n) | O(n) |
+| Search (unsorted) | O(n) | O(n) |
+| Search (sorted, binary search) | O(log n) | O(log n) |
+
+### Records (structs)
+
+A record groups fields of *different* types (`struct Student { int id; char name[30]; float cgpa; }`). An **array of records** is how tables were stored before databases. Field access is O(1) via a fixed offset.
+
+### Sparse matrices
+
+When most entries are 0, store only the non-zeros as **(row, col, value) triplets** or in CSR (compressed sparse row) format. This saves memory when non-zeros ≪ R × C.

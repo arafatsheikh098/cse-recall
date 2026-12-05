@@ -1,0 +1,74 @@
+---
+title: Linked lists
+order: 3
+---
+
+A linked list is a chain of **nodes**, each holding data and a pointer to the next node. Nodes can live anywhere in memory.
+
+<Mermaid code={`graph LR
+  H((head)) --> A["10 • next"] --> B["20 • next"] --> C["30 • next"] --> N[NULL]`} caption="Singly linked list" />
+
+| Variant | What's different | Use it when |
+|---|---|---|
+| Singly | `next` only | Stacks, simple lists |
+| Doubly | `prev` + `next` | Delete a given node in O(1), LRU cache, browser history |
+| Circular | last node points back to first | Round-robin scheduling, circular buffers |
+| With sentinel (dummy) node | A dummy head/tail that's never removed | Removes special cases for empty list / head insertion |
+
+### Core operations
+
+| Operation | Singly | Doubly |
+|---|---|---|
+| Access k-th | O(n) | O(n) |
+| Insert at head | O(1) | O(1) |
+| Insert at tail | O(n), or O(1) with a tail pointer | O(1) with tail |
+| Delete a node, given a pointer to it | O(n) (need the predecessor) | **O(1)** |
+| Search | O(n) | O(n) |
+
+```c
+typedef struct Node { int data; struct Node *next; } Node;
+
+Node* push_front(Node *head, int x) {
+    Node *n = malloc(sizeof(Node));
+    n->data = x; n->next = head;
+    return n;                      // new head
+}
+
+Node* delete_value(Node *head, int x) {
+    Node dummy = {0, head}, *p = &dummy;   // sentinel removes the "head" special case
+    while (p->next && p->next->data != x) p = p->next;
+    if (p->next) { Node *t = p->next; p->next = t->next; free(t); }
+    return dummy.next;
+}
+```
+
+### The four interview classics
+
+**1. Reverse a list** (iterative, O(n) time, O(1) space)
+
+```c
+Node* reverse(Node *head) {
+    Node *prev = NULL, *cur = head;
+    while (cur) {
+        Node *next = cur->next;   // save
+        cur->next = prev;         // flip
+        prev = cur; cur = next;   // advance
+    }
+    return prev;
+}
+```
+
+**2. Detect a cycle**: Floyd's tortoise and hare. `slow` moves 1 step, `fast` moves 2. If they meet, there's a cycle. To find the cycle's *start*, reset one pointer to head and move both 1 step at a time: they meet at the entry point.
+
+**3. Find the middle**: same two pointers. When `fast` reaches the end, `slow` is at the middle.
+
+**4. Merge two sorted lists**: walk both with a dummy head, always attaching the smaller node. O(n + m). This is the merge step of merge sort on lists.
+
+<Callout type="interview">
+"Delete a node when you're given only a pointer to that node (not the head)." Copy the *next* node's data into this node, then delete the next node. It doesn't work for the last node; mention that.
+</Callout>
+
+### Array vs linked list
+
+- Linked lists win at splicing (O(1) insert/delete at a known node) and never need resizing.
+- Arrays win at everything else: random access, memory overhead (no pointers), and above all **cache locality**. That's why `std::vector` usually beats `std::list` even for many middle inserts.

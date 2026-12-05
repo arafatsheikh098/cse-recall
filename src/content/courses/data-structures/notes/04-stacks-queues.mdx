@@ -1,0 +1,81 @@
+---
+title: Stacks, queues and deques
+order: 4
+---
+
+### Stack (LIFO)
+
+`push`, `pop`, `peek/top`, `isEmpty`, all O(1). Implement with an array (index `top`) or a linked list (push/pop at the head).
+
+**Overflow**: push on a full (array) stack. **Underflow**: pop on an empty stack.
+
+Where stacks appear:
+- Function calls (the **call stack** holds return addresses and local variables)
+- Undo/redo, browser back button
+- Balanced brackets, expression evaluation and conversion
+- DFS (explicitly, or implicitly via recursion)
+- **Monotonic stack**: "next greater element", "largest rectangle in histogram", stock span, all in O(n)
+
+```cpp
+// Balanced brackets: O(n)
+bool balanced(const string& s) {
+    stack<char> st;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') st.push(c);
+        else {
+            if (st.empty()) return false;
+            char o = st.top(); st.pop();
+            if ((c == ')' && o != '(') || (c == ']' && o != '[') || (c == '}' && o != '{')) return false;
+        }
+    }
+    return st.empty();
+}
+```
+
+### Infix → postfix (shunting-yard)
+
+Scan left to right:
+1. Operand → output.
+2. `(` → push.
+3. `)` → pop to output until `(`; discard the `(`.
+4. Operator *op* → while the stack top is an operator with **higher precedence**, or **equal precedence and op is left-associative**, pop it to output. Then push *op*.
+5. At the end, pop everything to output.
+
+Precedence: `^` (right-assoc) > `* /` > `+ -`.
+
+Example: `A + B * C - D` → `A B C * + D -`
+
+**Evaluate postfix**: operand → push; operator → pop *b*, pop *a*, push *a op b*. The order matters for `-` and `/`.
+
+<Callout type="exam">
+Prefix (Polish) puts operators first: `A + B * C` → `+ A * B C`. One trick: reverse the infix, swap `(` and `)`, convert to postfix, then reverse the result.
+</Callout>
+
+### Queue (FIFO)
+
+`enqueue` at the rear, `dequeue` from the front, both O(1).
+
+**Linear array queue problem**: after some dequeues, the front cells are wasted. Fix it with a **circular queue**:
+
+```c
+#define N 8
+int q[N], front = 0, rear = 0;            // one slot always left empty
+int isEmpty() { return front == rear; }
+int isFull()  { return (rear + 1) % N == front; }
+void enqueue(int x) { q[rear] = x; rear = (rear + 1) % N; }
+int  dequeue()      { int x = q[front]; front = (front + 1) % N; return x; }
+```
+
+### Variants
+
+| Structure | Insert | Remove | Notes |
+|---|---|---|---|
+| Queue | rear | front | BFS, scheduling, buffers |
+| Deque | both ends | both ends | Sliding-window maximum (monotonic deque), palindromes |
+| Priority queue | anywhere | highest priority first | Usually a **heap**: O(log n) insert/remove |
+| Input-restricted deque | one end | both ends | |
+| Output-restricted deque | both ends | one end | |
+
+<Callout type="interview">
+"Implement a queue using two stacks." Push onto `in`. To dequeue, if `out` is empty, pop everything from `in` onto `out`, then pop from `out`. Each element moves at most twice, so it's O(1) amortized.
+</Callout>

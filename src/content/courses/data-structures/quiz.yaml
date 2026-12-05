@@ -1,0 +1,291 @@
+questions:
+  - q: Which structure gives O(1) access to the i-th element?
+    options: [Singly linked list, Array, Binary search tree, Queue]
+    answer: 1
+    explanation: |-
+      Arrays are contiguous, so `addr(A[i]) = base + i × w` is computed directly.
+    difficulty: easy
+    tags: [arrays]
+
+  - q: |-
+      `A[1..10][1..15]` is stored row-major at base 100 with 1 byte per element. What is the address of `A[4][6]`?
+    options: ['150', '149', '151', '155']
+    answer: 0
+    explanation: |-
+      100 + 1 × [(4 − 1) × 15 + (6 − 1)] = 100 + 45 + 5 = **150**.
+    difficulty: medium
+    tags: [arrays]
+
+  - q: A dynamic array doubles its capacity when full. What is the amortized cost of append?
+    options: [O(1), O(log n), O(n), O(n log n)]
+    answer: 0
+    explanation: |-
+      Total copy work over n appends is $1 + 2 + 4 + \dots < 2n$, so the amortized cost per append is O(1).
+    difficulty: easy
+    tags: [arrays, complexity]
+
+  - q: In a singly linked list with only a head pointer, which operation is O(1)?
+    options: [Insert at tail, Delete the last node, Insert at head, Access the middle node]
+    answer: 2
+    explanation: |-
+      Inserting at the head only rewires the head pointer. Tail operations need a traversal unless you keep a tail pointer (and deleting the last node still needs its predecessor).
+    difficulty: easy
+    tags: [linked-list]
+
+  - q: Floyd's cycle detection uses which technique?
+    options: [Hashing visited nodes, Two pointers moving at different speeds, Reversing the list, Recursion with memoization]
+    answer: 1
+    explanation: |-
+      Slow moves 1 step and fast moves 2. They meet if and only if there's a cycle. O(1) extra space.
+    difficulty: easy
+    tags: [linked-list]
+
+  - q: What is the postfix form of `(A + B) * C - D / E`?
+    options: ['A B + C * D E / -', 'A B C + * D E / -', 'A B + C D * E / -', '+ A B * C - / D E']
+    answer: 0
+    explanation: |-
+      `(A+B)` → `A B +`; times C → `A B + C *`; `D / E` → `D E /`; subtract → `A B + C * D E / -`.
+    difficulty: medium
+    tags: [stack, expressions]
+
+  - q: |-
+      Evaluate the postfix expression `5 3 2 * + 4 -`.
+    options: ['7', '12', '15', '9']
+    answer: 0
+    explanation: |-
+      3 × 2 = 6; 5 + 6 = 11; 11 − 4 = **7**.
+    difficulty: easy
+    tags: [stack, expressions]
+
+  - q: Which data structure is used to convert infix to postfix?
+    options: [Queue, Stack, Heap, Hash table]
+    answer: 1
+    explanation: |-
+      Operators wait on a **stack** until an operator of lower precedence (or a closing parenthesis) arrives.
+    difficulty: easy
+    tags: [stack]
+
+  - q: In a circular queue of size N that keeps one slot empty, the queue is full when
+    options: ['front == rear', '(rear + 1) % N == front', 'rear == N - 1', '(front + 1) % N == rear']
+    answer: 1
+    explanation: |-
+      `front == rear` means empty. Leaving one slot unused makes "full" distinguishable: the next rear position would equal front.
+    difficulty: medium
+    tags: [queue]
+
+  - q: A queue is implemented with two stacks (lazy transfer). What is the amortized cost of dequeue?
+    options: [O(1), O(log n), O(n), O(n²)]
+    answer: 0
+    explanation: |-
+      Each element is pushed and popped at most twice in total, so the cost per operation averages to O(1), even though one dequeue can be O(n).
+    difficulty: medium
+    tags: [queue, stack]
+
+  - q: How many moves does Tower of Hanoi need for 6 disks?
+    options: ['63', '64', '36', '31']
+    answer: 0
+    explanation: |-
+      $2^6 - 1 = 63$.
+    difficulty: easy
+    tags: [recursion]
+
+  - q: What is the maximum number of nodes in a binary tree of height 4 (root at height 0)?
+    options: ['15', '16', '31', '32']
+    answer: 2
+    explanation: |-
+      $2^{h+1} - 1 = 2^5 - 1 = 31$.
+    difficulty: easy
+    tags: [trees]
+
+  - q: A binary tree has 20 leaves. How many nodes have exactly two children?
+    options: ['19', '20', '21', 'Cannot be determined']
+    answer: 0
+    explanation: |-
+      $n_0 = n_2 + 1$, so $n_2 = 20 - 1 = 19$.
+    difficulty: medium
+    tags: [trees]
+
+  - q: How many structurally different binary trees can be made with 3 nodes?
+    options: ['3', '5', '6', '8']
+    answer: 1
+    explanation: |-
+      The Catalan number $C_3 = \frac{1}{4}\binom{6}{3} = 5$.
+    difficulty: medium
+    tags: [trees]
+
+  - q: Preorder is `A B D E C F` and inorder is `D B E A F C`. What is the postorder?
+    options: ['D E B F C A', 'D B E F C A', 'E D B F C A', 'D E F B C A']
+    answer: 0
+    explanation: |-
+      Root A. Left subtree {D, B, E} has root B with children D and E. Right subtree {F, C} has root C with left child F. Postorder: **D E B F C A**.
+    difficulty: medium
+    tags: [trees]
+
+  - q: Which traversal of a binary search tree outputs keys in ascending order?
+    options: [Preorder, Inorder, Postorder, Level order]
+    answer: 1
+    explanation: |-
+      Inorder visits the left subtree (smaller keys), then the node, then the right subtree (larger keys).
+    difficulty: easy
+    tags: [bst]
+
+  - q: Inserting keys 1, 2, 3, …, n in that order into an empty (unbalanced) BST gives a search time of
+    options: [O(1), O(log n), O(n), O(n log n)]
+    answer: 2
+    explanation: |-
+      Each key becomes the right child of the previous one. The tree is a chain of height n − 1, so search is O(n).
+    difficulty: easy
+    tags: [bst]
+
+  - q: When deleting a BST node with two children, it is replaced by its
+    options: [Parent, Left child, Inorder successor or predecessor, Any leaf]
+    answer: 2
+    explanation: |-
+      The inorder successor (min of the right subtree) or predecessor (max of the left subtree) keeps the BST ordering intact.
+    difficulty: easy
+    tags: [bst]
+
+  - q: In an AVL tree, a node is inserted into the right subtree of the left child of an unbalanced node. Which rotation fixes it?
+    options: [Single right rotation, Single left rotation, Left-right double rotation, Right-left double rotation]
+    answer: 2
+    explanation: |-
+      That's the **LR case**: left-rotate the left child, then right-rotate the unbalanced node.
+    difficulty: medium
+    tags: [balanced-trees]
+
+  - q: Which is NOT a Red-Black tree property?
+    options: [The root is black, A red node cannot have a red child, Every path from a node to its NIL leaves has the same number of black nodes, Heights of left and right subtrees differ by at most 1]
+    answer: 3
+    explanation: |-
+      The height-difference rule is the **AVL** balance condition. Red-Black trees only guarantee the longest path is at most twice the shortest.
+    difficulty: medium
+    tags: [balanced-trees]
+
+  - q: Why are B+ trees preferred over binary search trees for database indexes?
+    options: [They use less CPU per comparison, Their high fan-out minimizes disk reads, They never need rebalancing, They support only equality search]
+    answer: 1
+    explanation: |-
+      Each node fills a disk block with many keys, so the tree is only a few levels deep and each lookup needs only a few block reads. Linked leaves also make range scans efficient.
+    difficulty: easy
+    tags: [balanced-trees, indexing]
+
+  - q: In a B+ tree, actual records (or record pointers) are stored in
+    options: [Root only, Internal nodes only, Leaf nodes only, Every node]
+    answer: 2
+    explanation: |-
+      Internal nodes only route searches. All data lives in the leaves, which are linked for sequential access.
+    difficulty: easy
+    tags: [indexing]
+
+  - q: What is the time complexity of building a binary heap from n unsorted elements using bottom-up heapify?
+    options: [O(log n), O(n), O(n log n), O(n²)]
+    answer: 1
+    explanation: |-
+      The sum over levels $\sum_h \frac{n}{2^{h+1}} h$ is O(n). Inserting one-by-one would be O(n log n).
+    difficulty: medium
+    tags: [heap]
+
+  - q: In a 0-indexed array heap, what is the index of the parent of the node at index 9?
+    options: ['4', '5', '3', '8']
+    answer: 0
+    explanation: |-
+      $\lfloor (9 - 1)/2 \rfloor = 4$.
+    difficulty: easy
+    tags: [heap]
+
+  - q: Which sorting algorithm is in-place and guaranteed O(n log n) in the worst case?
+    options: [Quicksort, Merge sort, Heapsort, Insertion sort]
+    answer: 2
+    explanation: |-
+      Heapsort is O(n log n) in all cases with O(1) extra space. Merge sort needs O(n) extra space, and quicksort's worst case is O(n²).
+    difficulty: medium
+    tags: [heap, sorting]
+
+  - q: |-
+      Keys 43, 36, 92, 87, 11, 4, 71, 13, 14 are inserted into a hash table of size 10 with h(k) = k mod 10 and linear probing. Where does 14 end up?
+    options: ['5', '8', '9', '0']
+    answer: 2
+    explanation: |-
+      43→3, 36→6, 92→2, 87→7, 11→1, 4→4. 71→1 (taken) → probes 2, 3, 4 (taken) → **5**. 13→3 → probes 4, 5, 6, 7 (taken) → **8**. 14→4 → probes 5, 6, 7, 8 (taken) → **9**.
+    difficulty: hard
+    tags: [hashing]
+
+  - q: Which collision-resolution technique suffers from primary clustering?
+    options: [Separate chaining, Linear probing, Double hashing, Perfect hashing]
+    answer: 1
+    explanation: |-
+      Linear probing creates long contiguous runs of occupied slots, and new keys landing anywhere in a run extend it.
+    difficulty: easy
+    tags: [hashing]
+
+  - q: With separate chaining and load factor α, the expected time for an unsuccessful search is
+    options: [O(1), O(1 + α), O(α²), O(log α)]
+    answer: 1
+    explanation: |-
+      Hash in O(1), then scan a chain of expected length α.
+    difficulty: medium
+    tags: [hashing]
+
+  - q: In open addressing, why is a deleted slot marked with a tombstone instead of being emptied?
+    options: [To save memory, So that searches for keys further along the probe sequence don't stop early, To speed up insertion, Because the hash function changes]
+    answer: 1
+    explanation: |-
+      Searching stops at an empty slot. If you empty a slot in the middle of a probe chain, keys placed after it become unreachable.
+    difficulty: medium
+    tags: [hashing]
+
+  - q: Space needed by an adjacency list for a graph with V vertices and E edges?
+    options: [O(V), O(E), O(V + E), O(V²)]
+    answer: 2
+    explanation: |-
+      One list head per vertex plus one entry per edge (two for undirected).
+    difficulty: easy
+    tags: [graphs]
+
+  - q: Which traversal finds the shortest path (fewest edges) in an unweighted graph?
+    options: [DFS, BFS, Inorder, Topological sort]
+    answer: 1
+    explanation: |-
+      BFS explores vertices in order of increasing distance from the source.
+    difficulty: easy
+    tags: [graphs]
+
+  - q: With union by rank and path compression, the amortized cost per Union-Find operation is
+    options: [O(1) exactly, O(α(n)), O(log n), O(n)]
+    answer: 1
+    explanation: |-
+      Tarjan's bound: O(α(n)), the inverse Ackermann function, which is at most 4 for all practical n.
+    difficulty: medium
+    tags: [disjoint-set]
+
+  - q: Which data structure is best for autocomplete on a dictionary of words?
+    options: [Hash table, Trie, Heap, Queue]
+    answer: 1
+    explanation: |-
+      A trie walks the prefix in O(L), then enumerates the words in that subtree. A hash table can't answer prefix queries.
+    difficulty: easy
+    tags: [trie]
+
+  - q: An LRU cache with O(1) get and put is typically built from
+    options: [A heap and an array, A hash map and a doubly linked list, Two stacks, A BST and a queue]
+    answer: 1
+    explanation: |-
+      The hash map finds the node in O(1). The doubly linked list moves it to the front or evicts from the tail in O(1).
+    difficulty: medium
+    tags: [design]
+
+  - q: Which of these sorting algorithms is NOT stable?
+    options: [Merge sort, Insertion sort, Quicksort, Counting sort]
+    answer: 2
+    explanation: |-
+      Partitioning swaps elements over long distances, so equal keys can change their relative order.
+    difficulty: easy
+    tags: [sorting]
+
+  - q: Binary search on a sorted array of 1,000,000 elements needs at most about how many comparisons?
+    options: ['10', '20', '100', '1000']
+    answer: 1
+    explanation: |-
+      $\lceil \log_2 10^6 \rceil = 20$.
+    difficulty: easy
+    tags: [searching]

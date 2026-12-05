@@ -1,0 +1,209 @@
+cards:
+  - q: What is the difference between an ADT and a data structure?
+    a: |-
+      An ADT defines *what* operations exist and how they behave (e.g. Stack with push/pop). A data structure is a concrete *implementation* of it (an array-based or linked stack).
+    tags: [basics]
+  - q: What does "amortized O(1)" mean for dynamic-array append?
+    a: |-
+      Averaged over any sequence of n appends, the cost per append is constant. An individual append that triggers a resize is O(n), but doubling makes resizes rare: total copy work is less than 2n.
+    tags: [arrays, complexity]
+  - q: Row-major address formula for A[i][j]?
+    a: |-
+      $B + w\,[(i-lr)\cdot C + (j-lc)]$ where B = base address, w = element size, C = number of columns, lr/lc = lower bounds.
+    tags: [arrays]
+  - q: Why are arrays usually faster than linked lists in practice, even at equal Big-O?
+    a: |-
+      **Cache locality.** Array elements are contiguous, so the CPU loads neighbours in the same cache line and prefetches ahead. Linked-list nodes are scattered, so each step can be a cache miss.
+    tags: [arrays, linked-list]
+  - q: Cost of deleting a node given only a pointer to it, singly vs doubly linked list?
+    a: |-
+      Singly: O(n), because you must find the predecessor (or use the copy-next-node trick, which fails for the last node). Doubly: **O(1)** using `prev`.
+    tags: [linked-list]
+  - q: How does Floyd's cycle detection work?
+    a: |-
+      Slow pointer moves 1 step, fast moves 2. If there's a cycle they meet inside it. To find the cycle's start, reset one pointer to the head and move both 1 step at a time: they meet at the entry node. O(n) time, O(1) space.
+    tags: [linked-list]
+  - q: What is a sentinel (dummy) node and why use one?
+    a: |-
+      A permanent dummy node at the head (and/or tail) of a list. It removes special cases for an empty list and for inserting or deleting at the head, so the code becomes simpler and less bug-prone.
+    tags: [linked-list]
+  - q: Stack overflow vs underflow?
+    a: |-
+      **Overflow**: push onto a full stack. **Underflow**: pop or peek on an empty stack.
+    tags: [stack]
+  - q: Name five applications of a stack.
+    a: |-
+      Function call management (call stack), balanced-bracket checking, infix → postfix conversion and postfix evaluation, undo/redo, DFS/backtracking, and monotonic-stack problems (next greater element).
+    tags: [stack]
+  - q: Convert `A * (B + C) - D` to postfix.
+    a: |-
+      `A B C + * D -`
+    tags: [stack, expressions]
+  - q: How do you evaluate a postfix expression?
+    a: |-
+      Scan left to right. Operand → push. Operator → pop **b**, pop **a**, push **a op b**. The final stack top is the answer. Order matters for − and /.
+    tags: [stack, expressions]
+  - q: Circular queue (size N, one slot left empty) full and empty conditions?
+    a: |-
+      Empty: `front == rear`. Full: `(rear + 1) % N == front`.
+    tags: [queue]
+  - q: How do you implement a queue using two stacks?
+    a: |-
+      Enqueue → push onto `in`. Dequeue → if `out` is empty, move everything from `in` to `out`, then pop `out`. Each element moves at most twice, so it's **O(1) amortized**.
+    tags: [queue, stack]
+  - q: What is a deque, and give one classic use.
+    a: |-
+      A double-ended queue: insert and delete at both ends in O(1). Classic use: **sliding window maximum** with a monotonic deque in O(n).
+    tags: [queue]
+  - q: What two things does every recursive function need?
+    a: |-
+      A **base case** that stops recursion, and a **recursive case** that makes progress toward the base case.
+    tags: [recursion]
+  - q: Minimum moves for Tower of Hanoi with n disks?
+    a: |-
+      $2^n - 1$, from $T(n) = 2T(n-1) + 1$.
+    tags: [recursion]
+  - q: What is tail recursion?
+    a: |-
+      The recursive call is the last operation of the function. A compiler can turn it into a loop (tail-call optimization), so stack use drops from O(n) to O(1).
+    tags: [recursion]
+  - q: Max number of nodes in a binary tree of height h?
+    a: |-
+      $2^{h+1} - 1$ (height counted in edges; a single node has height 0).
+    tags: [trees]
+  - q: In any binary tree, how are leaves related to nodes with two children?
+    a: |-
+      $n_0 = n_2 + 1$: leaves = (nodes with 2 children) + 1.
+    tags: [trees]
+  - q: Full vs complete vs perfect binary tree?
+    a: |-
+      **Full**: every node has 0 or 2 children. **Complete**: every level is full except possibly the last, which fills left to right. **Perfect**: all internal nodes have 2 children and all leaves are at the same level.
+    tags: [trees]
+  - q: Which traversal of a BST gives sorted order?
+    a: |-
+      **Inorder** (Left, Node, Right).
+    tags: [trees, bst]
+  - q: Which traversal pairs uniquely determine a binary tree?
+    a: |-
+      **Inorder + preorder** or **inorder + postorder**. Preorder + postorder is not enough in general (only for full binary trees).
+    tags: [trees]
+  - q: Which traversal would you use to delete or free a whole tree, and why?
+    a: |-
+      **Postorder**: children are freed before their parent, so you never dereference a freed node.
+    tags: [trees]
+  - q: Time complexity of BST search, best and worst?
+    a: |-
+      O(h). Balanced: O(log n). Skewed (e.g. sorted inserts): O(n).
+    tags: [bst]
+  - q: How do you delete a BST node with two children?
+    a: |-
+      Replace its key with its **inorder successor** (minimum of the right subtree) or predecessor, then delete that successor node, which has at most one child.
+    tags: [bst]
+  - q: What is the AVL balance condition?
+    a: |-
+      At every node, |height(left) − height(right)| ≤ 1.
+    tags: [balanced-trees]
+  - q: Name the four AVL rotation cases and their fixes.
+    a: |-
+      LL → single right rotation. RR → single left rotation. LR → left-rotate the child, then right-rotate the node. RL → right-rotate the child, then left-rotate the node.
+    tags: [balanced-trees]
+  - q: State the Red-Black tree properties.
+    a: |-
+      1. Every node is red or black. 2. The root is black. 3. NIL leaves are black. 4. A red node has black children. 5. All root-to-NIL paths have the same number of black nodes.
+    tags: [balanced-trees]
+  - q: AVL vs Red-Black, when do you prefer each?
+    a: |-
+      AVL is more strictly balanced, so lookups are faster: good for read-heavy workloads. Red-Black needs fewer rotations per update: good for write-heavy and general use (std::map, TreeMap).
+    tags: [balanced-trees]
+  - q: Why do databases use B+ trees?
+    a: |-
+      High fan-out keeps the tree very short, so a lookup costs few disk reads. All data is in the leaves and the leaves are linked, which makes range queries and ordered scans efficient.
+    tags: [balanced-trees, indexing]
+  - q: B-tree vs B+ tree?
+    a: |-
+      B-tree: keys and data can live in any node. B+ tree: data/record pointers only in the leaves, internal nodes only route, and the leaves form a linked list. So B+ has higher fan-out and faster range scans.
+    tags: [balanced-trees, indexing]
+  - q: Heap property for a max-heap?
+    a: |-
+      Every parent ≥ its children, so the maximum is at the root. Siblings have no ordering.
+    tags: [heap]
+  - q: Time to build a heap from n elements bottom-up?
+    a: |-
+      **O(n)**. Most nodes are near the bottom and sift down only a few levels.
+    tags: [heap]
+  - q: Heapsort complexity and properties?
+    a: |-
+      O(n log n) in all cases, in-place (O(1) extra), **not stable**.
+    tags: [heap, sorting]
+  - q: How do you find the k largest elements of a stream of n numbers efficiently?
+    a: |-
+      Keep a **min-heap of size k**. For each number, if it's bigger than the heap's min, replace the min. O(n log k) time, O(k) space.
+    tags: [heap]
+  - q: What does Huffman coding produce, and what structure does it use?
+    a: |-
+      An optimal **prefix-free** variable-length code. It's greedy: repeatedly merge the two lowest-frequency nodes, using a **min-heap**. O(n log n).
+    tags: [heap, greedy]
+  - q: What is the load factor of a hash table?
+    a: |-
+      α = n / m (number of keys / number of buckets). Expected chain length under chaining. Performance degrades as α grows.
+    tags: [hashing]
+  - q: Separate chaining vs open addressing?
+    a: |-
+      **Chaining**: each bucket holds a list; α may exceed 1; deletion is simple. **Open addressing**: keys are stored in the table itself and collisions are probed; needs α < 1 and tombstones for deletes; better cache behavior.
+    tags: [hashing]
+  - q: What is primary clustering?
+    a: |-
+      With linear probing, filled slots form long contiguous runs, and any key hashing into a run lengthens it. Quadratic probing and double hashing reduce it.
+    tags: [hashing]
+  - q: Why should the table size be prime for the division method?
+    a: |-
+      A prime m doesn't share factors with patterns in the keys (e.g. all even keys, or multiples of 2^k), so keys spread more evenly across buckets.
+    tags: [hashing]
+  - q: What is perfect hashing?
+    a: |-
+      Two-level hashing for a **static** key set: each first-level bucket gets a collision-free secondary table of size (bucket size)². O(1) **worst-case** lookups with O(n) expected space.
+    tags: [hashing]
+  - q: Adjacency matrix vs adjacency list space?
+    a: |-
+      Matrix: O(V²). List: O(V + E). Lists are better for sparse graphs; a matrix gives O(1) edge lookup.
+    tags: [graphs]
+  - q: BFS vs DFS, which structure and which finds unweighted shortest paths?
+    a: |-
+      BFS uses a **queue** and finds shortest paths (fewest edges) in unweighted graphs. DFS uses a **stack/recursion**. Both are O(V + E).
+    tags: [graphs]
+  - q: What two optimizations make Union-Find nearly O(1)?
+    a: |-
+      **Union by rank/size** and **path compression**. Together: O(α(n)) amortized per operation, where α is the inverse Ackermann function.
+    tags: [disjoint-set]
+  - q: How does Kruskal's algorithm use Union-Find?
+    a: |-
+      Sort edges by weight. For each edge (u, v), add it to the MST only if `find(u) != find(v)`, then `union(u, v)`. This avoids creating cycles.
+    tags: [disjoint-set, graphs]
+  - q: What extra field makes a red-black tree an order-statistic tree?
+    a: |-
+      `size` = number of nodes in the subtree. It enables `select(i)` and `rank(x)` in O(log n).
+    tags: [augmented]
+  - q: What does an interval tree node store in addition to its interval?
+    a: |-
+      `max`: the maximum high endpoint in its subtree. It lets an overlap search decide which subtree to explore in O(log n).
+    tags: [augmented]
+  - q: Trie search/insert complexity?
+    a: |-
+      O(L), where L is the key length. It doesn't depend on the number of stored keys.
+    tags: [trie]
+  - q: How do you build an LRU cache with O(1) get and put?
+    a: |-
+      Hash map (key → node) + doubly linked list ordered by recency. Access moves the node to the front. When full, evict the tail.
+    tags: [design]
+  - q: Lower bound for comparison-based sorting?
+    a: |-
+      Ω(n log n). A decision tree must have n! leaves, so its height is ≥ log₂(n!) = Θ(n log n).
+    tags: [sorting]
+  - q: Which sorts are stable?
+    a: |-
+      Bubble, insertion, merge, counting, radix, TimSort. **Not stable**: selection, quick, heap.
+    tags: [sorting]
+  - q: Why compute mid as `lo + (hi - lo) / 2` in binary search?
+    a: |-
+      `(lo + hi) / 2` can overflow for large int indices. The subtraction form never exceeds `hi`.
+    tags: [searching]

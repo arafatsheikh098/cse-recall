@@ -1,0 +1,155 @@
+questions:
+  - q: Array vs linked list, when do you use which?
+    a: |-
+      - **Array**: O(1) random access, compact, cache friendly. Insert/delete in the middle is O(n). Fixed size unless dynamic.
+      - **Linked list**: O(1) insert/delete once you hold the node, no resizing or shifting. But O(n) access, extra pointer memory, and poor cache locality.
+
+      Default to arrays (or dynamic arrays). Use a linked list when you splice frequently at known positions, e.g. inside an LRU cache.
+    followUp: |-
+      Why is `std::vector` often faster than `std::list` even for inserts in the middle? (Cache locality: shifting contiguous memory is cheap compared with chasing scattered pointers.)
+    tags: [arrays, linked-list]
+
+  - q: How would you reverse a singly linked list? Iteratively and recursively.
+    a: |-
+      **Iterative**: keep `prev`, `cur`, `next`. For each node: save `next`, point `cur->next` to `prev`, advance. Return `prev`. O(n) time, O(1) space.
+
+      **Recursive**: reverse the rest of the list, then `head->next->next = head; head->next = NULL;` and return the new head. O(n) time, O(n) stack.
+    followUp: |-
+      Reverse a list in groups of k. Or reverse only the part between positions m and n.
+    tags: [linked-list]
+
+  - q: How do you detect a cycle in a linked list, and find where it starts?
+    a: |-
+      Floyd's tortoise and hare: slow +1, fast +2. If they meet, there's a cycle. Then move one pointer back to the head and advance both by 1; they meet at the cycle's start.
+
+      Why it works: if the distance from the head to the start is *a*, and the meeting point is *b* into the cycle of length *c*, then $2(a + b) = a + b + kc$, so $a = kc - b$. Walking *a* steps from the head and from the meeting point lands both at the start.
+
+      Alternative: a hash set of visited nodes, O(n) extra space.
+    tags: [linked-list]
+
+  - q: Explain stack vs queue and give real uses of each.
+    a: |-
+      - **Stack (LIFO)**: call stack, undo/redo, back button, bracket matching, expression evaluation, DFS.
+      - **Queue (FIFO)**: task scheduling, print spooling, BFS, message queues, buffering between producer and consumer.
+    followUp: |-
+      Implement a queue using two stacks, and a stack using two queues. Which operations become expensive?
+    tags: [stack, queue]
+
+  - q: Design a stack that returns the minimum element in O(1).
+    a: |-
+      Keep a second stack `mins`. On push(x), push `min(x, mins.top())` onto `mins` (or push x only when x ≤ current min). On pop, pop `mins` too (or only when the popped value equals the current min). `getMin()` = `mins.top()`. All operations O(1).
+    tags: [stack, design]
+
+  - q: What is a hash table and how do you handle collisions?
+    a: |-
+      An array of buckets indexed by `hash(key) mod m`, giving O(1) average lookup, insert and delete.
+
+      Collisions are inevitable (pigeonhole principle):
+      - **Separate chaining**: each bucket holds a list (or a tree). Simple, tolerates high load.
+      - **Open addressing**: probe for another slot (linear, quadratic, double hashing). Cache friendly, but needs a low load factor and tombstones for deletion.
+
+      Keep the load factor bounded by **resizing** (≈2×) and rehashing, so inserts stay O(1) amortized.
+    followUp: |-
+      What happens to performance if every key hashes to the same bucket? (O(n) per operation; Java 8 HashMap mitigates this by turning long chains into red-black trees.)
+    tags: [hashing]
+
+  - q: Why must equal objects have equal hash codes?
+    a: |-
+      The hash table looks only in the bucket chosen by `hashCode()`. If two `equals()` objects hash differently, a lookup for one won't find the other, so you'd see duplicate keys and failed lookups. The reverse isn't required: unequal objects may share a hash code (that's just a collision).
+    tags: [hashing]
+
+  - q: BST vs hash table, which would you choose?
+    a: |-
+      - **Hash table**: fastest point lookups (O(1) average). No ordering.
+      - **Balanced BST**: O(log n) guaranteed, and it keeps keys **sorted**: in-order iteration, min/max, floor/ceiling, range queries, k-th smallest.
+
+      Choose the BST when you need order or predictable worst-case time. Choose the hash table for pure key → value lookups.
+    tags: [bst, hashing]
+
+  - q: How do you check whether a binary tree is a valid BST?
+    a: |-
+      Recurse with an allowed range: `valid(node, lo, hi)` requires `lo < node.key < hi`, then checks `valid(left, lo, key)` and `valid(right, key, hi)`. Alternatively, do an inorder traversal and confirm the values are strictly increasing.
+
+      A common bug is comparing a node only with its direct children: a grandchild can still violate an ancestor's bound.
+    tags: [bst]
+
+  - q: What are self-balancing BSTs and why do we need them?
+    a: |-
+      A plain BST can become a chain (height n), making operations O(n). Self-balancing trees (AVL, Red-Black) restructure with O(1) **rotations** after updates to keep the height at O(log n).
+
+      AVL keeps |balance factor| ≤ 1 (stricter, faster lookups). Red-Black uses coloring rules that guarantee the longest path ≤ 2× the shortest (fewer rotations; used in std::map, TreeMap and Linux's CFS scheduler).
+    tags: [balanced-trees]
+
+  - q: Explain how a heap works and where you'd use one.
+    a: |-
+      A complete binary tree stored in an array with the heap property (parent ≥ children for a max-heap). Peek O(1). Insert: append and sift up, O(log n). Extract: move the last element to the root and sift down, O(log n). Build: O(n).
+
+      Uses: priority queues, Dijkstra and Prim, scheduling, top-k (a min-heap of size k), running median (two heaps), merging k sorted lists, heapsort.
+    followUp: |-
+      Why is build-heap O(n) and not O(n log n)?
+    tags: [heap]
+
+  - q: How do you find the k-th largest element in an array?
+    a: |-
+      1. Sort: O(n log n).
+      2. **Min-heap of size k**: O(n log k). The heap's root is the answer. Good for streams.
+      3. **Quickselect**: O(n) average, O(n²) worst case (median-of-medians gives O(n) worst case).
+    tags: [heap]
+
+  - q: Why do databases use B+ trees for indexes?
+    a: |-
+      Disks read whole blocks. A B+ tree node fills a block with hundreds of keys, so the tree is only 3–4 levels deep even for millions of rows: a lookup costs a few I/Os. Data lives only in the leaves, which are linked, so range queries and ORDER BY scans walk the leaves sequentially. Inserts and deletes keep the tree balanced through splits and merges.
+    tags: [indexing]
+
+  - q: BFS vs DFS, when do you use each?
+    a: |-
+      - **BFS** (queue): shortest path in unweighted graphs, level-by-level processing, "nearest" queries. Memory grows with the graph's width.
+      - **DFS** (stack/recursion): cycle detection, topological sort, connected components, path existence, backtracking (puzzles, permutations). Memory grows with depth.
+
+      Both are O(V + E) with adjacency lists.
+    tags: [graphs]
+
+  - q: Explain Union-Find and an example problem it solves.
+    a: |-
+      Tracks disjoint sets with `find(x)` (the set's representative) and `union(a, b)`. With union by rank and path compression, each operation is nearly O(1) (O(α(n))).
+
+      Examples: Kruskal's MST (skip edges whose endpoints are already connected), detecting cycles in an undirected graph, counting connected components or friend circles, merging accounts.
+    tags: [disjoint-set]
+
+  - q: Design an LRU cache.
+    a: |-
+      Hash map `key → node` + doubly linked list ordered by recency (most recent at the head).
+      - `get(k)`: look up the node, move it to the head, return its value. O(1).
+      - `put(k, v)`: if the key exists, update it and move it to the head. Otherwise create a node at the head; if over capacity, remove the tail node and delete its key from the map. O(1).
+
+      Sentinel head and tail nodes avoid null checks.
+    followUp: |-
+      How would you make it thread-safe? How would LFU differ?
+    tags: [design]
+
+  - q: What is a trie and when is it better than a hash table?
+    a: |-
+      A tree where each edge is a character and each root-to-node path is a prefix. Insert and search are O(L) for key length L.
+
+      Better than hashing when you need **prefix** operations (autocomplete, "starts with", longest-prefix match in routers) or sorted iteration of strings. Costs more memory per key.
+    tags: [trie]
+
+  - q: Which sorting algorithm would you use, and why?
+    a: |-
+      - General purpose: the language's built-in sort (introsort or TimSort): O(n log n), well tuned.
+      - Need stability: merge sort or TimSort.
+      - Memory-constrained with a guaranteed bound: heapsort.
+      - Nearly-sorted or tiny input: insertion sort.
+      - Small integer range: counting or radix sort, O(n + k).
+      - Data larger than RAM: external merge sort.
+    tags: [sorting]
+
+  - q: What is recursion, and what are its risks?
+    a: |-
+      A function solving a problem through smaller instances of itself, with a base case. Risks: **stack overflow** from deep recursion, and **exponential time** from recomputing overlapping subproblems (naive Fibonacci). Fixes: memoization or dynamic programming, iteration with an explicit stack, or tail recursion where the language optimizes it.
+    tags: [recursion]
+
+  - q: What does amortized complexity mean? Give an example.
+    a: |-
+      The worst-case total cost of a sequence of operations, divided by the number of operations. Example: dynamic-array append is O(n) when it resizes, but doubling makes the total for n appends < 3n, so each append is **O(1) amortized**. Other examples: a queue built from two stacks, union-find, hash-table rehashing.
+    tags: [complexity]

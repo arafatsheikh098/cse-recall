@@ -1,0 +1,72 @@
+---
+title: Balanced trees (AVL, Red-Black, B and B+ trees)
+order: 8
+---
+
+Plain BSTs degrade to O(n). **Self-balancing** trees keep the height at O(log n) by restructuring with **rotations** after inserts and deletes.
+
+### Rotations
+
+A rotation changes the shape locally in O(1) and **preserves the inorder order** (so the BST property still holds).
+
+<Mermaid code={`graph TD
+  subgraph Before["Before: right-rotate at y"]
+    y((y)) --> x((x))
+    y --> C[C]
+    x --> A[A]
+    x --> B[B]
+  end
+  subgraph After["After"]
+    x2((x)) --> A2[A]
+    x2 --> y2((y))
+    y2 --> B2[B]
+    y2 --> C2[C]
+  end`} />
+
+### AVL tree
+
+Every node stores its height; **balance factor** = height(left) − height(right) must be −1, 0 or +1. After insertion, walk up and fix the first unbalanced node:
+
+| Case | Where the new node went | Fix |
+|---|---|---|
+| LL | left subtree of left child | single right rotation |
+| RR | right subtree of right child | single left rotation |
+| LR | right subtree of left child | left-rotate child, then right-rotate node |
+| RL | left subtree of right child | right-rotate child, then left-rotate node |
+
+Height ≤ ~1.44 log₂ n, so AVL is **more strictly balanced** than Red-Black: faster lookups, more rotations on updates.
+
+### Red-Black tree
+
+Five properties:
+1. Every node is red or black.
+2. The root is black.
+3. Leaves (NIL) are black.
+4. A red node has **black children** (no two reds in a row).
+5. Every path from a node to its descendant NILs has the **same number of black nodes** (black-height).
+
+Result: the longest path is at most **2×** the shortest, so height ≤ 2 log₂(n + 1). Insert/delete need at most **2 rotations (insert) or 3 (delete)** plus recolorings. That's why language libraries use it: C++ `std::map`/`set`, Java `TreeMap`, and Linux's CFS scheduler.
+
+| | AVL | Red-Black |
+|---|---|---|
+| Balance | Stricter | Looser |
+| Lookup | Slightly faster | Slightly slower |
+| Insert/delete | More rotations | Fewer rotations |
+| Best for | Read-heavy | Write-heavy / general purpose |
+
+### B-tree and B+ tree (disk indexing)
+
+Disk/SSD reads fetch whole **blocks**, so you want trees that are **short and wide**: each node holds many keys and has many children.
+
+**B-tree of order m**: every node has at most m children. Every non-root internal node has at least ⌈m/2⌉ children. All leaves are at the **same depth**. A node with k children holds k − 1 sorted keys. Nodes split when they overflow and merge or borrow when they underflow.
+
+**B+ tree** (what databases actually use):
+- **All records/data pointers live in the leaves**. Internal nodes hold only keys used for routing.
+- Leaves are **linked**, so range scans (`WHERE age BETWEEN 20 AND 30`) are a walk along the leaves.
+- Internal nodes are smaller, so the fan-out is higher and the tree is shorter.
+
+With fan-out 100, three levels index 100³ = 1,000,000 keys: a lookup costs **~3 disk reads**.
+
+<Callout type="interview">
+"Why do databases use B+ trees instead of BSTs or hash indexes?" B+ trees minimize disk I/O through their high fan-out, keep data sorted for range queries and ORDER BY, and have linked leaves for sequential scans. Hash indexes only help with equality lookups.
+</Callout>

@@ -1,0 +1,33 @@
+---
+title: Recursion
+order: 5
+---
+
+A recursive function solves a problem by calling itself on **smaller** instances. It needs:
+1. A **base case** that stops the recursion.
+2. A **recursive case** that moves toward the base case.
+
+Each call gets a new **stack frame** (parameters, locals, return address). Space cost = maximum recursion depth. Too deep → **stack overflow**.
+
+```c
+long fact(int n)      { return n <= 1 ? 1 : n * fact(n - 1); }      // O(n) time, O(n) stack
+int  fib(int n)       { return n < 2 ? n : fib(n-1) + fib(n-2); }    // O(2^n) — exponential!
+```
+
+Naive `fib` recomputes the same subproblems over and over. Add **memoization** (cache results) → O(n). This is the bridge to dynamic programming.
+
+### Tower of Hanoi
+
+Move n disks from A to C using B: move n−1 to B, move the largest to C, move n−1 from B to C.
+
+$$T(n) = 2T(n-1) + 1,\ T(1)=1 \ \Rightarrow\ T(n) = 2^n - 1$$
+
+### Types
+
+- **Direct** (f calls f) vs **indirect** (f calls g, g calls f).
+- **Tail recursion**: the recursive call is the last action. Compilers can turn it into a loop (tail-call optimization), giving O(1) stack. C compilers often do this with optimization on; Java and Python do not.
+- **Tree recursion**: more than one recursive call per frame (fib, merge sort).
+
+<Callout type="tip">
+Any recursion can be converted to iteration with an explicit stack. Interviewers sometimes ask for the iterative version of inorder traversal or DFS for exactly this reason.
+</Callout>

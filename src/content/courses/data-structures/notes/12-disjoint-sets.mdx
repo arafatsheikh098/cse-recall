@@ -1,0 +1,43 @@
+---
+title: Disjoint sets (Union-Find)
+order: 12
+---
+
+Maintains a partition of elements into disjoint sets with two operations:
+- `find(x)`: which set is x in? (Returns a representative/root.)
+- `union(x, y)`: merge the sets containing x and y.
+
+### Representations
+
+- **Linked lists**: each set is a list, and each node points to the list head (the representative). Find is O(1), but union must update the pointers of one whole list. With the **weighted-union heuristic** (append the shorter list to the longer one), n unions cost O(n log n) total.
+- **Disjoint-set forest**: each set is a tree, and `parent[x]` points up toward the root. This is what everyone uses.
+
+### Two optimizations
+
+1. **Union by rank (or size)**: attach the shorter tree under the taller one.
+2. **Path compression**: during `find`, point every visited node directly to the root.
+
+With **both**, a sequence of m operations takes $O(m\,\alpha(n))$, where α is the inverse Ackermann function (≤ 4 for any practical n). That's effectively constant.
+
+```cpp
+struct DSU {
+    vector<int> p, r;
+    DSU(int n) : p(n), r(n, 0) { iota(p.begin(), p.end(), 0); }
+    int find(int x) { return p[x] == x ? x : p[x] = find(p[x]); }   // path compression
+    bool unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;                 // already connected → would form a cycle
+        if (r[a] < r[b]) swap(a, b);
+        p[b] = a;                                  // union by rank
+        if (r[a] == r[b]) r[a]++;
+        return true;
+    }
+};
+```
+
+### Where it's used
+
+- **Kruskal's MST**: skip an edge if both endpoints are already in the same set.
+- Detecting cycles in an undirected graph.
+- Counting connected components; "number of provinces", "accounts merge".
+- Dynamic connectivity, image segmentation, percolation.
