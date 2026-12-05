@@ -1,0 +1,70 @@
+---
+title: Inclusion–exclusion and generating functions
+order: 9
+---
+
+### Inclusion–exclusion
+
+$$
+|A \cup B \cup C| = |A| + |B| + |C| - |A \cap B| - |A \cap C| - |B \cap C| + |A \cap B \cap C|
+$$
+
+In general: add single sets, subtract pairs, add triples, and so on, alternating signs.
+
+**How many of 1..1000 are divisible by 2, 3 or 5?**
+
+$$
+500 + 333 + 200 - 166 - 100 - 66 + 33 = 734
+$$
+
+so 1000 − 734 = **266** are divisible by none of them. (Among 1..100 the same count is **26**.)
+
+**Survey**: 1232 students take Spanish, 879 French, 114 Russian; 103 take Spanish and French, 23 Spanish and Russian, 14 French and Russian; 2092 take at least one. Then $2092 = 1232 + 879 + 114 - 103 - 23 - 14 + x$, so **x = 7** take all three.
+
+### Onto functions
+
+The number of onto functions from an m-set to an n-set (each of n employees gets at least one of m jobs):
+
+$$
+\sum_{i=0}^{n} (-1)^i \binom{n}{i} (n - i)^m
+$$
+
+6 jobs to 4 employees: $4^6 - 4 \cdot 3^6 + 6 \cdot 2^6 - 4 \cdot 1^6 = 4096 - 2916 + 384 - 4 =$ **1560**.
+
+### Derangements
+
+A **derangement** is a permutation with no element in its original position (hat-check problem):
+
+$$
+D_n = n!\left(1 - \frac1{1!} + \frac1{2!} - \dots + \frac{(-1)^n}{n!}\right), \qquad D_n = (n-1)(D_{n-1} + D_{n-2})
+$$
+
+$D_1 \dots D_6$ = 0, 1, 2, 9, **44**, 265. The probability that nobody gets their own hat tends to $1/e \approx 0.368$ (for n = 5 it's 44/120 ≈ 0.367).
+
+### Sieve of Eratosthenes as inclusion–exclusion
+
+Composites up to 100 have a prime factor ≤ 10 (2, 3, 5 or 7). Counting the numbers in 2..100 not divisible by any of these, and adding back the 4 primes themselves, gives **25 primes** up to 100.
+
+### Generating functions
+
+Encode a sequence $a_0, a_1, \dots$ as the power series $G(x) = \sum a_k x^k$. Multiplying generating functions combines independent choices.
+
+- $\dfrac{1}{1 - x} = 1 + x + x^2 + \dots$ (all $a_k = 1$).
+- $\dfrac{1}{(1 - x)^n} = \sum_k \binom{n + k - 1}{k} x^k$: this is stars and bars. Coefficient of $x^5$ in $(1 - x)^{-3}$ is $\binom72 = 21$.
+- $(1 + x)^n = \sum \binom nk x^k$.
+
+**Counting with restrictions**: solutions of $e_1 + e_2 + e_3 = 17$ with $2 \le e_1 \le 5$, $3 \le e_2 \le 6$, $4 \le e_3 \le 7$ is the coefficient of $x^{17}$ in
+
+$$
+(x^2 + x^3 + x^4 + x^5)(x^3 + x^4 + x^5 + x^6)(x^4 + x^5 + x^6 + x^7)
+$$
+
+which is **3**.
+
+**Making change**: the number of ways to make 10 from coins 1, 2 and 5 (order irrelevant) is the coefficient of $x^{10}$ in $\dfrac{1}{(1-x)(1-x^2)(1-x^5)}$: **10**. That's exactly what the coin-change DP computes.
+
+Generating functions also solve recurrences: multiply the recurrence by $x^n$, sum, solve for G(x), then expand with partial fractions.
+
+### Divide-and-conquer counting
+
+Recurrences such as $f(n) = 2f(n/2) + n$ count the operations of recursive algorithms (see *Recursion and recurrences*). Fast multiplication of integers (Karatsuba: $f(n) = 3f(n/2) + cn$, about $n^{1.585}$) and the closest-pair algorithm are standard examples.

@@ -1,0 +1,53 @@
+---
+title: Counting basics
+order: 8
+---
+
+### Sum and product rules
+
+- **Product rule**: a task done in two steps, with $n_1$ ways for the first and $n_2$ for the second, can be done in $n_1 n_2$ ways. Bit strings of length 8: $2^8 = 256$.
+- **Sum rule**: if a task can be done in one of $n_1$ ways **or** one of $n_2$ disjoint ways, there are $n_1 + n_2$ ways.
+- **Subtraction rule** (two-set inclusion–exclusion): $|A \cup B| = |A| + |B| - |A \cap B|$.
+- **Complement**: count what you don't want. Bit strings of length 8 with at least one 1: $2^8 - 1 = 255$.
+- **Division rule**: if every outcome is counted d times, divide by d. Seating 6 people at a round table: $6!/6 = 5! = 120$.
+
+### Permutations and combinations
+
+| Order matters? | Repetition? | Count |
+|---|---|---|
+| Yes | No | $P(n, r) = \dfrac{n!}{(n-r)!}$ |
+| Yes | Yes | $n^r$ |
+| No | No | $\binom{n}{r} = \dfrac{n!}{r!(n-r)!}$ |
+| No | Yes | $\binom{n + r - 1}{r}$ (stars and bars) |
+
+Examples:
+- Committee of 3 men from 6 and 2 women from 5: $\binom63\binom52 = 20 \cdot 10 = 200$.
+- Bit strings of length 8 with exactly three 1s: $\binom83 = 56$.
+- Arrangements of MISSISSIPPI (1 M, 4 I, 4 S, 2 P): $\dfrac{11!}{4!\,4!\,2!} = 34{,}650$.
+
+### Stars and bars
+
+The number of non-negative integer solutions of $x_1 + x_2 + \dots + x_k = n$ is $\binom{n + k - 1}{k - 1}$ (n stars, k − 1 bars).
+
+- $x_1 + x_2 + x_3 = 10$, $x_i \ge 0$: $\binom{12}{2} = 66$.
+- With every $x_i \ge 1$: substitute $y_i = x_i - 1$, so $y_1 + y_2 + y_3 = 7$: $\binom92 = 36$.
+- With $x_1 \ge 2$, $x_2 \ge 3$: remove 5 first, $\binom72 = 21$.
+- Same idea: choosing 10 doughnuts from 3 kinds, or putting identical balls into distinct boxes.
+
+### Binomial theorem and Pascal's identity
+
+$$(x + y)^n = \sum_{k=0}^{n} \binom{n}{k} x^{n-k} y^k$$
+
+- Coefficient of $x^3$ in $(2x + 3)^5$: $\binom53 2^3 3^2 = 10 \cdot 8 \cdot 9 = 720$.
+- $\sum_k \binom nk = 2^n$ (number of subsets); $\sum_k (-1)^k \binom nk = 0$.
+- **Pascal's identity** $\binom{n+1}{k} = \binom{n}{k-1} + \binom{n}{k}$ builds Pascal's triangle (and is a DP recurrence).
+- $\binom nk = \binom n{n-k}$.
+
+### Pigeonhole principle
+
+If n items go into k boxes, some box holds at least $\lceil n/k \rceil$ items.
+
+- Among 30 students, at least $\lceil 30/12 \rceil = 3$ share a birth month.
+- Among any 5 integers from 1 to 8, two sum to 9: the pairs (1,8), (2,7), (3,6), (4,5) are 4 boxes for 5 numbers.
+- In any group of 6 people there are 3 mutual friends or 3 mutual strangers (Ramsey number R(3, 3) = 6).
+- A lossless compressor can't shrink every file: there are $2^n$ files of n bits but only $2^n - 1$ shorter strings.
