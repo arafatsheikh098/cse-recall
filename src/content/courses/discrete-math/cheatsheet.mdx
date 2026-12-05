@@ -1,0 +1,74 @@
+---
+---
+
+## Logic
+
+- p → q is false only for T → F · $p \to q \equiv \lnot p \lor q \equiv \lnot q \to \lnot p$ (contrapositive)
+- Converse q → p ≡ inverse ¬p → ¬q (neither equals the original)
+- De Morgan: $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ · $\lnot(p \to q) \equiv p \land \lnot q$
+- $\lnot\forall x P \equiv \exists x \lnot P$ · $\lnot\exists x P \equiv \forall x \lnot P$ · ∀ pairs with →, ∃ pairs with ∧
+- Modus ponens (p, p → q ⊢ q) · modus tollens (¬q, p → q ⊢ ¬p) · hypothetical and disjunctive syllogism · resolution
+- DNF from true rows; CNF from false rows
+
+## Sets and functions
+
+- $|P(A)| = 2^n$ · $|A \times B| = |A||B|$ · $|A \cup B| = |A| + |B| - |A \cap B|$
+- Functions m-set → n-set: all $n^m$ · injective $n!/(n-m)!$ · onto $\sum_i (-1)^i\binom ni (n-i)^m$ · bijective $n!$
+- ℤ, ℚ countable; ℝ and P(ℕ) uncountable (diagonal argument)
+
+## Relations on an n-set
+
+- All $2^{n^2}$ · reflexive $2^{n^2-n}$ · symmetric $2^{n(n+1)/2}$ · antisymmetric $2^n3^{n(n-1)/2}$ · equivalence = Bell number (1, 2, 5, 15, 52)
+- Equivalence = reflexive + symmetric + transitive ⇔ partition
+- Partial order = reflexive + antisymmetric + transitive · lattice: every pair has lub and glb
+- Transitive closure: Warshall, $O(n^3)$
+
+## Number theory
+
+- $\gcd(a, b) = \gcd(b, a \bmod b)$ · $\text{lcm} = ab/\gcd$ · Bézout: $\gcd = sa + tb$
+- Inverse of a mod m exists iff gcd = 1 (extended Euclid)
+- Fermat: $a^{p-1} \equiv 1 \pmod p$ · Euler: $a^{\varphi(n)} \equiv 1$ · $\varphi(pq) = (p-1)(q-1)$, $\varphi(n) = n\prod(1 - 1/p)$
+- Divisors of $\prod p_i^{a_i}$: $\prod(a_i + 1)$
+- CRT: $x = \sum a_i M_i (M_i^{-1} \bmod m_i) \bmod M$
+- RSA: $n = pq$, $d = e^{-1} \bmod \varphi(n)$, $c = m^e$, $m = c^d \pmod n$
+
+## Induction
+
+- Basis + (P(k) → P(k + 1)) for arbitrary k · strong: assume all of P(b..k)
+- $\sum i = n(n+1)/2$ · $\sum i^2 = n(n+1)(2n+1)/6$ · $\sum i^3 = (n(n+1)/2)^2$ · $\sum_{0}^{n} r^i = (r^{n+1} - 1)/(r - 1)$
+
+## Recurrences
+
+- Characteristic equation $r^2 - c_1 r - c_2 = 0$
+- Distinct roots: $\alpha_1 r_1^n + \alpha_2 r_2^n$ · repeated root: $(\alpha_1 + \alpha_2 n) r_0^n$
+- Non-homogeneous: homogeneous + particular (guess the form of F(n))
+- Hanoi $2^n - 1$ · no-"11" bit strings follow Fibonacci
+
+## Counting
+
+| | No repetition | Repetition |
+|---|---|---|
+| Ordered | $n!/(n-r)!$ | $n^r$ |
+| Unordered | $\binom nr$ | $\binom{n+r-1}{r}$ |
+
+- Multiset permutations $n!/(n_1!n_2!\cdots)$ · circular $(n-1)!$
+- Stars and bars: $x_1 + \dots + x_k = n$, $x_i \ge 0$: $\binom{n+k-1}{k-1}$
+- Pigeonhole: some box has ≥ $\lceil n/k \rceil$
+- Inclusion–exclusion: + singles − pairs + triples …
+- Derangements $D_n = (n-1)(D_{n-1} + D_{n-2})$: 0, 1, 2, 9, 44, 265; $D_n/n! \to 1/e$
+- Binomial: coefficient of $x^k y^{n-k}$ is $\binom nk$ · Pascal $\binom{n+1}{k} = \binom n{k-1} + \binom nk$
+
+## Graphs
+
+- $\sum \deg = 2|E|$ · odd-degree vertices come in pairs
+- $K_n$: $n(n-1)/2$ edges · $K_{m,n}$: mn · $Q_n$: $2^n$ vertices, $n2^{n-1}$ edges
+- Bipartite ⇔ no odd cycle ⇔ 2-colourable
+- Euler circuit ⇔ all degrees even · Euler path ⇔ exactly 2 odd · Hamilton: NP-complete (Dirac: deg ≥ n/2)
+- Planar: $v - e + f = 2$ · $e \le 3v - 6$ · no triangles $e \le 2v - 4$ · $K_5$, $K_{3,3}$ non-planar (Kuratowski)
+- χ($K_n$) = n · bipartite 2 · odd cycle 3 · planar ≤ 4
+
+## Trees
+
+- n vertices ⇒ n − 1 edges · unique path between vertices · forest with c components: n − c edges
+- Full m-ary, i internal: $n = mi + 1$, $l = (m-1)i + 1$ · height ≥ $\lceil\log_m l\rceil$
+- Cayley: $n^{n-2}$ labelled trees · pre/in/postorder ↔ prefix/infix/postfix
