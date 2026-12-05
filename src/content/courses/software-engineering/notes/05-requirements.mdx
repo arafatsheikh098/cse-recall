@@ -1,0 +1,77 @@
+---
+title: Requirements engineering
+order: 5
+---
+
+Requirements describe **what** the system should do and the constraints on it, not how.
+
+- **User requirements**: natural-language statements and diagrams for customers.
+- **System requirements**: detailed, precise descriptions for developers (part of the contract).
+
+### Functional vs non-functional
+
+| Functional | Non-functional (quality attributes) |
+|---|---|
+| Services the system provides, how it reacts to inputs | Constraints on the services or the system as a whole |
+| "A member can borrow up to 5 books." | "Search returns within 2 s for 95 % of queries." |
+| "The system emails a receipt after payment." | "Available 99.9 % of the time." · "Passwords stored with bcrypt." |
+
+Non-functional categories: **product** (performance, usability, reliability, security, portability), **organizational** (process standards, implementation language), **external** (legal, ethical, interoperability). They're often more critical: a slow or insecure system may be unusable. They must be **measurable** (response time, MTTF, transactions per second, training time).
+
+**Domain requirements** come from the application domain (e.g. banking regulations).
+
+### The requirements engineering process
+
+<Mermaid code={`graph LR
+  F[Feasibility] --> E[Elicitation and analysis]
+  E --> S[Specification]
+  S --> V[Validation]
+  V --> E
+  V --> D[Requirements document]
+  M[Requirements management] -.-> E & S & V`} caption="Iterative, not a single pass" />
+
+### Elicitation techniques
+
+| Technique | Good for |
+|---|---|
+| **Interviews** (closed and open) | Understanding stakeholders' views; most common |
+| Questionnaires/surveys | Many users, quantitative data |
+| **Scenarios** | Concrete example interactions: start state, normal flow, what can go wrong, end state |
+| **Use cases** | Interactions between actors and the system |
+| **Ethnography** (observation) | Discovering how people actually work, implicit requirements |
+| Workshops / JAD sessions | Resolving conflicts among stakeholders |
+| Prototyping | Unclear requirements, UI |
+| Document analysis | Existing systems, regulations |
+
+Problems: stakeholders don't know what they want, use their own jargon, have conflicting requirements, and requirements change; political factors.
+
+Process: **requirement discovery** → **classification and organization** → **prioritization and negotiation** (e.g. MoSCoW: Must, Should, Could, Won't) → **specification**.
+
+### Use cases
+
+```
+Use case: Borrow book
+Actor: Member
+Precondition: Member is logged in and has fewer than 5 loans
+Main flow:
+  1. Member scans the book's barcode.
+  2. System checks the copy is available.
+  3. System records the loan with a due date 14 days ahead.
+  4. System shows the due date.
+Alternative flows:
+  2a. Copy is reserved by another member → system refuses and offers a reservation.
+Postcondition: Copy status = on loan.
+```
+
+Use case diagram relationships: **include** (always performed: "Borrow book" includes "Authenticate"), **extend** (optional/conditional: "Pay fine" extends "Return book"), and actor generalization.
+
+### Software requirements specification (SRS)
+
+Typical IEEE 830 structure: introduction (purpose, scope, definitions), overall description (product perspective, user characteristics, constraints, assumptions), **specific requirements** (functional, non-functional, interfaces), appendices, index.
+
+A good requirement is **correct, unambiguous, complete, consistent, verifiable, traceable**, feasible and prioritized.
+
+### Validation and management
+
+- **Validation** checks the requirements define what the customer really wants: validity, consistency, completeness, realism, verifiability. Techniques: **reviews**, **prototyping**, **test-case generation**.
+- **Requirements management**: track changes (change requests, impact analysis), keep **traceability** (requirement ↔ design ↔ code ↔ tests), version requirements. Changing a requirement late is far more expensive than early.

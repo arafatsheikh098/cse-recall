@@ -1,0 +1,58 @@
+---
+title: Problem definition and feasibility study
+order: 4
+---
+
+Before committing money, an organization defines the problem and checks whether a solution is worth building.
+
+### Problem definition document (PDD)
+
+A short document agreed with the client:
+1. Background and the current system (often with a DFD).
+2. The problem or opportunity, and who is affected.
+3. Objectives of the new system (measurable).
+4. Scope and boundaries (what's in, what's out).
+5. Constraints (budget, deadline, technology, regulations).
+6. Expected benefits and stakeholders.
+
+### Data flow diagrams (DFD)
+
+A DFD shows **how data moves** through a system, not the order of operations.
+
+| Symbol | Element |
+|---|---|
+| Rectangle | **External entity** (source/sink: customer, bank) |
+| Circle / rounded box | **Process** (transforms data) |
+| Open rectangle / parallel lines | **Data store** (file, database table) |
+| Arrow | **Data flow** (labelled with the data) |
+
+- **Level 0** (context diagram): the whole system as one process, with its external entities.
+- **Level 1, 2 …**: each process exploded into sub-processes. Inputs and outputs must **balance** between levels.
+- Rules: data can't flow directly between two entities or two stores; every process has at least one input and one output.
+
+<Mermaid code={`graph LR
+  C[Customer] -- order --> P1((1 Process order))
+  P1 -- order details --> D1[(Orders)]
+  P1 -- payment request --> B[Bank]
+  B -- payment confirmation --> P1
+  P1 -- invoice --> C
+  D1 -- pending orders --> P2((2 Ship order))
+  P2 -- shipping notice --> C`} caption="A level-1 DFD fragment for an online shop" />
+
+### Feasibility study
+
+| Type | Question | Examples of checks |
+|---|---|---|
+| **Technical** | Can we build it with available technology and skills? | Hardware, software, team expertise, performance, integration with existing systems |
+| **Economic** (cost–benefit) | Do the benefits outweigh the costs? | Development + operating costs vs tangible/intangible benefits; payback period, ROI, NPV |
+| **Operational** | Will it be used and work in the organization? | User acceptance, fits business processes, management support, training |
+| Schedule | Can it be done in time? | Deadlines, critical path |
+| Legal | Does it comply with laws and contracts? | Data protection, licensing |
+
+**Cost of software development** includes hardware and software, travel and training, and above all **effort** (staff salaries plus overheads: office, networking, admin). Effort is usually the dominant cost.
+
+**Economic measures**: payback period = initial investment ÷ annual net benefit; ROI = (total benefits − total costs) ÷ total costs; NPV discounts future cash flows.
+
+### Feasibility report
+
+Summarizes the problem, the alternatives considered, the feasibility findings, and a **recommendation**: go, no-go, or go with changes in scope, budget or schedule.

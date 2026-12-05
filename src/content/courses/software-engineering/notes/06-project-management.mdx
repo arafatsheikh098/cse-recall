@@ -1,0 +1,52 @@
+---
+title: Project management, risk and people
+order: 6
+---
+
+Software projects are hard to manage because the product is intangible, many projects are one-off, and processes vary by organization.
+
+### Responsibilities of a project manager
+
+Project planning and scheduling, estimation and budgeting, **risk management**, people management (staffing, motivating), progress tracking and reporting to stakeholders, proposal writing, and quality assurance.
+
+Success criteria: deliver on time, within budget, meeting expectations, with a well-functioning team.
+
+### Risk management
+
+A **risk** is something that might happen and harm the project, the product or the business.
+
+| Category | Example |
+|---|---|
+| Project risk | Key staff leave; hardware arrives late |
+| Product risk | A component underperforms; requirements change |
+| Business risk | A competitor launches first; technology becomes obsolete |
+
+<Mermaid code={`graph LR
+  I[Risk identification] --> A[Risk analysis]
+  A --> P[Risk planning]
+  P --> M[Risk monitoring]
+  M --> I`} caption="The risk management cycle" />
+
+1. **Identification**: brainstorm by type: technology, people, organizational, tools, requirements, estimation.
+2. **Analysis**: estimate **probability** (very low → very high) and **impact** (insignificant → catastrophic). **Risk exposure** = probability × loss: a 30 % chance of a 50,000 Tk loss has exposure 15,000 Tk.
+3. **Planning** strategies:
+   - **Avoidance**: reduce the probability (e.g. buy a proven component instead of building one).
+   - **Minimization**: reduce the impact (e.g. cross-train staff so a departure isn't fatal).
+   - **Contingency plans**: what to do if it happens (e.g. keep a budget reserve).
+   - (Also: transfer, e.g. insurance or outsourcing; acceptance.)
+4. **Monitoring**: regularly reassess; watch indicators (missed deadlines, staff complaints, many change requests).
+
+### Managing people
+
+Factors: **consistency** (treat people fairly), **respect** for different skills, **inclusion** (everyone contributes), **honesty** about progress and problems.
+
+**Motivation** (Maslow): once physiological and safety needs are met, people are motivated by **social** needs (belonging), **esteem** (recognition) and **self-realization** (growth). Personality types: task-oriented, self-oriented, interaction-oriented; balanced teams work best.
+
+### Teamwork
+
+- Ideal team size: small (often 5–9). Communication paths grow as $n(n-1)/2$: 5 people → 10 paths, 10 people → 45.
+- **Selecting members**: mix of technical skills, experience and personalities; the ability to work together matters as much as raw skill.
+- **Group organization**: informal/democratic (decisions by consensus; good for experienced teams) vs hierarchical (chief programmer team, clear authority; good for large or inexperienced teams).
+- **Group communication** is affected by group size, structure (status), composition (personality mix) and the physical work environment. Agile favours co-location, stand-ups and shared tools.
+- **Brooks's law**: adding people to a late project makes it later.
+- **Egoless programming**: code belongs to the team; reviews focus on the code, not the person.
