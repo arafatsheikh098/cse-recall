@@ -1,0 +1,88 @@
+---
+title: System modelling with UML
+order: 8
+---
+
+Models are abstract views of a system. UML (Unified Modeling Language) is the standard notation.
+
+| Perspective | Shows | UML diagrams |
+|---|---|---|
+| **Context** | The system's environment and boundaries | Context diagram, activity diagram of the business process |
+| **Interaction** | Interactions between actors/system/components | **Use case**, **sequence** diagram |
+| **Structural** | Organization of the system and its data | **Class** diagram, component, deployment |
+| **Behavioural** | Dynamic behaviour in response to events | **Activity**, **state machine** diagram |
+
+UML has 14 diagrams: 7 structural (class, object, component, composite structure, package, deployment, profile) and 7 behavioural (use case, activity, state machine, sequence, communication, timing, interaction overview).
+
+### Class diagram
+
+<Mermaid code={`classDiagram
+  class Member {
+    -int id
+    -String name
+    +borrow(BookCopy c) Loan
+  }
+  class Loan {
+    -Date issued
+    -Date due
+    +isOverdue() bool
+  }
+  class Book {
+    -String isbn
+    -String title
+  }
+  class BookCopy {
+    -String barcode
+    -Status status
+  }
+  class Person {
+    <<abstract>>
+  }
+  Person <|-- Member
+  Member "1" --> "0..5" Loan : has
+  Loan "*" --> "1" BookCopy : for
+  Book "1" *-- "1..*" BookCopy : copies`} caption="Library system: classes, attributes, operations, relationships and multiplicities" />
+
+- Visibility: `+` public, `-` private, `#` protected, `~` package.
+- Relationships: **association** (line), **aggregation** (hollow diamond: has-a, part can exist alone), **composition** (filled diamond: part's lifetime owned by the whole), **generalization** (hollow triangle: inheritance), **realization** (dashed line, hollow triangle: implements an interface), **dependency** (dashed arrow: uses).
+- Multiplicity: `1`, `0..1`, `*`, `1..*`, `0..5`.
+
+### Sequence diagram
+
+<Mermaid code={`sequenceDiagram
+  actor M as Member
+  participant UI as KioskUI
+  participant LS as LoanService
+  participant DB as Database
+  M->>UI: scan(barcode)
+  UI->>LS: borrow(memberId, barcode)
+  LS->>DB: findCopy(barcode)
+  DB-->>LS: copy
+  alt copy available
+    LS->>DB: saveLoan(loan)
+    LS-->>UI: due date
+  else reserved
+    LS-->>UI: error "reserved"
+  end
+  UI-->>M: show result`} caption="Objects across the top, time flowing down; alt for alternatives, loop for repetition" />
+
+### State machine diagram
+
+<Mermaid code={`stateDiagram-v2
+  [*] --> Available
+  Available --> OnLoan: borrow
+  OnLoan --> Available: return
+  OnLoan --> Overdue: due date passes
+  Overdue --> Available: return + pay fine
+  Available --> Reserved: reserve
+  Reserved --> OnLoan: reserving member borrows
+  Available --> Lost: reported lost
+  Lost --> [*]`} caption="States of a book copy and the events that change them" />
+
+### Activity diagram
+
+Like a flowchart with concurrency: actions, decisions (diamonds), **fork/join** bars for parallel activities, and **swimlanes** to show who does what. Used for business processes and complex algorithms.
+
+### Model-driven engineering
+
+**MDE/MDA** treats models as the main artefacts and generates code from them: platform-independent model → platform-specific model → code. Useful in some domains; less common in everyday development, where models are mostly for communication and documentation.

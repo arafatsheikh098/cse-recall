@@ -1,0 +1,63 @@
+---
+title: Project planning, scheduling and estimation
+order: 7
+---
+
+### Planning
+
+A **project plan** covers: introduction and objectives, project organization (team, roles), risk analysis, hardware/software resources, **work breakdown** into activities, **schedule**, and monitoring and reporting mechanisms. Plans are revised as the project progresses.
+
+**Plan-driven development** plans everything in detail up front. **Agile planning** plans releases at a high level and each iteration in detail (story points, velocity, planning poker).
+
+**Software pricing** isn't simply cost + profit. It depends on market opportunity, contractual terms, requirements volatility, financial health of the developer, and cost-estimate uncertainty ("pricing to win").
+
+### Scheduling
+
+Break the project into **activities** (each with a duration, dependencies and a **milestone** or **deliverable** at the end), then represent the schedule:
+
+- **Gantt chart** (bar chart): activities against a calendar; easy to read progress.
+- **Activity network** (PERT/CPM chart): activities and their dependencies; reveals the **critical path**.
+
+**Critical path method (CPM)**: compute the earliest start/finish (forward pass) and latest start/finish (backward pass) of each activity. **Slack** = LS − ES. Activities with zero slack form the **critical path**; any delay there delays the whole project.
+
+Example (duration in weeks; dependencies): A 3; B 4 (after A); C 2 (after A); D 5 (after B, C); E 3 (after C); F 2 (after D, E).
+
+| Activity | ES | EF | LS | LF | Slack |
+|---|---|---|---|---|---|
+| A | 0 | 3 | 0 | 3 | 0 |
+| B | 3 | 7 | 3 | 7 | 0 |
+| C | 3 | 5 | 5 | 7 | 2 |
+| D | 7 | 12 | 7 | 12 | 0 |
+| E | 5 | 8 | 9 | 12 | 4 |
+| F | 12 | 14 | 12 | 14 | 0 |
+
+Project length **14 weeks**; critical path **A → B → D → F**.
+
+**PERT three-point estimate**: $t_e = \dfrac{o + 4m + p}{6}$, standard deviation $\dfrac{p - o}{6}$. With optimistic 4, most likely 6, pessimistic 14 → $t_e$ = **7**, σ ≈ 1.67.
+
+### Estimation techniques
+
+| Technique | Idea |
+|---|---|
+| Expert judgement / Delphi | Experts estimate independently, discuss, converge |
+| Analogy | Compare with similar completed projects |
+| **Lines of code (LOC)** | Size in KLOC, then productivity (LOC per person-month) |
+| **Function points (FP)** | Size from functionality, language-independent |
+| **COCOMO** | Algorithmic model from size (KLOC) |
+| Planning poker | Agile team estimates in story points |
+
+**Function points**: count external inputs (EI), outputs (EO), inquiries (EQ), internal logical files (ILF) and external interface files (EIF), weight them (average weights 4, 5, 4, 10, 7) to get unadjusted FP (UFP). Then adjust: $\text{VAF} = 0.65 + 0.01 \times \text{TDI}$, where TDI is the sum of 14 general system characteristics rated 0–5. $\text{FP} = \text{UFP} \times \text{VAF}$.
+
+Example: 20 EI, 15 EO, 10 EQ, 6 ILF, 4 EIF → UFP = 80 + 75 + 40 + 60 + 28 = **283**. TDI = 42 → VAF = 1.07 → FP ≈ **302.8**.
+
+**Basic COCOMO** (Boehm): effort $E = a\,(\text{KLOC})^b$ person-months, development time $D = c\,E^d$ months, average staff = E / D.
+
+| Mode | Kind of project | a | b | c | d |
+|---|---|---|---|---|---|
+| Organic | Small team, familiar problem | 2.4 | 1.05 | 2.5 | 0.38 |
+| Semi-detached | Medium, mixed experience | 3.0 | 1.12 | 2.5 | 0.35 |
+| Embedded | Tight hardware/regulatory constraints | 3.6 | 1.20 | 2.5 | 0.32 |
+
+For 32 KLOC: organic E ≈ **91.3 PM**, D ≈ **13.9 months** (≈ 6.6 people); semi-detached 145.5 PM, 14.3 months; embedded 230.4 PM, 14.3 months. **Intermediate COCOMO** multiplies by cost drivers (reliability, complexity, team capability…); **COCOMO II** uses object points/FP and scale factors.
+
+Estimates are uncertain early on (the "cone of uncertainty": early estimates can be off by a factor of 4). Re-estimate as the project progresses.
