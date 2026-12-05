@@ -1,0 +1,61 @@
+---
+title: Number theory and modular arithmetic
+order: 5
+---
+
+### Divisibility and primes
+
+$a \mid b$ ("a divides b") if b = ak for some integer k. **Division algorithm**: for a and d > 0 there are unique q, r with $a = dq + r$, $0 \le r < d$. Then $q = a \text{ div } d$ and $r = a \bmod d$. Note $-11 \bmod 3 = 1$ (since $-11 = 3 \cdot (-4) + 1$), although C's `%` gives −2.
+
+- **Fundamental theorem of arithmetic**: every integer > 1 is a product of primes in exactly one way. $360 = 2^3 \cdot 3^2 \cdot 5$.
+- Number of divisors of $p_1^{a_1}\cdots p_k^{a_k}$ is $(a_1 + 1)\cdots(a_k + 1)$: 360 has $4 \cdot 3 \cdot 2 = 24$ divisors.
+- To test whether n is prime, trial-divide by primes up to $\sqrt{n}$. The **sieve of Eratosthenes** lists all primes up to n in $O(n \log\log n)$.
+
+### GCD and the Euclidean algorithm
+
+$\gcd(a, b) = \gcd(b, a \bmod b)$ and $\gcd(a, 0) = a$. It takes $O(\log \min(a, b))$ steps.
+
+| Step | |
+|---|---|
+| 252 = 1 · 198 + 54 | |
+| 198 = 3 · 54 + 36 | |
+| 54 = 1 · 36 + 18 | |
+| 36 = 2 · 18 + 0 | gcd = **18** |
+
+$\text{lcm}(a, b) = ab / \gcd(a, b)$ → lcm(252, 198) = **2772**.
+
+**Bézout's identity**: there are integers s, t with $\gcd(a, b) = sa + tb$. Working backwards (the **extended Euclidean algorithm**): $18 = 4 \cdot 252 - 5 \cdot 198$.
+
+### Congruences
+
+$a \equiv b \pmod m$ if $m \mid (a - b)$. You can add, subtract and multiply congruences, and reduce at every step: $(a \cdot b) \bmod m = ((a \bmod m)(b \bmod m)) \bmod m$.
+
+**Modular inverse**: $\bar{a}$ with $a\bar{a} \equiv 1 \pmod m$ exists iff $\gcd(a, m) = 1$. Find it with extended Euclid.
+
+Inverse of 17 mod 43: $43 = 2 \cdot 17 + 9$, $17 = 1 \cdot 9 + 8$, $9 = 1 \cdot 8 + 1$. Back-substitute: $1 = 9 - 8 = 2 \cdot 9 - 17 = 2 \cdot 43 - 5 \cdot 17$, so $17^{-1} \equiv -5 \equiv$ **38** (check: 17 · 38 = 646 = 15 · 43 + 1).
+
+Solve $3x \equiv 4 \pmod 7$: $3^{-1} \equiv 5$, so $x \equiv 20 \equiv$ **6** (mod 7).
+
+### Fermat, Euler and fast exponentiation
+
+- **Fermat's little theorem**: if p is prime and $p \nmid a$, then $a^{p-1} \equiv 1 \pmod p$. So $7^{222} \bmod 11$: $222 \bmod 10 = 2$, so $7^{222} \equiv 7^2 = 49 \equiv$ **5**. And $3^{100} \bmod 7$: $100 \bmod 6 = 4$, $3^4 = 81 \equiv$ **4**.
+- **Euler's totient** $\varphi(n)$ = how many of 1..n are coprime to n. $\varphi(p) = p - 1$; $\varphi(pq) = (p-1)(q-1)$; in general $\varphi(n) = n\prod_{p \mid n}(1 - 1/p)$. $\varphi(36) = 36 \cdot \tfrac12 \cdot \tfrac23 = 12$, $\varphi(100) = 40$.
+- **Euler's theorem**: $a^{\varphi(n)} \equiv 1 \pmod n$ when $\gcd(a, n) = 1$.
+- **Fast modular exponentiation** (square and multiply) needs $O(\log e)$ multiplications. $3^{13}$: 13 = 1101₂, so $3^{13} = 3^8 \cdot 3^4 \cdot 3^1$; mod 7 the powers are $3^1 = 3, 3^2 = 2, 3^4 = 4, 3^8 = 2$, giving $2 \cdot 4 \cdot 3 = 24 \equiv$ **3**.
+
+### Chinese remainder theorem
+
+If $m_1, \dots, m_k$ are pairwise coprime, the system $x \equiv a_i \pmod{m_i}$ has a unique solution mod $M = m_1 \cdots m_k$:
+
+$$
+x = \sum a_i M_i y_i, \quad M_i = M / m_i, \quad y_i = M_i^{-1} \bmod m_i
+$$
+
+$x \equiv 2 \pmod 3$, $x \equiv 3 \pmod 5$, $x \equiv 2 \pmod 7$: M = 105; $M_1 = 35, y_1 = 2$; $M_2 = 21, y_2 = 1$; $M_3 = 15, y_3 = 1$. $x = 2 \cdot 35 \cdot 2 + 3 \cdot 21 \cdot 1 + 2 \cdot 15 \cdot 1 = 233 \equiv$ **23** (mod 105).
+
+### Applications
+
+- **Hashing**: $h(k) = k \bmod m$, with m a prime not close to a power of 2.
+- **Pseudorandom numbers**: linear congruential generator $x_{n+1} = (ax_n + c) \bmod m$.
+- **Check digits**: ISBN-10 uses a weighted sum mod 11; UPC uses mod 10.
+- **RSA**: choose primes p, q; n = pq; pick e coprime to $\varphi(n)$; $d = e^{-1} \bmod \varphi(n)$. Encrypt $c = m^e \bmod n$, decrypt $m = c^d \bmod n$. With p = 5, q = 11, e = 3: n = 55, φ = 40, d = **27**; m = 9 → c = $9^3 \bmod 55$ = **14** → $14^{27} \bmod 55 = 9$.
