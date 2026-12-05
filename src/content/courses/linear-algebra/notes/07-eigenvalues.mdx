@@ -1,0 +1,64 @@
+---
+title: Eigenvalues, eigenvectors and diagonalization
+order: 7
+---
+
+A non-zero vector v is an **eigenvector** of A with **eigenvalue** λ if
+
+$$
+Av = \lambda v
+$$
+
+A only stretches v (by λ) without changing its direction.
+
+### Finding them
+
+1. Solve the **characteristic equation** $\det(A - \lambda I) = 0$ (a degree-n polynomial).
+2. For each λ, find the null space of $A - \lambda I$.
+
+$$
+A = \begin{pmatrix}4&1\\2&3\end{pmatrix}: \quad \lambda^2 - 7\lambda + 10 = 0 \Rightarrow \lambda = 2, 5
+$$
+
+λ = 5: (A − 5I)v = 0 gives v = (1, 1). λ = 2: v = (1, −2) (any non-zero multiple).
+
+### Properties
+
+- Sum of eigenvalues = trace; product = determinant (2 + 5 = 7 = tr A; 2 × 5 = 10 = det A).
+- Triangular matrix: eigenvalues are the diagonal entries.
+- A is singular iff 0 is an eigenvalue.
+- $A^k$ has eigenvalues $\lambda^k$; $A^{-1}$ has $1/\lambda$; A + cI has λ + c; $A^T$ has the same eigenvalues.
+- Real symmetric matrices have real eigenvalues and orthogonal eigenvectors. Real matrices can have complex eigenvalues: a 90° rotation has ±i.
+- Eigenvectors for distinct eigenvalues are linearly independent.
+
+**Algebraic multiplicity**: how many times λ is a root. **Geometric multiplicity**: the dimension of its eigenspace (number of independent eigenvectors), 1 ≤ geometric ≤ algebraic.
+
+### Cayley–Hamilton theorem
+
+Every square matrix satisfies its own characteristic equation. For the A above, $A^2 - 7A + 10I = 0$, so
+
+$$
+A^{-1} = \frac{7I - A}{10} = \begin{pmatrix}0.3&-0.1\\-0.2&0.4\end{pmatrix}
+$$
+
+It's also used to reduce high powers of A to a polynomial of degree below n.
+
+### Diagonalization
+
+A is **diagonalizable** if $A = PDP^{-1}$ with D diagonal. The columns of P are n independent eigenvectors and D holds the eigenvalues.
+
+- Sufficient: n distinct eigenvalues.
+- Necessary and sufficient: geometric = algebraic multiplicity for every eigenvalue.
+- $\begin{pmatrix}2&0&0\\1&2&1\\-1&0&1\end{pmatrix}$ has λ = 2 twice with **two** independent eigenvectors: diagonalizable.
+- $\begin{pmatrix}1&1\\0&1\end{pmatrix}$ has λ = 1 twice but only **one** eigenvector: not diagonalizable (a Jordan block).
+- Real symmetric: always, with an orthogonal P: $A = QDQ^T$ (**spectral theorem**).
+
+Why it matters: $A^k = PD^kP^{-1}$, so powers are cheap. For the A above:
+
+$$
+A^5 = P\begin{pmatrix}2^5&0\\0&5^5\end{pmatrix}P^{-1} = \begin{pmatrix}2094&1031\\2062&1063\end{pmatrix}
+$$
+
+Applications: Markov chain steady states (eigenvector for λ = 1), PageRank, vibration modes, systems of linear ODEs ($x' = Ax$ decouples), Fibonacci in closed form, PCA (eigenvectors of the covariance matrix), and the stability of iterative algorithms (spectral radius below 1).
+
+**Quadratic forms**: $x^TAx$ with symmetric A is positive definite iff every eigenvalue is positive (equivalently, all leading principal minors are positive). Positive-definite matrices appear as covariance matrices and Hessians at minima.

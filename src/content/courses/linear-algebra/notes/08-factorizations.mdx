@@ -1,0 +1,66 @@
+---
+title: Matrix factorizations
+order: 8
+---
+
+Factorizing A into simple pieces is how numerical software actually solves linear algebra problems.
+
+### LU decomposition
+
+A = LU with L lower triangular (unit diagonal, holding the elimination multipliers) and U upper triangular (the echelon form). With row swaps: PA = LU.
+
+$$
+\begin{pmatrix}2&1&1\\4&3&3\\8&7&9\end{pmatrix} = \begin{pmatrix}1&0&0\\2&1&0\\4&3&1\end{pmatrix}\begin{pmatrix}2&1&1\\0&1&1\\0&0&2\end{pmatrix}
+$$
+
+To solve Ax = b: forward-substitute Ly = b, then back-substitute Ux = y. Factorizing costs $O(n^3)$ once; each new right-hand side then costs only $O(n^2)$. det A = product of U's diagonal (here 4). For symmetric positive-definite matrices, **Cholesky** $A = LL^T$ does it at half the cost.
+
+### QR decomposition
+
+A = QR with Q having orthonormal columns and R upper triangular: Gram–Schmidt on the columns of A (Householder reflections in practice, for stability).
+
+$$
+\begin{pmatrix}3&1\\4&2\end{pmatrix} = \begin{pmatrix}0.6&-0.8\\0.8&0.6\end{pmatrix}\begin{pmatrix}5&2.2\\0&0.4\end{pmatrix}
+$$
+
+Uses: least squares ($Rx = Q^Tb$, avoiding the ill-conditioned normal equations) and the QR algorithm, the standard method for computing all eigenvalues.
+
+### Least squares
+
+When Ax = b has no exact solution (more equations than unknowns), minimize $\lVert Ax - b\rVert^2$. The solution satisfies the **normal equations**
+
+$$
+A^TA\hat x = A^Tb
+$$
+
+and $A\hat x$ is the orthogonal projection of b onto the column space. Fitting y = a + bx through (0, 6), (1, 0), (2, 0) gives **y = 5 − 3x**. This is linear regression.
+
+### Eigendecomposition
+
+$A = PDP^{-1}$ for diagonalizable A; $A = QDQ^T$ for symmetric A (see the previous note).
+
+### Singular value decomposition (SVD)
+
+**Every** m × n matrix factors as
+
+$$
+A = U\Sigma V^T
+$$
+
+with U (m × m) and V (n × n) orthogonal and Σ diagonal with **singular values** $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$. The singular values are the square roots of the eigenvalues of $A^TA$; the number of non-zero ones is the rank.
+
+For $\begin{pmatrix}3&0\\4&5\end{pmatrix}$: $\sigma = 3\sqrt5 \approx 6.708$ and $\sqrt5 \approx 2.236$ (their product is |det| = 15).
+
+Uses:
+- **Low-rank approximation** (Eckart–Young): keep the k largest singular values for the best rank-k approximation. Image compression, recommender systems, latent semantic analysis.
+- **PCA**: the principal components are the right singular vectors of the centred data matrix.
+- **Pseudo-inverse** $A^+ = V\Sigma^+U^T$ for least squares on any matrix.
+- **Condition number** $\sigma_{\max}/\sigma_{\min}$: how much errors in b can be amplified when solving Ax = b.
+
+| Factorization | Form | Main use |
+|---|---|---|
+| LU | PA = LU | Solving square systems, determinants |
+| Cholesky | $LL^T$ | Symmetric positive-definite systems |
+| QR | QR | Least squares, eigenvalue algorithm |
+| Eigen | $PDP^{-1}$ | Powers, dynamics, PCA (covariance) |
+| SVD | $U\Sigma V^T$ | Any matrix: rank, compression, pseudo-inverse |
