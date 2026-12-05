@@ -1,0 +1,70 @@
+---
+---
+
+## Phases
+
+Lexical (tokens) → syntax (parse tree) → semantic (annotated AST, types) → intermediate code (TAC) → optimization → code generation. Symbol table and error handler serve all phases. Front end = source-dependent; back end = target-dependent.
+
+## Lexical analysis
+
+- Token (category) · lexeme (text) · pattern (regex)
+- Regex → NFA (Thompson) → DFA (subset) → minimized DFA
+- Longest match, then first-listed rule · two buffers + sentinel
+- Lex: `yytext`, `yyleng`, `yylex()`, start conditions `%x`
+- Symbol table: hash table + scope stack
+
+## Grammar transformations
+
+- Left recursion: $A \to A\alpha \mid \beta$ ⇒ $A \to \beta A'$, $A' \to \alpha A' \mid \varepsilon$
+- Left factoring: $A \to \alpha\beta_1 \mid \alpha\beta_2$ ⇒ $A \to \alpha A'$, $A' \to \beta_1 \mid \beta_2$
+
+## FIRST and FOLLOW
+
+- FIRST(terminal) = itself; FIRST($Y_1Y_2\dots$) = FIRST($Y_1$), plus FIRST($Y_2$) if $Y_1 \Rightarrow^* \varepsilon$, …
+- \$ ∈ FOLLOW(start) · $B \to \alpha A\beta$: FIRST(β) − ε ⊆ FOLLOW(A) · if β ⇒* ε (or absent): FOLLOW(B) ⊆ FOLLOW(A)
+- FOLLOW never contains ε
+
+## LL(1)
+
+- M[A, a] = A → α for a ∈ FIRST(α); if ε ∈ FIRST(α), for all b ∈ FOLLOW(A)
+- LL(1) ⇔ no cell has two entries · left-recursive or ambiguous ⇒ not LL(1)
+
+## LR
+
+- Item $A \to \alpha\cdot\beta$ · closure · goto · augment $S' \to S$
+- LR(0): reduce on all terminals · SLR: reduce on FOLLOW(A) · CLR(1): on the item's lookahead · LALR: merge LR(1) states with equal cores
+- LR(0) ⊂ SLR ⊂ LALR ⊂ CLR · #LALR states = #SLR states = #LR(0) states ≤ #CLR states
+- Merging for LALR can add reduce/reduce conflicts, never shift/reduce
+- Expression grammar: 12 LR(0) states · S → AA, A → aA | b: 7 LR(0) vs 10 LR(1) states
+
+## Syntax-directed translation
+
+- Synthesized (from children) vs inherited (from parent/left siblings)
+- S-attributed ⊂ L-attributed · S → bottom-up (LR) · L → one left-to-right DFS (LL)
+- Recursive descent: inherited = parameters, synthesized = return values
+
+## Types
+
+- Static (compile time) vs dynamic (run time) · strong vs weak is a separate axis
+- Structural vs name equivalence · coercion (implicit) vs cast (explicit) · overloading vs polymorphism
+
+## Run time
+
+- Code · static · stack (activation records) · heap
+- Activation record: params, return value, control link, access link, saved status, locals, temporaries
+- Static scope (lexical, access links/display) vs dynamic scope (most recent binding)
+- By value · by reference · copy-restore · by name
+
+## Intermediate code
+
+- TAC: `x = y op z`, `goto L`, `if x relop y goto L`, `param`, `call`, `x = y[i]`
+- Quadruples (op, a1, a2, result) · triples (op, a1, a2), positional · indirect triples (pointer list)
+- `a[i][j]` row-major: base + (i·n + j)·w · backpatching: truelist/falselist
+
+## Optimization and codegen
+
+- Leaders: first instruction, jump targets, instruction after a jump
+- DAG → local CSE · data flow: reaching definitions, live variables, available expressions
+- Folding, propagation, CSE, copy propagation, dead code, code motion, strength reduction, induction variables, unrolling, inlining
+- Peephole: redundant load/store, jumps to jumps, algebraic identities, machine idioms
+- Register allocation = graph colouring of the interference graph; spill if it doesn't fit
