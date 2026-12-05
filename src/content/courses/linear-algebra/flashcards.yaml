@@ -1,0 +1,205 @@
+cards:
+  - q: When is the product AB defined, and what size is it?
+    a: |-
+      When A is m × n and B is n × p (inner sizes match). The result is m × p.
+    tags: [matrices]
+  - q: Is matrix multiplication commutative?
+    a: |-
+      No. AB and BA can differ even when both exist (or have different sizes). It is associative and distributive.
+    tags: [matrices]
+  - q: Transpose and inverse of a product?
+    a: |-
+      $(AB)^T = B^TA^T$ and $(AB)^{-1} = B^{-1}A^{-1}$: the order reverses.
+    tags: [matrices]
+  - q: What is an orthogonal matrix?
+    a: |-
+      $A^TA = I$, so $A^{-1} = A^T$. Its columns are orthonormal; it preserves lengths and angles (rotations and reflections); det = ±1.
+    tags: [matrices]
+  - q: Symmetric vs skew-symmetric?
+    a: |-
+      Symmetric: $A^T = A$. Skew-symmetric: $A^T = -A$, so the diagonal is 0. Every square matrix is the sum of one of each.
+    tags: [matrices]
+  - q: Idempotent, nilpotent and involutory matrices?
+    a: |-
+      Idempotent: $A^2 = A$ (projections). Nilpotent: $A^k = 0$ for some k. Involutory: $A^2 = I$.
+    tags: [matrices]
+  - q: Effect of the three row operations on a determinant?
+    a: |-
+      Swap two rows: sign changes. Multiply a row by k: det × k. Add a multiple of one row to another: unchanged.
+    tags: [determinants]
+  - q: det(AB), det(Aᵀ), det(A⁻¹), det(kA)?
+    a: |-
+      det A · det B; det A; 1/det A; $k^n$ det A for n × n.
+    tags: [determinants]
+  - q: Geometric meaning of the determinant?
+    a: |-
+      The factor by which the linear map scales area (2-D) or volume (3-D); a negative sign means orientation flips; 0 means space is squashed into a lower dimension.
+    tags: [determinants]
+  - q: State Cramer's rule.
+    a: |-
+      For Ax = b with det A ≠ 0: $x_i = \det A_i / \det A$, where $A_i$ is A with column i replaced by b.
+    tags: [determinants]
+  - q: Why compute determinants by row reduction rather than cofactor expansion?
+    a: |-
+      Row reduction is $O(n^3)$; full cofactor expansion is $O(n!)$.
+    tags: [determinants]
+  - q: Formula for the inverse using the adjoint?
+    a: |-
+      $A^{-1} = \text{adj}(A)/\det A$, where adj(A) is the transpose of the cofactor matrix.
+    tags: [inverse]
+  - q: Inverse of a 2 × 2 matrix [[a, b], [c, d]]?
+    a: |-
+      $\frac{1}{ad - bc}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}$.
+    tags: [inverse]
+  - q: How does Gauss–Jordan find an inverse?
+    a: |-
+      Row-reduce [A | I]. When the left side becomes I, the right side is $A^{-1}$. A zero row on the left means A is singular.
+    tags: [inverse]
+  - q: Give five conditions equivalent to A being invertible.
+    a: |-
+      det A ≠ 0; rank n; columns independent; Ax = 0 has only x = 0; Ax = b has a unique solution for every b; 0 is not an eigenvalue.
+    tags: [inverse]
+  - q: What are the three elementary row operations?
+    a: |-
+      Swap two rows; multiply a row by a non-zero scalar; add a multiple of one row to another.
+    tags: [rank]
+  - q: REF vs RREF?
+    a: |-
+      REF: zero rows at the bottom, pivots step to the right, zeros below each pivot. RREF also has pivots equal to 1 with zeros above them. RREF is unique.
+    tags: [rank]
+  - q: Define the rank of a matrix.
+    a: |-
+      The number of pivots in its echelon form = the maximum number of independent rows = independent columns = the order of the largest non-zero minor.
+    tags: [rank]
+  - q: What is the normal form of a matrix?
+    a: |-
+      Using row and column operations, any rank-r matrix reduces to $\begin{pmatrix}I_r&0\\0&0\end{pmatrix}$.
+    tags: [rank]
+  - q: How do you decide whether Ax = b has no, one or infinitely many solutions?
+    a: |-
+      Compare ranks. rank A ≠ rank [A | b]: none. Both equal n: one. Both equal r, less than n: infinitely many with n − r free variables.
+    tags: [systems]
+  - q: When does a homogeneous system Ax = 0 have non-trivial solutions?
+    a: |-
+      When rank A is less than the number of unknowns; for square A, when det A = 0. Always if there are more unknowns than equations.
+    tags: [systems]
+  - q: Structure of the general solution of Ax = b?
+    a: |-
+      One particular solution plus every solution of Ax = 0 (the null space).
+    tags: [systems]
+  - q: What is partial pivoting and why use it?
+    a: |-
+      Swapping the row with the largest absolute pivot into place before eliminating. It avoids dividing by small numbers and keeps floating-point errors small.
+    tags: [systems]
+  - q: What makes a subset a subspace?
+    a: |-
+      It contains 0 and is closed under addition and scalar multiplication.
+    tags: [spaces]
+  - q: Define linear independence.
+    a: |-
+      $c_1v_1 + \dots + c_kv_k = 0$ only when every $c_i = 0$; no vector is a combination of the others.
+    tags: [spaces]
+  - q: How do you test vectors for independence?
+    a: |-
+      Put them as columns of a matrix; they're independent iff its rank equals the number of vectors (for n vectors in $\mathbb R^n$, iff det ≠ 0).
+    tags: [spaces]
+  - q: Basis and dimension?
+    a: |-
+      A basis is an independent set that spans the space. All bases have the same size, the dimension.
+    tags: [spaces]
+  - q: State the rank–nullity theorem.
+    a: |-
+      For an m × n matrix, rank + dim(null space) = n, the number of columns.
+    tags: [spaces]
+  - q: Name the four fundamental subspaces and their dimensions.
+    a: |-
+      Column space (r), row space (r), null space (n − r), left null space (m − r). Null space ⟂ row space; left null space ⟂ column space.
+    tags: [spaces]
+  - q: Which columns form a basis for the column space?
+    a: |-
+      The pivot columns of the **original** matrix (row reduction changes the column space).
+    tags: [spaces]
+  - q: What does Gram–Schmidt do?
+    a: |-
+      Turns a basis into an orthogonal (then orthonormal) one by subtracting from each vector its projections onto the previous ones. It produces QR.
+    tags: [spaces]
+  - q: Define eigenvalue and eigenvector.
+    a: |-
+      A non-zero v with Av = λv: A only scales v by λ. Eigenvalues solve det(A − λI) = 0.
+    tags: [eigen]
+  - q: How are eigenvalues related to the trace and determinant?
+    a: |-
+      Sum of eigenvalues = trace; product = determinant.
+    tags: [eigen]
+  - q: Eigenvalues of A^k, A⁻¹ and A + cI?
+    a: |-
+      $\lambda^k$, $1/\lambda$ and λ + c, with the same eigenvectors.
+    tags: [eigen]
+  - q: Eigenvalues of a triangular matrix?
+    a: |-
+      Its diagonal entries.
+    tags: [eigen]
+  - q: State the Cayley–Hamilton theorem.
+    a: |-
+      Every square matrix satisfies its own characteristic polynomial. Used to compute inverses and reduce high powers.
+    tags: [eigen]
+  - q: When is a matrix diagonalizable?
+    a: |-
+      When it has n linearly independent eigenvectors, i.e. geometric = algebraic multiplicity for every eigenvalue. n distinct eigenvalues is sufficient.
+    tags: [eigen]
+  - q: Give a non-diagonalizable matrix.
+    a: |-
+      [[1, 1], [0, 1]]: eigenvalue 1 twice but only one independent eigenvector.
+    tags: [eigen]
+  - q: State the spectral theorem for real symmetric matrices.
+    a: |-
+      Real eigenvalues and orthonormal eigenvectors, so $A = QDQ^T$ with Q orthogonal.
+    tags: [eigen]
+  - q: Why diagonalize a matrix?
+    a: |-
+      $A^k = PD^kP^{-1}$ makes powers cheap; it decouples linear dynamics (Markov chains, ODEs, recurrences like Fibonacci).
+    tags: [eigen]
+  - q: When is a symmetric matrix positive definite?
+    a: |-
+      When $x^TAx > 0$ for all x ≠ 0 ⇔ all eigenvalues positive ⇔ all leading principal minors positive.
+    tags: [eigen]
+  - q: What is LU decomposition used for?
+    a: |-
+      Solving Ax = b: factor once in $O(n^3)$, then each right-hand side costs $O(n^2)$ (forward then back substitution). det A = product of U's diagonal.
+    tags: [factorizations]
+  - q: What are the normal equations?
+    a: |-
+      $A^TA\hat x = A^Tb$: the least-squares solution of an overdetermined Ax = b.
+    tags: [factorizations]
+  - q: Why prefer QR over the normal equations for least squares?
+    a: |-
+      Forming $A^TA$ squares the condition number, losing precision. QR solves $Rx = Q^Tb$ stably.
+    tags: [factorizations]
+  - q: What is the SVD?
+    a: |-
+      $A = U\Sigma V^T$ for any m × n matrix, U and V orthogonal, Σ diagonal with singular values $\sigma_i \ge 0$ (square roots of the eigenvalues of $A^TA$).
+    tags: [factorizations]
+  - q: Name four uses of the SVD.
+    a: |-
+      Best low-rank approximation (compression, recommenders), PCA, the pseudo-inverse for least squares, and the condition number $\sigma_{\max}/\sigma_{\min}$.
+    tags: [factorizations]
+  - q: Dot product and what it tells you?
+    a: |-
+      $a \cdot b = \sum a_ib_i = |a||b|\cos\theta$. Zero means perpendicular; gives projections and angles.
+    tags: [vectors]
+  - q: Cross product properties?
+    a: |-
+      Perpendicular to both vectors, length |a||b| sin θ (parallelogram area), anti-commutative, defined in 3-D.
+    tags: [vectors]
+  - q: What does the scalar triple product measure?
+    a: |-
+      a · (b × c) = det[a; b; c] = signed volume of the parallelepiped. Zero iff the vectors are coplanar.
+    tags: [vectors]
+  - q: Gradient, divergence and curl — physical meaning?
+    a: |-
+      Gradient: direction and rate of steepest increase of a scalar field. Divergence: net outflow (source strength). Curl: local rotation of a vector field.
+    tags: [vectors]
+  - q: Two identities for del?
+    a: |-
+      curl(grad φ) = 0 and div(curl F) = 0.
+    tags: [vectors]
