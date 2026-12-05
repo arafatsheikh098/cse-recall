@@ -1,0 +1,44 @@
+---
+title: Object-oriented design and implementation
+order: 10
+---
+
+### An object-oriented design process
+
+1. **Understand the system context and interactions**: a context model (what's outside the system) and use cases (how actors interact with it).
+2. **Design the architecture** (previous section).
+3. **Identify the principal object classes**: from nouns in the use cases and scenarios ("member", "book", "loan"), tangible things, roles, events, interactions, and the application domain.
+4. **Develop design models**: structural (class diagrams, subsystem models) and dynamic (sequence and state diagrams).
+5. **Specify interfaces**: define operations precisely so components can be developed in parallel.
+
+```java
+// Interface specification: what the component offers, independent of how it's built
+public interface LoanService {
+    /** Lends a copy to a member. Throws if the copy is unavailable or the member is at the limit. */
+    Loan borrow(int memberId, String barcode) throws LoanException;
+    /** Returns a copy; returns the fine owed (0 if on time). */
+    Money returnCopy(String barcode);
+    List<Loan> activeLoans(int memberId);
+}
+```
+
+### Design quality
+
+| Principle | Aim |
+|---|---|
+| **High cohesion** | A module does one well-defined job |
+| **Low coupling** | Modules depend on few others, through narrow interfaces |
+| **Information hiding** | Internal details are private |
+| **Abstraction** | Work with essential concepts, not details |
+| **Modularity** | Divide the system into separately buildable parts |
+| SOLID, DRY, KISS, YAGNI | See *Object-Oriented Programming* |
+
+Cohesion from worst to best: coincidental, logical, temporal, procedural, communicational, sequential, **functional**. Coupling from worst to best: content, common (shared globals), control, stamp, **data** coupling.
+
+### Implementation issues
+
+- **Reuse** at many levels: abstraction (patterns), objects (libraries), components (frameworks), systems (COTS, SaaS). Costs: finding, understanding, adapting and integrating.
+- **Configuration management**: version control (Git: branches, pull requests, tags), system building (automated builds), release management, change management (issue tracking).
+- **Host–target development**: develop on one platform, deploy on another (servers, mobile, embedded), with simulators and deployment scripts.
+- **Open-source development**: understand license obligations (GPL is copyleft: derived works must be open; MIT/Apache are permissive).
+- **Coding practice**: code reviews, coding standards, static analysis, refactoring, meaningful names, small functions.

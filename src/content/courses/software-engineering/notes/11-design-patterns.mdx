@@ -1,0 +1,181 @@
+---
+title: Design patterns
+order: 11
+---
+
+A **design pattern** is a reusable, named solution to a common design problem in a context (Gang of Four, 1994). Benefits: a shared vocabulary ("use a strategy here"), proven solutions, flexible and maintainable designs. Risk: overusing them where simple code would do.
+
+| Category | Concerned with | Patterns here |
+|---|---|---|
+| **Creational** | How objects are created | Singleton, Factory method, Builder (also Abstract factory, Prototype) |
+| **Structural** | How classes/objects are composed | Adapter, Decorator, Proxy, Facade, Composite (also Bridge, Flyweight) |
+| **Behavioural** | How objects interact and share responsibility | Strategy, Observer (also Command, Iterator, State, Template method…) |
+
+All code below was compiled and run on JDK 11; outputs are shown in comments.
+
+### Singleton (creational)
+
+Ensure a class has exactly one instance and provide global access to it (configuration, logging, connection pools).
+
+```java
+final class AppConfig {
+    private static volatile AppConfig instance;
+    private AppConfig() { }
+    static AppConfig getInstance() {
+        if (instance == null) {                       // double-checked locking
+            synchronized (AppConfig.class) {
+                if (instance == null) instance = new AppConfig();
+            }
+        }
+        return instance;
+    }
+}
+AppConfig.getInstance() == AppConfig.getInstance();   // true
+```
+
+Simpler thread-safe alternatives: an `enum` singleton or the holder-class idiom. Downsides: hidden global state, hard to test.
+
+### Factory method (creational)
+
+Create objects without the caller naming the concrete class; the decision lives in one place.
+
+```java
+interface Notification { String send(String msg); }
+class EmailNotification implements Notification { public String send(String m) { return "Email: " + m; } }
+class SmsNotification   implements Notification { public String send(String m) { return "SMS: " + m; } }
+class NotificationFactory {
+    static Notification create(String type) {
+        switch (type) {
+            case "email": return new EmailNotification();
+            case "sms":   return new SmsNotification();
+            default: throw new IllegalArgumentException("unknown type " + type);
+        }
+    }
+}
+NotificationFactory.create("sms").send("OTP 1234");   // "SMS: OTP 1234"
+```
+
+**Builder**: construct complex objects step by step: `new Pizza.Builder("large").cheese().olives().build()` → "large cheese olives". Avoids telescoping constructors.
+
+### Adapter (structural)
+
+Make an existing class usable through an interface it doesn't implement (a plug adapter).
+
+```java
+interface PaymentGateway { void pay(double amountTaka); }
+class LegacyBankApi { void makeTransfer(long paisa, String currency) { ... } }
+class BankAdapter implements PaymentGateway {
+    private final LegacyBankApi api = new LegacyBankApi();
+    public void pay(double taka) { api.makeTransfer(Math.round(taka * 100), "BDT"); }
+}
+new BankAdapter().pay(250.75);   // Legacy transfer 25075 BDT
+```
+
+### Decorator (structural)
+
+Add responsibilities to an object dynamically by wrapping it in objects with the **same interface**. An alternative to an explosion of subclasses.
+
+```java
+interface Coffee { double cost(); String desc(); }
+class Espresso implements Coffee { public double cost() { return 100; } public String desc() { return "Espresso"; } }
+abstract class CoffeeDecorator implements Coffee { protected final Coffee inner; CoffeeDecorator(Coffee c) { inner = c; } }
+class Milk extends CoffeeDecorator {
+    Milk(Coffee c) { super(c); }
+    public double cost() { return inner.cost() + 30; }
+    public String desc() { return inner.desc() + " + milk"; }
+}
+// Caramel is the same idea, +40
+Coffee c = new Caramel(new Milk(new Espresso()));
+c.desc() + " = " + c.cost();   // "Espresso + milk + caramel = 170.0"
+```
+
+Java's `BufferedReader(new FileReader(...))` is a decorator.
+
+### Proxy (structural)
+
+A stand-in with the same interface that **controls access** to the real object: lazy loading (virtual proxy), access control (protection proxy), remote objects (remote proxy), caching.
+
+```java
+class ImageProxy implements Image {
+    private final String file; private RealImage real;
+    ImageProxy(String f) { file = f; }
+    public void display() { if (real == null) real = new RealImage(file); real.display(); }
+}
+Image img = new ImageProxy("map.png");   // nothing loaded yet
+img.display();   // Loading map.png / Showing map.png
+img.display();   // Showing map.png   (loaded only once)
+```
+
+### Facade (structural)
+
+One simple interface to a complex subsystem.
+
+```java
+class OrderFacade {
+    private final Inventory inv = new Inventory(); private final Payment pay = new Payment(); private final Shipping ship = new Shipping();
+    boolean placeOrder(String item, double amt) {
+        if (!inv.reserve(item)) return false;
+        if (!pay.charge(amt)) return false;
+        ship.ship(item);
+        return true;
+    }
+}
+```
+
+### Composite (structural)
+
+Treat individual objects and groups of objects uniformly through a tree structure (files and folders, UI widgets, organization charts).
+
+```java
+interface FileNode { long size(); }
+class FileLeaf implements FileNode { private final long sz; FileLeaf(long s) { sz = s; } public long size() { return sz; } }
+class Folder implements FileNode {
+    private final List<FileNode> children = new ArrayList<>();
+    Folder add(FileNode n) { children.add(n); return this; }
+    public long size() { long s = 0; for (FileNode c : children) s += c.size(); return s; }
+}
+new Folder().add(new FileLeaf(100)).add(new Folder().add(new FileLeaf(50)).add(new FileLeaf(25))).size();   // 175
+```
+
+### Strategy (behavioural)
+
+Define a family of interchangeable algorithms and choose one at runtime, instead of `if/else` chains.
+
+```java
+interface DiscountStrategy { double apply(double total); }
+class NoDiscount implements DiscountStrategy { public double apply(double t) { return t; } }
+class PercentOff implements DiscountStrategy {
+    private final double pct; PercentOff(double p) { pct = p; }
+    public double apply(double t) { return t * (1 - pct / 100); }
+}
+Checkout co = new Checkout(new NoDiscount());
+co.total(1000);                       // 1000.0
+co.setStrategy(new PercentOff(10));
+co.total(1000);                       // 900.0
+```
+
+`Comparator` passed to `sort` is the strategy pattern.
+
+### Observer (behavioural)
+
+When a **subject** changes, all registered **observers** are notified automatically (publish–subscribe). Basis of GUI event listeners and MVC.
+
+```java
+interface Subscriber { void update(String event); }
+class Channel {
+    private final List<Subscriber> subs = new ArrayList<>();
+    void subscribe(Subscriber s) { subs.add(s); }
+    void unsubscribe(Subscriber s) { subs.remove(s); }
+    void publish(String e) { for (Subscriber s : subs) s.update(e); }
+}
+// A and B subscribe; publish("video1") → both notified; A unsubscribes; publish("video2") → only B
+```
+
+### Telling the wrappers apart
+
+| Pattern | Same interface as the wrapped object? | Purpose |
+|---|---|---|
+| Adapter | **No**, converts to a different interface | Compatibility |
+| Decorator | Yes | Add behaviour, stackable |
+| Proxy | Yes | Control access (lazy, security, remote, cache) |
+| Facade | New, simpler interface over **many** objects | Simplify a subsystem |

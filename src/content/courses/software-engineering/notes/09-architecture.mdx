@@ -1,0 +1,46 @@
+---
+title: Architectural design
+order: 9
+---
+
+**Architecture** is the high-level structure: the main components, their responsibilities and how they communicate. It's decided early and is expensive to change, and it largely determines **non-functional** qualities.
+
+| Quality | Architectural approach |
+|---|---|
+| Performance | Localize critical operations, minimize communication, fewer large components |
+| Security | Layered structure with critical assets in the inner layers |
+| Safety | Put safety-critical features in a small number of components |
+| Availability | Redundant components, fault tolerance |
+| Maintainability | Fine-grained, self-contained, replaceable components |
+
+### Architectural design decisions
+
+Is there a generic architecture to reuse? How will the system be distributed across machines? Which patterns fit? How will components be decomposed? What control strategy (centralized, event-driven)? How will the architecture be documented and evaluated?
+
+### Architectural views (Kruchten's 4 + 1)
+
+**Logical** view (key abstractions/classes), **process** view (runtime processes and interaction), **development** view (modules for developers), **physical** view (hardware and deployment), tied together by **scenarios** (use cases).
+
+### Architectural patterns
+
+| Pattern | Structure | Pros | Cons | Examples |
+|---|---|---|---|---|
+| **Layered** | Each layer uses only the layer below (UI → business logic → data access → database) | Separation of concerns, replace layers, security layering | Performance overhead; hard to keep layers clean | OSI stack, enterprise apps |
+| **MVC** | Model (data, rules), View (presentation), Controller (handles input, updates model) | Multiple views of the same data; parallel work on UI and logic | More code and complexity for simple apps | Web frameworks (Spring MVC, Django, Rails), GUIs |
+| **Client–server** | Services provided by servers, used by clients over a network | Distribution, central data management | Server is a bottleneck/single point of failure | Web, email, databases |
+| **Three-tier** | Presentation tier, application (business) tier, data tier, on separate machines | Scalability and security per tier | More network hops | Most web applications |
+| **Repository** | Components share a central data store | Efficient sharing of large data, centralized backup | Repository is a single point of failure; all depend on its schema | IDEs, compilers' symbol tables, CASE tools |
+| **Pipe and filter** | Data flows through independent processing steps | Reuse, easy to add steps, concurrency | Data format must be agreed; not good for interactive systems | Unix pipes, compilers, ETL pipelines |
+| **Microservices** | Small independently deployable services communicating over APIs | Independent scaling and deployment, team autonomy | Distributed-system complexity, data consistency, ops overhead | Large web platforms |
+| Event-driven / publish–subscribe | Components react to events via a broker | Loose coupling, scalability | Harder to trace flow | Messaging systems |
+
+<Mermaid code={`graph LR
+  U[User] -->|input| C[Controller]
+  C -->|updates| M[Model]
+  M -->|notifies change| V[View]
+  V -->|renders| U
+  C -->|selects| V`} caption="MVC: the model knows nothing about how it's displayed" />
+
+### Application architectures
+
+Generic architectures for common application types: **transaction processing systems** (process user requests to update a database: banking, booking), **information systems** (layered: UI, user communication, information retrieval, database), **language processing systems** (compilers, interpreters: pipe and filter plus repository), and event-processing systems.
