@@ -1,0 +1,66 @@
+---
+---
+
+## Descriptive
+
+- Mean $\bar x = \sum x/n$ · median = middle · mode = most frequent · AM ≥ GM ≥ HM
+- Grouped median $L + \frac{N/2 - F}{f_m}h$ · grouped mode $L + \frac{f_1 - f_0}{2f_1 - f_0 - f_2}h$
+- $\sigma^2 = \frac1n\sum(x - \mu)^2$ · $s^2 = \frac{1}{n-1}\sum(x - \bar x)^2$ · shortcut $\frac1n\sum x^2 - \bar x^2$
+- CV = s / $\bar x$ × 100 % · IQR = $Q_3 - Q_1$ · outlier beyond 1.5 IQR
+- Skewness $\mu_3/\sigma^3$ (right tail: mean > median > mode) · kurtosis $\mu_4/\sigma^4$ (normal = 3)
+
+## Correlation and regression
+
+- $r = \dfrac{n\sum xy - \sum x\sum y}{\sqrt{(n\sum x^2 - (\sum x)^2)(n\sum y^2 - (\sum y)^2)}}$, −1 ≤ r ≤ 1, linear only
+- Spearman $r_s = 1 - \frac{6\sum d^2}{n(n^2 - 1)}$
+- $r_{12.3} = \frac{r_{12} - r_{13}r_{23}}{\sqrt{(1 - r_{13}^2)(1 - r_{23}^2)}}$
+- $b = \frac{n\sum xy - \sum x\sum y}{n\sum x^2 - (\sum x)^2} = r\frac{s_y}{s_x}$ · $a = \bar y - b\bar x$ · $b_{yx}b_{xy} = r^2$
+- $R^2 = r^2 = 1 - \text{SSE}/\text{SST}$
+
+## Probability
+
+- $P(A \cup B) = P(A) + P(B) - P(A \cap B)$ · $P(A \cap B) = P(A)P(B \mid A)$
+- Independent: $P(A \cap B) = P(A)P(B)$ · disjoint ≠ independent
+- Total probability $P(A) = \sum P(A \mid B_i)P(B_i)$ · Bayes $P(B_j \mid A) = \frac{P(A \mid B_j)P(B_j)}{P(A)}$
+- At least one = 1 − P(none)
+
+## Random variables
+
+- $E[aX + b] = aE[X] + b$ · $\text{Var}(aX + b) = a^2\text{Var}(X)$ · $\text{Var} = E[X^2] - E[X]^2$
+- E is always linear · Var adds only if independent (uncorrelated)
+- $\text{Cov} = E[XY] - E[X]E[Y]$ · MGF $M(t) = E[e^{tX}]$, $E[X^r] = M^{(r)}(0)$
+
+## Distributions
+
+| | Mean | Variance |
+|---|---|---|
+| Binomial(n, p) | np | np(1 − p) |
+| Geometric(p) | 1/p | $(1-p)/p^2$ |
+| Poisson(λ) | λ | λ |
+| Exponential(λ) | 1/λ | $1/\lambda^2$ |
+| Uniform(a, b) | (a + b)/2 | $(b - a)^2/12$ |
+| Normal(μ, σ²) | μ | σ² |
+
+- Memoryless: geometric (discrete), exponential (continuous)
+- Binomial ≈ Poisson(np) for large n, small p · ≈ normal when np, n(1 − p) ≥ 5
+- 68–95–99.7 · $z_{0.05}$ = 1.645 · $z_{0.025}$ = 1.96 · $z_{0.005}$ = 2.576
+
+## Inference
+
+- CLT: $\bar X \approx N(\mu, \sigma^2/n)$ · SE = $\sigma/\sqrt n$
+- CI: $\bar x \pm z\sigma/\sqrt n$ · $\bar x \pm t_{n-1}s/\sqrt n$ · $\hat p \pm z\sqrt{\hat p(1 - \hat p)/n}$
+- Sample size $n = (z\sigma/E)^2$, round up
+
+## Markov chains
+
+- $P^{(n)} = P^n$ · stationary $\pi P = \pi$, $\sum\pi = 1$ · mean return time $1/\pi_i$
+- Ergodic (irreducible + aperiodic, finite) ⇒ unique π, $P^n \to$ π
+- CTMC: $\pi Q = 0$ · birth–death $\lambda_n\pi_n = \mu_{n+1}\pi_{n+1}$
+
+## Queues
+
+- Little: L = λW, $L_q = \lambda W_q$ · W = $W_q$ + 1/μ
+- M/M/1 (ρ = λ/μ, $\rho < 1$): $P_n = (1 - \rho)\rho^n$ · L = ρ/(1 − ρ) · $L_q = \rho^2/(1 - \rho)$ · W = 1/(μ − λ) · $W_q = \rho/(\mu - \lambda)$
+- M/M/1/K: $P_n = \frac{(1 - \rho)\rho^n}{1 - \rho^{K+1}}$ · $\lambda_{\text{eff}} = \lambda(1 - P_K)$
+- M/G/1: $L_q = \frac{\lambda^2\text{Var}(S) + \rho^2}{2(1 - \rho)}$ · M/D/1 queue is half of M/M/1
+- Jackson: each node an independent M/M/1 at its total arrival rate
