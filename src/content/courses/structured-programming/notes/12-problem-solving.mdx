@@ -1,0 +1,83 @@
+---
+title: Problem solving and classic programs
+order: 12
+---
+
+### From problem to program
+
+1. Understand the problem: inputs, outputs, constraints.
+2. Design an **algorithm**: a finite, unambiguous sequence of steps.
+3. Express it as **pseudocode** or a **flowchart**.
+4. Code, test with normal and edge cases, debug.
+
+Flowchart symbols: oval (start/end), parallelogram (input/output), rectangle (process), diamond (decision), arrows (flow).
+
+A **data flow diagram (DFD)** shows how data moves between external entities, processes and data stores (level 0 = context diagram), without showing control flow. More in *Software Engineering*.
+
+**Programming paradigms**: procedural/structured (C), object-oriented (Java, C++), functional (Haskell), logic (Prolog). **Language levels**: machine language → assembly → high-level (compiled like C, interpreted like Python, or compiled to bytecode like Java).
+
+### Classic programs
+
+```c
+// Prime check: trial division up to sqrt(n)
+int isPrime(int n) {
+    if (n < 2) return 0;
+    for (int i = 2; i * i <= n; i++) if (n % i == 0) return 0;
+    return 1;
+}
+
+// Reverse a number: 1234 → 4321
+int rev = 0;
+while (num) { rev = rev * 10 + num % 10; num /= 10; }
+
+// Palindrome number: compare n with its reverse
+// Armstrong number (3 digits): 153 = 1³ + 5³ + 3³
+// Perfect number: 28 = 1 + 2 + 4 + 7 + 14
+// LCM: a / gcd(a, b) * b  (divide first to avoid overflow)
+
+// Fibonacci terms in an array (lab exercise)
+int f[20]; f[0] = 0; f[1] = 1;
+for (int i = 2; i < 20; i++) f[i] = f[i - 1] + f[i - 2];
+
+// Decimal to binary
+void toBinary(unsigned n) { if (n > 1) toBinary(n / 2); printf("%u", n % 2); }
+
+// Sum of a series: 1 + 1/2 + ... + 1/n  (use 1.0 / i, not 1 / i!)
+```
+
+### Sorting and searching (lab level)
+
+```c
+// Bubble sort: O(n²); stop early if a pass makes no swaps
+for (int i = 0; i < n - 1; i++) {
+    int swapped = 0;
+    for (int j = 0; j < n - 1 - i; j++)
+        if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; swapped = 1; }
+    if (!swapped) break;
+}
+
+// Binary search on a sorted array: O(log n)
+int lo = 0, hi = n - 1;
+while (lo <= hi) {
+    int mid = lo + (hi - lo) / 2;     // avoids overflow of lo + hi
+    if (a[mid] == key) return mid;
+    if (a[mid] < key) lo = mid + 1; else hi = mid - 1;
+}
+return -1;
+```
+
+### Matrix operations
+
+```c
+// C = A × B for A (r1 × c1) and B (c1 × c2)
+for (int i = 0; i < r1; i++)
+    for (int j = 0; j < c2; j++) {
+        C[i][j] = 0;
+        for (int k = 0; k < c1; k++) C[i][j] += A[i][k] * B[k][j];
+    }
+// Transpose: T[j][i] = A[i][j]
+```
+
+<Callout type="exam">
+In written tests, trace loops with a small table of variable values per iteration. Most "what is the output?" mistakes come from skipping the last iteration or forgetting integer division.
+</Callout>

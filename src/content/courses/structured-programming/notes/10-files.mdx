@@ -1,0 +1,78 @@
+---
+title: File handling
+order: 10
+---
+
+Files keep data after the program ends. C works with files through a `FILE *` stream.
+
+### Opening and closing
+
+```c
+FILE *fp = fopen("notes.txt", "r");
+if (fp == NULL) { perror("fopen"); return 1; }   // ALWAYS check
+/* ... */
+fclose(fp);                                        // flushes buffers and releases the file
+```
+
+| Mode | Meaning | If the file doesn't exist | If it exists |
+|---|---|---|---|
+| `"r"` | Read | Fails (NULL) | Read from the start |
+| `"w"` | Write | Creates it | **Truncates** (erases) it |
+| `"a"` | Append | Creates it | Writes at the end |
+| `"r+"` | Read and write | Fails | Keeps contents |
+| `"w+"` | Read and write | Creates | Truncates |
+| `"a+"` | Read and append | Creates | Reads anywhere, writes at the end |
+
+Add `b` (`"rb"`, `"wb"`) for **binary** files.
+
+### Sequential access (text)
+
+| Function | Reads/writes |
+|---|---|
+| `fgetc` / `fputc` | One character (`fgetc` returns `int` so it can return `EOF`) |
+| `fgets` / `fputs` | One line (`fgets` keeps the newline, stops at size − 1 chars) |
+| `fscanf` / `fprintf` | Formatted, like scanf/printf |
+
+```c
+// count lines and characters
+int lines = 0, ch, chars = 0;
+char buf[64];
+while (fgets(buf, sizeof buf, fp)) lines++;          // stops at EOF (returns NULL)
+rewind(fp);
+while ((ch = fgetc(fp)) != EOF) chars++;              // ch must be int, not char
+```
+
+For a file containing "line one\nline two\nline three\n" this gives 3 lines and 29 characters.
+
+### Random access (binary)
+
+```c
+struct Student { int roll; char name[20]; float cgpa; };   // 28 bytes here
+fwrite(s, sizeof s[0], 3, fp);                     // write 3 records
+fseek(fp, 2 * sizeof(struct Student), SEEK_SET);   // jump to the 3rd record
+fread(&r, sizeof r, 1, fp);                         // read it
+fseek(fp, 0, SEEK_END);
+long size = ftell(fp);                              // 84 bytes = 3 records
+```
+
+| Function | Purpose |
+|---|---|
+| `fread(ptr, size, count, fp)` / `fwrite` | Raw binary blocks; return the number of items processed |
+| `fseek(fp, offset, origin)` | Move: `SEEK_SET` (start), `SEEK_CUR`, `SEEK_END` |
+| `ftell(fp)` | Current position in bytes |
+| `rewind(fp)` | Back to the start |
+| `feof(fp)`, `ferror(fp)` | End-of-file / error flags |
+
+### Text vs binary files
+
+| | Text | Binary |
+|---|---|---|
+| Content | Human-readable characters | Exact bytes of the data in memory |
+| Newlines | May be translated (`\n` ↔ `\r\n` on Windows) | Never translated |
+| Size of numbers | Varies ("12345" = 5 bytes) | Fixed (int = 4 bytes) |
+| Portability | Good | Depends on type sizes, endianness, padding |
+| Access | Usually sequential | Easy random access by record |
+
+Pitfall: `while (!feof(fp)) { fgets(...); ... }` processes the last line twice, because `feof` only becomes true **after** a read fails. Loop on the read function's return value instead.
+
+Standard streams: `stdin`, `stdout`, `stderr` are `FILE *` too: `fprintf(stderr, "error\n");`

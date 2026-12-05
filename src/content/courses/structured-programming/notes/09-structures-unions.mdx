@@ -1,0 +1,79 @@
+---
+title: Structures, unions, enums and bit fields
+order: 9
+---
+
+### Structures
+
+A **structure** groups variables of different types under one name.
+
+```c
+struct Student {
+    int roll;
+    char name[20];
+    float cgpa;
+};
+struct Student s1 = {1, "Rahim", 3.75f};
+struct Student list[3];                 // array of structures
+s1.cgpa = 3.80f;                        // . for a structure variable
+
+struct Student *p = &s1;
+p->roll = 7;                            // -> for a pointer: same as (*p).roll
+
+typedef struct { int d, m, y; } Date;   // typedef: use "Date" without "struct"
+struct Emp { char name[20]; Date join; };   // structure within a structure
+struct Emp e = {"Nadia", {5, 1, 2024}};
+e.join.y                                 // 2024
+```
+
+- Structures can be assigned (`s2 = s1;` copies all members) and passed/returned **by value** (a copy). Pass a pointer to avoid copying large structures.
+- You **can't** compare structures with `==`; compare member by member.
+- A structure can contain a pointer to its own type (self-referential), which is how linked lists are built: `struct Node { int data; struct Node *next; };`
+
+### Padding and alignment
+
+The compiler inserts padding so each member starts at an address that is a multiple of its alignment, and pads the end so arrays of the struct stay aligned.
+
+```c
+struct S1 { char c; int i; char d; };   // 1 + 3 pad + 4 + 1 + 3 pad = 12 bytes
+struct S2 { int i; char c; char d; };   // 4 + 1 + 1 + 2 pad          =  8 bytes
+struct S3 { char c; double d; };        // 1 + 7 pad + 8              = 16 bytes
+```
+
+Ordering members from largest to smallest usually minimizes padding.
+
+### Unions
+
+All members **share the same memory**; the size is that of the largest member (plus padding). Only one member holds a meaningful value at a time.
+
+```c
+union U { int i; char c[4]; float f; };   // sizeof = 4
+union U u;
+u.i = 65;
+u.c[0]                                    // 'A' on a little-endian machine (the low byte of 65)
+```
+
+Uses: saving memory in variant records (with a "tag" field saying which member is active), viewing the bytes of a value, hardware registers.
+
+| | Structure | Union |
+|---|---|---|
+| Memory | Sum of members (+ padding) | Largest member |
+| Members valid at once | All | One |
+| Use | Group related data | Alternatives, memory saving |
+
+### Enumerations
+
+```c
+enum Color { RED, GREEN = 5, BLUE };   // RED = 0, GREEN = 5, BLUE = 6
+```
+
+Named integer constants; each value without an initializer is the previous one + 1.
+
+### Bit fields
+
+```c
+struct Flags { unsigned a : 1; unsigned b : 3; unsigned c : 4; };   // 8 bits used; sizeof = 4 here
+struct Flags f = {1, 5, 9};
+```
+
+Pack small values into bits (protocol headers, hardware registers). You can't take the address of a bit field, and the layout is implementation-defined.

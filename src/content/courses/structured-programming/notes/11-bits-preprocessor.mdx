@@ -1,0 +1,76 @@
+---
+title: Bit manipulation and the preprocessor
+order: 11
+---
+
+### Bitwise operators
+
+| Operator | Name | Example (5 = 0101, 3 = 0011) |
+|---|---|---|
+| `&` | AND | `5 & 3` = 1 (0001) |
+| `\|` | OR | `5 \| 3` = 7 (0111) |
+| `^` | XOR | `5 ^ 3` = 6 (0110) |
+| `~` | NOT (one's complement) | `~5` = −6 (two's complement) |
+| `<<` | Left shift (× 2ⁿ) | `5 << 2` = 20 |
+| `>>` | Right shift (÷ 2ⁿ) | `-16 >> 2` = −4 (arithmetic shift on typical compilers; implementation-defined for negatives) |
+
+### Common tricks
+
+```c
+x & 1                    // 1 if odd
+x & (1 << k)             // test bit k
+x | (1 << k)             // set bit k
+x & ~(1 << k)            // clear bit k
+x ^ (1 << k)             // toggle bit k
+x & (x - 1)              // clear the lowest set bit
+(x & (x - 1)) == 0       // power of two (for x > 0): 64 → yes, 48 → no
+
+int bits = 0; while (v) { v &= v - 1; bits++; }   // count set bits (Kernighan): 52 → 3
+
+a ^= b; b ^= a; a ^= b;  // swap without a temporary (7, 9 → 9, 7); fails if a and b are the same object
+```
+
+Masks are how flags are packed: `#define READ 4`, `#define WRITE 2`, `perm = READ | WRITE; if (perm & WRITE) …`
+
+Two's complement: $-x = \sim x + 1$, so `~5` = −6.
+
+### Preprocessor
+
+Runs before compilation and works on **text**.
+
+```c
+#include <stdio.h>        // system header (search the system include paths)
+#include "mylib.h"        // project header (search the current directory first)
+#define PI 3.14159
+#define SQUARE(x) x * x           // BUGGY
+#define SQ(x) ((x) * (x))         // parenthesize parameters and the whole body
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+```
+
+```c
+SQUARE(2 + 3)   // expands to 2 + 3 * 2 + 3 = 11
+SQ(2 + 3)       // ((2 + 3) * (2 + 3)) = 25
+SQ(i++)         // still wrong: i incremented twice (undefined behaviour)
+```
+
+| `#define` macro | `const` variable / inline function |
+|---|---|
+| Text replacement, no type | Typed, checked by the compiler |
+| No scope | Normal scope rules |
+| Arguments may be evaluated twice | Evaluated once |
+| Not visible in the debugger | Visible |
+
+Conditional compilation and guards:
+
+```c
+#ifndef MYLIB_H      // include guard: prevents double inclusion
+#define MYLIB_H
+/* declarations */
+#endif
+
+#ifdef DEBUG
+    printf("x = %d\n", x);
+#endif
+```
+
+Predefined macros: `__FILE__`, `__LINE__`, `__DATE__`, `__func__` (C99). `#` stringizes an argument and `##` pastes tokens.
