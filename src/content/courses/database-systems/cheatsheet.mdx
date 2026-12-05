@@ -1,0 +1,90 @@
+---
+---
+
+## Architecture
+
+- 3 levels: external (views) → conceptual (logical) → internal (physical)
+- Physical data independence (easier) · logical data independence (harder)
+- DDL (`CREATE ALTER DROP TRUNCATE`) · DML (`SELECT INSERT UPDATE DELETE`) · DCL (`GRANT REVOKE`) · TCL (`COMMIT ROLLBACK SAVEPOINT`)
+
+## ER → tables
+
+- Multivalued attribute → separate table · weak entity → PK = owner key + partial key
+- 1:N → FK on the N side · M:N → separate table with a composite PK
+- Weak entity = double rectangle, total participation = double line
+
+## Keys
+
+- Super key ⊇ candidate key (minimal) → primary (chosen) / alternate (others)
+- Foreign key → references a PK · entity integrity: PK not NULL
+- Super keys with one candidate key of k attributes out of n: $2^{n-k}$
+
+## Relational algebra
+
+- Basic: σ π ∪ − × ρ · derived: ∩ ⋈ ÷
+- π removes duplicates · ÷ answers "for all" queries
+- |R × S| = m·n
+
+## SQL
+
+- Logical order: **FROM → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT**
+- WHERE filters rows, HAVING filters groups
+- `COUNT(*)` counts rows; `COUNT(col)` skips NULLs; aggregates ignore NULLs
+- `= NULL` is never true → `IS NULL` · `NOT IN` with NULLs → 0 rows → use `NOT EXISTS`
+- LEFT JOIN + `WHERE right.id IS NULL` = anti-join
+- 2nd highest: `SELECT MAX(s) FROM t WHERE s < (SELECT MAX(s) FROM t)`
+- N-th highest: `SELECT DISTINCT s FROM t ORDER BY s DESC LIMIT 1 OFFSET N-1`
+- ROW_NUMBER 1 2 3 4 · RANK 1 2 2 4 · DENSE_RANK 1 2 2 3
+- `UNION` dedups, `UNION ALL` doesn't
+- DELETE (DML, rows, triggers fire) · TRUNCATE (all rows, fast) · DROP (table gone)
+
+## Normalization
+
+- Armstrong: reflexivity, augmentation, transitivity (+ union, decomposition, pseudo-transitivity)
+- Key finding: attributes never on a right-hand side are in every key; check $X^+$
+- 1NF atomic · 2NF no partial dependency · 3NF no transitive (X super key **or** A prime) · BCNF X super key · 4NF no MVD · 5NF no JD
+- Lossless binary split iff $R_1 \cap R_2 \to R_1$ or $\to R_2$
+- 3NF: lossless + dependency preserving · BCNF: lossless, maybe not dependency preserving
+
+## Indexing
+
+- Clustering/primary index: ≤ 1 per table, matches file order · secondary: dense
+- Dense = entry per value · sparse = entry per block (sorted file)
+- B+ tree: range + equality, data in linked leaves · hash: equality only, O(1)
+- Composite index: leftmost-prefix rule
+- B+ order: $p \cdot P + (p-1) K \le B$
+
+## Query processing
+
+- Parse → optimize (cost-based, statistics) → evaluate (pipelining)
+- Joins: nested loop · block NL $b_R + b_R b_S$ · index NL · sort-merge · hash ≈ $3(b_R + b_S)$
+- Heuristics: push σ and π down, most selective first, left-deep trees
+
+## Transactions
+
+- ACID: Atomicity (undo) · Consistency · Isolation (CC) · Durability (redo)
+- Conflict = different txns, same item, at least one write
+- Conflict serializable ⟺ precedence graph acyclic
+- Strict ⊂ cascadeless ⊂ recoverable
+- Isolation: RU (dirty) · RC (non-repeatable) · RR (phantom) · Serializable
+
+## Concurrency control
+
+- S/X locks · 2PL (growing → shrinking) ⇒ serializable · strict 2PL holds X locks to commit
+- Wait-die: old waits, young dies · wound-wait: old wounds young, young waits
+- Timestamp ordering: no deadlocks; Thomas' write rule ignores obsolete writes
+- MVCC: readers don't block writers · intention locks IS IX SIX
+
+## Recovery
+
+- WAL: log before data · redo committed, undo uncommitted
+- Steal → undo needed · no-force → redo needed
+- Checkpoints limit the log scan · ARIES: analysis, redo, undo
+- 2PC: prepare/vote then commit/abort; blocking if the coordinator fails
+
+## Distributed and NoSQL
+
+- Horizontal (rows, ∪) vs vertical (columns, ⋈) fragmentation
+- CAP: under a partition choose C or A · BASE vs ACID
+- KV (Redis) · document (MongoDB) · wide-column (Cassandra) · graph (Neo4j)
+- OLTP normalized vs OLAP star schema (fact + dimensions)

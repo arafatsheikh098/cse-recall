@@ -1,0 +1,35 @@
+---
+title: Relational model, keys and integrity
+order: 3
+---
+
+A **relation** is a table. A **tuple** is a row, an **attribute** is a column, and the **domain** is the set of allowed values for an attribute. **Degree** = number of attributes; **cardinality** = number of tuples.
+
+Properties: the order of tuples doesn't matter, the order of attributes doesn't matter (in theory), there are no duplicate tuples, and values are **atomic** (1NF).
+
+### Keys
+
+| Key | Definition |
+|---|---|
+| **Super key** | Any set of attributes that uniquely identifies a tuple |
+| **Candidate key** | A **minimal** super key (no proper subset is a super key) |
+| **Primary key** | The candidate key chosen by the designer. Unique, not NULL |
+| **Alternate key** | A candidate key that wasn't chosen as primary |
+| **Composite key** | A key with more than one attribute |
+| **Foreign key** | Attribute(s) referring to the primary key of another (or the same) relation |
+| Surrogate key | An artificial key with no business meaning (auto-increment id) |
+
+Counting super keys: if relation R has n attributes and a single candidate key of k attributes, there are $2^{n-k}$ super keys (any superset of the key).
+
+<Callout type="exam">
+R(A, B, C, D) with candidate keys A and B. Super keys containing A: $2^3 = 8$. Containing B: 8. Containing both: $2^2 = 4$. Total = 8 + 8 − 4 = **12**.
+</Callout>
+
+### Integrity constraints
+
+- **Domain constraint**: values come from the attribute's domain (type, `CHECK`).
+- **Entity integrity**: primary key values can't be NULL.
+- **Referential integrity**: a foreign key value must match an existing primary key, or be NULL.
+- **Key constraint**: no two tuples share a candidate key value (`UNIQUE`).
+
+What happens when a referenced row is deleted or updated is set by `ON DELETE` / `ON UPDATE`: `CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT` / `NO ACTION`.

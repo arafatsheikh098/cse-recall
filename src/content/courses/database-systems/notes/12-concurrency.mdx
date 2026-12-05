@@ -1,0 +1,72 @@
+---
+title: Concurrency control
+order: 12
+---
+
+### Lock-based protocols
+
+- **Shared (S) lock**: for reading; many transactions may hold one at once.
+- **Exclusive (X) lock**: for writing; no other lock allowed.
+
+| Held \ Requested | S | X |
+|---|---|---|
+| **S** | ✓ compatible | ✗ |
+| **X** | ✗ | ✗ |
+
+### Two-phase locking (2PL)
+
+Each transaction has a **growing phase** (acquire locks, release none) followed by a **shrinking phase** (release locks, acquire none). The moment of the last lock acquisition is the **lock point**.
+
+- **Basic 2PL** guarantees **conflict serializability** (equivalent serial order = order of lock points), but **not** freedom from deadlock or cascading rollbacks.
+- **Strict 2PL**: hold all **X locks** until commit/abort → cascadeless and strict schedules. (What real databases use.)
+- **Rigorous 2PL**: hold **all** locks until commit → transactions serialize in commit order.
+- **Conservative (static) 2PL**: acquire all locks before starting → no deadlock, but you must know the lock set in advance.
+
+**Lock conversion**: upgrade S → X in the growing phase, downgrade X → S in the shrinking phase.
+
+### Deadlock handling in databases
+
+- **Detection**: build a **wait-for graph**; a cycle means deadlock; abort a victim (youngest, or the one with the least work).
+- **Prevention with timestamps** (older = smaller timestamp):
+
+| Scheme | Older Ti requests an item held by younger Tj | Younger Ti requests an item held by older Tj |
+|---|---|---|
+| **Wait-die** (non-preemptive) | Ti **waits** | Ti **dies** (aborts, restarts with the same timestamp) |
+| **Wound-wait** (preemptive) | Ti **wounds** Tj (Tj aborts) | Ti **waits** |
+
+Either way, older transactions are favoured and never starve.
+
+- **Timeout**: abort if a lock wait takes too long.
+
+### Timestamp-ordering protocol
+
+Each transaction gets a timestamp TS(Ti) when it starts. Each item Q keeps **R-timestamp(Q)** and **W-timestamp(Q)** (the largest timestamps of transactions that read and wrote it).
+
+- **Ti reads Q**: if TS(Ti) is older than W-ts(Q), Ti would read a value from its future, so **roll back Ti**. Otherwise read and update R-ts.
+- **Ti writes Q**: if TS(Ti) is older than R-ts(Q) or W-ts(Q), **roll back Ti**. Otherwise write and update W-ts.
+
+Guarantees conflict serializability and **no deadlock** (nobody waits), but can starve and may not be recoverable without extra rules.
+
+**Thomas' write rule**: if TS(Ti) is older than W-ts(Q), just **ignore** Ti's obsolete write instead of rolling back. Allows some view-serializable schedules.
+
+### Validation (optimistic) protocol
+
+Three phases: **read** (work on private copies) → **validate** (check for conflicts with transactions that committed meanwhile) → **write** (apply if valid, otherwise restart). Best when conflicts are rare (read-heavy workloads).
+
+### Multiple granularity locking
+
+Lock at different levels: database → table → page → row. **Intention locks** (IS, IX, SIX) on ancestors signal finer-grained locks below, so a table-level X lock doesn't have to inspect every row lock.
+
+| | IS | IX | S | SIX | X |
+|---|---|---|---|---|---|
+| IS | ✓ | ✓ | ✓ | ✓ | ✗ |
+| IX | ✓ | ✓ | ✗ | ✗ | ✗ |
+| S | ✓ | ✗ | ✓ | ✗ | ✗ |
+| SIX | ✓ | ✗ | ✗ | ✗ | ✗ |
+| X | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+### Multiversion concurrency control (MVCC)
+
+Writes create **new versions**; each reader sees a consistent **snapshot** as of its start time. **Readers never block writers and writers never block readers.** Used by PostgreSQL, Oracle, MySQL InnoDB. Old versions are garbage-collected later (PostgreSQL's VACUUM).
+
+**Insert and delete** need extra care: they create **phantoms**, which are handled by index-range (next-key/predicate) locks or by the serializable isolation level.

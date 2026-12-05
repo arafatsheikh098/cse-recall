@@ -1,0 +1,44 @@
+---
+title: Recovery and administration
+order: 13
+---
+
+### Failure types
+
+Transaction failure (logical error, deadlock victim) · system crash (power loss; memory contents lost, disk survives) · disk failure (media lost; needs backups or replicas).
+
+### Log-based recovery
+
+The **log** records every change: `<Ti start>`, `<Ti, X, old value, new value>`, `<Ti commit>`, `<Ti abort>`.
+
+**Write-ahead logging (WAL)**: the log record must reach stable storage **before** the changed data page is written to disk, and all of a transaction's log records must be on disk before it's reported committed.
+
+After a crash:
+- **Redo** every transaction that has a `<commit>` in the log (its changes may not have reached disk).
+- **Undo** every transaction with `<start>` but no `<commit>`/`<abort>` (its changes may have reached disk).
+
+| Policy | Meaning | Needs |
+|---|---|---|
+| **Deferred update** | No database writes until commit | Redo only (no undo) |
+| **Immediate update** | Writes may reach disk before commit | Undo **and** redo |
+
+Buffer policies: **steal** (uncommitted pages may be written to disk → needs undo) and **no-force** (committed pages needn't be written at commit → needs redo). Real systems use **steal + no-force** for performance, which is why they need both undo and redo.
+
+**Checkpoints**: periodically flush dirty pages and write `<checkpoint L>` (L = active transactions). Recovery then only scans the log back to the last checkpoint.
+
+**ARIES** (used by DB2 and SQL Server, and the basis of many others): three passes, **Analysis → Redo (repeat history) → Undo**. It uses log sequence numbers (LSNs) on pages and compensation log records.
+
+**Shadow paging**: keep two page tables; write changes to new pages; commit by atomically switching the page-table pointer. No log needed, but data gets fragmented and garbage collection is required. (Similar ideas are used by SQLite's rollback journal and copy-on-write file systems.)
+
+### Backup and high availability
+
+- **Full / incremental / differential** backups, plus log (archive) backups for **point-in-time recovery**.
+- **Hot** (online) vs **cold** (offline) backups.
+- **Replication / standby databases**: Oracle **Data Guard** keeps a **physical standby** (block-for-block copy via redo apply) or a **logical standby** (re-executes SQL; can be open for queries). Failover promotes the standby.
+
+### Administration concepts (Oracle-style)
+
+- A **database** is the physical files (data files, control files, redo logs). An **instance** is the memory structures (SGA) plus background processes.
+- **Tablespace**: a logical storage container made of one or more data files. Tables and indexes live in tablespaces.
+- The **data dictionary** holds metadata (users, tables, privileges).
+- Performance tuning: indexes, statistics, query rewriting, memory sizing, partitioning.

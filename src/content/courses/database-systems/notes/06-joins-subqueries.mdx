@@ -1,0 +1,86 @@
+---
+title: Joins, subqueries and set operations
+order: 6
+---
+
+### Join types
+
+| Join | Returns |
+|---|---|
+| `INNER JOIN` | Only rows with a match on both sides |
+| `LEFT [OUTER] JOIN` | All left rows; NULLs where the right side has no match |
+| `RIGHT [OUTER] JOIN` | All right rows; NULLs where the left side has no match |
+| `FULL [OUTER] JOIN` | All rows from both sides |
+| `CROSS JOIN` | Cartesian product (m × n rows) |
+| Self join | A table joined to itself under two aliases |
+| `NATURAL JOIN` | Inner join on all same-named columns (fragile; avoid in production) |
+
+```sql
+-- Headcount per department, including departments with nobody
+SELECT d.name, COUNT(e.id) AS headcount
+FROM department d
+LEFT JOIN employee e ON e.dept_id = d.id
+GROUP BY d.name;
+```
+
+Result: Engineering 3, Sales 2, HR 1, **Research 0**. Note `COUNT(e.id)`, not `COUNT(*)`: `COUNT(*)` would count the NULL-extended row and report Research as 1.
+
+```sql
+-- Departments with no employees (anti-join)
+SELECT d.name
+FROM department d
+LEFT JOIN employee e ON e.dept_id = d.id
+WHERE e.id IS NULL;                         -- → Research
+
+-- Self join: employees who earn more than their manager
+SELECT e.name, e.salary, m.name AS manager, m.salary AS mgr_salary
+FROM employee e
+JOIN employee m ON e.manager_id = m.id
+WHERE e.salary > m.salary;                  -- → Nadia (95000 > Rahim 90000), Tanvir (55000 > Sumi 50000)
+```
+
+### Subqueries
+
+- **Scalar** subquery: returns one value. `WHERE salary > (SELECT AVG(salary) FROM employee)`.
+- **IN / NOT IN** with a list-returning subquery.
+- **EXISTS / NOT EXISTS**: true if the subquery returns any row.
+- **Correlated** subquery: refers to the outer row, so it's (logically) re-evaluated per row.
+- **ANY / ALL**: `salary > ALL (SELECT salary FROM employee WHERE dept_id = 2)`.
+
+```sql
+-- Second highest salary (classic)
+SELECT MAX(salary) FROM employee
+WHERE salary < (SELECT MAX(salary) FROM employee);          -- → 90000
+
+-- N-th highest distinct salary (here N = 3)
+SELECT DISTINCT salary FROM employee
+ORDER BY salary DESC LIMIT 1 OFFSET 2;                      -- → 70000
+
+-- Highest-paid employee in each department (correlated)
+SELECT d.name, e.name, e.salary
+FROM employee e JOIN department d ON d.id = e.dept_id
+WHERE e.salary = (SELECT MAX(salary) FROM employee e2 WHERE e2.dept_id = e.dept_id);
+-- → Engineering Nadia 95000, Sales Tanvir 55000, HR Mitu 40000
+
+-- Duplicate emails
+SELECT email, COUNT(*) FROM employee
+WHERE email IS NOT NULL
+GROUP BY email HAVING COUNT(*) > 1;                         -- → karim@x.com, 2
+```
+
+<Callout type="warn" title="The NOT IN + NULL trap">
+`SELECT COUNT(*) FROM department WHERE id NOT IN (SELECT dept_id FROM employee)` returns **0** on the sample data, because Arif's `dept_id` is NULL and `x NOT IN (…, NULL)` is never TRUE. The `NOT EXISTS` version correctly returns **1** (Research).
+</Callout>
+
+### Set operations
+
+`UNION` (removes duplicates), `UNION ALL` (keeps duplicates; faster), `INTERSECT`, `EXCEPT` (`MINUS` in Oracle). Both sides need the same number of columns with compatible types.
+
+### Views
+
+A **view** is a stored query that behaves like a virtual table. Uses: simplify complex queries, security (expose only some columns or rows), logical data independence. A **materialized view** stores the result physically and must be refreshed. Simple views (one table, no aggregates) are usually updatable.
+
+```sql
+CREATE VIEW high_earners AS
+SELECT id, name, salary FROM employee WHERE salary > 80000;
+```

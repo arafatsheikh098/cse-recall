@@ -1,0 +1,64 @@
+---
+title: Storage, indexing and hashing
+order: 9
+---
+
+### Storage hierarchy
+
+Cache → main memory (volatile) → SSD/flash → magnetic disk → tape/optical (non-volatile, cheapest, slowest). Databases are designed around the fact that **disk I/O dominates cost**: data moves in **blocks/pages** (typically 4–16 KB).
+
+**Buffer manager**: keeps hot blocks in memory. Replacement policies are LRU or MRU variants, plus **pinning** (a block can't be evicted while in use) and **forced writes** (needed for recovery).
+
+### File organization
+
+- **Heap file**: records in any order. Fast insert, full scan for search.
+- **Sequential file**: sorted by a search key. Good for range scans; inserts need overflow blocks.
+- **Hash file**: block chosen by hashing a key.
+- **Clustered (multitable) file**: related records from different tables stored together.
+
+Records: fixed-length vs variable-length (slotted-page structure). **Blocking factor** = ⌊block size / record size⌋ records per block.
+
+### Indexes
+
+An index is a separate structure mapping **search-key values → record locations**.
+
+| Type | Meaning |
+|---|---|
+| **Primary / clustering index** | The index order matches the physical order of the file. At most **one** per table |
+| **Secondary / non-clustering index** | Different order from the file; must be **dense** |
+| **Dense** | An index entry for **every** search-key value |
+| **Sparse** | Entries for only some values (e.g. one per block); needs a sorted file; smaller |
+| **Multilevel** | An index on the index (an outer sparse index over an inner index) |
+
+**Clustered vs non-clustered** (SQL Server/MySQL terms): the clustered index *is* the table, with rows stored in key order (InnoDB clusters on the primary key). A non-clustered index stores keys plus pointers (or the PK) to the rows.
+
+### B+ tree index (the default)
+
+Balanced, high fan-out; all records or pointers are in **linked leaves**. Search, insert and delete are $O(\log_{\text{fan-out}} n)$ I/Os. Supports **equality and range** queries plus ORDER BY.
+
+**Order calculation**: block 4096 B, key 10 B, pointer 6 B. An internal node with p pointers has p − 1 keys: 6p + 10(p − 1) ≤ 4096 → **p = 256**. A leaf holds k (key, record pointer) pairs plus one next-leaf pointer: 16k + 6 ≤ 4096 → **k = 255**.
+
+**B-tree vs B+ tree**: B-trees store data pointers in internal nodes too (a search can stop early) but have lower fan-out and no linked leaves. Databases use **B+ trees**.
+
+### Hashing
+
+- **Static hashing**: fixed number of buckets; overflow chains grow as data grows.
+- **Dynamic hashing**:
+  - **Extendible hashing**: a directory of $2^d$ pointers (global depth d); buckets have a local depth. When a bucket overflows it splits, doubling the directory only if needed.
+  - **Linear hashing**: buckets split one at a time in a fixed order, with no directory.
+
+### Index vs hashing
+
+| | B+ tree | Hash index |
+|---|---|---|
+| Equality (`=`) | O(log n) | **O(1)** expected |
+| Range (`BETWEEN`, `<`), `ORDER BY`, prefix `LIKE 'ab%'` | **Yes** | No |
+| Typical use | Default index | Exact-match lookups, hash joins |
+
+### When an index helps and when it hurts
+
+Helps: selective `WHERE` conditions, join columns, `ORDER BY`/`GROUP BY` columns, **covering** queries (all needed columns are in the index).
+
+Hurts or doesn't help: write-heavy tables (every index must be updated), low-selectivity columns, small tables, functions on the column (`WHERE YEAR(d) = 2024` can't use an index on d), leading wildcards (`LIKE '%abc'`).
+
+**Multiple-key access**: composite indexes follow the **leftmost-prefix rule**; otherwise use bitmap indexes or index intersection.

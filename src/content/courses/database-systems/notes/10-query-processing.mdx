@@ -1,0 +1,48 @@
+---
+title: Query processing and optimization
+order: 10
+---
+
+### Steps
+
+1. **Parsing and translation**: check syntax and names; produce a relational-algebra expression.
+2. **Optimization**: generate equivalent plans and estimate their cost using catalog statistics (number of tuples, distinct values, histograms); choose the cheapest.
+3. **Evaluation**: the execution engine runs the plan, often **pipelined** (tuples flow between operators without temporary tables).
+
+Cost is measured mainly in **block transfers and disk seeks**.
+
+Use `EXPLAIN` (or `EXPLAIN ANALYZE`) to see the plan a database chose.
+
+### Selection algorithms
+
+Linear scan (always works) · binary search on a sorted file · primary index for equality or a range · secondary index (good only if few rows match: each match can be a random I/O).
+
+### Join algorithms
+
+| Algorithm | Idea | Cost (blocks) | Best when |
+|---|---|---|---|
+| **Nested loop** | For each r in R, scan all of S | $b_R + n_R \cdot b_S$ | Tiny tables; any join condition |
+| **Block nested loop** | For each *block* of R, scan S | $b_R + b_R \cdot b_S$ | No index, moderate sizes |
+| **Index nested loop** | For each r, look up matches via an index on S | $b_R + n_R \cdot c$ | Index on S's join column; R small |
+| **Sort-merge join** | Sort both on the join key and merge | sort cost + $b_R + b_S$ | Inputs already sorted; equi-joins |
+| **Hash join** | Partition both by hash(key); build a hash table on the smaller side and probe with the other | ≈ $3(b_R + b_S)$ | Large unsorted equi-joins |
+
+Rule of thumb: put the **smaller** relation in the outer loop (nested loop) or the build side (hash join).
+
+**Parallel joins**: partition both relations across processors by hashing the join key (partitioned join), or replicate the small relation to every processor (fragment-and-replicate).
+
+### Equivalence rules and heuristics
+
+Some algebra equivalences:
+- $\sigma_{c_1 \wedge c_2}(E) = \sigma_{c_1}(\sigma_{c_2}(E))$ (cascade of selections)
+- Selections and projections commute with joins when they only use one side's attributes
+- Joins are **commutative** and **associative**, so the optimizer can reorder them
+
+Classic **heuristic optimization**:
+1. **Push selections down** as early as possible (shrink the data first).
+2. Push projections down (drop unneeded columns early).
+3. Apply the most selective selections and joins first.
+4. Replace × followed by σ with a join.
+5. Prefer **left-deep join trees** (they allow pipelining).
+
+**Cost-based optimization** (System R): dynamic programming over join orders, using size estimates. The selectivity of `A = v` is about 1 / V(A), where V(A) is the number of distinct values of A.

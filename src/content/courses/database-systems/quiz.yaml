@@ -1,0 +1,344 @@
+questions:
+  - q: The ability to change the physical storage structure without changing the logical schema is called
+    options: [Logical data independence, Physical data independence, Data abstraction, Data integrity]
+    answer: 1
+    explanation: |-
+      Physical data independence separates the internal level from the conceptual level.
+    difficulty: easy
+    tags: [intro]
+
+  - q: Which command is DDL?
+    options: [SELECT, UPDATE, ALTER, GRANT]
+    answer: 2
+    explanation: |-
+      ALTER changes the schema. SELECT and UPDATE are DML; GRANT is DCL.
+    difficulty: easy
+    tags: [intro, sql]
+
+  - q: In an ER diagram, a weak entity set is drawn as
+    options: [A dashed ellipse, A double rectangle, A diamond, A double ellipse]
+    answer: 1
+    explanation: |-
+      Weak entity = double rectangle; identifying relationship = double diamond; multivalued attribute = double ellipse.
+    difficulty: easy
+    tags: [er]
+
+  - q: An M:N relationship between Student and Course is best mapped to
+    options: [A foreign key in Student, A foreign key in Course, A separate table with both keys, A multivalued attribute]
+    answer: 2
+    explanation: |-
+      A junction table `enrollment(student_id, course_id, …)` with a composite primary key.
+    difficulty: easy
+    tags: [er]
+
+  - q: A minimal super key is called a
+    options: [Primary key, Candidate key, Foreign key, Composite key]
+    answer: 1
+    explanation: |-
+      A candidate key is a super key with no redundant attributes. The primary key is one chosen candidate key.
+    difficulty: easy
+    tags: [keys]
+
+  - q: Relation R(A, B, C, D) has the single candidate key A. How many super keys does R have?
+    options: ['4', '7', '8', '16']
+    answer: 2
+    explanation: |-
+      Any set containing A works: A plus any subset of {B, C, D} gives $2^3 = 8$.
+    difficulty: medium
+    tags: [keys]
+
+  - q: Entity integrity requires that
+    options: [Foreign keys match a primary key, Primary key values are not NULL, All attributes are atomic, No two tables have the same name]
+    answer: 1
+    explanation: |-
+      A NULL primary key couldn't identify its row.
+    difficulty: easy
+    tags: [keys]
+
+  - q: Which relational algebra operator is NOT fundamental (it can be expressed with the others)?
+    options: [Selection, Projection, Natural join, Set difference]
+    answer: 2
+    explanation: |-
+      Natural join = projection(selection(Cartesian product)). The fundamental six are σ, π, ∪, −, ×, ρ.
+    difficulty: medium
+    tags: [algebra]
+
+  - q: R has 10 tuples and S has 5. How many tuples does R × S have?
+    options: ['15', '50', '10', '5']
+    answer: 1
+    explanation: |-
+      The Cartesian product pairs every tuple of R with every tuple of S: 10 × 5 = 50.
+    difficulty: easy
+    tags: [algebra]
+
+  - q: '"Find students who have taken ALL database courses" is most naturally expressed with'
+    options: [Union, Division, Cartesian product, Projection only]
+    answer: 1
+    explanation: |-
+      Division returns the tuples related to every tuple of the divisor.
+    difficulty: medium
+    tags: [algebra]
+
+  - q: Which clause filters groups after aggregation?
+    options: [WHERE, HAVING, ORDER BY, GROUP BY]
+    answer: 1
+    explanation: |-
+      WHERE runs before grouping and can't use aggregates; HAVING runs after.
+    difficulty: easy
+    tags: [sql]
+
+  - q: Logically, which clause is evaluated FIRST?
+    options: [SELECT, WHERE, FROM, ORDER BY]
+    answer: 2
+    explanation: |-
+      FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. That's why WHERE can't use SELECT aliases.
+    difficulty: easy
+    tags: [sql]
+
+  - q: A table has 7 rows; 1 row has a NULL email. What does `SELECT COUNT(email) FROM t` return?
+    options: ['7', '6', '1', 'NULL']
+    answer: 1
+    explanation: |-
+      `COUNT(col)` skips NULLs. `COUNT(*)` would return 7.
+    difficulty: easy
+    tags: [sql]
+
+  - q: What does `SELECT * FROM t WHERE x = NULL` return?
+    options: [Rows where x is NULL, All rows, No rows, An error in every DBMS]
+    answer: 2
+    explanation: |-
+      `x = NULL` evaluates to UNKNOWN for every row, so nothing passes. Use `x IS NULL`.
+    difficulty: medium
+    tags: [sql]
+
+  - q: '`department(id)` has ids 1-4. `employee.dept_id` contains 1, 1, 2, 3 and one NULL. How many rows does `SELECT * FROM department WHERE id NOT IN (SELECT dept_id FROM employee)` return?'
+    options: ['1', '0', '4', '3']
+    answer: 1
+    explanation: |-
+      Because the subquery contains NULL, `id NOT IN (…, NULL)` is never TRUE, so you get **0** rows. `NOT EXISTS` would correctly return department 4.
+    difficulty: hard
+    tags: [sql]
+
+  - q: Which join returns all rows from the left table plus matching rows from the right?
+    options: [INNER JOIN, LEFT OUTER JOIN, RIGHT OUTER JOIN, CROSS JOIN]
+    answer: 1
+    explanation: |-
+      Unmatched left rows appear with NULLs in the right table's columns.
+    difficulty: easy
+    tags: [sql]
+
+  - q: For salaries 100, 90, 90, 80 ordered descending, what does DENSE_RANK give 80?
+    options: ['3', '4', '2', '5']
+    answer: 0
+    explanation: |-
+      DENSE_RANK leaves no gaps: 1, 2, 2, **3**. RANK would give 4.
+    difficulty: medium
+    tags: [sql]
+
+  - q: Which statement is generally fastest for removing all rows while keeping the table?
+    options: [DELETE FROM t, TRUNCATE TABLE t, DROP TABLE t, UPDATE t SET x = NULL]
+    answer: 1
+    explanation: |-
+      TRUNCATE deallocates data pages instead of deleting row by row. DROP removes the table itself.
+    difficulty: easy
+    tags: [sql]
+
+  - q: Which is NOT one of Armstrong's axioms?
+    options: [Reflexivity, Augmentation, Transitivity, Decomposition]
+    answer: 3
+    explanation: |-
+      Decomposition (and union, pseudo-transitivity) are **derived** rules.
+    difficulty: medium
+    tags: [normalization]
+
+  - q: R(A, B, C, D) with FDs AB → C, C → D, D → A. Which is NOT a candidate key?
+    options: [AB, BC, BD, AC]
+    answer: 3
+    explanation: |-
+      $AC^+$ = ACD, which lacks B (B never appears on a right-hand side, so every key needs it). AB, BC and BD all have closure ABCD.
+    difficulty: hard
+    tags: [normalization]
+
+  - q: R(A, B, C, D, E) with FDs A → B, B → C, CD → E. The candidate key is
+    options: [A, AD, CD, ABD]
+    answer: 1
+    explanation: |-
+      A and D never appear on a right-hand side. $AD^+$ = ABCDE, and neither A nor D alone is a key.
+    difficulty: medium
+    tags: [normalization]
+
+  - q: A relation is in 2NF but not 3NF. It must have a
+    options: [Partial dependency, Transitive dependency of a non-prime attribute, Multivalued dependency, Repeating group]
+    answer: 1
+    explanation: |-
+      2NF already rules out partial dependencies; 3NF additionally rules out transitive ones.
+    difficulty: medium
+    tags: [normalization]
+
+  - q: Which normal form is always achievable with a lossless AND dependency-preserving decomposition?
+    options: [BCNF, 3NF, 4NF, 5NF]
+    answer: 1
+    explanation: |-
+      3NF synthesis guarantees both. BCNF may have to lose some dependencies.
+    difficulty: medium
+    tags: [normalization]
+
+  - q: Decomposing R into R1 and R2 is lossless if
+    options: [R1 ∩ R2 is empty, R1 ∩ R2 is a key of R1 or of R2, R1 and R2 have equal size, Every FD is preserved]
+    answer: 1
+    explanation: |-
+      The common attributes must functionally determine one side.
+    difficulty: medium
+    tags: [normalization]
+
+  - q: A table can have at most how many clustering (primary-order) indexes?
+    options: ['0', '1', '2', 'Unlimited']
+    answer: 1
+    explanation: |-
+      Rows can be physically ordered in only one way.
+    difficulty: easy
+    tags: [indexing]
+
+  - q: Which index best supports `WHERE price BETWEEN 100 AND 500`?
+    options: [Hash index, B+ tree index, Bitmap on a different column, No index can help]
+    answer: 1
+    explanation: |-
+      B+ tree leaves are sorted and linked, so a range scan is a walk along the leaves. A hash index only helps with equality.
+    difficulty: easy
+    tags: [indexing]
+
+  - q: A composite index on (last_name, first_name) can efficiently serve which query?
+    options: [WHERE first_name = 'Ali', WHERE last_name = 'Khan', WHERE age = 30, WHERE first_name LIKE '%a']
+    answer: 1
+    explanation: |-
+      The leftmost-prefix rule: the index is sorted by last_name first.
+    difficulty: medium
+    tags: [indexing]
+
+  - q: Which join algorithm works for ANY join condition (not just equality)?
+    options: [Hash join, Sort-merge join, Nested-loop join, Index lookup on a hash index]
+    answer: 2
+    explanation: |-
+      Nested loop checks every pair. Hash and sort-merge joins need an equi-join condition.
+    difficulty: medium
+    tags: [query-processing]
+
+  - q: The heuristic "push selections down the query tree" aims to
+    options: [Increase parallelism, Reduce the size of intermediate results early, Avoid using indexes, Guarantee serializability]
+    answer: 1
+    explanation: |-
+      Filtering before joins means the joins process far fewer tuples.
+    difficulty: easy
+    tags: [query-processing]
+
+  - q: Which ACID property is mainly ensured by the recovery manager using undo logs?
+    options: [Atomicity, Consistency, Isolation, None]
+    answer: 0
+    explanation: |-
+      Undo rolls back incomplete transactions (all or nothing). Redo supports durability.
+    difficulty: medium
+    tags: [transactions]
+
+  - q: Which pair of operations does NOT conflict?
+    options: [R1(X) and W2(X), W1(X) and W2(X), R1(X) and R2(X), W1(X) and R2(X)]
+    answer: 2
+    explanation: |-
+      Two reads never conflict. A conflict needs at least one write on the same item by different transactions.
+    difficulty: easy
+    tags: [transactions]
+
+  - q: A schedule is conflict serializable if and only if its precedence graph
+    options: [Is connected, Has no cycles, Has exactly n edges, Is a tree]
+    answer: 1
+    explanation: |-
+      An acyclic graph has a topological order, which gives the equivalent serial schedule.
+    difficulty: easy
+    tags: [transactions]
+
+  - q: 'Schedule: R1(A) R2(B) W1(A) R3(A) W2(B) R1(B) W3(A) W1(B). The equivalent serial order is'
+    options: [T1 T2 T3, T2 T1 T3, T3 T1 T2, Not serializable]
+    answer: 1
+    explanation: |-
+      Edges: T1 → T3 (on A) and T2 → T1 (on B). Acyclic, so the topological order is **T2, T1, T3**.
+    difficulty: hard
+    tags: [transactions]
+
+  - q: Reading data written by an uncommitted transaction is called
+    options: [Phantom read, Dirty read, Non-repeatable read, Lost update]
+    answer: 1
+    explanation: |-
+      If that transaction later aborts, the reader used data that never officially existed.
+    difficulty: easy
+    tags: [transactions]
+
+  - q: Which is the lowest isolation level that prevents non-repeatable reads?
+    options: [Read Uncommitted, Read Committed, Repeatable Read, Serializable]
+    answer: 2
+    explanation: |-
+      Repeatable Read keeps rows you've read stable. Phantoms are still possible in the SQL standard.
+    difficulty: medium
+    tags: [transactions]
+
+  - q: Basic two-phase locking guarantees
+    options: [Freedom from deadlock, Conflict serializability, Cascadeless schedules, No starvation]
+    answer: 1
+    explanation: |-
+      2PL ensures serializability but can deadlock and can cause cascading rollbacks. Strict 2PL fixes the cascades.
+    difficulty: medium
+    tags: [concurrency]
+
+  - q: Under wait-die, an OLDER transaction requests a lock held by a YOUNGER one. It
+    options: [Dies, Waits, Wounds the younger one, Gets the lock immediately]
+    answer: 1
+    explanation: |-
+      Wait-die: old waits, young dies. (Under wound-wait, the older one would wound the younger.)
+    difficulty: medium
+    tags: [concurrency]
+
+  - q: Which concurrency-control technique lets readers avoid blocking writers by keeping old versions?
+    options: [Strict 2PL, MVCC, Timestamp ordering without versions, Shadow paging]
+    answer: 1
+    explanation: |-
+      Each reader sees a snapshot, while writers create new versions.
+    difficulty: easy
+    tags: [concurrency]
+
+  - q: Under write-ahead logging, before a modified data page is written to disk
+    options: [The transaction must commit, Its log records must be on stable storage, A checkpoint must occur, All locks must be released]
+    answer: 1
+    explanation: |-
+      Otherwise a crash could leave a change on disk with no log record to undo it.
+    difficulty: medium
+    tags: [recovery]
+
+  - q: During crash recovery, a transaction with a <start> record but no <commit> record is
+    options: [Redone, Undone, Ignored, Committed]
+    answer: 1
+    explanation: |-
+      Its partial effects may have reached disk, so they're rolled back.
+    difficulty: easy
+    tags: [recovery]
+
+  - q: The main weakness of two-phase commit is that it
+    options: [Is not atomic, Blocks if the coordinator fails after voting, Needs no logging, Only works with two sites]
+    answer: 1
+    explanation: |-
+      Prepared participants can't decide on their own and must wait, holding locks, for the coordinator.
+    difficulty: medium
+    tags: [distributed]
+
+  - q: Cassandra and DynamoDB, which favour availability under network partitions, are classified under CAP as
+    options: [CA, CP, AP, ACID]
+    answer: 2
+    explanation: |-
+      They stay available and reconcile replicas later (eventual consistency).
+    difficulty: medium
+    tags: [distributed, nosql]
+
+  - q: A star schema consists of
+    options: [Many normalized tables of equal importance, A fact table surrounded by dimension tables, A single wide table, A graph of nodes and edges]
+    answer: 1
+    explanation: |-
+      Measures live in the fact table; descriptive attributes are in denormalized dimension tables.
+    difficulty: easy
+    tags: [warehouse]

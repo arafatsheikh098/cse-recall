@@ -1,0 +1,92 @@
+---
+title: SQL fundamentals
+order: 5
+---
+
+### DDL
+
+```sql
+CREATE TABLE course (
+  code    VARCHAR(10) PRIMARY KEY,
+  title   VARCHAR(100) NOT NULL,
+  credits INT DEFAULT 3 CHECK (credits BETWEEN 1 AND 4)
+);
+ALTER TABLE course ADD COLUMN semester INT;
+DROP TABLE course;          -- removes the table and its data
+TRUNCATE TABLE course;      -- removes all rows, keeps the table
+```
+
+### DML
+
+```sql
+INSERT INTO department (id, name) VALUES (5, 'Finance');
+UPDATE employee SET salary = salary * 1.10 WHERE dept_id = 2;
+DELETE FROM employee WHERE id = 7;
+```
+
+### SELECT: written order vs logical execution order
+
+```sql
+SELECT   d.name, AVG(e.salary) AS avg_sal      -- 5
+FROM     employee e JOIN department d          -- 1
+           ON d.id = e.dept_id
+WHERE    e.salary > 30000                      -- 2
+GROUP BY d.name                                -- 3
+HAVING   AVG(e.salary) > 60000                 -- 4
+ORDER BY avg_sal DESC                          -- 6
+LIMIT    10;                                   -- 7
+```
+
+**FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT.** This explains two classic facts: you can't use a SELECT alias inside WHERE (it doesn't exist yet), but you can use it in ORDER BY.
+
+Result on the sample data: **Engineering, 85000** (Sales averages 52,500 and HR 40,000, so both are filtered out by HAVING).
+
+### Filtering
+
+```sql
+WHERE salary BETWEEN 50000 AND 90000        -- inclusive on both ends
+WHERE dept_id IN (1, 2)
+WHERE name LIKE 'K%'                        -- % = any string, _ = one character
+WHERE email IS NULL
+WHERE NOT (dept_id = 1 OR salary < 40000)
+```
+
+### Aggregates and NULL
+
+`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`. All except `COUNT(*)` **ignore NULLs**.
+
+On the sample data: `COUNT(*) = 7`, `COUNT(email) = 6`, `COUNT(dept_id) = 6`, `COUNT(DISTINCT dept_id) = 3`.
+
+**NULL** means unknown or missing. SQL uses **three-valued logic** (TRUE, FALSE, UNKNOWN):
+- `NULL = NULL` is UNKNOWN, not TRUE. Use `IS NULL`.
+- `NULL + 5` is NULL.
+- WHERE keeps only rows where the condition is TRUE.
+- `COALESCE(email, 'none')` replaces NULL with a default.
+
+### Sorting, limiting, distinct
+
+```sql
+SELECT DISTINCT dept_id FROM employee;
+SELECT name, salary FROM employee ORDER BY salary DESC, name ASC LIMIT 3 OFFSET 0;
+-- SQL Server: SELECT TOP 3 ... ; Oracle 12c+: FETCH FIRST 3 ROWS ONLY
+```
+
+### CASE
+
+```sql
+SELECT name,
+       CASE WHEN salary >= 90000 THEN 'high'
+            WHEN salary >= 50000 THEN 'mid'
+            ELSE 'low' END AS band
+FROM employee;
+```
+
+### DELETE vs TRUNCATE vs DROP
+
+| | DELETE | TRUNCATE | DROP |
+|---|---|---|---|
+| Removes | Selected rows (`WHERE`) | All rows | The whole table (structure + data) |
+| Type | DML | DDL (in most DBMSs) | DDL |
+| Rollback | Yes | Depends on the DBMS (no in Oracle/MySQL; yes in PostgreSQL/SQL Server inside a transaction) | Depends on the DBMS |
+| Triggers fire | Yes | No | No |
+| Speed | Slower (row by row, logged) | Fast | Fast |

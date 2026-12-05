@@ -1,0 +1,60 @@
+---
+title: The Entity-Relationship model
+order: 2
+---
+
+ER diagrams are for **design**: figure out what to store before writing tables.
+
+### Building blocks
+
+- **Entity**: a distinguishable thing (a student). **Entity set**: all students. Drawn as a rectangle.
+- **Attribute**: a property (name). Drawn as an oval.
+  - **Simple** vs **composite** (name → first, last)
+  - **Single-valued** vs **multivalued** (phone numbers; double oval)
+  - **Stored** vs **derived** (age derived from date of birth; dashed oval)
+  - **Key attribute** (underlined)
+- **Relationship**: an association between entities (student *enrolls in* course). Drawn as a diamond. A relationship can have its own attributes (grade).
+- **Degree**: unary/recursive (employee *manages* employee), binary, ternary.
+
+### Constraints
+
+**Mapping cardinality** (for binary relationships): one-to-one, one-to-many, many-to-one, many-to-many.
+
+**Participation**: **total** (every entity must take part; double line) vs **partial**.
+
+**Weak entity**: has no key of its own and depends on an **owner (identifying) entity**. It's identified by the owner's key + a **partial key (discriminator)**. Example: `dependent(name)` of an `employee`. Drawn as a double rectangle with a double diamond. A weak entity always has total participation.
+
+<Mermaid code={`erDiagram
+  DEPARTMENT ||--o{ EMPLOYEE : employs
+  EMPLOYEE ||--o{ DEPENDENT : has
+  EMPLOYEE }o--o{ PROJECT : works_on
+  EMPLOYEE {
+    int id PK
+    string name
+    int salary
+  }
+  DEPENDENT {
+    string name PK
+    string relation
+  }`} caption="Crow's-foot notation: || exactly one, o{ zero or many" />
+
+### Extended ER features
+
+- **Specialization** (top-down: employee → engineer, manager) and **generalization** (bottom-up: car, truck → vehicle). Drawn as an ISA triangle.
+  - **Disjoint** vs **overlapping**; **total** vs **partial** completeness.
+  - **Attribute inheritance**: subclasses inherit superclass attributes and relationships.
+- **Aggregation**: treat a relationship as an entity so it can take part in another relationship (e.g. `works_on(employee, project)` is *monitored by* a manager).
+
+### Reducing an ER diagram to tables
+
+| ER construct | Table design |
+|---|---|
+| Strong entity | Table with its attributes; key = entity key |
+| Composite attribute | One column per component |
+| Multivalued attribute | **Separate table** (entity key, value) |
+| Derived attribute | Usually not stored |
+| Weak entity | Table with the owner's key + partial key as the primary key; FK to owner |
+| 1 : N relationship | Put the FK on the **N side** (no extra table) |
+| 1 : 1 relationship | FK on either side (prefer the side with total participation) |
+| M : N relationship | **Separate table** with both keys as a composite PK, plus the relationship's attributes |
+| Specialization | One table per subclass with FK to superclass; or one table per subclass only; or one big table with nullable columns |

@@ -1,0 +1,65 @@
+---
+title: Distributed databases, NoSQL and data warehousing
+order: 14
+---
+
+### Distributed databases
+
+Data stored across several sites connected by a network. **Homogeneous** (same DBMS everywhere) vs **heterogeneous**.
+
+Trade-offs: availability, local autonomy and parallelism vs complexity, cost and harder concurrency control.
+
+**Fragmentation**:
+- **Horizontal**: split rows (Dhaka customers at the Dhaka site), $R_i = \sigma_{cond_i}(R)$, rebuilt with ∪.
+- **Vertical**: split columns (each fragment keeps the key), rebuilt with ⋈.
+
+**Replication**: copies at several sites improve read availability and speed, but updates are harder.
+
+**Transparency**: users shouldn't need to know about fragmentation, replication or location.
+
+**Distributed query processing**: minimize data shipped between sites, e.g. with the **semi-join** (send only the join column, then only the matching rows).
+
+### Two-phase commit (2PC)
+
+Makes a distributed transaction atomic across sites. A **coordinator** runs:
+
+1. **Prepare (voting) phase**: send `PREPARE` to every participant. Each one writes its changes and a `<ready>` record to stable storage, then votes YES, or votes NO.
+2. **Commit (decision) phase**: if **all** vote YES → send `COMMIT`; otherwise → `ABORT`. Participants obey and acknowledge.
+
+Weakness: it's **blocking**. If the coordinator fails after participants voted YES, they must wait (holding locks) until it recovers. **Three-phase commit (3PC)** reduces blocking under some failure assumptions.
+
+### CAP theorem
+
+During a network **partition**, a distributed system must choose between **consistency** (every read sees the latest write) and **availability** (every request gets a response).
+- **CP**: HBase, MongoDB (default config), ZooKeeper.
+- **AP**: Cassandra, DynamoDB, CouchDB, with **eventual consistency**.
+
+**BASE** (Basically Available, Soft state, Eventually consistent) is the NoSQL counterpart to ACID.
+
+### NoSQL families
+
+| Type | Model | Examples | Good for |
+|---|---|---|---|
+| Key–value | key → opaque value | Redis, DynamoDB | Caching, sessions |
+| Document | JSON/BSON documents | MongoDB, CouchDB | Flexible schemas, content |
+| Wide-column | Rows with dynamic column families | Cassandra, HBase | Huge write volumes, time series |
+| Graph | Nodes and edges | Neo4j | Relationships, recommendations |
+
+**SQL vs NoSQL**: SQL gives a fixed schema, joins, strong consistency and ACID, and traditionally scales vertically. NoSQL gives flexible schemas, scales horizontally (sharding), and often relaxes consistency. Choose based on data shape and access patterns, not hype.
+
+### Data warehousing, OLAP and data mining
+
+| | OLTP | OLAP |
+|---|---|---|
+| Purpose | Day-to-day operations | Analysis and decision support |
+| Queries | Short reads and writes of a few rows | Complex aggregates over millions of rows |
+| Design | Normalized | Denormalized (star/snowflake) |
+| Data | Current | Historical |
+
+A **data warehouse** integrates data from many sources through **ETL** (extract, transform, load).
+
+- **Star schema**: a central **fact table** (measures such as sales amount, plus foreign keys) surrounded by denormalized **dimension tables** (time, product, store). **Snowflake schema**: the dimensions are normalized.
+- **OLAP operations**: roll-up (aggregate up a hierarchy), drill-down, slice (fix one dimension), dice (sub-cube), pivot.
+- **Data mining**: classification, clustering, association rules (support and confidence; the Apriori algorithm), anomaly detection. Details are in *Machine Learning*.
+- **Information retrieval**: keyword search over unstructured text using TF-IDF ranking and inverted indexes.
+- **Ontology**: a formal model of concepts and their relationships in a domain (the basis of the semantic web: RDF, OWL).

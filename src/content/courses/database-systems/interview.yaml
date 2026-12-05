@@ -1,0 +1,154 @@
+questions:
+  - q: What is a DBMS, and why use one instead of files?
+    a: |-
+      Software that stores, queries and protects shared data. Compared with application-managed files it provides a declarative query language (SQL), integrity constraints, **transactions** (atomic, isolated, durable), concurrent multi-user access, security and authorization, backup and recovery, and data independence. All of this would otherwise be rewritten, and gotten wrong, in every application.
+    tags: [intro]
+
+  - q: Explain primary key, candidate key, super key and foreign key.
+    a: |-
+      - **Super key**: any set of columns that uniquely identifies a row.
+      - **Candidate key**: a minimal super key; a table can have several (e.g. `id` and `email`).
+      - **Primary key**: the candidate key chosen as the row identifier. Unique and NOT NULL.
+      - **Foreign key**: columns referencing another table's key, enforcing referential integrity (with `ON DELETE CASCADE / SET NULL / RESTRICT`).
+    followUp: |-
+      Natural vs surrogate keys? (Surrogate auto-increment or UUID keys never change and stay small; natural keys carry meaning but can change.)
+    tags: [keys]
+
+  - q: What is normalization? Explain 1NF, 2NF, 3NF and BCNF.
+    a: |-
+      Organizing tables to remove redundancy and the update, insert and delete anomalies it causes, by decomposing according to functional dependencies.
+      - **1NF**: atomic values, no repeating groups.
+      - **2NF**: no non-key column depends on only *part* of a composite key.
+      - **3NF**: no non-key column depends on another non-key column (no transitive dependency).
+      - **BCNF**: every determinant is a candidate key.
+
+      A mnemonic: every non-key attribute depends on "the key, the whole key, and nothing but the key".
+    followUp: |-
+      When would you denormalize? (Read-heavy reporting or analytics, to avoid expensive joins, accepting redundancy and the cost of keeping it in sync.)
+    tags: [normalization]
+
+  - q: What's the difference between WHERE and HAVING?
+    a: |-
+      WHERE filters rows before grouping and can't use aggregates. HAVING filters groups after GROUP BY and can use aggregates. Put row-level filters in WHERE: it's cheaper, because fewer rows get grouped.
+    tags: [sql]
+
+  - q: Explain the different types of joins.
+    a: |-
+      - **INNER**: only matching rows.
+      - **LEFT/RIGHT OUTER**: all rows from one side, with NULLs where the other side has no match.
+      - **FULL OUTER**: all rows from both sides.
+      - **CROSS**: Cartesian product.
+      - **SELF**: a table joined with itself (employee → manager).
+
+      An anti-join (rows with no match) is `LEFT JOIN … WHERE right.key IS NULL`, or `NOT EXISTS`.
+    tags: [sql]
+
+  - q: Write a query to find the Nth highest salary.
+    a: |-
+      ```sql
+      -- portable, N = 3
+      SELECT DISTINCT salary FROM employee
+      ORDER BY salary DESC LIMIT 1 OFFSET 2;
+
+      -- with window functions
+      SELECT salary FROM (
+        SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS r FROM employee
+      ) t WHERE r = 3 LIMIT 1;
+
+      -- classic correlated version
+      SELECT DISTINCT salary FROM employee e1
+      WHERE 3 - 1 = (SELECT COUNT(DISTINCT salary) FROM employee e2 WHERE e2.salary > e1.salary);
+      ```
+      DENSE_RANK handles duplicate salaries correctly.
+    tags: [sql]
+
+  - q: What is an index, and how does it work? When should you NOT add one?
+    a: |-
+      A separate data structure (usually a **B+ tree**) that maps key values to row locations, so lookups take O(log n) page reads instead of a full scan. Hash indexes give O(1) equality-only lookups. A clustered index stores the rows themselves in key order.
+
+      Avoid or reconsider indexes on write-heavy tables (each write updates every index), low-selectivity columns (booleans), tiny tables, or columns you only ever wrap in functions. Check with `EXPLAIN`.
+    followUp: |-
+      Why doesn't `WHERE LOWER(email) = 'x'` use the index on email? (The index is on the raw value; use an expression index or store normalized data.)
+    tags: [indexing]
+
+  - q: Clustered vs non-clustered index?
+    a: |-
+      **Clustered**: the table data itself is stored in index order (InnoDB clusters on the primary key). One per table; range scans on that key are very fast. **Non-clustered**: a separate structure holding keys plus pointers (or the PK) to the rows. Many are allowed, and a lookup may need an extra hop to fetch the row unless the index **covers** the query.
+    tags: [indexing]
+
+  - q: Explain ACID.
+    a: |-
+      - **Atomicity**: a transaction happens completely or not at all (undo log).
+      - **Consistency**: it moves the database from one valid state to another (constraints, application rules).
+      - **Isolation**: concurrent transactions behave as if run one at a time, to the degree the isolation level promises (locking/MVCC).
+      - **Durability**: committed data survives crashes (WAL, redo, fsync).
+    tags: [transactions]
+
+  - q: What are isolation levels, and which anomalies does each allow?
+    a: |-
+      - **Read Uncommitted**: dirty reads possible.
+      - **Read Committed**: no dirty reads; non-repeatable reads and phantoms possible. (Default in PostgreSQL, Oracle, SQL Server.)
+      - **Repeatable Read**: rows you've read don't change; phantoms possible per the standard. (MySQL's default; InnoDB also blocks most phantoms.)
+      - **Serializable**: equivalent to some serial order.
+
+      Higher isolation means more blocking or aborts and lower throughput.
+    followUp: |-
+      How would you prevent two users from booking the same seat? (A unique constraint, `SELECT … FOR UPDATE`, or optimistic locking with a version column.)
+    tags: [transactions]
+
+  - q: How does a database handle concurrent transactions?
+    a: |-
+      **Locking**: shared/exclusive locks with strict two-phase locking, which guarantees serializability, plus deadlock detection (wait-for graph) or prevention (wait-die, wound-wait). **MVCC**: keep row versions so readers see a snapshot and never block writers (PostgreSQL, Oracle, InnoDB). **Optimistic** approaches validate at commit time. Many real systems combine MVCC for reads with locks for writes.
+    tags: [concurrency]
+
+  - q: What is a deadlock in a database, and how is it resolved?
+    a: |-
+      Two transactions each hold a lock the other needs (T1 locks row A then wants B; T2 locks B then wants A). The DBMS detects the cycle in its wait-for graph and aborts one transaction (the victim), returning an error to the application, which should **retry**.
+
+      Reduce deadlocks by accessing tables and rows in a consistent order, keeping transactions short, and using appropriate indexes (so fewer rows get locked).
+    tags: [concurrency]
+
+  - q: How does a database recover after a crash?
+    a: |-
+      Using the **write-ahead log**. On restart (ARIES-style): **analysis** finds active transactions and dirty pages since the last checkpoint; **redo** replays history so every logged change is applied; **undo** rolls back transactions that never committed. Checkpoints bound how much log must be scanned. Media failures need backups plus archived logs (point-in-time recovery) or replicas.
+    tags: [recovery]
+
+  - q: What is a view, a stored procedure and a trigger? Pros and cons?
+    a: |-
+      - **View**: a saved query used like a table. Good for simplifying queries and restricting access.
+      - **Stored procedure**: precompiled logic in the database. Fewer round trips and centralized logic, but harder to version, test and port.
+      - **Trigger**: automatic logic on insert/update/delete (audit, derived data). Powerful, but hidden side effects make systems hard to reason about.
+    tags: [sql]
+
+  - q: SQL vs NoSQL, how do you choose?
+    a: |-
+      **SQL/relational**: structured data with relationships, ad-hoc queries and joins, strong consistency and multi-row transactions (banking, orders, inventory). **NoSQL**: flexible or evolving schemas, huge scale with simple access patterns, horizontal scaling, availability over strict consistency (caching in Redis, event logs or time series in Cassandra, documents in MongoDB, graphs in Neo4j).
+
+      Many systems use both. Pick based on data shape, consistency needs and query patterns.
+    followUp: |-
+      Explain the CAP theorem and where your choice sits.
+    tags: [nosql]
+
+  - q: What is SQL injection, and how do you prevent it?
+    a: |-
+      An attacker supplies input that changes the structure of the SQL, e.g. `' OR '1'='1` in a login form, or `'; DROP TABLE users;--`. Prevention: **parameterized queries / prepared statements** (or an ORM that uses them), least-privilege DB accounts, input validation, and never building SQL by string concatenation.
+    tags: [security]
+
+  - q: Explain sharding vs replication.
+    a: |-
+      **Replication**: copies of the same data on several nodes, for read scaling and high availability (primary–replica, sync or async). **Sharding (horizontal partitioning)**: split rows across nodes by a shard key, for write and storage scaling. Challenges: cross-shard joins and transactions, rebalancing, and picking a key that avoids hot spots. Large systems usually do both.
+    tags: [distributed]
+
+  - q: How would you optimize a slow query?
+    a: |-
+      1. Run `EXPLAIN ANALYZE` to see the plan: full scans, bad join order, misestimated row counts.
+      2. Add or adjust indexes on filter, join and sort columns (composite in the right order, covering if useful).
+      3. Rewrite the query: avoid `SELECT *`, functions on indexed columns, leading-wildcard LIKEs, and N+1 query patterns; replace correlated subqueries with joins where needed.
+      4. Update statistics.
+      5. Consider denormalization, caching, materialized views or partitioning for large tables.
+    tags: [query-processing]
+
+  - q: What is the difference between DELETE, TRUNCATE and DROP?
+    a: |-
+      DELETE removes selected rows one by one (DML: logged, fires triggers, can be rolled back). TRUNCATE removes all rows quickly by deallocating pages (DDL in most DBMSs; resets identity counters; usually no triggers). DROP removes the table structure, data, indexes and constraints entirely.
+    tags: [sql]

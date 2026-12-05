@@ -1,0 +1,74 @@
+---
+title: Transactions, ACID and serializability
+order: 11
+---
+
+A **transaction** is a sequence of operations that forms one logical unit of work (transfer 500 Tk from A to B = read A, write A − 500, read B, write B + 500).
+
+### ACID
+
+| Property | Meaning | Who ensures it |
+|---|---|---|
+| **Atomicity** | All or nothing | Recovery manager (undo via logs) |
+| **Consistency** | A valid state goes to a valid state (constraints hold) | The application + integrity constraints |
+| **Isolation** | Concurrent transactions don't see each other's intermediate states | Concurrency-control manager |
+| **Durability** | Once committed, changes survive crashes | Recovery manager (redo via logs, stable storage) |
+
+### Transaction states
+
+<Mermaid code={`stateDiagram-v2
+  [*] --> Active
+  Active --> PartiallyCommitted: last statement executed
+  Active --> Failed: error
+  PartiallyCommitted --> Committed: changes made durable
+  PartiallyCommitted --> Failed: write to disk fails
+  Failed --> Aborted: rolled back
+  Committed --> [*]
+  Aborted --> [*]`} />
+
+After an abort, the transaction is either **restarted** or **killed**.
+
+### Schedules
+
+A **schedule** is an interleaving of the operations of several transactions that keeps each transaction's own order. **Serial** schedule: one transaction after another (always correct, but no concurrency).
+
+A schedule is **serializable** if it's equivalent to *some* serial schedule.
+
+**Conflicting operations**: two operations from **different** transactions on the **same** item where **at least one is a write**: R–W, W–R, W–W. (R–R never conflicts.)
+
+**Conflict serializable**: you can swap adjacent non-conflicting operations to turn the schedule into a serial one.
+
+**Test with a precedence graph**: one node per transaction, and an edge Ti → Tj if an operation of Ti conflicts with a **later** operation of Tj. The schedule is conflict serializable **iff the graph has no cycle**; a **topological order** gives the equivalent serial schedule.
+
+<Callout type="exam">
+S: R1(A) R2(A) W1(A) W2(A).
+R1(A) before W2(A) → T1 → T2. R2(A) before W1(A) → T2 → T1. **Cycle**, so S is not conflict serializable (it's a lost update).
+</Callout>
+
+**View serializability** is weaker (more schedules qualify): same initial reads, same reads-from, same final writes. Every conflict-serializable schedule is view serializable. A view-serializable schedule that isn't conflict serializable must contain **blind writes**. Testing view serializability is NP-complete.
+
+### Recoverability
+
+| Schedule | Rule | Prevents |
+|---|---|---|
+| **Recoverable** | If Tj reads data written by Ti, Ti commits **before** Tj commits | Committing based on data that later disappears |
+| **Cascadeless** | Tj reads only data written by **committed** transactions | **Cascading rollback** (one abort forcing many) |
+| **Strict** | No read **or write** of an item until the last writer commits or aborts | Simplifies undo (just restore the before-image) |
+
+Strict ⊂ cascadeless ⊂ recoverable.
+
+### Concurrency anomalies and SQL isolation levels
+
+- **Dirty read**: read uncommitted data that may be rolled back.
+- **Non-repeatable read**: reading the same row twice gives different values (another transaction updated it).
+- **Phantom read**: running the same query twice returns new rows (another transaction inserted them).
+- **Lost update**: two transactions read and then write, and one write overwrites the other.
+
+| Isolation level | Dirty read | Non-repeatable read | Phantom |
+|---|---|---|---|
+| Read Uncommitted | Possible | Possible | Possible |
+| **Read Committed** (default in PostgreSQL, Oracle, SQL Server) | Prevented | Possible | Possible |
+| **Repeatable Read** (default in MySQL InnoDB) | Prevented | Prevented | Possible* |
+| **Serializable** | Prevented | Prevented | Prevented |
+
+*InnoDB's next-key locks also prevent most phantoms at Repeatable Read.

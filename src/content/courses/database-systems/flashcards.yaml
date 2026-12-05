@@ -1,0 +1,273 @@
+cards:
+  - q: Name four problems of file-based systems that a DBMS solves.
+    a: |-
+      Redundancy and inconsistency, difficult data access, integrity problems, atomicity on failure, concurrent-access anomalies, and security (any four).
+    tags: [intro]
+  - q: What are the three levels of the three-schema architecture?
+    a: |-
+      **External** (user views), **conceptual/logical** (tables and constraints), **internal/physical** (storage, indexes).
+    tags: [intro]
+  - q: Physical vs logical data independence?
+    a: |-
+      **Physical**: change storage without changing the logical schema. **Logical**: change the logical schema without changing external views or applications. Logical independence is harder.
+    tags: [intro]
+  - q: Schema vs instance?
+    a: |-
+      **Schema**: the database's design (rarely changes). **Instance**: the data stored at a given moment.
+    tags: [intro]
+  - q: DDL, DML, DCL, TCL with examples?
+    a: |-
+      DDL: `CREATE`, `ALTER`, `DROP`, `TRUNCATE`. DML: `SELECT`, `INSERT`, `UPDATE`, `DELETE`. DCL: `GRANT`, `REVOKE`. TCL: `COMMIT`, `ROLLBACK`, `SAVEPOINT`.
+    tags: [intro, sql]
+  - q: What is a weak entity?
+    a: |-
+      An entity with no key of its own. It's identified by its owner entity's key plus a partial key (discriminator), and has total participation in the identifying relationship.
+    tags: [er]
+  - q: How do you map a multivalued attribute to tables?
+    a: |-
+      Create a **separate table** with the entity's key + the attribute value, with both together as the primary key.
+    tags: [er]
+  - q: How do you map an M:N relationship to tables?
+    a: |-
+      A separate table containing both entities' primary keys (as foreign keys, together forming the PK) plus the relationship's own attributes.
+    tags: [er]
+  - q: Where does the foreign key go for a 1:N relationship?
+    a: |-
+      On the **N side** (the "many" table references the "one" table).
+    tags: [er]
+  - q: Generalization vs specialization?
+    a: |-
+      **Specialization**: top-down, split an entity into subclasses. **Generalization**: bottom-up, combine entities into a superclass. Both are drawn with ISA.
+    tags: [er]
+  - q: What is aggregation in ER modeling?
+    a: |-
+      Treating a relationship (with its participating entities) as a higher-level entity so it can take part in another relationship.
+    tags: [er]
+  - q: Super key vs candidate key vs primary key?
+    a: |-
+      **Super key**: any attribute set that uniquely identifies tuples. **Candidate key**: a minimal super key. **Primary key**: the candidate key chosen to identify rows (unique, not NULL).
+    tags: [keys]
+  - q: What is a foreign key?
+    a: |-
+      Attribute(s) in one table that reference the primary key of another (or the same) table, enforcing referential integrity.
+    tags: [keys]
+  - q: Entity integrity vs referential integrity?
+    a: |-
+      **Entity integrity**: primary key values can't be NULL. **Referential integrity**: a foreign key value must match an existing referenced key, or be NULL.
+    tags: [keys]
+  - q: Six fundamental relational algebra operators?
+    a: |-
+      Selection σ, projection π, union ∪, set difference −, Cartesian product ×, rename ρ.
+    tags: [algebra]
+  - q: What kind of query needs the division operator?
+    a: |-
+      "For all" queries, e.g. students who took **every** course offered by a department.
+    tags: [algebra]
+  - q: What is the logical execution order of a SELECT statement?
+    a: |-
+      FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → DISTINCT → ORDER BY → LIMIT.
+    tags: [sql]
+  - q: WHERE vs HAVING?
+    a: |-
+      `WHERE` filters individual rows before grouping. `HAVING` filters groups after aggregation, so it can use aggregates.
+    tags: [sql]
+  - q: COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)?
+    a: |-
+      `COUNT(*)`: all rows. `COUNT(col)`: rows where col is not NULL. `COUNT(DISTINCT col)`: distinct non-NULL values.
+    tags: [sql]
+  - q: Why does `WHERE email = NULL` return nothing?
+    a: |-
+      Comparing with NULL yields UNKNOWN (three-valued logic), and WHERE keeps only TRUE rows. Use `IS NULL`.
+    tags: [sql]
+  - q: Why can `NOT IN (subquery)` return zero rows unexpectedly?
+    a: |-
+      If the subquery returns any NULL, `x NOT IN (..., NULL)` is never TRUE. Use `NOT EXISTS` instead.
+    tags: [sql]
+  - q: INNER vs LEFT vs FULL OUTER join?
+    a: |-
+      **INNER**: only matching rows. **LEFT**: all left rows, with NULLs where the right side has no match. **FULL**: all rows from both sides.
+    tags: [sql]
+  - q: How do you find rows in A that have no match in B with a join?
+    a: |-
+      `A LEFT JOIN B ON ... WHERE B.key IS NULL` (an anti-join). Or `NOT EXISTS`.
+    tags: [sql]
+  - q: Query for the second highest salary?
+    a: |-
+      `SELECT MAX(salary) FROM employee WHERE salary < (SELECT MAX(salary) FROM employee);`
+    tags: [sql]
+  - q: What is a correlated subquery?
+    a: |-
+      A subquery that references columns of the outer query, so it's (logically) evaluated once per outer row.
+    tags: [sql]
+  - q: UNION vs UNION ALL?
+    a: |-
+      `UNION` removes duplicates (needs a sort or hash). `UNION ALL` keeps them and is faster.
+    tags: [sql]
+  - q: DELETE vs TRUNCATE vs DROP?
+    a: |-
+      **DELETE**: removes chosen rows; DML; can be rolled back; fires triggers. **TRUNCATE**: removes all rows quickly; DDL in most systems. **DROP**: removes the table definition and data.
+    tags: [sql]
+  - q: ROW_NUMBER vs RANK vs DENSE_RANK for values 100, 90, 90, 80?
+    a: |-
+      ROW_NUMBER: 1, 2, 3, 4. RANK: 1, 2, 2, 4. DENSE_RANK: 1, 2, 2, 3.
+    tags: [sql]
+  - q: What is a view? What's a materialized view?
+    a: |-
+      A **view** is a stored query used like a virtual table (no data stored). A **materialized view** stores the result physically and must be refreshed.
+    tags: [sql]
+  - q: What is a trigger?
+    a: |-
+      Procedural code the DBMS runs automatically before or after INSERT, UPDATE or DELETE on a table (e.g. writing an audit log).
+    tags: [sql]
+  - q: How do you prevent SQL injection?
+    a: |-
+      Use **parameterized queries / prepared statements** (never concatenate user input into SQL), plus least-privilege accounts and input validation.
+    tags: [sql, security]
+  - q: What is a functional dependency X → Y?
+    a: |-
+      Whenever two tuples agree on X, they must agree on Y. X determines Y.
+    tags: [normalization]
+  - q: State Armstrong's three axioms.
+    a: |-
+      **Reflexivity** (Y ⊆ X ⇒ X → Y), **augmentation** (X → Y ⇒ XZ → YZ), **transitivity** (X → Y, Y → Z ⇒ X → Z).
+    tags: [normalization]
+  - q: How do you test whether X is a super key?
+    a: |-
+      Compute the closure $X^+$ using the FDs. X is a super key iff $X^+$ contains every attribute of R.
+    tags: [normalization]
+  - q: Quick trick for finding candidate keys?
+    a: |-
+      Attributes that never appear on any right-hand side must be in every candidate key. Start with them and add attributes until the closure covers R.
+    tags: [normalization]
+  - q: Define 2NF.
+    a: |-
+      1NF + no non-prime attribute is partially dependent on a candidate key (i.e. on a proper subset of a key).
+    tags: [normalization]
+  - q: Define 3NF.
+    a: |-
+      For every non-trivial FD X → A: X is a super key **or** A is a prime attribute. (No transitive dependency of non-prime attributes on keys.)
+    tags: [normalization]
+  - q: Define BCNF.
+    a: |-
+      For every non-trivial FD X → A, X is a super key.
+    tags: [normalization]
+  - q: What does 4NF remove?
+    a: |-
+      Non-trivial multivalued dependencies X →→ Y where X isn't a super key (independent multivalued facts stored in one table).
+    tags: [normalization]
+  - q: When is a binary decomposition lossless?
+    a: |-
+      When the common attributes form a key of at least one side: $R_1 \cap R_2 \to R_1$ or $R_1 \cap R_2 \to R_2$.
+    tags: [normalization]
+  - q: 3NF vs BCNF decomposition guarantees?
+    a: |-
+      3NF: always lossless **and** dependency preserving. BCNF: always lossless, but **not always** dependency preserving.
+    tags: [normalization]
+  - q: Insertion, update and deletion anomalies?
+    a: |-
+      **Insertion**: can't add a fact without unrelated data. **Update**: a repeated fact updated in one place only becomes inconsistent. **Deletion**: deleting a row loses unrelated facts.
+    tags: [normalization]
+  - q: Dense vs sparse index?
+    a: |-
+      **Dense**: an index entry for every search-key value. **Sparse**: entries for only some values (e.g. one per block); needs a file sorted on the key.
+    tags: [indexing]
+  - q: Clustered vs non-clustered index?
+    a: |-
+      **Clustered**: table rows are stored in index order; at most one per table. **Non-clustered**: a separate structure with pointers to the rows; many allowed.
+    tags: [indexing]
+  - q: B+ tree vs hash index?
+    a: |-
+      B+ tree supports equality, range, prefix and ORDER BY in O(log n). A hash index supports only equality, in O(1) expected.
+    tags: [indexing]
+  - q: What is the leftmost-prefix rule?
+    a: |-
+      A composite index on (a, b, c) can serve conditions on a, (a, b) or (a, b, c), but not b or c alone.
+    tags: [indexing]
+  - q: Why can indexes slow a database down?
+    a: |-
+      Every INSERT, UPDATE and DELETE must also update each index, and indexes use storage and buffer space.
+    tags: [indexing]
+  - q: Name the main join algorithms.
+    a: |-
+      Nested loop, block nested loop, index nested loop, sort-merge join, hash join.
+    tags: [query-processing]
+  - q: Most important heuristic in query optimization?
+    a: |-
+      **Push selections (and projections) down** as early as possible, to shrink intermediate results before joins.
+    tags: [query-processing]
+  - q: What does ACID stand for?
+    a: |-
+      **Atomicity** (all or nothing), **Consistency** (valid state to valid state), **Isolation** (no interference between concurrent transactions), **Durability** (committed changes survive crashes).
+    tags: [transactions]
+  - q: When do two operations conflict?
+    a: |-
+      They belong to different transactions, access the same item, and at least one is a write.
+    tags: [transactions]
+  - q: How do you test conflict serializability?
+    a: |-
+      Build a precedence graph (edge Ti → Tj when Ti's operation conflicts with a later one of Tj). Serializable iff the graph is **acyclic**; a topological sort gives the serial order.
+    tags: [transactions]
+  - q: Recoverable vs cascadeless schedule?
+    a: |-
+      **Recoverable**: if Tj reads from Ti, Ti commits before Tj commits. **Cascadeless**: transactions read only committed data, so one abort never forces others to roll back.
+    tags: [transactions]
+  - q: Dirty read, non-repeatable read, phantom read?
+    a: |-
+      **Dirty**: reading uncommitted data. **Non-repeatable**: the same row read twice gives different values. **Phantom**: the same query returns new rows on re-execution.
+    tags: [transactions]
+  - q: Which anomalies does READ COMMITTED allow?
+    a: |-
+      Non-repeatable reads and phantoms (it prevents dirty reads only).
+    tags: [transactions]
+  - q: What is two-phase locking?
+    a: |-
+      A transaction acquires locks in a growing phase and releases them in a shrinking phase; it never acquires a lock after releasing one. It guarantees conflict serializability.
+    tags: [concurrency]
+  - q: Strict 2PL vs rigorous 2PL?
+    a: |-
+      **Strict**: hold all exclusive locks until commit/abort (cascadeless). **Rigorous**: hold all locks (shared too) until commit.
+    tags: [concurrency]
+  - q: Wait-die vs wound-wait?
+    a: |-
+      **Wait-die**: an older requester waits; a younger requester dies. **Wound-wait**: an older requester wounds (aborts) the younger holder; a younger requester waits.
+    tags: [concurrency]
+  - q: What is MVCC?
+    a: |-
+      Multiversion concurrency control: writes create new versions and readers see a snapshot, so readers and writers don't block each other (PostgreSQL, Oracle, InnoDB).
+    tags: [concurrency]
+  - q: What is Thomas' write rule?
+    a: |-
+      In timestamp ordering, if a transaction tries to write an item already written by a younger transaction, ignore the obsolete write instead of rolling back.
+    tags: [concurrency]
+  - q: What is write-ahead logging?
+    a: |-
+      The log record describing a change must reach stable storage before the changed data page is written, and the commit record must be logged before commit is acknowledged.
+    tags: [recovery]
+  - q: After a crash, which transactions are redone and which undone?
+    a: |-
+      **Redo** transactions with a commit record in the log. **Undo** transactions that started but have no commit or abort record.
+    tags: [recovery]
+  - q: What do checkpoints do?
+    a: |-
+      They periodically flush dirty pages and record the active transactions, so recovery only scans the log from the last checkpoint.
+    tags: [recovery]
+  - q: Describe two-phase commit.
+    a: |-
+      **Phase 1**: the coordinator asks every participant to PREPARE and vote. **Phase 2**: if all vote YES, COMMIT; otherwise ABORT. It's blocking if the coordinator fails after the votes.
+    tags: [distributed]
+  - q: State the CAP theorem.
+    a: |-
+      During a network partition, a distributed system can provide either **consistency** or **availability**, not both.
+    tags: [distributed]
+  - q: Four NoSQL data model families with examples?
+    a: |-
+      Key–value (Redis), document (MongoDB), wide-column (Cassandra), graph (Neo4j).
+    tags: [nosql]
+  - q: OLTP vs OLAP?
+    a: |-
+      **OLTP**: many short transactions on current data, normalized schema. **OLAP**: complex analytical queries over historical data, denormalized star or snowflake schema.
+    tags: [warehouse]
+  - q: What is a star schema?
+    a: |-
+      A central fact table (measures + foreign keys) surrounded by denormalized dimension tables (time, product, location).
+    tags: [warehouse]

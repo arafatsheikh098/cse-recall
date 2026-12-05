@@ -1,0 +1,177 @@
+---
+---
+
+SQL answers use the sample `employee` / `department` data from the Overview tab. Every result shown was checked by running the query.
+
+## 1. Second highest salary
+
+<Solution>
+```sql
+SELECT MAX(salary) AS second_highest
+FROM employee
+WHERE salary < (SELECT MAX(salary) FROM employee);
+```
+Result: **90000**. Alternatives: `ORDER BY salary DESC LIMIT 1 OFFSET 1` (with `DISTINCT` if salaries can repeat), or `DENSE_RANK()`.
+</Solution>
+
+## 2. Departments with average salary above 60,000
+
+<Solution>
+```sql
+SELECT d.name, AVG(e.salary) AS avg_sal, COUNT(*) AS n
+FROM employee e
+JOIN department d ON d.id = e.dept_id
+GROUP BY d.name
+HAVING AVG(e.salary) > 60000;
+```
+Result: **Engineering, 85000, 3**. The filter on an aggregate must go in `HAVING`, not `WHERE`.
+</Solution>
+
+## 3. Employees who earn more than their manager
+
+<Solution>
+```sql
+SELECT e.name, e.salary, m.name AS manager, m.salary AS mgr_salary
+FROM employee e
+JOIN employee m ON e.manager_id = m.id
+WHERE e.salary > m.salary;
+```
+Result: **Nadia** (95000 vs Rahim 90000) and **Tanvir** (55000 vs Sumi 50000).
+</Solution>
+
+## 4. Departments with no employees
+
+<Solution>
+```sql
+SELECT d.name FROM department d
+WHERE NOT EXISTS (SELECT 1 FROM employee e WHERE e.dept_id = d.id);
+```
+Result: **Research**. The `NOT IN (SELECT dept_id FROM employee)` version returns **nothing**, because Arif's `dept_id` is NULL.
+</Solution>
+
+## 5. Highest-paid employee in each department
+
+<Solution>
+```sql
+SELECT dept, name, salary FROM (
+  SELECT d.name AS dept, e.name, e.salary,
+         RANK() OVER (PARTITION BY e.dept_id ORDER BY e.salary DESC) AS rnk
+  FROM employee e JOIN department d ON d.id = e.dept_id
+) ranked
+WHERE rnk = 1;
+```
+Result: Engineering **Nadia** 95000, Sales **Tanvir** 55000, HR **Mitu** 40000. (`RANK` keeps ties; use `ROW_NUMBER` for exactly one per group.)
+</Solution>
+
+## 6. Candidate keys and highest normal form
+
+R(A, B, C, D, E), F = A → B, B → C, CD → E. Find all candidate keys and the highest normal form, then decompose into 3NF.
+
+<Solution>
+A and D never appear on a right-hand side, so they're in every key. $AD^+$ = ABCDE. **Candidate key: AD** (the only one).
+
+Prime attributes: A, D. A → B: A is a proper subset of the key and B is non-prime → **partial dependency**, so R is in **1NF only**.
+
+3NF synthesis from F (already minimal): R1(**A**, B), R2(**B**, C), R3(**C, D**, E). None of them contains AD, so add R4(**A, D**). All four are also in BCNF.
+</Solution>
+
+## 7. Several candidate keys
+
+R(A, B, C, D), F = AB → C, C → D, D → A. Find all candidate keys. Is R in 3NF? BCNF?
+
+<Solution>
+B never appears on a right-hand side, so it's in every key. $B^+$ = B (not a key). Try pairs with B:
+- $AB^+$ = AB → C → D → ABCD ✓
+- $BC^+$ = BC → D → A → ABCD ✓
+- $BD^+$ = BD → A → AB → C → ABCD ✓
+
+**Candidate keys: AB, BC, BD.** All attributes are prime.
+
+- **3NF**: yes. Every right-hand side (C, D, A) is prime.
+- **BCNF**: no. In C → D and D → A, the left side isn't a super key.
+</Solution>
+
+## 8. Attribute closure
+
+R(A, B, C, D, E, F), F = A → BC, E → CF, B → E, CD → EF. Compute $AB^+$. Is AB a key? Find a candidate key.
+
+<Solution>
+AB → (A → BC) ABC → (B → E) ABCE → (E → CF) **ABCEF**. D is missing, so AB is **not** a super key.
+
+D never appears on a right-hand side, so it must be in every key. $AD^+$ = AD → ABCD → ABCDE (B → E) → ABCDEF. **AD is the candidate key** (A alone and D alone aren't keys).
+</Solution>
+
+## 9. Lossless decomposition
+
+R(A, B, C) with A → B is split into R1(A, B) and R2(A, C). Lossless? Dependency preserving?
+
+<Solution>
+R1 ∩ R2 = A, and A → B means A is a key of R1 → **lossless**.
+
+The only FD, A → B, lies entirely in R1 → **dependency preserving**.
+</Solution>
+
+## 10. Number of super keys
+
+R(A, B, C, D). How many super keys if (a) A is the only candidate key, (b) A and B are both candidate keys?
+
+<Solution>
+(a) Any set containing A: $2^3$ = **8**.
+
+(b) |contains A| + |contains B| − |contains both| = 8 + 8 − 4 = **12**.
+</Solution>
+
+## 11. Conflict serializability
+
+Is S conflict serializable? If so, give the equivalent serial order.
+
+S: R1(A) R2(B) W1(A) R3(A) W2(B) R1(B) W3(A) W1(B)
+
+<Solution>
+Conflicts (in order):
+- W1(A) before R3(A) and W3(A) → **T1 → T3**
+- W2(B) before R1(B) and W1(B) → **T2 → T1**
+- R2(B) before W1(B) → T2 → T1 (already have it)
+
+The graph T2 → T1 → T3 is **acyclic** → conflict serializable, equivalent to **T2, T1, T3**.
+</Solution>
+
+## 12. A non-serializable schedule
+
+S: R1(X) R2(X) W1(X) W2(X). Serializable? What anomaly is this?
+
+<Solution>
+R1(X) before W2(X) → T1 → T2. R2(X) before W1(X) → T2 → T1. **Cycle → not conflict serializable.**
+
+It's a **lost update**: both read the same X, and T2's write overwrites T1's. Strict 2PL would block T2's write (or T1's) until the other commits.
+</Solution>
+
+## 13. Does this schedule follow 2PL?
+
+T1: lock-X(A), read A, write A, **unlock(A)**, lock-X(B), read B, write B, unlock(B).
+
+<Solution>
+**No.** T1 releases a lock (A) and then acquires another (B). That breaks the growing-then-shrinking rule. To follow 2PL, lock B before unlocking A. For strict 2PL, hold both X locks until commit.
+</Solution>
+
+## 14. B+ tree order
+
+Block size 4096 B, search key 10 B, block pointer 6 B (also used as the record pointer). Find the maximum order of an internal node and of a leaf.
+
+<Solution>
+**Internal**: p pointers, p − 1 keys: 6p + 10(p − 1) ≤ 4096 → 16p ≤ 4106 → **p = 256**.
+
+**Leaf**: k (key, record pointer) pairs + 1 next-leaf pointer: 16k + 6 ≤ 4096 → **k = 255**.
+
+With fan-out ~256, three levels index about 256² × 255 ≈ 16.7 million records.
+</Solution>
+
+## 15. Relational algebra
+
+Write in relational algebra: names of employees in the 'Sales' department.
+
+<Solution>
+$$\pi_{employee.name}\big(employee \bowtie_{employee.dept\_id = department.id} \sigma_{name = 'Sales'}(department)\big)$$
+
+Selection is pushed into the department side before the join, which is the same heuristic optimizers use. Result: **Sumi, Tanvir**.
+</Solution>

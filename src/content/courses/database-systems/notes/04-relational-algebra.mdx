@@ -1,0 +1,54 @@
+---
+title: Relational algebra and calculus
+order: 4
+---
+
+**Relational algebra** is procedural: operators take relations and return a relation, so they compose. It's the internal language of query optimizers.
+
+### Operators
+
+| Operator | Symbol | Meaning | SQL equivalent |
+|---|---|---|---|
+| Selection | $\sigma_{cond}(R)$ | Rows that satisfy cond | `WHERE` |
+| Projection | $\pi_{A,B}(R)$ | Keep columns, **remove duplicates** | `SELECT DISTINCT A, B` |
+| Union | $R \cup S$ | Rows in either (union-compatible) | `UNION` |
+| Set difference | $R - S$ | Rows in R not in S | `EXCEPT` / `MINUS` |
+| Cartesian product | $R \times S$ | Every pairing | `FROM R, S` / `CROSS JOIN` |
+| Rename | $\rho_{T}(R)$ | Rename relation or attributes | `AS` |
+| Intersection | $R \cap S$ | Rows in both $= R - (R - S)$ | `INTERSECT` |
+| Natural join | $R \bowtie S$ | Join on equal common attributes, keeping one copy | `NATURAL JOIN` |
+| Theta join | $R \bowtie_{\theta} S$ | $\sigma_\theta(R \times S)$ | `JOIN ... ON` |
+| Division | $R \div S$ | Tuples in R related to **all** tuples in S | `NOT EXISTS ... EXCEPT` |
+
+**Fundamental (basic) operators**: σ, π, ∪, −, ×, ρ. All others can be derived from these.
+
+**Union compatibility**: same number of attributes, with compatible domains in order.
+
+**Cardinality facts**: if |R| = m and |S| = n, then |R × S| = m·n, and $0 \le |R \bowtie S| \le m \cdot n$.
+
+### Examples (on the sample schema)
+
+Names of employees in department 1 earning more than 80,000:
+
+$$\pi_{name}(\sigma_{dept\_id = 1 \,\wedge\, salary > 80000}(employee))$$
+
+Result: Rahim, Nadia.
+
+Names of employees with their department names:
+
+$$\pi_{employee.name,\ department.name}(employee \bowtie_{employee.dept\_id = department.id} department)$$
+
+**Division** answers "for all" questions. "Students who took **every** course offered by CSE":
+
+$$\pi_{sid, cid}(enrolled) \div \pi_{cid}(\sigma_{dept='CSE'}(course))$$
+
+### Relational calculus
+
+Declarative: describe *what* you want.
+
+- **Tuple relational calculus (TRC)**: $\{\, t \mid employee(t) \wedge t.salary > 80000 \,\}$
+- **Domain relational calculus (DRC)**: $\{\, \langle n \rangle \mid \exists i, e, d, s, m\ (\langle i, n, e, d, s, m \rangle \in employee \wedge s > 80000) \,\}$
+
+**Codd's theorem**: relational algebra and **safe** relational calculus have the same expressive power. A language with this power is called **relationally complete** (SQL is).
+
+Historic query languages: **QBE** (Query-by-Example: fill in a grid), **QUEL** (Ingres).

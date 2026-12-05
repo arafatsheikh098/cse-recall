@@ -1,0 +1,79 @@
+---
+title: Functional dependencies and normalization
+order: 8
+---
+
+### Why normalize: anomalies
+
+Storing everything in one table such as `student_course(sid, sname, cid, ctitle, instructor, grade)` causes:
+- **Update anomaly**: a course title is repeated per student; changing it in one row leaves the others inconsistent.
+- **Insertion anomaly**: you can't add a new course until some student enrolls.
+- **Deletion anomaly**: deleting the last student in a course loses the course's information.
+
+Normalization removes **redundancy** by splitting tables according to **functional dependencies**.
+
+### Functional dependencies
+
+$X \to Y$: any two tuples that agree on X must agree on Y (X **determines** Y).
+
+- **Trivial**: Y ⊆ X.
+- **Full** dependency: no proper subset of X determines Y. **Partial**: a proper subset of the key determines Y.
+- **Transitive**: X → Y and Y → Z, where Y is not a key.
+
+**Armstrong's axioms** (sound and complete):
+1. **Reflexivity**: if Y ⊆ X then X → Y
+2. **Augmentation**: if X → Y then XZ → YZ
+3. **Transitivity**: if X → Y and Y → Z then X → Z
+
+Derived rules: **union** (X → Y, X → Z ⇒ X → YZ), **decomposition** (X → YZ ⇒ X → Y), **pseudo-transitivity** (X → Y, WY → Z ⇒ WX → Z).
+
+### Attribute closure $X^+$ (the most useful tool)
+
+Start with X. Repeatedly, for each FD L → R with L ⊆ current set, add R. Stop when nothing changes.
+
+- X is a **super key** iff $X^+$ contains all attributes.
+- X is a **candidate key** iff it's a super key and no proper subset is.
+
+**Finding candidate keys quickly**: attributes that never appear on any right-hand side **must** be in every key. Start from them and add attributes until the closure is everything.
+
+<Callout type="exam">
+R(A, B, C, D, E), F = A → B, B → C, CD → E. A and D never appear on a right side, so they're in every key. $AD^+$ = AD → ABD → ABCD → ABCDE. So **AD** is the only candidate key.
+</Callout>
+
+**Canonical (minimal) cover**: an equivalent set of FDs with single attributes on the right, no extraneous left-side attributes, and no redundant FDs. Example: A → BC, B → C, A → B, AB → C reduces to **A → B, B → C**.
+
+### Normal forms
+
+| Normal form | Rule | Removes |
+|---|---|---|
+| **1NF** | All values atomic; no repeating groups | Multivalued cells |
+| **2NF** | 1NF + no **partial** dependency of a non-prime attribute on a candidate key | Partial dependencies |
+| **3NF** | 2NF + no **transitive** dependency of a non-prime attribute. Formally: for every non-trivial X → A, either X is a super key **or A is prime** | Transitive dependencies |
+| **BCNF** | For every non-trivial X → A, **X is a super key** | All FD-based redundancy |
+| **4NF** | BCNF + no non-trivial **multivalued dependency** X →→ Y unless X is a super key | Independent multivalued facts |
+| **5NF (PJNF)** | No non-trivial **join dependency** not implied by keys | Join-dependency redundancy |
+
+A **prime attribute** is part of *some* candidate key. 2NF only matters when a key is composite: a relation whose keys are all single attributes is automatically in 2NF.
+
+BCNF is stricter than 3NF. The difference shows up only when a non-key determines part of a key. Example: R(Student, Course, Teacher) with Teacher → Course and (Student, Course) → Teacher. It's in 3NF (Course is prime) but not BCNF (Teacher isn't a super key).
+
+### Decomposition properties
+
+- **Lossless join** (required): joining the pieces gives back exactly the original table. A binary decomposition R1, R2 is lossless iff $R_1 \cap R_2 \to R_1$ or $R_1 \cap R_2 \to R_2$ (the common attributes are a key of one side).
+- **Dependency preservation** (desirable): every FD can be checked inside a single piece without joining.
+
+| | 3NF synthesis | BCNF decomposition |
+|---|---|---|
+| Lossless | Always | Always |
+| Dependency preserving | **Always** | **Not always** |
+| Redundancy | May remain | None from FDs |
+
+### The decomposition recipe
+
+**3NF synthesis**: compute a canonical cover; make one relation per FD (X ∪ A); if no relation contains a candidate key, add one; drop relations contained in others.
+
+**BCNF decomposition**: find an FD X → Y that violates BCNF; split R into (X ∪ Y) and (R − Y); repeat on each piece.
+
+Example: R(A, B, C, D, E), F = A → B, B → C, CD → E, key AD.
+- A → B is partial (A ⊂ AD, B non-prime), so R is only in **1NF**.
+- 3NF: R1(A, B), R2(B, C), R3(C, D, E), plus R4(A, D) to hold the key. All four are in BCNF here.

@@ -1,0 +1,58 @@
+---
+title: Database systems and architecture
+order: 1
+---
+
+A **database** is an organized collection of related data. A **DBMS** is the software that stores, retrieves and protects it (PostgreSQL, MySQL, Oracle, SQL Server, SQLite).
+
+### Why not plain files?
+
+Problems a DBMS solves compared with application-managed files:
+- **Redundancy and inconsistency**: the same data copied in many files gets out of sync.
+- **Difficult access**: a new program for every new question.
+- **Integrity**: constraints are buried in application code.
+- **Atomicity**: a crash halfway through a transfer leaves money missing.
+- **Concurrent access**: two users updating at once can corrupt data.
+- **Security**: hard to give users access to only part of the data.
+
+Disadvantages: cost, complexity, overhead for very simple uses.
+
+### Three-schema architecture and data independence
+
+<Mermaid code={`graph TD
+  V1[View 1] --> C[Conceptual / logical schema]
+  V2[View 2] --> C
+  V3[View 3] --> C
+  C --> I[Internal / physical schema]
+  I --> D[(Disk)]`} />
+
+- **External (view) level**: what each user or application sees.
+- **Conceptual (logical) level**: what data is stored and how it relates (tables, constraints).
+- **Internal (physical) level**: how it's stored (files, indexes, blocks).
+
+**Physical data independence**: change storage (add an index, move files) without changing the logical schema. **Logical data independence**: change the logical schema (add a column) without breaking external views. Logical independence is harder to achieve.
+
+**Schema** = the design (changes rarely). **Instance** = the data at a given moment (changes constantly).
+
+### Data models
+
+Relational (tables, the dominant model), ER (for design), object-oriented and object-relational, semi-structured (XML, JSON), and historic hierarchical and network models. NoSQL models are covered in section 14.
+
+### Languages
+
+| Category | Purpose | Commands |
+|---|---|---|
+| **DDL** (definition) | Define schema | `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `RENAME` |
+| **DML** (manipulation) | Read and change data | `SELECT`, `INSERT`, `UPDATE`, `DELETE` |
+| **DCL** (control) | Permissions | `GRANT`, `REVOKE` |
+| **TCL** (transaction control) | Transactions | `COMMIT`, `ROLLBACK`, `SAVEPOINT` |
+
+DML can be **procedural** (say how: relational algebra) or **declarative** (say what: SQL, relational calculus).
+
+### People and components
+
+- **DBA**: schema definition, storage structure, granting authorization, backup and recovery, performance tuning.
+- Users: naive users (use applications), application programmers, sophisticated users (write queries), specialized users.
+- Components: **query processor** (DDL interpreter, DML compiler, query optimizer, evaluation engine) and **storage manager** (authorization and integrity manager, transaction manager, file manager, buffer manager). The **data dictionary** stores metadata about the schema.
+
+Architectures: **2-tier** (client talks to the DB directly) vs **3-tier** (client → application server → DB; most web apps).
