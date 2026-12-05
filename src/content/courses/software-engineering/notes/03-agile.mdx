@@ -1,0 +1,70 @@
+---
+title: Agile, Scrum, XP and DevOps
+order: 3
+---
+
+### The Agile Manifesto (2001)
+
+We value:
+1. **Individuals and interactions** over processes and tools
+2. **Working software** over comprehensive documentation
+3. **Customer collaboration** over contract negotiation
+4. **Responding to change** over following a plan
+
+"While there is value in the items on the right, we value the items on the left more." Supporting principles include delivering working software frequently, welcoming changing requirements, daily collaboration with the business, sustainable pace, and simplicity.
+
+### Scrum
+
+<Mermaid code={`graph LR
+  PB[Product backlog] --> SP[Sprint planning]
+  SP --> SB[Sprint backlog]
+  SB --> S["Sprint (1–4 weeks) with daily scrum"]
+  S --> I[Potentially shippable increment]
+  I --> R[Sprint review]
+  R --> Retro[Sprint retrospective]
+  Retro --> SP`} caption="The Scrum cycle" />
+
+| Roles | Responsibility |
+|---|---|
+| **Product owner** | Owns and prioritizes the product backlog; represents the customer; maximizes value |
+| **Scrum master** | Coaches the team on Scrum, removes impediments, facilitates events (not a project manager) |
+| **Developers** (the team) | Self-organizing, cross-functional; deliver the increment |
+
+| Events | Purpose |
+|---|---|
+| Sprint | Fixed time box (1–4 weeks) producing a usable increment |
+| Sprint planning | Choose backlog items and plan how to build them |
+| **Daily scrum** (stand-up, 15 min) | What did I do yesterday, what will I do today, any blockers? |
+| Sprint review | Demo the increment to stakeholders, gather feedback |
+| Sprint retrospective | Improve how the team works |
+
+Artifacts: **product backlog**, **sprint backlog**, **increment**, plus the **definition of done**.
+
+**User story** format: "As a *role*, I want *goal* so that *benefit*", with acceptance criteria. Good stories follow **INVEST**: independent, negotiable, valuable, estimable, small, testable. Estimated in **story points** (often with planning poker); **velocity** = points completed per sprint, used to forecast. Burndown charts show remaining work.
+
+### Extreme Programming (XP)
+
+Engineering practices: **pair programming**, **test-driven development** (write a failing test, make it pass, refactor), **continuous integration**, small releases, **refactoring**, simple design, collective code ownership, coding standards, sustainable pace (40-hour week), on-site customer.
+
+### Kanban
+
+Visualize work on a board (To do → In progress → Review → Done), **limit work in progress** (WIP limits), and optimize flow (lead time). No fixed sprints.
+
+### Agile vs plan-driven
+
+| | Plan-driven | Agile |
+|---|---|---|
+| Requirements | Fixed up front | Evolving |
+| Delivery | Once, at the end | Frequent increments |
+| Customer | Involved at start and end | Continuously involved |
+| Documentation | Extensive | Just enough |
+| Best for | Large, regulated, distributed teams; safety-critical | Small/medium teams, changing requirements |
+
+Scaling Agile: SAFe, LeSS, Scrum of Scrums.
+
+### DevOps and CI/CD
+
+**DevOps** joins development and operations: shared responsibility, automation, fast feedback.
+- **Continuous integration**: merge to the main branch often; every commit is built and tested automatically.
+- **Continuous delivery**: every change is releasable; **continuous deployment**: every passing change is released automatically.
+- Infrastructure as code, monitoring, small frequent releases, blameless post-mortems.

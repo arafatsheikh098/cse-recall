@@ -1,0 +1,66 @@
+---
+title: Software process models (SDLC)
+order: 2
+---
+
+A **software process model** (SDLC model) is an abstract description of how the activities are organized. **Predictive** models plan the whole project up front; **adaptive** models plan in short cycles and expect change.
+
+### Waterfall
+
+<Mermaid code={`graph TD
+  A[Requirements analysis and definition] --> B[System and software design]
+  B --> C[Implementation and unit testing]
+  C --> D[Integration and system testing]
+  D --> E[Operation and maintenance]`} caption="Each phase finishes and is signed off before the next starts" />
+
+- ✅ Simple, well-documented, easy to manage; good for stable requirements, fixed-price contracts, and safety-critical or large hardware/software systems.
+- ❌ Inflexible: errors in requirements are found late (expensive); the customer sees working software only at the end.
+
+**V-model**: a waterfall variant that pairs each development phase with a testing phase: requirements ↔ acceptance testing, system design ↔ system testing, architecture ↔ integration testing, module design ↔ unit testing. Test planning starts early.
+
+### Incremental development
+
+Build the system as a series of **increments**, each adding functionality, with customer feedback after each.
+
+- ✅ Lower cost of changing requirements; early delivery of useful parts; customers can comment on working software.
+- ❌ The process is less visible; the structure degrades with each increment unless refactored.
+
+### Prototyping
+
+Build a quick **prototype** to explore requirements or a design, show it to users, refine, repeat.
+
+- **Throwaway** prototype: discarded after clarifying requirements.
+- **Evolutionary** prototype: refined into the final system.
+- Best when requirements are unclear, especially user interfaces.
+- Risk: users mistake the prototype for the product; quick-and-dirty code is kept.
+
+### Spiral model (Boehm)
+
+<Mermaid code={`graph LR
+  A["1 Determine objectives, alternatives, constraints"] --> B["2 Evaluate alternatives; identify and resolve RISKS (prototypes)"]
+  B --> C["3 Develop and verify the next-level product"]
+  C --> D["4 Plan the next iteration"]
+  D --> A`} caption="Each loop of the spiral is one phase; the radius is the cumulative cost" />
+
+- **Risk-driven**: every loop starts by analysing risks. Combines prototyping and waterfall elements.
+- ✅ Good for large, expensive, high-risk projects. ❌ Complex, needs risk-assessment expertise, overkill for small projects.
+
+### RAD and others
+
+- **RAD** (rapid application development): very short cycles with heavy use of reusable components and tools; needs strong user involvement.
+- **Reuse-oriented / component-based**: requirements → component analysis → requirements modification → design with reuse → integration.
+- **Rational Unified Process (RUP)**: phases inception, elaboration, construction, transition; iterative within each.
+
+### Choosing a model
+
+| Situation | Model |
+|---|---|
+| Stable, clear requirements; regulated domain | Waterfall / V-model |
+| Requirements unclear, especially the UI | Prototyping |
+| High risk, large budget | Spiral |
+| Need early releases, changing requirements | Incremental / Agile |
+| Small team, fast feedback, customer available | Agile (Scrum, XP) |
+
+<Callout type="exam">
+Typical MCQs: "Which model is risk-driven?" (spiral). "Which model pairs each phase with testing?" (V-model). "Which model is best when requirements are unclear?" (prototyping). "Waterfall's main drawback?" (no going back; late feedback).
+</Callout>

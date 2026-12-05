@@ -1,0 +1,47 @@
+---
+summary: How professional software is planned, specified, designed, built, tested and maintained. Process models and Agile, requirements, UML, architecture, design patterns, estimation and testing. Asked in almost every software job interview and in IT job exams.
+prereqs:
+  - Object-Oriented Programming (classes, interfaces, polymorphism)
+focus:
+  - SDLC models (waterfall, incremental, spiral, prototyping) and when to use each; Agile and Scrum
+  - Functional vs non-functional requirements, SRS, use cases
+  - UML diagrams (use case, class, sequence, activity, state)
+  - Architectural patterns (layered, MVC, client-server, microservices, pipe and filter)
+  - Design patterns (singleton, factory, adapter, decorator, proxy, facade, strategy, observer, composite)
+  - Testing levels and techniques (unit to acceptance, black vs white box, boundary values)
+  - Estimation (COCOMO, function points), scheduling (critical path), risk management
+pitfalls:
+  - mistake: Calling Agile "no planning and no documentation".
+    fix: Agile plans continuously in short iterations and values working software **over** comprehensive documentation, not instead of all documentation.
+  - mistake: Confusing verification and validation.
+    fix: '**Verification**: are we building the product right (does it meet the spec)? **Validation**: are we building the right product (does it meet the user''s real needs)?'
+  - mistake: Listing "the system should be fast" as a requirement.
+    fix: Non-functional requirements must be measurable, e.g. "95 % of searches return within 2 seconds with 500 concurrent users".
+  - mistake: Mixing up the decorator, proxy and adapter patterns (all wrap an object).
+    fix: Adapter **changes the interface**; decorator keeps the interface and **adds behaviour**; proxy keeps the interface and **controls access** (lazy loading, security, caching).
+  - mistake: Saying testing can prove a program is correct.
+    fix: Testing can show the presence of bugs, never their absence (Dijkstra). It reduces risk; it doesn't prove correctness.
+  - mistake: Choosing waterfall for a project with unclear, changing requirements.
+    fix: Waterfall suits stable, well-understood requirements. Use iterative/Agile or prototyping when requirements are uncertain.
+  - mistake: Thinking adding people to a late project speeds it up.
+    fix: Brooks's law. New people need training and add communication paths ($n(n-1)/2$), which often makes the project later.
+  - mistake: Using the singleton pattern for anything "global".
+    fix: Singletons hide dependencies and make testing hard. Prefer creating one instance and injecting it.
+---
+
+## Why this course matters
+
+Writing code is only part of building software. Interviewers ask how you'd gather requirements, which process you'd follow, how you'd structure a system, which design pattern fits, and how you'd test it. Job exams ask about SDLC models, testing types, COCOMO and UML.
+
+<Mermaid code={`graph LR
+  R[Requirements] --> D[Design]
+  D --> I[Implementation]
+  I --> T[Testing]
+  T --> Dep[Deployment]
+  Dep --> M[Maintenance]
+  M -.feedback.-> R
+  P[Project management: planning, estimation, risk] -.-> R & D & I & T`} caption="The activities every process model arranges differently" />
+
+## The four fundamental activities
+
+Sommerville's view: every process includes **specification** (what to build), **design and implementation** (build it), **validation** (check it's right) and **evolution** (change it as needs change). Process models differ only in how they order and repeat these.
