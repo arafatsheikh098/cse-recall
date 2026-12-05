@@ -1,0 +1,139 @@
+questions:
+  - q: What is a finite automaton, and where are they used in real software?
+    a: |-
+      A finite automaton is a machine with a fixed number of states that reads input one symbol at a time and changes state by a transition table, accepting if it ends in an accepting state. It has no memory beyond its current state.
+
+      Uses: lexical analysers in compilers (each token type is a regular pattern), regex engines, input validation, network protocol implementations (the TCP connection state machine), parsers for simple formats, UI and workflow state machines, game AI, and string search (KMP builds a DFA for the pattern).
+    followUp: |-
+      Why do compilers use a DFA for the lexer rather than an NFA? (A DFA does one table lookup per character with no backtracking, so lexing is linear time.)
+    tags: [automata]
+
+  - q: DFA vs NFA. If they're equally powerful, why have both?
+    a: |-
+      A DFA has exactly one transition per state and symbol; an NFA can have several, or ε-moves, and accepts if any path accepts. They recognize the same languages, since subset construction converts an NFA to a DFA.
+
+      NFAs are easier to build and can be exponentially smaller (regex → NFA is linear with Thompson's construction). DFAs are faster to run (one state at a time). Tools build an NFA from a regex, then either simulate it with a set of states (linear time, as RE2 does) or convert it to a DFA, sometimes lazily.
+    followUp: |-
+      Give a language where the DFA must be exponentially larger. (The k-th symbol from the end is 1: k + 1 NFA states, 2ᵏ DFA states.)
+    tags: [automata]
+
+  - q: How would you prove that a language is not regular?
+    a: |-
+      Use the pumping lemma by contradiction: assume it's regular with pumping length p, choose a long string in the language (in terms of p), and show every allowed split xyz with |xy| ≤ p and |y| > 0 can be pumped out of the language. For aⁿbⁿ, choose aᵖbᵖ; y must be all a's, so pumping unbalances it.
+
+      Alternatives: Myhill–Nerode (find infinitely many pairwise distinguishable prefixes, like a, aa, aaa, … for aⁿbⁿ), or closure properties (intersect with a regular language to get a known non-regular language).
+    followUp: |-
+      Is "valid HTML" or "balanced parentheses" regular? (No: arbitrary nesting needs unbounded counting, which is why you can't fully parse HTML with a regex.)
+    tags: [pumping]
+
+  - q: Why can't you parse HTML or JSON with a regular expression?
+    a: |-
+      They allow arbitrarily deep nesting, which requires matching every open tag or bracket with its close. That's balanced-parenthesis structure, a context-free language that no finite automaton can recognize: it would need to count unboundedly. You need a parser with a stack (a pushdown automaton).
+
+      Regexes are fine for flat tokens inside such formats (numbers, strings, tag names), which is exactly how lexers are used before parsers.
+    followUp: |-
+      Modern regex engines support recursion or backreferences. Are they still regular? (No. Those features go beyond regular languages, and backtracking engines can then take exponential time.)
+    tags: [regex, grammars]
+
+  - q: What is a context-free grammar, and how is it used in compilers?
+    a: |-
+      A CFG has rules that rewrite one nonterminal into a sequence of terminals and nonterminals, e.g. E → E + T | T. Programming language syntax is specified with CFGs (often in BNF), and parsers (LL or LR) turn the token stream into a parse tree or AST according to the grammar.
+
+      Grammars must usually be unambiguous and in a form the parsing technique handles: no left recursion for LL (top-down), or no conflicts for LR (bottom-up).
+    followUp: |-
+      What is the difference between a parse tree and an abstract syntax tree? (The parse tree contains every grammar symbol; the AST keeps only the meaningful structure, dropping parentheses and chain rules.)
+    tags: [grammars]
+
+  - q: What is ambiguity in a grammar, and how do you remove it?
+    a: |-
+      A grammar is ambiguous if some string has two parse trees. E → E + E | E * E | id gives two trees for id + id * id, which would mean two different evaluation orders.
+
+      Fix it by encoding precedence and associativity: introduce a nonterminal per precedence level (E for +, T for *, F for atoms) and use left recursion for left-associative operators. Parser generators also let you declare precedence instead. Some languages are inherently ambiguous, and deciding whether a grammar is ambiguous is undecidable in general.
+    followUp: |-
+      Explain the dangling-else problem. (if a then if b then s1 else s2: the else could attach to either if; languages resolve it by matching the nearest if.)
+    tags: [grammars]
+
+  - q: What is a pushdown automaton, and what can it do that a finite automaton can't?
+    a: |-
+      A PDA is a finite automaton plus an unbounded stack. The stack lets it match nested structure: push on an opening symbol, pop on the matching close. That handles aⁿbⁿ, balanced parentheses and palindromes, which no finite automaton can. Nondeterministic PDAs recognize exactly the context-free languages.
+
+      Every recursive-descent parser is effectively a PDA, using the call stack as its stack.
+    followUp: |-
+      What can't a PDA do? (Match three counts, as in aⁿbⁿcⁿ, or compare two arbitrary copies, ww; one stack isn't enough. Two stacks are as powerful as a Turing machine.)
+    tags: [pda]
+
+  - q: What is a Turing machine, and why does it matter?
+    a: |-
+      A Turing machine is a finite control with an unbounded read/write tape and a head that moves left or right. Despite its simplicity, it can compute anything any computer can (the Church–Turing thesis); multi-tape and nondeterministic variants, RAM machines and real programming languages are all equivalent in power.
+
+      It matters because it gives a precise definition of "algorithm", which lets us prove that some problems can't be solved by any program at all.
+    followUp: |-
+      What is a universal Turing machine? (One that takes a description of another machine plus its input and simulates it: the idea behind stored-program computers and interpreters.)
+    tags: [tm]
+
+  - q: Explain the halting problem and why it's undecidable.
+    a: |-
+      The halting problem asks: given a program and its input, will it eventually stop? Suppose a function halts(P, x) always answered correctly. Write a program D that takes P, calls halts(P, P), and does the opposite: loops forever if the answer is "halts", stops if the answer is "loops". Now ask what D does on input D: if it halts, halts(D, D) said it loops, and vice versa. Contradiction, so halts can't exist.
+
+      Consequence: no tool can perfectly detect infinite loops, dead code or many other program properties. Real analysers are conservative: they may report "don't know".
+    followUp: |-
+      Is the halting problem solvable for a specific program, or for programs with bounded memory? (For a specific program you may prove it either way; with bounded memory the state space is finite, so it's decidable in principle, but impractically large.)
+    tags: [decidability]
+
+  - q: What does Rice's theorem tell a software engineer?
+    a: |-
+      Any non-trivial question about what a program computes (its behaviour or the set of inputs it accepts), as opposed to how it's written, is undecidable. "Does this function ever return null?", "Is this code equivalent to that code?", "Does this program ever access this file?" have no general algorithm.
+
+      In practice, static analysers, type checkers and verifiers solve restricted or approximate versions: they're sound but incomplete (false alarms) or complete but unsound (missed bugs), or they need annotations and human-guided proofs.
+    followUp: |-
+      Why can a type checker still be decidable? (It checks a syntactic, conservative property of the code, and rejects some programs that would actually run correctly.)
+    tags: [decidability]
+
+  - q: What are P and NP? What is the P vs NP question?
+    a: |-
+      P is the class of decision problems solvable in polynomial time. NP is the class where a proposed "yes" answer (a certificate) can be checked in polynomial time: for example, given a route you can quickly check it visits every city within the budget. Every problem in P is in NP.
+
+      P vs NP asks whether every quickly checkable problem is also quickly solvable. It's open; most believe P ≠ NP. If P = NP, much of modern cryptography would break, and many optimization problems would become easy.
+    followUp: |-
+      Is factoring known to be NP-complete? (No. It's in NP and co-NP and isn't believed to be NP-complete; RSA relies on it being hard anyway.)
+    tags: [complexity]
+
+  - q: What does NP-complete mean, and how would you show a problem is NP-complete?
+    a: |-
+      NP-complete problems are in NP and are NP-hard: every problem in NP reduces to them in polynomial time. They're the hardest problems in NP; a polynomial algorithm for one would give one for all.
+
+      To prove X NP-complete: show X ∈ NP by giving a polynomial-time verifier, then take a known NP-complete problem (3-SAT, vertex cover, Hamiltonian path, subset sum) and give a polynomial-time transformation of its instances into instances of X that preserves yes/no answers.
+    followUp: |-
+      Is the halting problem NP-hard? (Yes, every NP problem reduces to it, but it isn't in NP because it's undecidable, so it isn't NP-complete.)
+    tags: [complexity]
+
+  - q: You discover the problem you need to solve at work is NP-hard. What do you do?
+    a: |-
+      First check whether your instances are actually hard: small inputs can be brute-forced; special structure (trees, bipartite graphs, small parameters, bounded numbers for pseudo-polynomial DP) may make it tractable.
+
+      Otherwise: use an approximation algorithm with a guarantee (vertex cover 2×, metric TSP 1.5×), heuristics and local search (greedy, simulated annealing, genetic algorithms), exact solvers that are fast in practice (SAT, ILP and constraint solvers with good formulations), or branch and bound with pruning. Also revisit the requirements: often a good-enough answer within a time limit is what the business needs.
+    followUp: |-
+      Why do SAT solvers handle huge industrial instances despite NP-completeness? (Worst-case hardness doesn't mean typical instances are hard; conflict-driven clause learning exploits real-world structure.)
+    tags: [complexity]
+
+  - q: Explain the Chomsky hierarchy.
+    a: |-
+      Four nested classes of languages, each with a grammar type and a machine:
+      - **Regular** (type 3): finite automata, regular expressions. No memory beyond a fixed state.
+      - **Context-free** (type 2): pushdown automata. One stack; handles nesting.
+      - **Context-sensitive** (type 1): linear bounded automata. Tape limited to the input length.
+      - **Recursively enumerable** (type 0): Turing machines. Unlimited memory.
+
+      Each level strictly contains the one before: aⁿbⁿ is context-free but not regular; aⁿbⁿcⁿ is context-sensitive but not context-free; the halting language is recursively enumerable but not decidable.
+    followUp: |-
+      Where do programming languages sit? (Their syntax is mostly context-free, but rules like "declare before use" or type correctness are context-sensitive and checked in semantic analysis.)
+    tags: [hierarchy]
+
+  - q: What's the difference between Las Vegas and Monte Carlo randomized algorithms?
+    a: |-
+      A **Las Vegas** algorithm always gives the correct answer; only its running time is random. Randomized quicksort is the classic example: expected O(n log n) on every input. A **Monte Carlo** algorithm has a bounded running time but may be wrong with small probability, which you reduce by repeating it. Miller–Rabin primality testing (error ≤ 4⁻ᵏ after k rounds), Karger's min-cut and Bloom filters (false positives) are examples.
+
+      Randomization defeats adversarial inputs and often gives simpler, faster algorithms.
+    followUp: |-
+      Can you turn a Las Vegas algorithm into a Monte Carlo one? (Yes: stop after a time limit and output a guess; by Markov's inequality, running it for twice the expected time fails with probability at most 1/2.)
+    tags: [complexity]
