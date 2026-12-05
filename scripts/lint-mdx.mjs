@@ -40,9 +40,9 @@ for (const file of files) {
   src = src
     .replace(/^---\n[\s\S]*?\n---\n/, blank)                // frontmatter
     .replace(/^([ \t]*)(```|~~~)[\s\S]*?^\1\2/gm, blank)          // fenced code
+    .replace(/`[^`\n]+`/g, blank)                             // inline code (before math: a $ inside code isn't a delimiter)
     .replace(/\$\$[\s\S]*?\$\$/g, blank)                      // block math
     .replace(/\$[^$\n]+\$/g, blank)                           // inline math
-    .replace(/`[^`\n]+`/g, blank)                             // inline code
     .replace(/=\{`[\s\S]*?`\}/g, blank)                      // template-literal props, e.g. code={`...`}
     .replace(/<[A-Z][\w.]*(\s[^>]*?)?\/?>/gs, blank)          // component tags
     .replace(/<\/[A-Za-z][\w.]*>/g, blank);                    // closing tags
