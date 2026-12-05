@@ -1,0 +1,265 @@
+cards:
+  - q: What is software engineering?
+    a: |-
+      An engineering discipline concerned with all aspects of software production, from specification to maintenance, using systematic methods within cost, time and quality constraints.
+    tags: [basics]
+  - q: Four attributes of good software?
+    a: |-
+      Maintainability, dependability and security, efficiency, acceptability (usability).
+    tags: [basics]
+  - q: Four fundamental process activities?
+    a: |-
+      Specification, design and implementation, validation, evolution.
+    tags: [basics]
+  - q: Verification vs validation?
+    a: |-
+      Verification: are we building the product right (meets the spec)? Validation: are we building the right product (meets user needs)?
+    tags: [basics, testing]
+  - q: Error vs fault vs failure?
+    a: |-
+      Error: a human mistake. Fault (defect, bug): its result in the code. Failure: the observable incorrect behaviour when the fault executes.
+    tags: [testing]
+  - q: Main drawback of the waterfall model?
+    a: |-
+      Inflexible: each phase must finish before the next, so requirement errors surface late and change is expensive; users see working software only at the end.
+    tags: [process]
+  - q: What does the V-model add to waterfall?
+    a: |-
+      Each development phase is paired with a test level (requirements ↔ acceptance, system design ↔ system test, architecture ↔ integration, module design ↔ unit test), so test planning starts early.
+    tags: [process]
+  - q: What makes the spiral model different?
+    a: |-
+      It's risk-driven: each loop determines objectives, identifies and resolves risks (often with prototypes), develops, and plans the next loop.
+    tags: [process]
+  - q: Throwaway vs evolutionary prototype?
+    a: |-
+      Throwaway: built to clarify requirements, then discarded. Evolutionary: refined step by step into the final system.
+    tags: [process]
+  - q: Predictive vs adaptive SDLC?
+    a: |-
+      Predictive (plan-driven) fixes scope and plan up front (waterfall). Adaptive plans in short cycles and embraces change (Agile).
+    tags: [process]
+  - q: State the four values of the Agile Manifesto.
+    a: |-
+      Individuals and interactions over processes and tools; working software over comprehensive documentation; customer collaboration over contract negotiation; responding to change over following a plan.
+    tags: [agile]
+  - q: Three Scrum roles?
+    a: |-
+      Product owner (backlog and value), scrum master (process coach, removes impediments), developers (self-organizing team).
+    tags: [agile]
+  - q: Scrum events?
+    a: |-
+      Sprint, sprint planning, daily scrum, sprint review, sprint retrospective.
+    tags: [agile]
+  - q: What three questions does the daily scrum traditionally answer?
+    a: |-
+      What did I do yesterday? What will I do today? Is anything blocking me?
+    tags: [agile]
+  - q: User story format and the INVEST criteria?
+    a: |-
+      "As a [role], I want [goal] so that [benefit]." INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable.
+    tags: [agile]
+  - q: What is velocity?
+    a: |-
+      Story points completed per sprint; used to forecast how much the team can take on.
+    tags: [agile]
+  - q: Name four XP practices.
+    a: |-
+      Pair programming, test-driven development, continuous integration, refactoring (also small releases, simple design, collective ownership, sustainable pace).
+    tags: [agile]
+  - q: Continuous integration vs continuous delivery vs continuous deployment?
+    a: |-
+      CI: merge often, every commit built and tested. Continuous delivery: every change is releasable. Continuous deployment: every passing change is released automatically.
+    tags: [agile]
+  - q: Types of feasibility study?
+    a: |-
+      Technical, economic (cost–benefit), operational; also schedule and legal.
+    tags: [feasibility]
+  - q: DFD symbols?
+    a: |-
+      External entity (rectangle), process (circle/rounded), data store (open rectangle), data flow (labelled arrow).
+    tags: [feasibility, modeling]
+  - q: What is a level-0 DFD?
+    a: |-
+      The context diagram: the whole system as a single process with its external entities and data flows.
+    tags: [feasibility, modeling]
+  - q: Functional vs non-functional requirement?
+    a: |-
+      Functional: a service or behaviour ("users can reset passwords"). Non-functional: a constraint or quality ("reset email arrives within 1 minute"), which must be measurable.
+    tags: [requirements]
+  - q: Name five requirements elicitation techniques.
+    a: |-
+      Interviews, questionnaires, scenarios, use cases, ethnography (observation); also workshops, prototyping, document analysis.
+    tags: [requirements]
+  - q: "Use case «include» vs «extend»?"
+    a: |-
+      Include: the included behaviour always happens (Borrow includes Log in). Extend: optional or conditional behaviour (Pay fine extends Return book).
+    tags: [requirements, modeling]
+  - q: Qualities of a good requirement?
+    a: |-
+      Correct, unambiguous, complete, consistent, verifiable, traceable, feasible, prioritized.
+    tags: [requirements]
+  - q: What is requirements traceability?
+    a: |-
+      Linking each requirement to its source, design, code and tests, so the impact of a change can be assessed.
+    tags: [requirements]
+  - q: Four stages of risk management?
+    a: |-
+      Identification, analysis, planning, monitoring.
+    tags: [management]
+  - q: Risk exposure formula?
+    a: |-
+      Probability × loss (impact). 30 % × 50,000 = 15,000.
+    tags: [management]
+  - q: Three risk planning strategies?
+    a: |-
+      Avoidance (reduce probability), minimization (reduce impact), contingency plans (what to do if it happens).
+    tags: [management]
+  - q: What is Brooks's law?
+    a: |-
+      Adding people to a late software project makes it later (ramp-up time and $n(n-1)/2$ communication paths).
+    tags: [management]
+  - q: What is the critical path?
+    a: |-
+      The longest path through the activity network; its activities have zero slack, so any delay on it delays the project.
+    tags: [planning]
+  - q: PERT expected time formula?
+    a: |-
+      $t_e = (o + 4m + p)/6$, standard deviation $(p - o)/6$.
+    tags: [planning]
+  - q: Five components counted in function point analysis?
+    a: |-
+      External inputs, external outputs, external inquiries, internal logical files, external interface files.
+    tags: [planning]
+  - q: Basic COCOMO equations and modes?
+    a: |-
+      Effort $E = a(KLOC)^b$, time $D = c E^d$. Modes: organic, semi-detached, embedded (increasing a and b).
+    tags: [planning]
+  - q: Gantt chart vs activity network?
+    a: |-
+      Gantt: bars against a calendar, good for tracking progress. Activity network: activities and dependencies, shows the critical path.
+    tags: [planning]
+  - q: UML structural vs behavioural diagrams (examples)?
+    a: |-
+      Structural: class, object, component, deployment, package. Behavioural: use case, activity, state machine, sequence, communication.
+    tags: [modeling]
+  - q: Aggregation vs composition in UML?
+    a: |-
+      Both whole–part. Aggregation (hollow diamond): parts can exist independently. Composition (filled diamond): parts die with the whole.
+    tags: [modeling]
+  - q: What does a sequence diagram show?
+    a: |-
+      Interactions between objects over time: lifelines across the top, messages as arrows ordered top to bottom, with alt/loop fragments.
+    tags: [modeling]
+  - q: What are Kruchten's 4+1 views?
+    a: |-
+      Logical, process, development, physical views, plus scenarios (use cases) that tie them together.
+    tags: [architecture]
+  - q: What are the parts of MVC?
+    a: |-
+      Model (data and business rules), View (presentation), Controller (handles input, updates the model, selects the view).
+    tags: [architecture]
+  - q: Pipe-and-filter architecture?
+    a: |-
+      Independent processing steps (filters) connected by data streams (pipes). Easy to reuse and add steps; not suited to interactive systems. Unix pipes, compilers.
+    tags: [architecture]
+  - q: Repository architecture?
+    a: |-
+      Components communicate through a shared central data store. Efficient sharing of large data; the repository is a single point of failure.
+    tags: [architecture]
+  - q: Microservices pros and cons?
+    a: |-
+      Pros: independent deployment and scaling, team autonomy, technology choice. Cons: distributed-system complexity, network latency, data consistency, operational overhead.
+    tags: [architecture]
+  - q: Best type of cohesion and coupling?
+    a: |-
+      Functional cohesion (worst: coincidental). Data coupling (worst: content coupling).
+    tags: [design]
+  - q: Three categories of GoF design patterns?
+    a: |-
+      Creational, structural, behavioural.
+    tags: [patterns]
+  - q: Singleton pattern?
+    a: |-
+      Ensures one instance with a global access point (private constructor + static accessor). Thread-safe versions: enum, holder idiom, double-checked locking with volatile.
+    tags: [patterns]
+  - q: Factory method pattern?
+    a: |-
+      Creates objects through a method/class that decides the concrete type, so callers depend only on the interface.
+    tags: [patterns]
+  - q: Adapter pattern?
+    a: |-
+      Converts one interface into another that clients expect, so incompatible classes work together.
+    tags: [patterns]
+  - q: Decorator pattern?
+    a: |-
+      Wraps an object in another with the same interface to add behaviour dynamically; wrappers can be stacked.
+    tags: [patterns]
+  - q: Proxy pattern?
+    a: |-
+      A surrogate with the same interface that controls access to the real object: lazy loading, access control, remote access, caching.
+    tags: [patterns]
+  - q: Facade pattern?
+    a: |-
+      A single simplified interface to a complex subsystem.
+    tags: [patterns]
+  - q: Composite pattern?
+    a: |-
+      Composes objects into trees and lets clients treat single objects and groups uniformly (files and folders).
+    tags: [patterns]
+  - q: Strategy pattern?
+    a: |-
+      Encapsulates interchangeable algorithms behind an interface and selects one at runtime (e.g. discount or sorting strategies).
+    tags: [patterns]
+  - q: Observer pattern?
+    a: |-
+      Subjects keep a list of observers and notify them automatically when their state changes (publish–subscribe, event listeners).
+    tags: [patterns]
+  - q: Stages of testing in Sommerville's view?
+    a: |-
+      Development testing (unit, component, system), release testing, user testing (alpha, beta, acceptance).
+    tags: [testing]
+  - q: Stub vs driver?
+    a: |-
+      A stub replaces a lower-level module that isn't ready (top-down integration). A driver calls the module under test in place of a higher level (bottom-up).
+    tags: [testing]
+  - q: Black-box vs white-box testing?
+    a: |-
+      Black-box: from the specification, without the code (equivalence partitioning, boundary values). White-box: from the code's structure (statement, branch, path coverage).
+    tags: [testing]
+  - q: Boundary values for a valid range 18–60?
+    a: |-
+      17, 18, 19, 59, 60, 61.
+    tags: [testing]
+  - q: Cyclomatic complexity formula?
+    a: |-
+      $V(G) = E - N + 2P$, or number of decision points + 1. It equals the number of independent paths (minimum basis-path test cases).
+    tags: [testing]
+  - q: Alpha vs beta testing?
+    a: |-
+      Alpha: users test with the developers, at the developer's site. Beta: real users test in their own environment before general release.
+    tags: [testing]
+  - q: What is regression testing?
+    a: |-
+      Re-running existing tests after a change to make sure previously working features still work.
+    tags: [testing]
+  - q: What is TDD's cycle?
+    a: |-
+      Red (write a failing test), green (write just enough code to pass), refactor.
+    tags: [testing]
+  - q: Four types of maintenance?
+    a: |-
+      Corrective (fix bugs), adaptive (new environment), perfective (new/improved features), preventive (improve maintainability).
+    tags: [maintenance]
+  - q: What is refactoring?
+    a: |-
+      Improving code's internal structure without changing its external behaviour, in small, tested steps.
+    tags: [maintenance]
+  - q: CMMI maturity levels?
+    a: |-
+      1 Initial, 2 Managed, 3 Defined, 4 Quantitatively managed, 5 Optimizing.
+    tags: [quality]
+  - q: Availability formula?
+    a: |-
+      MTTF / (MTTF + MTTR), where MTTF + MTTR = MTBF.
+    tags: [quality]
