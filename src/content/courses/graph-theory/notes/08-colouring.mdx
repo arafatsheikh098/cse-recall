@@ -1,0 +1,60 @@
+---
+title: Colouring, chromatic polynomials and edge colouring
+order: 8
+---
+
+### Vertex colouring
+
+A proper k-colouring gives adjacent vertices different colours; the **chromatic number** χ(G) is the smallest such k. Each colour class is an independent set.
+
+Bounds:
+- **ω(G) ≤ χ(G) ≤ Δ(G) + 1** (largest clique below; greedy colouring above).
+- χ(G) ≥ n / α(G).
+- **Brooks' theorem**: χ(G) ≤ Δ(G) unless G is a complete graph or an odd cycle.
+- **Four colour theorem**: every planar graph has χ ≤ 4 (Appel and Haken, 1976, computer-assisted). Five colours are easy to prove.
+- Mycielski's construction gives triangle-free graphs with arbitrarily large χ, so χ can be far above ω.
+
+Deciding χ(G) ≤ 3 is NP-complete; χ ≤ 2 (bipartiteness) is linear time. **Greedy colouring** in a good order (largest degree first, DSatur) works well in practice; some order always achieves χ.
+
+### Chromatic polynomial
+
+P(G, k) = the number of proper colourings of G with at most k colours. P(G, k) > 0 iff k ≥ χ(G).
+
+**Deletion–contraction**: for any edge e,
+
+$$
+P(G, k) = P(G - e, k) - P(G / e, k)
+$$
+
+(colourings of G − e, minus those where e's endpoints get the same colour, which are colourings of the contraction).
+
+| Graph | P(G, k) | P(G, 3) |
+|---|---|---|
+| Empty graph on n vertices | $k^n$ | $3^n$ |
+| $K_n$ | $k(k-1)\cdots(k-n+1)$ | 6 for $K_3$, 0 for $K_4$ |
+| Tree on n vertices (e.g. path $P_4$) | $k(k-1)^{n-1}$ | 24 for $P_4$ |
+| Cycle $C_n$ | $(k-1)^n + (-1)^n(k-1)$ | 18 for $C_4$, 30 for $C_5$ |
+| $C_4$ plus a chord | $k(k-1)(k-2)^2$ | 6 |
+
+Properties: degree n, leading coefficient 1, the coefficient of $k^{n-1}$ is −m, coefficients alternate in sign, and the constant term is 0. All values above were computed by deletion–contraction in sympy.
+
+### Edge colouring
+
+A proper **edge colouring** gives edges sharing an endpoint different colours. The **chromatic index** χ′(G) is the minimum number of colours; each colour class is a matching. Clearly χ′(G) ≥ Δ(G).
+
+**Vizing's theorem** (1964): for a simple graph, **Δ ≤ χ′ ≤ Δ + 1**. Graphs with χ′ = Δ are **class 1**; with Δ + 1, **class 2**. Deciding which is NP-complete.
+
+**König's line colouring theorem**: bipartite graphs are class 1 (χ′ = Δ).
+
+| Graph | Δ | χ′ | Class |
+|---|---|---|---|
+| $K_4$ | 3 | 3 | 1 |
+| $K_5$ | 4 | 5 | 2 |
+| $K_6$ | 5 | 5 | 1 |
+| $C_5$ | 2 | 3 | 2 |
+| $K_{3,3}$ | 3 | 3 | 1 (bipartite) |
+| Petersen | 3 | 4 | 2 |
+
+$K_n$ is class 1 when n is even (χ′ = n − 1) and class 2 when n is odd (χ′ = n). Odd cycles are class 2.
+
+Applications: vertex colouring for exam timetabling, register allocation and frequency assignment; edge colouring for scheduling round-robin matches or data transfers where each device handles one transfer at a time.

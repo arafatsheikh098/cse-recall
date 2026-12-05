@@ -1,0 +1,44 @@
+---
+title: Planar graphs and perfect graphs
+order: 9
+---
+
+### Planar graphs
+
+A graph is **planar** if it can be drawn in the plane without edge crossings; such a drawing is a **plane graph**, dividing the plane into **faces** (including the unbounded outer face).
+
+**Euler's formula** for a connected plane graph: $n - m + f = 2$ (with k components: $n - m + f = k + 1$).
+
+Consequences for simple planar graphs with n ≥ 3:
+- $m \le 3n - 6$ (each face has at least 3 edges, each edge borders at most 2 faces).
+- If triangle-free (e.g. bipartite): $m \le 2n - 4$.
+- Some vertex has degree ≤ 5 (used to prove the five colour theorem).
+
+$K_5$ (10 > 9) and $K_{3,3}$ (9 > 8) are non-planar. The octahedron (n = 6, m = 12) is planar and meets $m = 3n - 6$ exactly: it's a maximal planar graph (every face a triangle), with f = 2 − 6 + 12 = 8 faces.
+
+**Kuratowski's theorem**: G is planar iff it has no subgraph that is a **subdivision** of $K_5$ or $K_{3,3}$. **Wagner's theorem**: iff it has no $K_5$ or $K_{3,3}$ **minor**. The Petersen graph is non-planar (it contains a $K_{3,3}$ subdivision and has a $K_5$ minor).
+
+Planarity can be tested in **linear time** (Hopcroft–Tarjan, Boyer–Myrvold).
+
+### Duals
+
+The **dual** $G^*$ of a plane graph has a vertex per face of G and an edge crossing each edge of G. Properties: $n^* = f$, $m^* = m$, $f^* = n$; the dual of the cube is the octahedron; cycles in G correspond to cuts in $G^*$. Colouring the faces of a map is colouring the vertices of its dual, which is where the four colour theorem comes from.
+
+**Outerplanar** graphs can be drawn with all vertices on the outer face; they have $m \le 2n - 3$ and contain no $K_4$ or $K_{2,3}$ subdivision.
+
+**Crossing number** cr(G): the minimum crossings in any drawing. cr($K_5$) = cr($K_{3,3}$) = 1.
+
+Applications: VLSI and printed circuit board layout, map colouring, graph drawing.
+
+### Perfect graphs
+
+A graph is **perfect** if χ(H) = ω(H) for **every induced subgraph** H.
+
+- Perfect: bipartite graphs, complements of bipartite graphs, **chordal** graphs (every cycle of length ≥ 4 has a chord; includes interval graphs and trees), **comparability** graphs, line graphs of bipartite graphs.
+- Not perfect: odd cycles $C_5, C_7, \dots$ (ω = 2 but χ = 3) and their complements.
+
+**Perfect graph theorem** (Lovász, 1972): G is perfect iff its complement is perfect.
+
+**Strong perfect graph theorem** (Chudnovsky, Robertson, Seymour, Thomas, 2006): G is perfect iff it has no **odd hole** (induced odd cycle of length ≥ 5) and no **odd antihole** (its complement).
+
+Why it matters: colouring, maximum clique and maximum independent set are NP-hard in general but **polynomial on perfect graphs**. Interval graphs (from scheduling intervals) are perfect, so their colouring (assigning rooms or registers to overlapping intervals) is solved optimally by a greedy sweep in sorted order.
