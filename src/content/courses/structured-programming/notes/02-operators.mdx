@@ -1,0 +1,88 @@
+---
+title: Operators, expressions and type conversion
+order: 2
+---
+
+### Arithmetic and integer division
+
+```c
+7 / 2      // 3      integer division truncates toward zero
+-7 / 2     // -3
+7 % 3      // 1
+-7 % 3     // -1     the remainder takes the sign of the dividend (C99)
+7.0 / 2    // 3.5    one double operand → floating-point division
+(float)7/2 // 3.5    the cast applies to 7 first
+double d = 10 / 4;   // 2.00  the division happens in int BEFORE the assignment
+```
+
+### Increment and decrement
+
+```c
+int x = 5;  int y = x++ + 10;   // y = 15, x = 6  (post: use, then increment)
+x = 5;      y = ++x * 2;        // y = 12, x = 6  (pre: increment, then use)
+```
+
+### Precedence (high → low) and associativity
+
+| Level | Operators | Associativity |
+|---|---|---|
+| 1 | `()` `[]` `->` `.` postfix `++ --` | Left to right |
+| 2 | Unary `! ~ + - ++ --` `*` (dereference) `&` (address) `sizeof` casts | **Right to left** |
+| 3 | `* / %` | Left to right |
+| 4 | `+ -` | Left to right |
+| 5 | `<< >>` | Left to right |
+| 6 | `< <= > >=` | Left to right |
+| 7 | `== !=` | Left to right |
+| 8–10 | `&` then `^` then `\|` | Left to right |
+| 11–12 | `&&` then `\|\|` | Left to right |
+| 13 | `?:` | **Right to left** |
+| 14 | `= += -= *=` … | **Right to left** |
+| 15 | `,` | Left to right |
+
+Traps:
+- `5 > 3 > 1` is `(5 > 3) > 1` = `1 > 1` = **0**. (Clang 21 even refuses to compile it by default.)
+- `a & b == c` means `a & (b == c)`: bitwise operators bind looser than comparisons.
+- `1 ? 2 ? 3 : 4 : 5` is **3** (the conditional operator nests right to left).
+- `x = y = 0` assigns right to left.
+
+### Logical operators short-circuit
+
+```c
+int i = 0, j = 0;
+if (i++ && j++) {}   // i++ yields 0 → && stops; i = 1, j = 0
+i = 0; j = 0;
+if (++i || j++) {}   // ++i yields 1 → || stops; i = 1, j = 0
+```
+
+Use it for guards: `if (p != NULL && p->value > 0)`.
+
+### Type conversion
+
+- **Implicit** (usual arithmetic conversions): `char`/`short` → `int`; then the "smaller" type is converted to the larger: int → long → float → double.
+- **Signed meets unsigned**: the signed value is converted to unsigned. So `-1 < 1u` is **0** (false), because −1 becomes 4,294,967,295.
+- Narrowing assignment: `char c = 300;` stores 300 mod 256 = **44** (implementation-defined for signed char).
+- **Explicit cast**: `(double)sum / n` to get a fractional average.
+- `'A' + 2` is 67, printed with `%c` as `C`; `'a' - 'A'` is **32**.
+
+### Overflow
+
+- **Unsigned** arithmetic wraps around: `unsigned u = 0; u--;` gives 4294967295.
+- **Signed** overflow (`INT_MAX + 1`) is **undefined behaviour**; the compiler may assume it never happens.
+
+### Undefined and unspecified behaviour
+
+The order in which function arguments and most operands are evaluated is **unspecified**, and modifying a variable twice between sequence points is **undefined**:
+
+```c
+int a1 = 10;
+printf("%d %d\n", a1, (a1 = 3));   // clang 21 printed "10 3", GCC 16 printed "3 3"
+i = i++ + ++i;                      // undefined: no correct answer
+```
+
+The right answer in an exam or interview is "undefined/unspecified; it depends on the compiler", not a number.
+
+### Comma, sizeof, assignment value
+
+- `(e++, e + 5)` evaluates left to right and yields the last value: with e = 10 → **16**.
+- `sizeof` is a compile-time operator (for non-VLA types): `sizeof(int)` is 4 here; `sizeof x++` does **not** increment x.
+- An assignment is an expression whose value is the assigned value: `if ((c = getchar()) != EOF)`.

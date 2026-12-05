@@ -1,0 +1,66 @@
+---
+title: Program structure, data types and I/O
+order: 1
+---
+
+### Anatomy of a C program
+
+```c
+#include <stdio.h>            // preprocessor directive: paste in declarations for printf, scanf
+#define PI 3.14159            // macro: textual replacement before compilation
+
+int main(void) {              // execution starts here; returns an int to the OS
+    double r;
+    printf("Radius: ");
+    scanf("%lf", &r);         // & gives scanf the ADDRESS of r
+    printf("Area = %.2f\n", PI * r * r);
+    return 0;                 // 0 = success
+}
+```
+
+**Compilation stages**: preprocessing (`#include`, `#define`, removes comments) → compilation (to assembly) → assembly (to object code) → linking (with libraries such as libc) → executable.
+
+**Errors**: syntax errors (compile time), linker errors (e.g. "undefined reference to `foo`"), runtime errors (segmentation fault, division by zero), logical errors (wrong result).
+
+### Data types (typical 64-bit system)
+
+| Type | Size | Format specifier | Range / notes |
+|---|---|---|---|
+| `char` | 1 byte | `%c` (`%d` for its code) | −128..127 or 0..255 |
+| `short` | 2 | `%hd` | −32,768..32,767 |
+| `int` | **4** | `%d`, `%i` | about ±2.1 × 10⁹ |
+| `long` | 8 (4 on Windows) | `%ld` | |
+| `long long` | 8 | `%lld` | |
+| `float` | 4 | `%f` | ~7 significant digits |
+| `double` | 8 | `%lf` in scanf, `%f` in printf | ~15 digits |
+| `unsigned int` | 4 | `%u` | 0..4,294,967,295 |
+| pointer | 8 | `%p` | |
+| `size_t` | 8 | `%zu` | result of `sizeof` |
+
+The C standard only guarantees minimums: `sizeof(char)` is always 1, and `short` ≤ `int` ≤ `long` ≤ `long long`.
+
+**Identifiers**: letters, digits, underscore; can't start with a digit; case-sensitive; not a keyword (`int`, `return`, `static` … 32 keywords in C89).
+
+**Constants**: integer (`42`, octal `052`, hex `0x2A`), floating (`3.14`, `1e-3`), character (`'A'`, `'\n'`), string (`"hi"`, stored with a trailing `'\0'`).
+
+### Formatted I/O
+
+```c
+printf("%.3s|%5d|%-5d|%05d|%x|%o|%e\n", "abcdef", 42, 42, 42, 255, 8, 12345.678);
+// abc|   42|42   |00042|ff|10|1.234568e+04
+```
+
+| Specifier | Meaning |
+|---|---|
+| `%5d` / `%-5d` | Width 5, right / left aligned |
+| `%05d` | Zero-padded |
+| `%.2f` | 2 digits after the decimal point |
+| `%.3s` | At most 3 characters of the string |
+| `%x` `%o` `%e` | Hex, octal, scientific |
+| `%%` | A literal percent sign |
+
+`printf` returns the number of characters printed: `printf("%d", printf("Hi\n"))` prints `Hi`, a newline, then `3`.
+
+`scanf` returns the number of items successfully read. Character I/O: `getchar()`, `putchar()`. Line input: use `fgets(buf, size, stdin)`; **never** `gets` (removed from C11 because it can't limit input length).
+
+**Escape sequences**: `\n` newline, `\t` tab, `\\` backslash, `\'`, `\"`, `\0` null character, `\a` bell, `\r` carriage return.

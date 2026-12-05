@@ -1,0 +1,72 @@
+---
+title: Decisions and loops
+order: 3
+---
+
+### if / else if / else
+
+Any non-zero value is true; 0 is false. A dangling `else` belongs to the **nearest** unmatched `if`; use braces.
+
+```c
+if (marks >= 80)      grade = 'A';
+else if (marks >= 60) grade = 'B';
+else                  grade = 'F';
+```
+
+### switch
+
+```c
+switch (2) {
+    case 1: printf("one ");
+    case 2: printf("two ");      // matched: starts here
+    case 3: printf("three ");    // no break above → falls through
+            break;
+    default: printf("default");
+}
+// prints: two three
+```
+
+- The expression must be an **integer** type (char, int, enum); case labels must be constant expressions; no duplicates.
+- `default` can appear anywhere and runs only when nothing matches.
+
+### Loops
+
+| Loop | Checks condition | Runs at least once? | Typical use |
+|---|---|---|---|
+| `for (init; cond; update)` | Before each iteration | No | Known number of iterations |
+| `while (cond)` | Before | No | Unknown count (read until EOF) |
+| `do { } while (cond);` | **After** | **Yes** | Menus, input validation |
+
+```c
+int k;
+for (k = 0; k < 5; k++);        // stray semicolon: empty body!
+printf("%d", k);                // 5
+
+int cnt = 0;
+for (int p = 1; p <= 100; p *= 2) cnt++;   // p = 1, 2, 4, …, 64 → 7 iterations
+```
+
+- `break` exits the innermost loop or switch. `continue` skips to the next iteration (in a `for`, the update still runs).
+- `goto label;` jumps within a function. Generally avoided; acceptable for breaking out of deeply nested loops or centralized cleanup on error.
+- Infinite loops: `for (;;)` or `while (1)`; exit with `break` or `return`.
+
+### Nested loops and patterns
+
+```c
+for (int r = 1; r <= 3; r++) {          // rows
+    for (int c = 1; c <= r; c++)         // columns depend on the row
+        printf("*");
+    printf("\n");
+}
+/*
+*
+**
+***
+*/
+```
+
+For pattern questions, write the relationship between row number and the count of spaces and symbols on that row (for a centred pyramid of n rows: n − r spaces, then 2r − 1 stars).
+
+### Structured programming
+
+Structured programming builds programs from three control structures only: **sequence**, **selection** (if/switch) and **iteration** (loops), plus functions, avoiding unrestricted `goto`. Böhm and Jacopini showed these suffice for any computable function. Benefits: readability, easier testing and maintenance, top-down design.

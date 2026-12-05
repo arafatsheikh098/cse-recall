@@ -1,0 +1,45 @@
+---
+summary: Programming in C. Types, operators, control flow, functions, arrays and strings, pointers, dynamic memory, structures, files and bit manipulation. The language behind most "predict the output" questions in job written tests.
+prereqs:
+  - Introduction to Computer Science (number systems, how a computer runs a program)
+focus:
+  - Output prediction with operators, precedence, integer division, pre/post increment, macros
+  - Pointers and arrays, pointer arithmetic, call by value vs simulated call by reference
+  - Strings and the null terminator, sizeof vs strlen
+  - Storage classes (auto, static, extern, register) and scope
+  - malloc/calloc/realloc/free, memory leaks, dangling pointers
+  - Structures, unions, padding, bit fields, file handling
+  - Classic programs. Prime, GCD, Fibonacci, factorial, palindrome, reverse, patterns, sorting, searching
+pitfalls:
+  - mistake: Writing `i = i++ + ++i;` or `printf("%d %d", x, x++);` and predicting one answer.
+    fix: Modifying a variable twice (or reading and modifying it) without a sequence point is **undefined/unspecified** behaviour. Compilers disagree. Interviewers want you to say so.
+  - mistake: Using `=` instead of `==` in a condition, as in `if (x = 5)`.
+    fix: The assignment yields 5 (true), so the branch always runs. Turn on warnings (`-Wall`) or write `if (5 == x)`.
+  - mistake: Forgetting the null terminator when sizing a string buffer.
+    fix: '"hello" needs 6 bytes. `char s[5] = "hello";` leaves no room for the terminating zero byte, so string functions read past the end.'
+  - mistake: Assuming `sizeof(arr)` inside a function gives the array size.
+    fix: An array parameter decays to a pointer, so `sizeof` gives the pointer size (8 on 64-bit). Pass the length as a separate argument.
+  - mistake: Writing macros without parentheses.
+    fix: "`#define SQUARE(x) x * x` makes `SQUARE(2+3)` expand to `2+3*2+3` = 11. Write `((x) * (x))`, or use an inline function."
+  - mistake: Returning a pointer to a local variable.
+    fix: The local's storage ends when the function returns, leaving a dangling pointer. Return by value, use `static`, or allocate with `malloc` (and document who frees it).
+  - mistake: Forgetting `break` in a switch case.
+    fix: Execution falls through to the next case. Add `break` unless fall-through is intended (and comment it).
+  - mistake: Using `scanf("%d", x)` instead of `scanf("%d", &x)`.
+    fix: scanf needs the **address** to store into. For a `char` array name, don't add `&` (it already decays to a pointer).
+  - mistake: Not checking `malloc` and `fopen` for NULL, or not freeing memory.
+    fix: Always check for NULL, free every allocation exactly once, and set the pointer to NULL after freeing.
+---
+
+## Why this course matters
+
+C is where you learn what a computer actually does with your code: memory, addresses, bytes. Bank IT, government IT and many company written tests are full of "what is the output?" questions in C, and pointer questions are an interview favourite. Getting comfortable here makes data structures, operating systems and embedded work much easier.
+
+<Mermaid code={`graph LR
+  A[Source .c] -->|preprocessor| B["Expanded source (.i)"]
+  B -->|compiler| C["Assembly (.s)"]
+  C -->|assembler| D["Object file (.o)"]
+  D -->|linker + libraries| E[Executable]
+  E -->|loader| F[Running process]`} caption="From source code to a running program" />
+
+Every output shown in these notes was produced by actually compiling and running the code with clang 21 and GCC 16 on a 64-bit Mac (int = 4 bytes, pointer = 8 bytes). Where the two compilers disagree, the notes say so.
