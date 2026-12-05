@@ -1,0 +1,19 @@
+---
+import { getCollection, render } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import { mdxComponents } from '../../../components/mdx';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('cheatsheets');
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<CourseLayout slug={entry.id} tab="cheatsheet">
+  <div class="no-print mb-3 flex justify-end"><button class="btn-ghost" onclick="window.print()">Print / save as PDF</button></div>
+  <article class="card content p-5 sm:p-8">
+    <Content components={mdxComponents} />
+  </article>
+</CourseLayout>

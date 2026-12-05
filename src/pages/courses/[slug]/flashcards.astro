@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import Flashcards from '../../../components/Flashcards.tsx';
+import { getCards } from '../../../lib/courses';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('flashcards');
+  return entries.map((e) => ({ params: { slug: e.id } }));
+}
+const { slug } = Astro.params as { slug: string };
+const cards = await getCards(slug);
+---
+
+<CourseLayout slug={slug} tab="flashcards">
+  <div class="mx-auto max-w-3xl">
+    <Flashcards client:load course={slug} cards={cards} />
+  </div>
+</CourseLayout>

@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import InterviewList from '../../../components/InterviewList.tsx';
+import { getInterview } from '../../../lib/courses';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('interviews');
+  return entries.map((e) => ({ params: { slug: e.id } }));
+}
+const { slug } = Astro.params as { slug: string };
+const items = await getInterview(slug);
+---
+
+<CourseLayout slug={slug} tab="interview">
+  <div class="mx-auto max-w-4xl">
+    <InterviewList client:load items={items} />
+  </div>
+</CourseLayout>

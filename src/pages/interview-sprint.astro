@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InterviewSprint from '../components/InterviewSprint.tsx';
+import { CATALOG, trackById } from '../data/catalog';
+import { url } from '../lib/url';
+
+const courses = CATALOG.map((c) => ({ slug: c.slug, title: c.title, trackName: trackById(c.track).name }));
+---
+
+<BaseLayout title="Interview sprint">
+  <h1 class="text-2xl font-bold sm:text-3xl">Interview sprint</h1>
+  <p class="mb-6 mt-2 max-w-2xl text-slate-600 dark:text-slate-400">
+    Shuffled interview questions across courses. Answer out loud as if in the interview, then compare with the model answer and be honest about how it went.
+  </p>
+  <div class="mx-auto max-w-3xl">
+    <InterviewSprint client:load dataUrl={url('/data/interview.json')} courses={courses} />
+  </div>
+</BaseLayout>

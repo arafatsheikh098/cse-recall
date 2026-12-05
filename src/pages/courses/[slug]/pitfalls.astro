@@ -1,0 +1,30 @@
+---
+import { getCollection } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import { mdInline } from '../../../lib/md';
+
+export async function getStaticPaths() {
+  const courses = await getCollection('courses');
+  return courses.filter((c) => c.data.pitfalls.length).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+---
+
+<CourseLayout slug={entry.id} tab="pitfalls">
+  <ol class="mx-auto max-w-4xl space-y-3">
+    {
+      entry.data.pitfalls.map((p, i) => (
+        <li class="card grid gap-3 p-5 sm:grid-cols-2">
+          <div>
+            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-rose-600">Mistake {i + 1}</p>
+            <p class="content" set:html={mdInline(p.mistake)} />
+          </div>
+          <div class="sm:border-l sm:border-slate-200 sm:pl-4 dark:sm:border-slate-800">
+            <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-600">Get it right</p>
+            <p class="content" set:html={mdInline(p.fix)} />
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</CourseLayout>

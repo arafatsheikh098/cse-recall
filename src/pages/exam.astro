@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ExamMode from '../components/ExamMode.tsx';
+import { CATALOG, trackById } from '../data/catalog';
+import { url } from '../lib/url';
+
+const courses = CATALOG.map((c) => ({ slug: c.slug, title: c.title, trackName: trackById(c.track).name }));
+---
+
+<BaseLayout title="Exam mode">
+  <h1 class="text-2xl font-bold sm:text-3xl">Exam mode</h1>
+  <p class="mb-6 mt-2 max-w-2xl text-slate-600 dark:text-slate-400">
+    A timed MCQ test mixed across courses, like a job written test. Answers and explanations are shown only after you submit, with a score breakdown by course and topic.
+  </p>
+  <div class="mx-auto max-w-3xl">
+    <ExamMode client:load dataUrl={url('/data/questions.json')} courses={courses} />
+  </div>
+</BaseLayout>

@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/url';
+const pagefindBase = url('/pagefind/');
+---
+
+<BaseLayout title="Search">
+  <h1 class="mb-4 text-2xl font-bold sm:text-3xl">Search all notes</h1>
+  <div id="search" data-base={pagefindBase} class="max-w-3xl"></div>
+  <p id="search-missing" class="hidden text-sm text-slate-500">
+    The search index is built with the production build. Run <code>npm run build &amp;&amp; npm run preview</code> to use search locally.
+  </p>
+</BaseLayout>
+
+<style is:global>
+  #search {
+    --pagefind-ui-scale: 0.9;
+    --pagefind-ui-primary: #4f46e5;
+    --pagefind-ui-border-radius: 8px;
+    --pagefind-ui-font: inherit;
+  }
+  .dark #search {
+    --pagefind-ui-text: #e2e8f0;
+    --pagefind-ui-background: #0f172a;
+    --pagefind-ui-border: #334155;
+    --pagefind-ui-tag: #1e293b;
+  }
+</style>
+
+<script>
+  const el = document.getElementById('search')!;
+  const base = el.dataset.base!;
+  const css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = `${base}pagefind-ui.css`;
+  document.head.appendChild(css);
+  const js = document.createElement('script');
+  js.src = `${base}pagefind-ui.js`;
+  js.onload = () => {
+    // @ts-ignore: PagefindUI is defined by the script generated at build time
+    new window.PagefindUI({ element: '#search', showSubResults: true, showImages: false, autofocus: true });
+  };
+  js.onerror = () => document.getElementById('search-missing')!.classList.remove('hidden');
+  document.head.appendChild(js);
+</script>

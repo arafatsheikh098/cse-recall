@@ -1,0 +1,19 @@
+---
+import { getCollection } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import CourseQuiz from '../../../components/CourseQuiz.tsx';
+import { getQuiz } from '../../../lib/courses';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('quizzes');
+  return entries.map((e) => ({ params: { slug: e.id } }));
+}
+const { slug } = Astro.params as { slug: string };
+const questions = await getQuiz(slug);
+---
+
+<CourseLayout slug={slug} tab="quiz">
+  <div class="mx-auto max-w-3xl">
+    <CourseQuiz client:load course={slug} questions={questions} />
+  </div>
+</CourseLayout>

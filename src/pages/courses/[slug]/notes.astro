@@ -1,0 +1,56 @@
+---
+import { getCollection, render } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import ReviewToggle from '../../../components/ReviewToggle.tsx';
+import { mdxComponents } from '../../../components/mdx';
+import { getNotes } from '../../../lib/courses';
+
+export async function getStaticPaths() {
+  const courses = await getCollection('courses');
+  const paths = [];
+  for (const c of courses) {
+    if ((await getNotes(c.id)).length) paths.push({ params: { slug: c.id } });
+  }
+  return paths;
+}
+const { slug } = Astro.params as { slug: string };
+const notes = await getNotes(slug);
+const sections = await Promise.all(
+  notes.map(async (n) => ({ id: n.id, anchor: n.id.split('/')[1], title: n.data.title, Content: (await render(n)).Content })),
+);
+---
+
+<CourseLayout slug={slug} tab="notes">
+  <div class="grid gap-8 lg:grid-cols-[14rem_1fr]">
+    <nav class="no-print hidden lg:block" aria-label="Sections">
+      <ol class="sticky top-24 space-y-1 border-l border-slate-200 text-sm dark:border-slate-800">
+        {
+          sections.map((s, i) => (
+            <li>
+              <a href={`#${s.anchor}`} class="-ml-px block border-l-2 border-transparent py-1 pl-3 text-slate-600 hover:border-slate-400 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">
+                {i + 1}. {s.title}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <div class="min-w-0 space-y-10">
+      {
+        sections.map(({ id, anchor, title, Content }, i) => (
+          <section id={anchor} class="card p-5 sm:p-8">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+              <h2 class="text-xl font-bold">
+                <span class="text-slate-400">{i + 1}.</span> {title}
+              </h2>
+              <ReviewToggle client:visible sectionKey={id} />
+            </div>
+            <article class="content">
+              <Content components={mdxComponents} />
+            </article>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</CourseLayout>

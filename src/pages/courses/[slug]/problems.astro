@@ -1,0 +1,19 @@
+---
+import { getCollection, render } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import { mdxComponents } from '../../../components/mdx';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('problems');
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<CourseLayout slug={entry.id} tab="problems">
+  
+  <article class="card content p-5 sm:p-8">
+    <Content components={mdxComponents} />
+  </article>
+</CourseLayout>

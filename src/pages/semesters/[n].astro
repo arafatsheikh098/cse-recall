@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CourseGrid from '../../components/CourseGrid.tsx';
+import { SEMESTER_NAMES } from '../../data/catalog';
+import { getCourseSummaries } from '../../lib/courses';
+import { url } from '../../lib/url';
+
+export function getStaticPaths() {
+  return SEMESTER_NAMES.map((_, i) => ({ params: { n: String(i + 1) } }));
+}
+const n = Number(Astro.params.n);
+const courses = (await getCourseSummaries()).filter((c) => c.semester === n);
+---
+
+<BaseLayout title={`${SEMESTER_NAMES[n - 1]} semester`}>
+  <nav class="mb-2 text-sm text-slate-500"><a href={url('/')} class="hover:underline">Dashboard</a> / Semesters</nav>
+  <h1 class="text-2xl font-bold sm:text-3xl">{SEMESTER_NAMES[n - 1]} semester</h1>
+  <div class="mt-3 flex flex-wrap gap-1.5 text-sm">
+    {SEMESTER_NAMES.map((s, i) => (
+      <a href={url(`/semesters/${i + 1}`)} class:list={['chip', i + 1 === n && '!bg-accent-600 !text-white']}>{s}</a>
+    ))}
+  </div>
+  <div class="mt-6">
+    {courses.length ? <CourseGrid client:load courses={courses} base={url('/').replace(/\/$/, '')} showTrack /> : <p class="text-slate-500">No modules from this semester are in the app.</p>}
+  </div>
+</BaseLayout>

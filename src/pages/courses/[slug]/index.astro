@@ -1,0 +1,75 @@
+---
+import { getCollection, render } from 'astro:content';
+import CourseLayout from '../../../layouts/CourseLayout.astro';
+import { mdxComponents } from '../../../components/mdx';
+import { getCourseSlugs, getNotes } from '../../../lib/courses';
+import { url } from '../../../lib/url';
+
+export async function getStaticPaths() {
+  await getCourseSlugs(); // validates catalog entries
+  const courses = await getCollection('courses');
+  return courses.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const slug = entry.id;
+const { Content } = await render(entry);
+const notes = await getNotes(slug);
+const base = url(`/courses/${slug}`);
+---
+
+<CourseLayout slug={slug} tab="overview">
+  <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div class="space-y-6">
+      <p class="text-lg text-slate-600 dark:text-slate-300">{entry.data.summary}</p>
+      <article class="content">
+        <Content components={mdxComponents} />
+      </article>
+    </div>
+    <aside class="space-y-4">
+      {
+        entry.data.focus.length > 0 && (
+          <div class="card p-5">
+            <h2 class="mb-2 font-semibold">What interviewers focus on</h2>
+            <ul class="list-disc space-y-1 pl-5 text-sm">
+              {entry.data.focus.map((f) => <li>{f}</li>)}
+            </ul>
+          </div>
+        )
+      }
+      {
+        notes.length > 0 && (
+          <div class="card p-5">
+            <h2 class="mb-2 font-semibold">Notes sections</h2>
+            <ol class="list-decimal space-y-1 pl-5 text-sm">
+              {notes.map((n) => (
+                <li>
+                  <a class="hover:underline" href={`${base}/notes#${n.id.split('/')[1]}`}>{n.data.title}</a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
+      {
+        entry.data.prereqs.length > 0 && (
+          <div class="card p-5">
+            <h2 class="mb-2 font-semibold">Prerequisites</h2>
+            <ul class="list-disc space-y-1 pl-5 text-sm">
+              {entry.data.prereqs.map((p) => <li>{p}</li>)}
+            </ul>
+          </div>
+        )
+      }
+      <div class="card p-5">
+        <h2 class="mb-2 font-semibold">Suggested revision path</h2>
+        <ol class="list-decimal space-y-1 pl-5 text-sm">
+          <li><a class="hover:underline" href={`${base}/notes`}>Read the notes</a> and mark sections reviewed</li>
+          <li><a class="hover:underline" href={`${base}/cheatsheet`}>Skim the cheat sheet</a></li>
+          <li><a class="hover:underline" href={`${base}/flashcards`}>Drill the flashcards</a></li>
+          <li><a class="hover:underline" href={`${base}/quiz`}>Take the quiz</a></li>
+          <li><a class="hover:underline" href={`${base}/interview`}>Practice interview answers</a> out loud</li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+</CourseLayout>

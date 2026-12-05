@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProgressPanel from '../components/ProgressPanel.tsx';
+import { CATALOG } from '../data/catalog';
+import { url } from '../lib/url';
+
+const titles = Object.fromEntries(CATALOG.map((c) => [c.slug, c.title]));
+---
+
+<BaseLayout title="Progress">
+  <h1 class="mb-6 text-2xl font-bold sm:text-3xl">Your progress</h1>
+  <ProgressPanel client:load titles={titles} base={url('/').replace(/\/$/, '')} />
+</BaseLayout>

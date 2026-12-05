@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CourseGrid from '../../components/CourseGrid.tsx';
+import { TRACKS, type Track } from '../../data/catalog';
+import { getCourseSummaries } from '../../lib/courses';
+import { url } from '../../lib/url';
+
+export function getStaticPaths() {
+  return TRACKS.map((t) => ({ params: { track: t.id }, props: { track: t } }));
+}
+const { track } = Astro.props as { track: Track };
+const courses = (await getCourseSummaries()).filter((c) => c.track === track.id).sort((a, b) => a.semester - b.semester);
+---
+
+<BaseLayout title={track.name}>
+  <nav class="mb-2 text-sm text-slate-500"><a href={url('/')} class="hover:underline">Dashboard</a> / Tracks</nav>
+  <h1 class="flex items-center gap-3 text-2xl font-bold sm:text-3xl">
+    <span class="size-3 rounded-full" style={`background:${track.color}`}></span>{track.name}
+  </h1>
+  <p class="mt-2 text-slate-600 dark:text-slate-400">{track.blurb}</p>
+  <div class="mt-6">
+    <CourseGrid client:load courses={courses} base={url('/').replace(/\/$/, '')} />
+  </div>
+</BaseLayout>

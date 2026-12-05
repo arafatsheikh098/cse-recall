@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { url } from '../lib/url';
+---
+<BaseLayout title="Not found">
+  <div class="py-20 text-center">
+    <h1 class="text-3xl font-bold">Page not found</h1>
+    <p class="mt-2 text-slate-500">That course or page doesn't exist (yet).</p>
+    <a href={url('/')} class="btn-primary mt-6">Back to dashboard</a>
+  </div>
+</BaseLayout>
