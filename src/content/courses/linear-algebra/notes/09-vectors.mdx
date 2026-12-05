@@ -1,0 +1,50 @@
+---
+title: Vector algebra and vector calculus
+order: 9
+---
+
+Examples use a = (1, 2, 3), b = (4, −5, 6), c = (0, 1, 2).
+
+### Products of vectors
+
+| Product | Formula | Result | Meaning |
+|---|---|---|---|
+| **Dot** a · b | $\sum a_ib_i = \lvert a\rvert\lvert b\rvert\cos\theta$ | 12 (θ ≈ 68.6°) | Projection, angle; 0 ⇔ perpendicular |
+| **Cross** a × b | determinant with i, j, k | (27, 6, −13) | Perpendicular to both; length = parallelogram area |
+| **Scalar triple** [a b c] | $a \cdot (b \times c)$ = det of rows a, b, c | −20 | Signed parallelepiped volume; 0 ⇔ coplanar |
+| **Vector triple** | $a \times (b \times c) = (a \cdot c)b - (a \cdot b)c$ | | "BAC − CAB" rule |
+
+- The projection of a onto b is $\frac{a \cdot b}{b \cdot b}b$.
+- $\lvert a \times b\rvert = \lvert a\rvert\lvert b\rvert\sin\theta$ ≈ 30.56 here, so the triangle with sides a and b has area ≈ 15.28.
+- The cross product is anti-commutative ($a \times b = -b \times a$) and not associative.
+- Products of four vectors: $(a \times b)\cdot(c \times d) = (a \cdot c)(b \cdot d) - (a \cdot d)(b \cdot c)$ (Lagrange's identity).
+
+Applications: work = F · d, torque = r × F, surface normals in graphics (cross product of two edges), back-face culling (sign of a dot product), cosine similarity in search and ML.
+
+### Coordinate systems
+
+- **Cylindrical** (r, φ, z): x = r cos φ, y = r sin φ, z = z.
+- **Spherical** (r, θ, φ): x = r sin θ cos φ, y = r sin θ sin φ, z = r cos θ (θ from the z-axis).
+
+### Vector calculus
+
+The **del** operator $\nabla = \left(\frac{\partial}{\partial x}, \frac{\partial}{\partial y}, \frac{\partial}{\partial z}\right)$.
+
+| Operation | Acts on → gives | Meaning |
+|---|---|---|
+| **Gradient** ∇φ | scalar → vector | Direction and rate of steepest increase; normal to level surfaces |
+| **Divergence** ∇ · F | vector → scalar | Net outflow per unit volume (source if positive, sink if negative) |
+| **Curl** ∇ × F | vector → vector | Rotation (circulation per unit area) |
+
+Examples:
+- φ = x²y + yz²: ∇φ = (2xy, x² + z², 2yz), which is (4, 2, 4) at (1, 2, 1), with |∇φ| = 6. The **directional derivative** along the unit vector (1, 2, 2)/3 is ∇φ · u = (4 + 4 + 8)/3 = 16/3.
+- F = (xy, yz, zx): ∇ · F = y + z + x and ∇ × F = (−y, −z, −x).
+
+Identities: ∇ × (∇φ) = 0 (gradient fields are **irrotational**); ∇ · (∇ × F) = 0 (curl fields are **solenoidal**); ∇ · ∇φ = ∇²φ (the Laplacian).
+
+Integral theorems:
+- **Green** (plane): circulation around a closed curve = integral of the curl over the enclosed region.
+- **Stokes**: $\oint_C F \cdot dr = \iint_S (\nabla \times F) \cdot dS$.
+- **Gauss (divergence)**: $\oint_S F \cdot dS = \iiint_V \nabla \cdot F\, dV$.
+
+The gradient is the workhorse of machine learning: **gradient descent** moves parameters against the gradient of the loss, the direction of steepest decrease.
