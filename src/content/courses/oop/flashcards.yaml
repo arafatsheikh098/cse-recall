@@ -1,0 +1,237 @@
+cards:
+  - q: Class vs object?
+    a: |-
+      A class is a blueprint (fields + methods). An object is a runtime instance of it with its own state and identity, created with `new` on the heap.
+    tags: [basics]
+  - q: Name the four pillars of OOP.
+    a: |-
+      **Encapsulation**, **abstraction**, **inheritance**, **polymorphism**.
+    tags: [basics]
+  - q: JDK vs JRE vs JVM?
+    a: |-
+      **JVM** runs bytecode. **JRE** = JVM + standard libraries (to run). **JDK** = JRE + tools like `javac` (to develop).
+    tags: [java-platform]
+  - q: What makes Java platform-independent?
+    a: |-
+      `javac` compiles to **bytecode**, not native code. Any OS with a JVM can run the same `.class` files.
+    tags: [java-platform]
+  - q: What does the JIT compiler do?
+    a: |-
+      Compiles frequently executed ("hot") bytecode to native machine code at runtime, so it runs at near-native speed.
+    tags: [java-platform]
+  - q: What lives on the heap vs the stack in Java?
+    a: |-
+      **Heap**: all objects and arrays (shared, garbage collected). **Stack** (per thread): method frames with local variables and references.
+    tags: [java-platform, memory]
+  - q: Why is `main` public static void?
+    a: |-
+      `public` so the JVM can call it, `static` so no object is needed, `void` because it returns nothing to the JVM.
+    tags: [java-platform]
+  - q: Is Java pass-by-value or pass-by-reference?
+    a: |-
+      Always **pass-by-value**. For objects the reference is copied: the method can mutate the object but can't reseat the caller's variable.
+    tags: [java-basics]
+  - q: "`==` vs `equals()` for objects?"
+    a: |-
+      `==` compares **references** (same object?). `equals()` compares **content** as defined by the class (Object's default is `==`).
+    tags: [java-basics, strings]
+  - q: Why is String immutable?
+    a: |-
+      String-pool sharing, thread safety, cached hash codes for use as map keys, and security (paths, class names can't change after checks).
+    tags: [strings]
+  - q: String vs StringBuilder vs StringBuffer?
+    a: |-
+      String is immutable. StringBuilder is mutable and fastest (not thread-safe). StringBuffer is mutable and synchronized (slower).
+    tags: [strings]
+  - q: Output of `Integer a = 128, b = 128; a == b`?
+    a: |-
+      `false`. `Integer.valueOf` caches only −128..127; 128 creates two objects. Use `equals()`.
+    tags: [java-basics]
+  - q: Output of `System.out.println(1 + 2 + "3" + 4 + 5);`?
+    a: |-
+      `3345`. Evaluated left to right: 1 + 2 = 3, then everything after the String is concatenation.
+    tags: [java-basics]
+  - q: What is autoboxing, and what's its danger?
+    a: |-
+      Automatic conversion between primitives and wrappers (`int` ↔ `Integer`). Unboxing `null` throws `NullPointerException`; `==` on wrappers compares references.
+    tags: [java-basics]
+  - q: final vs finally vs finalize?
+    a: |-
+      `final`: constant / non-overridable method / non-extendable class. `finally`: block that always runs after try/catch. `finalize()`: deprecated GC hook.
+    tags: [java-basics]
+  - q: When does the compiler add a default constructor?
+    a: |-
+      Only when the class declares **no** constructors at all.
+    tags: [constructors]
+  - q: Rules for `this(...)` and `super(...)` in a constructor?
+    a: |-
+      Must be the **first statement**, so only one of them. If neither is written, the compiler inserts `super()`.
+    tags: [constructors]
+  - q: Object initialization order with inheritance?
+    a: |-
+      Static initializers (parent, then child, once at class load) → parent instance initializers + constructor → child instance initializers + constructor.
+    tags: [constructors]
+  - q: What's dangerous about calling an overridable method from a constructor in Java?
+    a: |-
+      The subclass override runs **before** the subclass's fields are initialized, so it sees default values (0/null).
+    tags: [constructors, polymorphism]
+  - q: Java access modifiers from narrowest to widest?
+    a: |-
+      `private` (class) → default/package-private (package) → `protected` (package + subclasses) → `public` (everywhere).
+    tags: [encapsulation]
+  - q: What is a static member?
+    a: |-
+      Belongs to the class, not to objects: one shared copy. Static methods can't use `this` or instance members directly.
+    tags: [classes]
+  - q: Define encapsulation.
+    a: |-
+      Bundling data with the methods that operate on it and hiding the data (`private` fields, public methods) so the object controls its own valid state.
+    tags: [encapsulation]
+  - q: Define abstraction.
+    a: |-
+      Exposing only essential behaviour and hiding implementation details, via interfaces and abstract classes.
+    tags: [abstraction]
+  - q: How do you make a class immutable?
+    a: |-
+      `final` class, `private final` fields, no setters, initialize in the constructor, defensive copies of mutable inputs/outputs, methods return new objects.
+    tags: [encapsulation]
+  - q: Abstract class vs interface (Java 8+)?
+    a: |-
+      Abstract class: one per class, can have state, constructors and any access. Interface: many per class, only constants, methods abstract/`default`/`static`/`private`. Abstract class = base type (is-a); interface = capability (can-do).
+    tags: [abstraction]
+  - q: Can an abstract class have a constructor?
+    a: |-
+      Yes. It runs when a subclass object is created (via `super(...)`), to initialize the shared state. You still can't instantiate the abstract class directly.
+    tags: [abstraction]
+  - q: What is a functional interface?
+    a: |-
+      An interface with exactly one abstract method (e.g. `Runnable`, `Comparator`). It can be implemented with a lambda.
+    tags: [abstraction]
+  - q: Why doesn't Java support multiple inheritance of classes?
+    a: |-
+      To avoid the **diamond problem**: ambiguity over which parent's implementation or state to inherit. Interfaces provide multiple inheritance of type.
+    tags: [inheritance]
+  - q: What isn't inherited in Java?
+    a: |-
+      Constructors, and private members (they exist in the object but aren't accessible). Static members aren't overridden.
+    tags: [inheritance]
+  - q: Composition vs inheritance?
+    a: |-
+      Inheritance = **is-a**, tight coupling, fixed at compile time. Composition = **has-a**, delegate to parts, loose coupling, swappable at runtime. Prefer composition unless the subtype is truly substitutable.
+    tags: [inheritance, design]
+  - q: Aggregation vs composition (UML)?
+    a: |-
+      Both are has-a. **Aggregation** (hollow diamond): the part can exist alone (team–player). **Composition** (filled diamond): the part's lifetime is owned by the whole (house–room).
+    tags: [design]
+  - q: Overloading vs overriding?
+    a: |-
+      Overloading: same name, different parameters, same class, resolved at **compile time**. Overriding: same signature in a subclass, resolved at **runtime** by the object's class.
+    tags: [polymorphism]
+  - q: Rules for a valid override?
+    a: |-
+      Same name and parameters; same or covariant return type; access not more restrictive; no broader checked exceptions; can't override final, static or private methods.
+    tags: [polymorphism]
+  - q: Can static methods be overridden?
+    a: |-
+      No. A subclass static method with the same signature **hides** it; the call is chosen by the reference type at compile time.
+    tags: [polymorphism]
+  - q: What is dynamic method dispatch?
+    a: |-
+      The JVM chooses an overridden method's implementation at runtime from the actual object's class, not the reference type.
+    tags: [polymorphism]
+  - q: Upcasting vs downcasting?
+    a: |-
+      Upcasting (child → parent reference) is implicit and always safe. Downcasting needs an explicit cast and throws `ClassCastException` if the object isn't that type; check with `instanceof` first.
+    tags: [polymorphism]
+  - q: Overload priority when several methods match?
+    a: |-
+      1) exact match or primitive widening, 2) boxing/unboxing, 3) varargs. The most specific applicable method wins.
+    tags: [polymorphism]
+  - q: Checked vs unchecked exceptions?
+    a: |-
+      Checked (`Exception` but not `RuntimeException`): must be caught or declared, e.g. `IOException`. Unchecked (`RuntimeException`, `Error`): not enforced, usually bugs, e.g. `NullPointerException`.
+    tags: [exceptions]
+  - q: throw vs throws?
+    a: |-
+      `throw` raises one exception object inside a method. `throws` in the signature declares checked exceptions the method may propagate.
+    tags: [exceptions]
+  - q: When does `finally` not run?
+    a: |-
+      If the JVM exits (`System.exit`), crashes, or the thread is killed. Otherwise it always runs, even after `return`.
+    tags: [exceptions]
+  - q: In what order does try-with-resources close resources?
+    a: |-
+      In **reverse** order of declaration, automatically, even if the body throws.
+    tags: [exceptions]
+  - q: What is type erasure?
+    a: |-
+      Generic type arguments are removed after compilation; at runtime `List<String>` and `List<Integer>` are the same class. So no `new T()`, no `instanceof List<String>`, no primitive type arguments.
+    tags: [generics]
+  - q: What does PECS mean?
+    a: |-
+      **Producer Extends, Consumer Super**: read from `? extends T`, write into `? super T`.
+    tags: [generics]
+  - q: ArrayList vs LinkedList?
+    a: |-
+      ArrayList: dynamic array, O(1) random access, O(n) middle insert, cache-friendly. LinkedList: doubly linked, O(1) insert/remove at known nodes and ends, O(n) access. ArrayList is the default choice.
+    tags: [collections]
+  - q: HashMap vs TreeMap vs LinkedHashMap?
+    a: |-
+      HashMap: O(1) average, no order. TreeMap: red-black tree, O(log n), sorted keys. LinkedHashMap: hash map + insertion (or access) order, useful for LRU caches.
+    tags: [collections]
+  - q: How does HashMap handle collisions?
+    a: |-
+      Entries in the same bucket form a linked list compared with `equals()`; since Java 8 a bucket with more than 8 entries becomes a red-black tree. It resizes (doubles) when size exceeds capacity × 0.75.
+    tags: [collections]
+  - q: State the equals/hashCode contract.
+    a: |-
+      If `a.equals(b)` then `a.hashCode() == b.hashCode()`. Unequal objects may share a hash. Override both together using the same fields.
+    tags: [collections]
+  - q: Comparable vs Comparator?
+    a: |-
+      `Comparable.compareTo` defines the class's single natural order (inside the class). `Comparator.compare` defines any number of external orderings.
+    tags: [collections]
+  - q: Why prefer implementing Runnable over extending Thread?
+    a: |-
+      The class can still extend another class, the task is separated from the execution mechanism, and it works with thread pools (`ExecutorService`).
+    tags: [threads]
+  - q: start() vs run()?
+    a: |-
+      `start()` creates a new thread that calls `run()`. Calling `run()` directly runs it on the current thread.
+    tags: [threads]
+  - q: synchronized vs volatile?
+    a: |-
+      `synchronized` gives mutual exclusion **and** visibility. `volatile` gives visibility/ordering only, so `count++` on a volatile is still a race.
+    tags: [threads]
+  - q: sleep() vs wait()?
+    a: |-
+      `sleep` (Thread) pauses without releasing locks. `wait` (Object) must hold the lock, **releases** it, and wakes on `notify`/timeout.
+    tags: [threads]
+  - q: What do the letters in SOLID stand for?
+    a: |-
+      **S**ingle responsibility, **O**pen/closed, **L**iskov substitution, **I**nterface segregation, **D**ependency inversion.
+    tags: [design]
+  - q: Liskov substitution principle with an example violation?
+    a: |-
+      Subtypes must work wherever the base type is expected. `Square extends Rectangle` breaks code that sets width and height independently.
+    tags: [design]
+  - q: What is a vtable?
+    a: |-
+      A per-class table of pointers to virtual method implementations; each object holds a pointer (vptr) to its class's table, and virtual calls go through it.
+    tags: [cpp, polymorphism]
+  - q: Why does a C++ base class need a virtual destructor?
+    a: |-
+      Deleting a derived object through a base pointer without one is undefined behaviour; typically only the base destructor runs and derived resources leak.
+    tags: [cpp]
+  - q: What is object slicing in C++?
+    a: |-
+      Copying a derived object into a base-class **value** keeps only the base part; virtual calls on it then use the base version.
+    tags: [cpp]
+  - q: How does C++ solve the diamond problem?
+    a: |-
+      **Virtual inheritance** (`class L : virtual V`), so the most-derived class has a single shared V sub-object.
+    tags: [cpp, inheritance]
+  - q: Rule of three / five / zero?
+    a: |-
+      If you need a custom destructor, copy constructor or copy assignment, you probably need all three (plus move constructor/assignment = five). Rule of zero: use RAII members so you need none.
+    tags: [cpp]
