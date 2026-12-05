@@ -1,0 +1,69 @@
+---
+title: Syntax-directed translation
+order: 6
+---
+
+A **syntax-directed definition** (SDD) attaches **attributes** to grammar symbols and **semantic rules** to productions. A **syntax-directed translation scheme** (SDT) embeds program fragments (actions) inside productions, so it also fixes when they run.
+
+### Synthesized and inherited attributes
+
+- **Synthesized**: computed from the children's attributes (flows up the tree). Example: the value of an expression.
+- **Inherited**: computed from the parent's or siblings' attributes (flows down or sideways). Example: the declared type passed to each identifier in `int a, b, c`.
+
+Desk calculator SDD (all synthesized):
+
+| Production | Semantic rule |
+|---|---|
+| $L \to E\ \textbf{n}$ | print(E.val) |
+| $E \to E_1 + T$ | E.val = E₁.val + T.val |
+| $E \to T$ | E.val = T.val |
+| $T \to T_1 * F$ | T.val = T₁.val × F.val |
+| $T \to F$ | T.val = F.val |
+| $F \to (E)$ | F.val = E.val |
+| $F \to \textbf{digit}$ | F.val = digit.lexval |
+
+For `3 * 5 + 4`, the annotated parse tree computes T.val = 15 and E.val = **19** bottom-up.
+
+Declarations with an inherited attribute:
+
+| Production | Semantic rule |
+|---|---|
+| $D \to T\ L$ | L.inh = T.type |
+| $T \to \textbf{int}$ | T.type = integer |
+| $T \to \textbf{float}$ | T.type = float |
+| $L \to L_1, \textbf{id}$ | L₁.inh = L.inh; addType(id.entry, L.inh) |
+| $L \to \textbf{id}$ | addType(id.entry, L.inh) |
+
+### Evaluation order
+
+A **dependency graph** has an edge from each attribute to the attributes computed from it. Any **topological order** is a valid evaluation order; a cycle means the SDD can't be evaluated.
+
+- **S-attributed** SDD: only synthesized attributes. Evaluate bottom-up (postorder), naturally during LR parsing: compute the attribute when reducing.
+- **L-attributed** SDD: inherited attributes depend only on the parent's inherited attributes and on siblings to the **left**. Evaluate in one depth-first, left-to-right pass, which fits top-down (LL) parsing. Every S-attributed SDD is L-attributed.
+
+### Constructing syntax trees
+
+An **abstract syntax tree** keeps operators as interior nodes and operands as leaves, dropping punctuation and chain productions.
+
+| Production | Semantic rule |
+|---|---|
+| $E \to E_1 + T$ | E.node = new Node('+', E₁.node, T.node) |
+| $E \to E_1 - T$ | E.node = new Node('−', E₁.node, T.node) |
+| $E \to T$ | E.node = T.node |
+| $T \to (E)$ | T.node = E.node |
+| $T \to \textbf{id}$ | T.node = new Leaf(id, id.entry) |
+| $T \to \textbf{num}$ | T.node = new Leaf(num, num.val) |
+
+For `a - 4 + c` this builds `+(−(a, 4), c)`: the subtraction is the left child, showing left associativity.
+
+### Top-down translation
+
+When left recursion is removed for an LL parser, the attributes must be passed down as inherited attributes:
+
+$$
+E \to T\ \{R.i = T.val\}\ R\ \{E.val = R.s\} \qquad R \to +\ T\ \{R_1.i = R.i + T.val\}\ R_1\ \{R.s = R_1.s\} \qquad R \to \varepsilon\ \{R.s = R.i\}
+$$
+
+R.i carries the value accumulated so far into the tail; R.s brings the final result back up. In a recursive-descent parser, inherited attributes become **function parameters** and synthesized attributes become **return values**.
+
+**Postfix translation** example: the SDT $E \to E + T\ \{\text{print}('+')\}$, $E \to E - T\ \{\text{print}('-')\}$, $E \to T$, $T \to \textbf{num}\ \{\text{print}(num)\}$ turns `9 - 5 + 2` into the postfix `9 5 - 2 +`: each operator is printed after both its operands.

@@ -1,0 +1,49 @@
+---
+title: Type checking and semantic analysis
+order: 7
+---
+
+Semantic analysis checks rules a context-free grammar can't express: declared before use, types compatible, the right number of function arguments, `break` only inside loops, no duplicate declarations in a scope.
+
+### Type systems and type expressions
+
+A **type system** assigns a type to each expression and gives rules for when types are compatible. **Type expressions** describe types:
+
+- Basic types: `int`, `float`, `char`, `bool`, `void`, `type_error`.
+- Constructors: `array(10, int)`, `pointer(int)`, `record((x × int) × (y × float))`, functions `int × int → bool`.
+- Type names and type variables (for generics/polymorphism).
+
+`int *a[10]` is `array(10, pointer(int))`; `int (*a)[10]` is `pointer(array(10, int))`.
+
+### Type checking rules
+
+| Construct | Rule |
+|---|---|
+| `E1 + E2` | If both are int, the result is int; if one is float, convert the other (**coercion**) and the result is float; otherwise type_error |
+| `E1[E2]` | E2 must be int and E1 must be array(s, t); the result is t |
+| `*E` | E must be pointer(t); the result is t |
+| `f(E)` | f must be s → t and E must have type s; the result is t |
+| `if E then S` | E must be bool |
+
+**Type equivalence**:
+- **Structural**: same structure (same constructors applied to equivalent types).
+- **Name**: same type name. C uses structural equivalence for most types but name equivalence for structs; Pascal and Ada lean on name equivalence.
+
+**Coercion** (implicit conversion, such as int to float in `2 * 3.5`) vs **casting** (explicit). **Overloading**: one name with several types resolved by context (`+` on int and float). **Polymorphism**: one definition working for many types (generics, templates, type inference as in ML and Haskell, which uses **unification**).
+
+### Static vs dynamic checking
+
+| | Static | Dynamic |
+|---|---|---|
+| When | Compile time | Run time |
+| Catches | Type mismatches, undeclared variables | Array bounds, null dereference, down-cast failures, division by zero |
+| Languages | C, Java, Rust, Go, Haskell | Python, JavaScript, Ruby (types checked as the program runs) |
+| Pros | Early errors, faster code, better tooling | Flexibility, less annotation |
+
+A **strongly typed** language guarantees no type errors go undetected (Java, Python); a **weakly typed** language allows unchecked reinterpretation (C's casts and unions). Strong/weak is a different axis from static/dynamic.
+
+Java checks most types statically but also dynamically (array stores, casts). Many languages have **gradual typing** (TypeScript, Python type hints).
+
+### Error recovery in semantic analysis
+
+Report the error with a clear message and position, then continue: give the erroneous expression the type `type_error` and don't report further errors that follow from it (avoiding cascades); enter an undeclared identifier into the symbol table after the first report so it isn't reported again at every use.
