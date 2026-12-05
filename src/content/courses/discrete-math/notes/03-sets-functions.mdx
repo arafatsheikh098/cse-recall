@@ -1,0 +1,53 @@
+---
+title: Sets and functions
+order: 3
+---
+
+A **set** is an unordered collection of distinct elements: $A = \{1, 2, 3\}$. Notation: $\varnothing$ (empty), $\mathbb{N}, \mathbb{Z}, \mathbb{Q}, \mathbb{R}$, set builder $\{x \in \mathbb{Z} : x > 0\}$.
+
+- $A \subseteq B$: every element of A is in B. A = B iff $A \subseteq B$ and $B \subseteq A$.
+- **Power set** $P(A)$: the set of all subsets. If $|A| = n$ then $|P(A)| = 2^n$. $P(\varnothing) = \{\varnothing\}$ has one element.
+- **Cartesian product** $A \times B = \{(a, b) : a \in A, b \in B\}$, with $|A \times B| = |A|\,|B|$.
+
+### Operations and identities
+
+| Operation | Definition |
+|---|---|
+| Union $A \cup B$ | In A or B |
+| Intersection $A \cap B$ | In both |
+| Difference $A - B$ | In A, not in B |
+| Complement $\overline{A}$ | In the universe U, not in A |
+| Symmetric difference $A \oplus B$ | In exactly one: $(A - B) \cup (B - A)$ |
+
+De Morgan: $\overline{A \cup B} = \overline{A} \cap \overline{B}$ and $\overline{A \cap B} = \overline{A} \cup \overline{B}$. Set identities mirror the logic equivalences (∪ ↔ ∨, ∩ ↔ ∧, complement ↔ ¬). Prove them by membership tables or by showing each side is a subset of the other.
+
+$$
+|A \cup B| = |A| + |B| - |A \cap B|
+$$
+
+Sets are represented in programs as **bit strings**: with U = $\{1, \dots, 10\}$, the set of odd numbers is 1010101010; union is bitwise OR, intersection is AND.
+
+### Functions
+
+$f : A \to B$ assigns each element of the **domain** A exactly one element of the **codomain** B. The **range** (image) is the set of values actually taken.
+
+| Type | Meaning | Count from an m-set to an n-set |
+|---|---|---|
+| Any function | | $n^m$ |
+| **Injective** (one-to-one) | Different inputs → different outputs | $n(n-1)\cdots(n-m+1)$, needs $m \le n$ |
+| **Surjective** (onto) | Every element of B is hit | $\sum_{i=0}^{n} (-1)^i \binom{n}{i} (n-i)^m$ |
+| **Bijective** | Both; has an inverse | $n!$ when $m = n$ |
+
+From a 5-set to a 3-set: $3^5 = 243$ functions, of which **150** are onto. From a 3-set to a 5-set: $5 \cdot 4 \cdot 3 = 60$ injective functions.
+
+- **Composition** $(f \circ g)(x) = f(g(x))$. The composition of injections is injective; of surjections, surjective.
+- **Inverse** $f^{-1}$ exists iff f is a bijection.
+- Floor and ceiling: $\lfloor 3.7 \rfloor = 3$, $\lceil 3.2 \rceil = 4$, $\lfloor -1.5 \rfloor = -2$. Bytes to store n bits: $\lceil n/8 \rceil$.
+
+### Cardinality of infinite sets
+
+Two sets have the same cardinality if there's a bijection between them. A set is **countable** if it's finite or has the same cardinality as $\mathbb{N}$.
+
+- $\mathbb{Z}$ is countable (list 0, 1, −1, 2, −2, …); so is $\mathbb{Q}$ (zig-zag through the fractions p/q).
+- $\mathbb{R}$ is **uncountable** (Cantor's diagonal argument). So is the power set of $\mathbb{N}$.
+- Consequence for CS: there are countably many programs but uncountably many functions from $\mathbb{N}$ to $\{0, 1\}$, so some functions can't be computed by any program.

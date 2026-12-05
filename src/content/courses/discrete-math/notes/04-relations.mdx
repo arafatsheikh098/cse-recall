@@ -1,0 +1,73 @@
+---
+title: Relations, closures and orders
+order: 4
+---
+
+A **binary relation** R from A to B is a subset of $A \times B$; a relation **on** A is a subset of $A \times A$. Write $a\,R\,b$ for $(a, b) \in R$. An **n-ary relation** is a subset of $A_1 \times \dots \times A_n$: a database table is an n-ary relation (selection, projection and join are relational operations).
+
+### Properties of a relation on A
+
+| Property | Definition | Matrix | Digraph |
+|---|---|---|---|
+| **Reflexive** | $a\,R\,a$ for all a | All 1s on the diagonal | Loop at every vertex |
+| Irreflexive | No $a\,R\,a$ | All 0s on the diagonal | No loops |
+| **Symmetric** | $a\,R\,b \Rightarrow b\,R\,a$ | $M = M^T$ | Every edge has its reverse |
+| **Antisymmetric** | $a\,R\,b$ and $b\,R\,a \Rightarrow a = b$ | No 1 pair mirrored off the diagonal | No two-way edges between distinct vertices |
+| **Transitive** | $a\,R\,b$ and $b\,R\,c \Rightarrow a\,R\,c$ | $M^2 \le M$ (Boolean product) | Every path of length 2 has a shortcut |
+
+On $\{1, 2, 3\}$: $R = \{(1,1), (2,2), (3,3), (1,2), (2,1)\}$ is reflexive, symmetric and transitive. ≤ on integers is reflexive, antisymmetric, transitive. "Divides" on positive integers is a partial order. $<$ is irreflexive, antisymmetric (vacuously) and transitive.
+
+### Counting relations on an n-set
+
+| Kind | Count | n = 3 |
+|---|---|---|
+| All relations | $2^{n^2}$ | 512 |
+| Reflexive | $2^{n^2 - n}$ | 64 |
+| Symmetric | $2^{n(n+1)/2}$ | 64 |
+| Antisymmetric | $2^n \cdot 3^{n(n-1)/2}$ | 216 |
+| Reflexive and symmetric | $2^{n(n-1)/2}$ | 8 |
+| Equivalence relations | Bell number $B_n$ | 5 ($B_4$ = 15) |
+
+### Closures
+
+The **closure** of R with respect to a property is the smallest relation containing R that has the property.
+- Reflexive closure: $R \cup \Delta$ (add all $(a, a)$).
+- Symmetric closure: $R \cup R^{-1}$.
+- **Transitive closure** $R^*$: $R \cup R^2 \cup \dots \cup R^n$, i.e. "is there a path from a to b?". Computed by **Warshall's algorithm** in $O(n^3)$:
+
+```
+for k in 1..n:
+  for i in 1..n:
+    for j in 1..n:
+      W[i][j] = W[i][j] or (W[i][k] and W[k][j])
+```
+
+Example on $\{1, 2, 3, 4\}$ with $R = \{(1,2), (2,3), (3,4), (4,2)\}$: the transitive closure adds (1,3), (1,4), (2,2), (2,4), (3,2), (3,3), (4,3), (4,4) for 12 pairs in all. Vertex 1 isn't on the cycle 2 → 3 → 4 → 2, so (1,1) is not added.
+
+### Equivalence relations
+
+Reflexive, symmetric and transitive. Examples: "same remainder mod m", "same birthday", equality.
+
+- The **equivalence class** $[a] = \{x : x\,R\,a\}$.
+- The classes form a **partition** of A (non-empty, disjoint, covering A), and every partition defines an equivalence relation.
+- Congruence mod 4 on $\mathbb{Z}$ has 4 classes: $[0], [1], [2], [3]$.
+
+### Partial orders
+
+A **partial order** (poset) is reflexive, antisymmetric and transitive: ≤, ⊆, "divides". Elements a and b are **comparable** if $a \preceq b$ or $b \preceq a$; a **total order** has every pair comparable.
+
+**Hasse diagram** of the divisors of 12 under "divides": draw a above b if b divides a directly, omitting loops and transitive edges.
+
+<Mermaid code={`graph BT
+  1 --- 2
+  1 --- 3
+  2 --- 4
+  2 --- 6
+  3 --- 6
+  4 --- 12
+  6 --- 12`} caption="Divisors of 12; read upward as 'divides'" />
+
+- **Maximal/minimal** elements: nothing above/below them. **Greatest/least**: above/below everything (unique if they exist). Here 1 is least, 12 is greatest.
+- **Upper bound**, **least upper bound** (lub, join), **greatest lower bound** (glb, meet). For 4 and 6: lub = lcm = 12, glb = gcd = 2.
+- A **lattice** is a poset where every pair has a lub and a glb. Divisors of n under "divides" form a lattice.
+- **Topological sorting** turns a partial order into a compatible total order (task scheduling, build systems).
