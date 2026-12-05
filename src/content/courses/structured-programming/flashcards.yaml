@@ -1,0 +1,233 @@
+cards:
+  - q: Stages of compiling a C program?
+    a: |-
+      Preprocessing → compilation (to assembly) → assembly (to object code) → linking (with libraries) → executable.
+    tags: [basics]
+  - q: Size of int, char, double and a pointer on a typical 64-bit system?
+    a: |-
+      int 4, char 1 (always), double 8, pointer 8 bytes.
+    tags: [types]
+  - q: Format specifier for double in printf vs scanf?
+    a: |-
+      `%f` in printf (floats are promoted to double), `%lf` in scanf.
+    tags: [io]
+  - q: Why is `gets` dangerous?
+    a: |-
+      It can't limit how many characters it reads, so long input overflows the buffer. It was removed in C11; use `fgets`.
+    tags: [io]
+  - q: What does printf return?
+    a: |-
+      The number of characters printed (negative on error).
+    tags: [io]
+  - q: Result of `-7 / 2` and `-7 % 3` in C99?
+    a: |-
+      −3 and −1. Division truncates toward zero; the remainder takes the sign of the dividend.
+    tags: [operators]
+  - q: x = 5; what are y and x after `y = x++ + 10`?
+    a: |-
+      y = 15, x = 6 (post-increment uses the old value).
+    tags: [operators]
+  - q: Value of `5 > 3 > 1`?
+    a: |-
+      0. It's `(5 > 3) > 1` = `1 > 1`.
+    tags: [operators]
+  - q: What happens when signed and unsigned ints are compared?
+    a: |-
+      The signed value is converted to unsigned, so `-1 < 1u` is false (−1 becomes 4294967295).
+    tags: [operators]
+  - q: Signed vs unsigned overflow?
+    a: |-
+      Unsigned overflow wraps around (defined). Signed overflow is undefined behaviour.
+    tags: [operators]
+  - q: What is short-circuit evaluation?
+    a: |-
+      `&&` stops if the left side is false; `||` stops if the left side is true. The right side isn't evaluated.
+    tags: [operators]
+  - q: Why is `i = i++ + ++i;` wrong to "predict"?
+    a: |-
+      It modifies `i` more than once without a sequence point: undefined behaviour. Different compilers give different results.
+    tags: [operators]
+  - q: Associativity of assignment and the conditional operator?
+    a: |-
+      Right to left: `a = b = 0`, and `1 ? 2 ? 3 : 4 : 5` is 3.
+    tags: [operators]
+  - q: What happens if a switch case has no break?
+    a: |-
+      Execution falls through into the next case's statements until a break or the end of the switch.
+    tags: [control]
+  - q: Which loop always executes at least once?
+    a: |-
+      `do … while`, because it tests the condition after the body.
+    tags: [control]
+  - q: What does `continue` do inside a for loop?
+    a: |-
+      Skips the rest of the body; the update expression still runs, then the condition is tested.
+    tags: [control]
+  - q: What three structures does structured programming use?
+    a: |-
+      Sequence, selection (if/switch) and iteration (loops), avoiding unrestricted goto.
+    tags: [control]
+  - q: Is C call by value or call by reference?
+    a: |-
+      Always call by value. Passing a pointer (the address) lets the function modify the caller's variable, which is how C simulates call by reference.
+    tags: [functions]
+  - q: What is a function prototype for?
+    a: |-
+      It declares the function's name, return type and parameter types before use, so the compiler can check calls.
+    tags: [functions]
+  - q: Default value and lifetime of a local `static` variable?
+    a: |-
+      Initialized to 0 (once), lives for the whole program, keeps its value between calls, but is visible only inside its block.
+    tags: [storage]
+  - q: What does `static` mean on a global variable or function?
+    a: |-
+      Internal linkage: visible only within that source file.
+    tags: [storage]
+  - q: What does `extern` do?
+    a: |-
+      Declares a variable or function defined in another file, without allocating storage.
+    tags: [storage]
+  - q: Why can't you take the address of a register variable?
+    a: |-
+      It may be kept in a CPU register, which has no memory address.
+    tags: [storage]
+  - q: Segments of a C program's memory?
+    a: |-
+      Text (code), data (initialized globals/statics), BSS (uninitialized, zeroed), heap (malloc, grows up), stack (frames, grows down).
+    tags: [memory]
+  - q: Two essential parts of a recursive function?
+    a: |-
+      A base case that stops recursion, and a recursive case that moves toward the base case.
+    tags: [functions]
+  - q: How many moves for Tower of Hanoi with n disks?
+    a: |-
+      $2^n - 1$ (n = 4 → 15).
+    tags: [functions]
+  - q: How do you find the number of elements in an array?
+    a: |-
+      `sizeof(arr) / sizeof(arr[0])`, only where `arr` is the actual array (not a pointer parameter).
+    tags: [arrays]
+  - q: What happens to an array passed to a function?
+    a: |-
+      It decays to a pointer to its first element: the function can modify elements, and `sizeof` gives the pointer size.
+    tags: [arrays]
+  - q: Contents of `int a[5] = {1, 2};`?
+    a: |-
+      {1, 2, 0, 0, 0}: missing initializers become 0.
+    tags: [arrays]
+  - q: How is a 2-D array stored in C?
+    a: |-
+      Row-major: row 0's elements, then row 1's, … Address of a[i][j] = base + (i × cols + j) × size.
+    tags: [arrays]
+  - q: "`char s[] = \"hello\";` sizeof vs strlen?"
+    a: |-
+      sizeof = 6 (includes '\0'), strlen = 5.
+    tags: [strings]
+  - q: Why compare strings with strcmp, not ==?
+    a: |-
+      `==` compares the addresses of the arrays/pointers, not the characters.
+    tags: [strings]
+  - q: "`char s[] = \"hi\"` vs `char *s = \"hi\"`?"
+    a: |-
+      The array is a modifiable copy. The pointer points to a string literal, which must not be modified (UB).
+    tags: [strings]
+  - q: What do `&` and `*` mean with pointers?
+    a: |-
+      `&x` gives x's address. `*p` gives the value at the address in p (dereference).
+    tags: [pointers]
+  - q: What does `p + 1` mean for an `int *p`?
+    a: |-
+      The address of the next int: p + sizeof(int) bytes.
+    tags: [pointers]
+  - q: "`*p++` vs `(*p)++`?"
+    a: |-
+      `*p++` uses `*p` then moves p (postfix binds tighter). `(*p)++` increments the value p points to.
+    tags: [pointers]
+  - q: "`const int *p` vs `int *const p`?"
+    a: |-
+      First: pointer to const int (can't change the value via p, can move p). Second: const pointer (can change the value, can't move p).
+    tags: [pointers]
+  - q: Dangling vs wild vs NULL pointer?
+    a: |-
+      Dangling: points to freed or out-of-scope memory. Wild: uninitialized. NULL: deliberately points nowhere (check before dereferencing).
+    tags: [pointers]
+  - q: What is a void pointer?
+    a: |-
+      A generic pointer (`void *`) that can hold any object address; it must be cast before dereferencing or doing arithmetic.
+    tags: [pointers]
+  - q: "Declare a pointer to a function taking two ints and returning int."
+    a: |-
+      `int (*fp)(int, int);`
+    tags: [pointers]
+  - q: Why is returning the address of a local variable a bug?
+    a: |-
+      The local is destroyed when the function returns; the pointer dangles.
+    tags: [pointers]
+  - q: malloc vs calloc?
+    a: |-
+      malloc(bytes): uninitialized memory. calloc(n, size): n × size bytes, zero-initialized.
+    tags: [memory]
+  - q: Safe way to use realloc?
+    a: |-
+      Assign to a temporary pointer; if it returns NULL, the old block is still valid (free it or keep it). Otherwise update your pointer.
+    tags: [memory]
+  - q: What is a memory leak?
+    a: |-
+      Heap memory that's no longer reachable (no pointer to it) but was never freed.
+    tags: [memory]
+  - q: Stack vs heap?
+    a: |-
+      Stack: automatic, fast, small, freed on return. Heap: manual (malloc/free), larger, lives until freed, risk of leaks.
+    tags: [memory]
+  - q: Structure vs union?
+    a: |-
+      Struct: members have separate storage, size ≈ sum (+ padding). Union: members share storage, size = largest member; one valid at a time.
+    tags: [structures]
+  - q: When do you use `.` vs `->`?
+    a: |-
+      `.` with a structure variable; `->` with a pointer to a structure (`p->x` is `(*p).x`).
+    tags: [structures]
+  - q: Why is sizeof(struct {char c; int i; char d;}) 12, not 6?
+    a: |-
+      Padding: 3 bytes after c so i is 4-byte aligned, and 3 bytes at the end so the size is a multiple of 4.
+    tags: [structures]
+  - q: Values in `enum Color { RED, GREEN = 5, BLUE };`?
+    a: |-
+      RED = 0, GREEN = 5, BLUE = 6.
+    tags: [structures]
+  - q: fopen modes r, w, a?
+    a: |-
+      r: read, file must exist. w: write, creates or truncates. a: append, creates if needed. Add + for read/write, b for binary.
+    tags: [files]
+  - q: Why should the variable receiving fgetc be int?
+    a: |-
+      fgetc returns an int so that EOF (−1) is distinguishable from every valid char value.
+    tags: [files]
+  - q: What do fseek and ftell do?
+    a: |-
+      fseek moves the file position (from SEEK_SET, SEEK_CUR or SEEK_END); ftell returns the current position in bytes.
+    tags: [files]
+  - q: What's wrong with `while (!feof(fp))`?
+    a: |-
+      feof becomes true only after a read fails, so the loop runs one extra time. Loop on the read function's return value instead.
+    tags: [files]
+  - q: How do you check if x is a power of two?
+    a: |-
+      `x > 0 && (x & (x - 1)) == 0`.
+    tags: [bits]
+  - q: Set, clear and toggle bit k of x?
+    a: |-
+      Set `x | (1 << k)`, clear `x & ~(1 << k)`, toggle `x ^ (1 << k)`.
+    tags: [bits]
+  - q: Value of `~5`?
+    a: |-
+      −6 (two's complement: ~x = −x − 1).
+    tags: [bits]
+  - q: Why must macro parameters be parenthesized?
+    a: |-
+      Macros substitute text: `#define SQUARE(x) x*x` turns SQUARE(2+3) into 2+3*2+3 = 11.
+    tags: [preprocessor]
+  - q: What is an include guard?
+    a: |-
+      `#ifndef H / #define H / … / #endif` around a header so it's included only once per translation unit.
+    tags: [preprocessor]
