@@ -1,0 +1,49 @@
+---
+title: Euler tours and the Chinese postman problem
+order: 4
+---
+
+### Euler tours
+
+An **Euler tour** (circuit) is a closed trail using every edge exactly once.
+
+- A connected graph has an Euler tour iff **every vertex has even degree** (Euler, 1736, Königsberg).
+- It has an open Euler trail iff exactly **two** vertices have odd degree (the trail runs between them).
+- Digraphs: a connected digraph has an Euler circuit iff in-degree = out-degree at every vertex.
+
+**Fleury's algorithm**: start anywhere (at an odd vertex if there are two) and never cross a bridge of the remaining graph unless there's no choice. $O(m^2)$.
+
+**Hierholzer's algorithm**: follow edges until you return to the start, then splice in sub-tours from vertices with unused edges. O(m) with a stack:
+
+```python
+def euler_circuit(adj, start):           # adj: dict of vertex -> list of neighbours (multigraph)
+    stack, circuit = [start], []
+    while stack:
+        v = stack[-1]
+        if adj[v]:
+            u = adj[v].pop()
+            adj[u].remove(v)              # undirected: remove the reverse edge too
+            stack.append(u)
+        else:
+            circuit.append(stack.pop())
+    return circuit[::-1]
+```
+
+Applications: de Bruijn sequences, DNA fragment assembly, drawing figures without lifting the pen, testing every transition of a state machine.
+
+### Chinese postman problem
+
+A postman must traverse every street (edge) at least once and return to the start, minimizing the total distance.
+
+1. If every vertex has even degree, any Euler tour is optimal: cost = total edge weight.
+2. Otherwise, list the odd-degree vertices (there's an even number of them).
+3. Find a **minimum-weight perfect matching** of the odd vertices using shortest-path distances.
+4. Duplicate the edges along those shortest paths; now every degree is even. Find an Euler tour.
+
+**Cost = total weight + weight of the minimum pairing.**
+
+Example: edges A–B 3, A–C 2, B–C 4, B–D 5, C–D 6, D–E 2, C–E 7. Total weight 29. Odd vertices: B and D (degree 3 each). Shortest B–D distance is 5 (the direct edge). Optimal route length = 29 + 5 = **34**, repeating edge B–D.
+
+With 2k odd vertices you try pairings (there are $(2k-1)!! = (2k-1)(2k-3)\cdots 1$ of them) or use a polynomial matching algorithm (Edmonds' blossom). The directed and undirected versions are polynomial; the mixed version (some one-way streets) is NP-hard.
+
+Applications: mail delivery, street sweeping, snow ploughing, garbage collection routes, meter reading, inspecting pipelines.

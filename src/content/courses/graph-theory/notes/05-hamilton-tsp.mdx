@@ -1,0 +1,46 @@
+---
+title: Hamiltonian cycles and the travelling salesman problem
+order: 5
+---
+
+### Hamiltonian cycles
+
+A **Hamiltonian cycle** visits every **vertex** exactly once. Deciding whether one exists is NP-complete.
+
+Sufficient conditions (n ≥ 3):
+- **Dirac (1952)**: δ(G) ≥ n/2.
+- **Ore (1960)**: deg(u) + deg(v) ≥ n for every non-adjacent pair.
+- **Bondy–Chvátal**: G is Hamiltonian iff its **closure** (repeatedly join non-adjacent u, v with deg(u) + deg(v) ≥ n) is Hamiltonian.
+
+Necessary conditions (useful for proving non-Hamiltonicity):
+- G must be 2-connected (no cut vertex).
+- Removing any set S of vertices leaves at most |S| components ("1-tough").
+- A bipartite graph with parts of unequal size has no Hamiltonian cycle.
+
+The **Petersen graph** is the classic 3-regular, 3-connected non-Hamiltonian graph. $K_n$ (n ≥ 3) and the hypercubes $Q_k$ (k ≥ 2, via Gray codes) are Hamiltonian; $K_n$ has $(n-1)!/2$ distinct Hamiltonian cycles.
+
+### Travelling salesman problem (TSP)
+
+Find a minimum-weight Hamiltonian cycle in a weighted complete graph. NP-hard; the decision version is NP-complete.
+
+| Method | Cost |
+|---|---|
+| Brute force | $(n-1)!/2$ tours |
+| **Held–Karp DP** | $O(n^2 2^n)$: dp[S][v] = shortest path visiting set S, ending at v |
+| Branch and bound | Exact, prunes with lower bounds (e.g. MST, reduced cost matrix) |
+| Nearest neighbour | Greedy heuristic, no constant guarantee |
+| **MST doubling** (metric TSP) | ≤ 2 × optimal |
+| **Christofides** (metric TSP) | ≤ 1.5 × optimal: MST + minimum perfect matching on odd vertices + shortcut the Euler tour |
+| 2-opt, Lin–Kernighan | Local improvement heuristics, excellent in practice |
+
+**Metric** means distances satisfy the triangle inequality; without it, no constant-factor approximation exists unless P = NP.
+
+Example (4 cities): AB 10, AC 15, AD 20, BC 35, BD 25, CD 30. There are 3!/2 = 3 distinct tours: A–B–C–D–A = 95, A–B–D–C–A = **80**, A–C–B–D–A = 95. The optimum is 80, and nearest neighbour from A also finds it here (A → B → D → C → A).
+
+Held–Karp recurrence:
+
+$$
+\text{dp}[S][v] = \min_{u \in S \setminus \{v\}} \text{dp}[S \setminus \{v\}][u] + d(u, v), \qquad \text{answer} = \min_v \text{dp}[V][v] + d(v, \text{start})
+$$
+
+Applications: vehicle routing, drilling holes in circuit boards, warehouse order picking, genome sequencing.
