@@ -5,7 +5,7 @@
 // 2. YAML: parses every flashcard/quiz/interview file so syntax errors (such as
 //    an unquoted "key: value" inside a question) are reported with a line number.
 //    MDX frontmatter is parsed the same way, and quiz questions must have
-//    exactly 4 options.
+//    exactly 4 options, each a string.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -65,6 +65,13 @@ for (const file of yamlFiles) {
         problems++;
         console.log(`${file.replace(root, '')}  question ${i + 1}: ${q.options?.length} options, expected 4 → quote any option that contains a comma`);
       }
+      // A bare number or boolean (1, 0.5, yes) is parsed as a non-string and fails the schema.
+      (q.options ?? []).forEach((o, j) => {
+        if (typeof o !== 'string') {
+          problems++;
+          console.log(`${file.replace(root, '')}  question ${i + 1}, option ${j + 1}: ${JSON.stringify(o)} is not a string → quote it`);
+        }
+      });
     });
   }
 }
