@@ -1,0 +1,252 @@
+---
+---
+
+"What is the output?" practice. Every output was produced by compiling with clang 21 and GCC 16 (64-bit).
+
+## 1. Increments and division
+
+```c
+int x = 5;
+int y = x++ + 10;
+printf("%d %d\n", x, y);
+x = 5;
+y = ++x * 2;
+printf("%d %d\n", x, y);
+double d = 10 / 4;
+printf("%.2f %d %d\n", d, -7 / 2, -7 % 3);
+```
+
+<Solution>
+```
+6 15
+6 12
+2.00 -3 -1
+```
+Post-increment uses 5 then increments; pre-increment uses 6. `10 / 4` is integer division (2) before conversion to double. Division truncates toward zero and the remainder takes the dividend's sign.
+</Solution>
+
+## 2. Macro expansion
+
+```c
+#define SQUARE(x) x * x
+#define SQ(x) ((x) * (x))
+printf("%d %d\n", SQUARE(2 + 3), SQ(2 + 3));
+```
+
+<Solution>
+`11 25`. `SQUARE(2 + 3)` becomes `2 + 3 * 2 + 3` = 2 + 6 + 3. `SQ` parenthesizes properly.
+</Solution>
+
+## 3. Short-circuit evaluation
+
+```c
+int i = 0, j = 0;
+if (i++ && j++) {}
+printf("%d %d\n", i, j);
+i = 0; j = 0;
+if (++i || j++) {}
+printf("%d %d\n", i, j);
+```
+
+<Solution>
+`1 0` twice. In the first, `i++` yields 0 so `&&` skips `j++`. In the second, `++i` yields 1 so `||` skips `j++`.
+</Solution>
+
+## 4. Signed and unsigned
+
+```c
+unsigned int u = 0;
+u--;
+printf("%u %d\n", u, -1 < 1u);
+char c = 300;
+printf("%d\n", c);
+```
+
+<Solution>
+```
+4294967295 0
+44
+```
+Unsigned arithmetic wraps. In `-1 < 1u`, −1 is converted to unsigned (4294967295), so the comparison is false. 300 doesn't fit in a signed char: 300 − 256 = 44.
+</Solution>
+
+## 5. switch fall-through
+
+```c
+switch (2) {
+    case 1: printf("one ");
+    case 2: printf("two ");
+    case 3: printf("three "); break;
+    default: printf("default");
+}
+```
+
+<Solution>
+`two three`. Execution enters at `case 2` and falls into `case 3` until the `break`.
+</Solution>
+
+## 6. Static local variable
+
+```c
+int counter(void) { static int n = 0; return ++n; }
+int a = counter();
+int b = counter();
+int c = counter();
+printf("%d %d %d\n", a, b, c);
+```
+
+<Solution>
+`1 2 3`. The static `n` is initialized once and keeps its value between calls.
+
+Note: `printf("%d %d %d", counter(), counter(), counter())` is a worse exam question, because the order of evaluating arguments is unspecified (both compilers we tried happened to print 1 2 3).
+</Solution>
+
+## 7. Pointer arithmetic
+
+```c
+int arr[5] = {10, 20, 30, 40, 50};
+int *pa = arr;
+printf("%d %d %d %d %d\n", *pa, *(pa + 2), pa[3], 2[arr], *pa + 1);
+printf("%td\n", &arr[4] - &arr[1]);
+```
+
+<Solution>
+```
+10 30 40 30 11
+3
+```
+`*(pa + 2)` = arr[2]. `2[arr]` = `*(2 + arr)`. `*pa + 1` = (*pa) + 1. Pointer subtraction counts elements, not bytes.
+</Solution>
+
+## 8. sizeof arrays, pointers and strings
+
+```c
+void f(int a[]) { printf("%zu\n", sizeof(a)); }
+int arr[5];
+char s1[] = "hello";
+char *s2 = "hello";
+printf("%zu %zu\n", sizeof(arr), sizeof(arr) / sizeof(arr[0]));
+f(arr);
+printf("%zu %zu %zu\n", sizeof(s1), strlen(s1), sizeof(s2));
+```
+
+<Solution>
+```
+20 5
+8
+6 5 8
+```
+Inside `f`, `a` is a pointer (8 bytes). `s1` includes the null byte (6); `strlen` doesn't count it (5); `s2` is a pointer (8).
+</Solution>
+
+## 9. Swapping
+
+```c
+void swapv(int a, int b) { int t = a; a = b; b = t; }
+void swapp(int *a, int *b) { int t = *a; *a = *b; *b = t; }
+int m = 1, n = 2;
+swapv(m, n); printf("%d %d\n", m, n);
+swapp(&m, &n); printf("%d %d\n", m, n);
+```
+
+<Solution>
+`1 2` then `2 1`. `swapv` swaps its own copies; `swapp` swaps the caller's variables through their addresses.
+</Solution>
+
+## 10. Structure sizes
+
+```c
+struct S1 { char c; int i; char d; };
+struct S2 { int i; char c; char d; };
+struct S3 { char c; double d; };
+union U { int i; char c[4]; float f; };
+printf("%zu %zu %zu %zu\n", sizeof(struct S1), sizeof(struct S2), sizeof(struct S3), sizeof(union U));
+```
+
+<Solution>
+`12 8 16 4`. Members are aligned to their size (int to 4, double to 8), and the struct is padded to a multiple of its largest alignment. A union is as big as its largest member.
+</Solution>
+
+## 11. Bit operations
+
+```c
+printf("%d %d %d %d %d\n", 5 & 3, 5 | 3, 5 ^ 3, ~5, 5 << 2);
+int v = 52, bits = 0;
+while (v) { v &= v - 1; bits++; }
+printf("%d\n", bits);
+```
+
+<Solution>
+```
+1 7 6 -6 20
+3
+```
+5 = 101, 3 = 011. `~5` = −6 in two's complement. 52 = 110100 has three 1 bits; each `v &= v - 1` clears one.
+</Solution>
+
+## 12. Nested ternary and chained comparison
+
+```c
+printf("%d %d\n", 1 ? 2 ? 3 : 4 : 5, 5 > 3 > 1);
+```
+
+<Solution>
+`3 0`. The conditional operator associates right to left: `1 ? (2 ? 3 : 4) : 5`. `5 > 3 > 1` is `(5 > 3) > 1` = `1 > 1` = 0. (Clang 21 rejects the chained comparison unless you pass `-Wno-parentheses`; GCC compiles it with a warning.)
+</Solution>
+
+## 13. Undefined/unspecified behaviour
+
+What does this print?
+
+```c
+int a1 = 10;
+printf("%d %d\n", a1, (a1 = 3));
+```
+
+<Solution>
+It depends on the compiler: argument evaluation order is unspecified and the read and write of `a1` are unsequenced. **Clang 21 printed `10 3`, GCC 16 printed `3 3`.** The correct exam answer is "undefined/unspecified behaviour".
+</Solution>
+
+## 14. Write a program: Fibonacci primes (lab)
+
+Store the first 20 Fibonacci numbers in an array and print those that are prime.
+
+<Solution>
+```c
+#include <stdio.h>
+int isPrime(int n) {
+    if (n < 2) return 0;
+    for (int i = 2; i * i <= n; i++) if (n % i == 0) return 0;
+    return 1;
+}
+int main(void) {
+    int f[20] = {0, 1};
+    for (int i = 2; i < 20; i++) f[i] = f[i - 1] + f[i - 2];
+    for (int i = 0; i < 20; i++) if (isPrime(f[i])) printf("%d ", f[i]);
+    printf("\n");
+}
+```
+Output: `2 3 5 13 89 233 1597`
+</Solution>
+
+## 15. Write a program: file of student records
+
+Write 3 student records (roll, name, CGPA) to a binary file, then read back only the third record.
+
+<Solution>
+```c
+struct Student { int roll; char name[20]; float cgpa; };
+struct Student s[3] = {{1, "Rahim", 3.75f}, {2, "Karim", 3.40f}, {3, "Ayesha", 3.90f}};
+FILE *fp = fopen("students.dat", "wb");
+if (!fp) { perror("fopen"); return 1; }
+fwrite(s, sizeof s[0], 3, fp);
+fclose(fp);
+
+fp = fopen("students.dat", "rb");
+struct Student r;
+fseek(fp, 2 * sizeof(struct Student), SEEK_SET);   // skip two records
+fread(&r, sizeof r, 1, fp);
+printf("%d %s %.2f\n", r.roll, r.name, r.cgpa);     // 3 Ayesha 3.90
+fclose(fp);
+```
+</Solution>
