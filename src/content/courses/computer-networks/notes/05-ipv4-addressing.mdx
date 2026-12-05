@@ -1,0 +1,61 @@
+---
+title: IPv4 addressing and subnetting
+order: 5
+---
+
+An IPv4 address is 32 bits, written as four decimal octets: `192.168.10.37`. It has a **network part** and a **host part**, split by the **subnet mask** or **prefix length** (/24 = 24 network bits = `255.255.255.0`).
+
+### Classful addressing (historical, still examined)
+
+| Class | First bits | First octet | Default mask | Networks / hosts per network |
+|---|---|---|---|---|
+| A | 0 | 1–126 | /8 | 126 / 16,777,214 |
+| B | 10 | 128–191 | /16 | 16,384 / 65,534 |
+| C | 110 | 192–223 | /24 | 2,097,152 / 254 |
+| D | 1110 | 224–239 | | Multicast |
+| E | 1111 | 240–255 | | Reserved/experimental |
+
+127.0.0.0/8 is **loopback** (127.0.0.1 = localhost). 0.0.0.0 means "this host / any". 255.255.255.255 is limited broadcast. 169.254.0.0/16 is link-local (APIPA, when DHCP fails).
+
+**Private ranges** (RFC 1918, not routed on the Internet): `10.0.0.0/8`, `172.16.0.0/12` (172.16–172.31), `192.168.0.0/16`.
+
+### CIDR (classless)
+
+**CIDR** ignores classes: any prefix length works. It enables subnetting (splitting) and **supernetting/route aggregation** (merging): 192.168.0.0/24 … 192.168.3.0/24 aggregate to **192.168.0.0/22**.
+
+### Subnetting: the method
+
+For an address with prefix /p:
+- Host bits h = 32 − p. Addresses per subnet = $2^h$; **usable hosts = $2^h - 2$** (minus network and broadcast).
+- **Block size** in the "interesting" octet = 256 − mask octet value.
+- Network address: the address with all host bits 0. Broadcast: all host bits 1.
+
+**Example 1**: `172.16.45.130/20`
+- Mask `255.255.240.0`; interesting octet = 3rd; block = 256 − 240 = 16.
+- 45 falls in the block 32–47 → network **172.16.32.0/20**, broadcast **172.16.47.255**.
+- Hosts **172.16.32.1 – 172.16.47.254**, usable $2^{12} - 2$ = **4094**.
+
+**Example 2**: `10.1.2.200/27` → block 32 in the last octet; 200 is in 192–223 → network **10.1.2.192**, broadcast **10.1.2.223**, **30** usable hosts.
+
+**Example 3**: split `192.168.10.0/24` into 4 equal subnets → borrow 2 bits → /26 (64 addresses, 62 hosts each): **.0, .64, .128, .192**.
+
+### VLSM
+
+**Variable-length subnet masking**: give each subnet just the size it needs. Allocate the **largest first** to keep blocks aligned.
+
+`200.10.20.0/24` for LANs of 100, 50 and 25 hosts and one point-to-point link:
+
+| Need | Size | Subnet | Usable range |
+|---|---|---|---|
+| 100 hosts | 128 (/25) | 200.10.20.0/25 | .1 – .126 |
+| 50 hosts | 64 (/26) | 200.10.20.128/26 | .129 – .190 |
+| 25 hosts | 32 (/27) | 200.10.20.192/27 | .193 – .222 |
+| 2 hosts (link) | 4 (/30) | 200.10.20.224/30 | .225 – .226 |
+
+### NAT
+
+**Network address translation** lets many private hosts share one public IP. The router rewrites the source IP (and port, in **PAT/NAPT**) of outgoing packets and keeps a translation table to map replies back. It conserved IPv4 addresses but breaks end-to-end connectivity (inbound connections need port forwarding).
+
+<Callout type="exam">
+Fast subnet check: write the interesting octet in binary only when stuck. Block size + "which multiple of the block contains my octet?" solves almost every MCQ in seconds.
+</Callout>

@@ -1,0 +1,76 @@
+---
+title: IP, ICMP, ARP, DHCP and IPv6
+order: 6
+---
+
+**IP** is connectionless, **best-effort**: packets may be lost, duplicated or reordered; higher layers deal with it.
+
+### IPv4 header (20–60 bytes)
+
+| Field | Bits | Purpose |
+|---|---|---|
+| Version, IHL | 4 + 4 | 4; header length in 32-bit words (5 = 20 bytes) |
+| Type of service / DSCP | 8 | QoS |
+| Total length | 16 | Header + data, max 65,535 bytes |
+| Identification, flags (DF, MF), fragment offset | 16 + 3 + 13 | Fragmentation |
+| **TTL** | 8 | Decremented at each router; at 0 the packet is dropped and ICMP "time exceeded" is sent (prevents loops; used by traceroute) |
+| Protocol | 8 | 1 = ICMP, 6 = TCP, 17 = UDP |
+| Header checksum | 16 | Header only; recomputed at each hop (TTL changes) |
+| Source, destination address | 32 + 32 | |
+
+### Fragmentation
+
+When a packet is larger than the next link's **MTU**, a router (IPv4 only) splits it. Each fragment gets the same Identification; **MF** = 1 on all but the last; the **offset** is measured in **8-byte units**. Reassembly happens only at the destination.
+
+Example: 4000-byte datagram (20-byte header, 3980 data bytes) over MTU 1500. Max data per fragment = 1480 (a multiple of 8).
+
+| Fragment | Total length | Data bytes | Offset (÷ 8) | MF |
+|---|---|---|---|---|
+| 1 | 1500 | 1480 | 0 | 1 |
+| 2 | 1500 | 1480 | 185 | 1 |
+| 3 | 1040 | 1020 | 370 | 0 |
+
+If **DF** (don't fragment) is set, the router drops the packet and sends ICMP "fragmentation needed": the basis of **path MTU discovery**.
+
+### ICMP
+
+Error and diagnostic messages carried inside IP: echo request/reply (**ping**), destination unreachable, time exceeded (**traceroute** sends packets with TTL 1, 2, 3 … and lists the routers that report it), redirect, fragmentation needed.
+
+### ARP and RARP
+
+**ARP** resolves an IP address to a MAC address on the local network:
+1. Host broadcasts "Who has 192.168.1.1? Tell 192.168.1.10".
+2. The owner unicasts a reply with its MAC.
+3. The answer is cached (ARP table).
+
+For a destination on **another** network, the host ARPs for its **default gateway**, not the destination. **Gratuitous ARP** announces your own mapping; **ARP spoofing** poisons caches to intercept traffic. **RARP** (MAC → IP, for diskless hosts) is obsolete, replaced by BOOTP and DHCP.
+
+### DHCP
+
+Automatically assigns IP address, mask, default gateway and DNS server. Uses UDP ports **67** (server) and **68** (client). Four steps, **DORA**:
+
+<Mermaid code={`sequenceDiagram
+  participant C as Client (no IP yet)
+  participant S as DHCP server
+  C->>S: DISCOVER (broadcast)
+  S-->>C: OFFER (an address)
+  C->>S: REQUEST (broadcast: I take this offer)
+  S-->>C: ACK (lease confirmed)`} caption="DHCP: Discover, Offer, Request, Acknowledge" />
+
+Addresses are **leased** for a time and renewed. A **DHCP relay** forwards requests across routers.
+
+### IPv6
+
+| | IPv4 | IPv6 |
+|---|---|---|
+| Address size | 32 bits | **128 bits**, hex groups: `2001:db8::1` |
+| Header | Variable 20–60 B, checksum | Fixed **40 B**, no checksum, extension headers |
+| Fragmentation | Routers and hosts | **Source only** (path MTU discovery) |
+| Address config | Manual / DHCP | **SLAAC** (stateless autoconfiguration) or DHCPv6 |
+| Broadcast | Yes | No; multicast and **anycast** instead |
+| ARP | ARP | **Neighbor Discovery** (ICMPv6) |
+| NAT | Common | Not needed (huge address space) |
+
+Notation: drop leading zeros in each group; replace **one** run of all-zero groups with `::`. Loopback is `::1`. Transition: **dual stack**, **tunnelling** (6to4), **translation** (NAT64).
+
+**Mobile IP**: a mobile host keeps its **home address**; when away, a **foreign agent** gives it a **care-of address**, and the **home agent** tunnels its packets there (triangle routing).
