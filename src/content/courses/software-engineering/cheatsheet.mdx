@@ -1,0 +1,78 @@
+---
+---
+
+## Basics
+
+- Good software: maintainability, dependability and security, efficiency, acceptability
+- Four activities: specification, design and implementation, validation, evolution
+- Verification = built right (meets spec) · validation = right product (meets needs)
+- Error (human) → fault/bug (code) → failure (behaviour)
+
+## Process models
+
+| Model | Key idea | Use when |
+|---|---|---|
+| Waterfall | Sequential phases, sign-off | Stable requirements, regulated |
+| V-model | Each phase paired with a test level | Safety-critical, test-heavy |
+| Incremental | Deliver in increments | Early value, evolving needs |
+| Prototyping | Build to learn (throwaway / evolutionary) | Unclear requirements, UI |
+| Spiral | Risk-driven loops | Large, high-risk |
+| Agile (Scrum, XP, Kanban) | Short iterations, feedback, adapt | Changing requirements, small teams |
+
+## Scrum
+
+- Roles: product owner (backlog, value) · scrum master (process, impediments) · developers
+- Events: sprint (1–4 weeks) · planning · daily scrum (15 min) · review · retrospective
+- Artifacts: product backlog · sprint backlog · increment · definition of done
+- User story: As a … I want … so that … · INVEST · story points · velocity · burndown
+
+## Requirements
+
+- Functional (services) vs non-functional (performance, security, usability, reliability: measurable!)
+- Elicitation: interviews, questionnaires, scenarios, use cases, ethnography, workshops, prototypes
+- Use case: include (always) vs extend (conditional) · MoSCoW prioritization
+- Good requirement: correct, unambiguous, complete, consistent, verifiable, traceable
+
+## Feasibility and management
+
+- Feasibility: technical · economic (cost–benefit, ROI, payback) · operational · schedule · legal
+- DFD: entity (rectangle), process (circle), store (open box), flow (arrow); level 0 = context; balance levels
+- Risk: identify → analyse (probability × impact = exposure) → plan (avoid, minimize, contingency) → monitor
+- Communication paths $n(n-1)/2$ · Brooks's law · Maslow: social, esteem, self-realization
+
+## Estimation and scheduling
+
+- CPM: slack = LS − ES; zero slack = critical path · PERT $t_e = (o + 4m + p)/6$, σ = (p − o)/6
+- FP: UFP = Σ count × weight (EI 4, EO 5, EQ 4, ILF 10, EIF 7 average) · VAF = 0.65 + 0.01·TDI
+- Basic COCOMO: $E = a\,KLOC^b$, $D = 2.5\,E^d$ · organic (2.4, 1.05, 0.38) · semi-detached (3.0, 1.12, 0.35) · embedded (3.6, 1.20, 0.32)
+
+## UML
+
+- Structural: class, object, component, deployment, package · behavioural: use case, activity, state, sequence, communication, timing
+- Class relations: association, aggregation ◇, composition ◆, generalization △, realization (dashed △), dependency (dashed →)
+- Visibility + public, − private, # protected, ~ package
+
+## Architecture
+
+- Layered · MVC · client-server · three-tier · repository · pipe and filter · microservices · event-driven
+- 4+1 views: logical, process, development, physical + scenarios
+- Cohesion best = functional · coupling best = data · aim high cohesion, low coupling
+
+## Design patterns
+
+- Creational: singleton, factory method, abstract factory, builder, prototype
+- Structural: adapter (convert interface), decorator (add behaviour, same interface), proxy (control access), facade (simplify subsystem), composite (tree, uniform), bridge, flyweight
+- Behavioural: strategy (swap algorithms), observer (notify subscribers), command, iterator, state, template method
+
+## Testing
+
+- Development (unit, component, system) → release → user (alpha, beta, acceptance)
+- Integration: top-down (stubs), bottom-up (drivers), big bang, sandwich · regression · smoke
+- Black-box: equivalence partitioning, boundary values (min−1, min, min+1, max−1, max, max+1), decision tables · white-box: statement, branch, path coverage
+- $V(G) = E - N + 2P$ = decisions + 1 · TDD: red → green → refactor · DRE = found before ÷ total
+
+## Maintenance and quality
+
+- Corrective (fix) · adaptive (environment) · perfective (improve) · preventive (refactor)
+- CMMI 1 initial → 2 managed → 3 defined → 4 quantitatively managed → 5 optimizing
+- MTBF = MTTF + MTTR · availability = MTTF / (MTTF + MTTR)
