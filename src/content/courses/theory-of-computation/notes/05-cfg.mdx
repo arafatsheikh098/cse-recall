@@ -1,0 +1,52 @@
+---
+title: Context-free grammars, ambiguity and normal forms
+order: 5
+---
+
+A **context-free grammar** $G = (V, \Sigma, R, S)$ has variables (nonterminals), terminals, rules $A \to \gamma$ (one variable on the left, any string of variables and terminals on the right) and a start variable. A **derivation** repeatedly replaces a variable using a rule; $L(G)$ is the set of terminal strings derivable from S.
+
+### Example grammars
+
+| Language | Grammar |
+|---|---|
+| $a^nb^n$, n ≥ 0 | $S \to aSb \mid \varepsilon$ |
+| Even palindromes over $\{a, b\}$ | $S \to aSa \mid bSb \mid \varepsilon$ |
+| All palindromes | $S \to aSa \mid bSb \mid a \mid b \mid \varepsilon$ |
+| Balanced parentheses | $S \to (S) \mid SS \mid \varepsilon$ |
+| Equal numbers of a and b | $S \to aSbS \mid bSaS \mid \varepsilon$ |
+| $a^nb^nc^m$ | $S \to TC$, $T \to aTb \mid \varepsilon$, $C \to cC \mid \varepsilon$ |
+| Arithmetic expressions | $E \to E + T \mid T$, $T \to T * F \mid F$, $F \to (E) \mid id$ |
+
+### Derivations and parse trees
+
+- **Leftmost derivation**: always expand the leftmost variable. **Rightmost**: the rightmost (bottom-up parsers build rightmost derivations in reverse).
+- A **parse tree** shows the structure: root S, internal nodes are variables, leaves read left to right give the string. Each parse tree corresponds to exactly one leftmost derivation.
+
+### Ambiguity
+
+A grammar is **ambiguous** if some string has two different parse trees (equivalently two leftmost derivations).
+
+$E \to E + E \mid E * E \mid id$ is ambiguous: `id + id * id` has **2** parse trees, one grouping $(id + id) * id$ and one $id + (id * id)$. With three `+` operators there are 5 trees (Catalan numbers).
+
+Fixes:
+- Rewrite the grammar to encode **precedence** (one variable per level: E for +, T for *, F for atoms) and **associativity** (left recursion $E \to E + T$ for left-associative).
+- Or keep the ambiguous grammar and give the parser precedence rules (as yacc/bison do).
+- The **dangling else** ambiguity: `if a then if b then s1 else s2`. Convention: else matches the nearest if.
+
+Some context-free languages are **inherently ambiguous** (every grammar for them is ambiguous), e.g. $\{a^ib^jc^k : i = j \text{ or } j = k\}$. Deciding whether a CFG is ambiguous is **undecidable**.
+
+### Simplifying grammars
+
+Before converting to normal form: remove **ε-rules** (except possibly $S \to \varepsilon$), **unit rules** ($A \to B$), and **useless symbols** (non-generating or unreachable).
+
+### Chomsky normal form (CNF)
+
+Every rule is $A \to BC$ or $A \to a$ (plus $S \to \varepsilon$ if needed, with S not on any right side). A derivation of a string of length n ≥ 1 takes exactly **2n − 1** steps, and parse trees are binary, which is what CYK needs.
+
+Conversion: add a new start variable; remove ε-rules; remove unit rules; replace terminals in long rules with new variables ($A \to a$); break long right sides into chains of pairs.
+
+Example: $S \to aSb \mid ab$ becomes
+$$S \to AT \mid AB, \quad T \to SB, \quad A \to a, \quad B \to b$$
+which generates ab, aabb, aaabbb, … as before.
+
+**Greibach normal form**: every rule is $A \to a\alpha$ (a terminal followed by variables). Useful for building PDAs and proving that each step consumes one symbol.
