@@ -1,0 +1,54 @@
+---
+title: Decidability and the halting problem
+order: 8
+---
+
+### Decidable problems
+
+| Problem | Decidable? | How |
+|---|---|---|
+| $A_{DFA}$: does DFA B accept w? | Yes | Simulate B on w |
+| $E_{DFA}$: is L(B) empty? | Yes | Graph search for a reachable accept state |
+| $EQ_{DFA}$: L(A) = L(B)? | Yes | Check the symmetric difference is empty (or compare minimal DFAs) |
+| $A_{CFG}$: does G generate w? | Yes | CYK on the CNF form |
+| $E_{CFG}$: is L(G) empty? | Yes | Mark generating variables |
+| $EQ_{CFG}$ | **No** | |
+| $A_{TM}$: does TM M accept w? | **No** (recognizable) | |
+| $HALT_{TM}$: does M halt on w? | **No** (recognizable) | |
+| $E_{TM}$: is L(M) empty? | **No** (not even recognizable) | |
+
+### The halting problem is undecidable
+
+**Diagonalization** (Cantor's idea). Suppose a decider H exists: H(⟨M, w⟩) accepts if M accepts w and rejects otherwise. Build D:
+
+> D(⟨M⟩): run H on ⟨M, ⟨M⟩⟩ and do the **opposite**: if H accepts, reject; if H rejects, accept.
+
+Now run D on its own description ⟨D⟩. D accepts ⟨D⟩ ⇔ H says D doesn't accept ⟨D⟩ ⇔ D doesn't accept ⟨D⟩. Contradiction, so H can't exist and $A_{TM}$ is undecidable. The same argument applies to the halting problem.
+
+Practical meaning: no tool can decide, for every program and input, whether it terminates. Static analysers, compilers and antivirus tools must approximate (they can say "yes", "no" or "don't know").
+
+### Recognizable, co-recognizable, decidable
+
+- $A_{TM}$ is **recognizable**: simulate M on w and accept if it accepts.
+- L is decidable ⇔ L and its complement are both recognizable (run both recognizers in parallel; one must stop).
+- Therefore $\overline{A_{TM}}$ is **not recognizable**.
+- There are uncountably many languages but only countably many TMs, so most languages aren't even recognizable.
+
+### Reductions
+
+To show problem B is undecidable, reduce a known undecidable problem A **to** B: show that a decider for B would give a decider for A. Mapping reduction $A \le_m B$: a computable f with $w \in A \Leftrightarrow f(w) \in B$.
+
+- If $A \le_m B$ and B is decidable, then A is decidable.
+- If $A \le_m B$ and A is undecidable, then B is undecidable.
+
+Example: $HALT_{TM}$ is undecidable because a halting decider would decide $A_{TM}$: first check whether M halts on w; if not, reject; if so, simulate it and return its answer.
+
+### Rice's theorem
+
+**Every non-trivial property of the language recognized by a TM is undecidable.** "Non-trivial" means some TMs have it and some don't; "property of the language" means it depends on L(M), not on M's code. So "is L(M) empty / finite / regular / equal to $\Sigma^*$ / does it contain 101?" are all undecidable.
+
+Not covered by Rice (and decidable): "does M have more than 5 states?", "does M ever move left in its first 100 steps on input w?".
+
+### Other undecidable problems
+
+**Post's correspondence problem**, ambiguity of CFGs, equivalence of CFGs, Hilbert's tenth problem, tiling the plane with given tiles, and whether two programs compute the same function.

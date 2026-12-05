@@ -1,0 +1,47 @@
+---
+title: Turing machines and the Church–Turing thesis
+order: 7
+---
+
+A **Turing machine** has a finite control, an infinite tape (initially the input followed by blanks) and a read/write head that moves left or right. $\delta(q, a) = (q', b, L/R)$: in state q reading a, write b, move, enter q′. It has an accept state and a reject state; it may also **loop forever**.
+
+- The machine **accepts** w if it reaches $q_{accept}$, **rejects** if it reaches $q_{reject}$, otherwise it loops.
+- **Turing-recognizable** (recursively enumerable): some TM accepts exactly the strings in L (may loop on others).
+- **Decidable** (recursive): some TM accepts L and **halts on every input**.
+
+### Example: a TM for $a^nb^n$
+
+Repeatedly cross off the leftmost a (write X) and the leftmost b (write Y):
+
+1. q0: on a, write X, move right → q1. On Y, move right → q3 (all a's used). On blank, accept.
+2. q1: skip a's and Y's to the right; on b, write Y, move left → q2.
+3. q2: skip left over a's and Y's; on X, move right → q0.
+4. q3: skip Y's; on blank accept; otherwise reject.
+
+Simulated: accepts ε, ab, aabb; rejects aab, abb, abab, ba. The machine takes $O(n^2)$ steps because the head shuttles back and forth.
+
+### Variants (all equally powerful)
+
+| Variant | Note |
+|---|---|
+| Multi-tape TM | Simulated by one tape with quadratic slowdown |
+| **Nondeterministic TM** | Simulated by a deterministic TM with breadth-first search of the computation tree (exponential slowdown) |
+| Two-way infinite tape, stay-put moves | Same power |
+| Enumerators | Print the language; equivalent to recognizers |
+| Real programming languages, RAM machines, λ-calculus | Same power |
+
+### Church–Turing thesis
+
+"Every effectively computable function is computable by a Turing machine." It's a thesis, not a theorem (it relates an informal notion to a formal one), but every reasonable model proposed has turned out to be equivalent. Consequence: proving a problem undecidable for TMs means **no program in any language** can solve it.
+
+### Hilbert's tenth problem
+
+Hilbert (1900) asked for a procedure to decide whether a polynomial equation with integer coefficients has an integer solution (a Diophantine equation). Answering required a formal definition of "algorithm" (Church and Turing, 1936). In 1970 Matiyasevich completed the proof that **no such algorithm exists**: the problem is recognizable (try all integer tuples) but undecidable.
+
+### Universal Turing machine
+
+A TM U that takes an encoding ⟨M, w⟩ and simulates M on w. It's the theoretical basis of stored-program computers and interpreters, and the starting point for the halting problem.
+
+### Linear bounded automata
+
+A TM restricted to the tape cells holding the input. LBAs recognize the **context-sensitive** languages (like $a^nb^nc^n$), which sit between CFLs and decidable languages.

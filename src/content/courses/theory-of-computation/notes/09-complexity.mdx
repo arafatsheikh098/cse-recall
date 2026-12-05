@@ -1,0 +1,52 @@
+---
+title: Complexity theory, P vs NP and NP-completeness
+order: 9
+---
+
+Decidable isn't enough; we want **efficient**. Time is measured as a function of input length n on a deterministic single-tape TM (polynomially equivalent to real computers).
+
+### The classes
+
+- **P**: decidable in polynomial time $O(n^k)$ by a deterministic TM. Examples: sorting, shortest paths, MST, matching, 2-SAT, linear programming, primality (AKS, 2002), $A_{CFG}$ via CYK.
+- **NP**: decidable in polynomial time by a **nondeterministic** TM, equivalently, a "yes" answer has a **certificate** checkable in polynomial time. Examples: SAT, Hamiltonian path (certificate: the path), subset sum (the subset), vertex cover, clique, graph colouring, composites (a factor).
+- **co-NP**: "no" answers have polynomial certificates (e.g. tautology: "is this formula true for all assignments?").
+- **EXPTIME**: time $2^{n^k}$. P ⊊ EXPTIME is known (time hierarchy theorem).
+- **PSPACE**: polynomial space. P ⊆ NP ⊆ PSPACE ⊆ EXPTIME.
+
+**P vs NP**: is every problem whose solution can be verified quickly also solvable quickly? Open since 1971 (a Millennium Prize problem). Most researchers believe P ≠ NP; much of cryptography depends on it.
+
+### Polynomial-time reductions and NP-completeness
+
+$A \le_p B$: a polynomial-time computable f with $w \in A \Leftrightarrow f(w) \in B$. If B ∈ P then A ∈ P.
+
+- **NP-hard**: every problem in NP reduces to it.
+- **NP-complete**: NP-hard **and** in NP.
+- If any NP-complete problem is in P, then P = NP.
+
+To prove X NP-complete: (1) show X ∈ NP (give a polynomial verifier); (2) reduce a known NP-complete problem **to** X in polynomial time.
+
+**Cook–Levin theorem** (1971): **SAT is NP-complete**. Any NP machine's computation on w can be encoded as a polynomial-size boolean formula that's satisfiable iff the machine accepts. 3-SAT (clauses of exactly 3 literals) is also NP-complete; 2-SAT is in P.
+
+### Classic reduction chain
+
+<Mermaid code={`graph TD
+  SAT --> 3SAT
+  3SAT --> CLIQUE
+  3SAT --> VC[Vertex cover]
+  3SAT --> HP[Hamiltonian path]
+  3SAT --> SS[Subset sum]
+  CLIQUE --> IS[Independent set]
+  VC --> SC[Set cover]
+  HP --> TSP[TSP decision]
+  SS --> KN[0/1 knapsack decision]
+  3SAT --> COL[3-colouring]`} caption="An arrow A → B means A reduces to B, proving B NP-hard" />
+
+- **Vertex cover**: is there a set of ≤ k vertices touching every edge? From 3-SAT: a gadget edge per variable (pick x or ¬x), a triangle per clause; k = (number of variables) + 2 × (number of clauses). Also: S is a vertex cover iff V − S is an independent set, so VC and independent set reduce to each other, and an independent set in G is a clique in the complement graph.
+- **Hamiltonian path**: from 3-SAT with a "diamond" gadget per variable whose traversal direction encodes true or false, plus clause nodes reachable only if a literal is true.
+- **Subset sum**: given numbers and a target t, is there a subset summing to t? From 3-SAT by encoding variables and clauses as digits of large numbers. Example: from 3, 34, 4, 12, 5, 2 with t = 9, the subsets 4 + 5 and 3 + 4 + 2 work. The $O(nt)$ DP is **pseudo-polynomial** (t is exponential in its bit length), so subset sum is only weakly NP-complete.
+
+### Coping with NP-hard problems
+
+- **Approximation algorithms** with guaranteed ratios: vertex cover 2-approximation (take both endpoints of any uncovered edge), metric TSP 2-approximation (double the MST) and Christofides 1.5, greedy set cover $O(\log n)$. Some problems (general TSP, clique) can't be approximated well unless P = NP.
+- **Probabilistic (randomized) algorithms**: Las Vegas algorithms (always correct, random running time, e.g. randomized quicksort) and Monte Carlo algorithms (fixed time, small error probability, e.g. Miller–Rabin primality testing, Karger's min-cut). Classes **RP**, **BPP**; it's believed BPP = P.
+- Exact exponential algorithms with pruning (backtracking, branch and bound), DP on small parameters (fixed-parameter tractability), heuristics and SAT/ILP solvers that work well in practice.
