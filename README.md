@@ -31,7 +31,7 @@ npm run preview
 ## Quality checks
 
 ```bash
-npm run lint:content   # catches MDX syntax traps ({, }, < in prose)
+npm run lint:content   # catches MDX syntax traps ({, }, < in prose) and YAML syntax errors
 npm run check          # TypeScript + Astro type check
 npm run build          # Zod schemas validate every course file
 npm run check:pages    # with `npm run preview` running: visits every page in your installed

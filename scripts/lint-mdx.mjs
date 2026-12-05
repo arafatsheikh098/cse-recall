@@ -1,14 +1,21 @@
-// Flags characters that MDX parses as JSX/expressions when they appear in prose:
-// a bare `{` / `}` or a `<` that isn't the start of a tag. Code, math and
-// component props are skipped. Run: npm run lint:content
+// Content linter. Run: npm run lint:content
+// 1. MDX: flags characters that MDX parses as JSX/expressions when they appear
+//    in prose: a bare `{` / `}` or a `<` that isn't the start of a tag. Code,
+//    math and component props are skipped.
+// 2. YAML: parses every flashcard/quiz/interview file so syntax errors (such as
+//    an unquoted "key: value" inside a question) are reported with a line number.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { parse } from 'yaml';
 
 const root = new URL('../src/content/courses/', import.meta.url).pathname;
 const files = [];
+const yamlFiles = [];
 const walk = (d) => readdirSync(d).forEach((f) => {
   const p = join(d, f);
-  statSync(p).isDirectory() ? walk(p) : p.endsWith('.mdx') && files.push(p);
+  if (statSync(p).isDirectory()) walk(p);
+  else if (p.endsWith('.mdx')) files.push(p);
+  else if (p.endsWith('.yaml')) yamlFiles.push(p);
 });
 walk(root);
 
@@ -34,8 +41,18 @@ for (const file of files) {
     }
   });
 }
+for (const file of yamlFiles) {
+  try {
+    parse(readFileSync(file, 'utf8'));
+  } catch (e) {
+    problems++;
+    const pos = e.linePos?.[0];
+    console.log(`${file.replace(root, '')}:${pos ? `${pos.line}:${pos.col}` : '?'}  YAML: ${e.message.split('\n')[0]} → quote the text or use a |- block scalar`);
+  }
+}
+
 if (problems) {
   console.log(`\n${problems} problem(s).`);
   process.exit(1);
 }
-console.log(`MDX lint: ${files.length} files OK`);
+console.log(`Content lint: ${files.length} MDX + ${yamlFiles.length} YAML files OK`);

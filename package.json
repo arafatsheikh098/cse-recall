@@ -39,6 +39,7 @@
     "@types/node": "^26.6.11",
     "pagefind": "^1.6.0",
     "playwright-core": "^1.65.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1"
   }
 }
