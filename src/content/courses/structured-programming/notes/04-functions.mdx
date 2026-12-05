@@ -1,0 +1,87 @@
+---
+title: Functions, scope and storage classes
+order: 4
+---
+
+```c
+int max(int a, int b);                 // prototype (declaration): lets the compiler check calls
+
+int main(void) {
+    printf("%d\n", max(3, 9));         // call with actual arguments
+}
+
+int max(int a, int b) {                // definition with formal parameters
+    return a > b ? a : b;
+}
+```
+
+Benefits of functions: reuse, modularity, readability, easier testing (divide and conquer, top-down design).
+
+### Call by value
+
+C **always** passes arguments by value: the function gets copies. To let a function change the caller's variable, pass its **address** (often called "call by reference" in C courses):
+
+```c
+void swapv(int a, int b) { int t = a; a = b; b = t; }        // swaps copies only
+void swapp(int *a, int *b) { int t = *a; *a = *b; *b = t; }  // swaps through pointers
+int m = 1, n = 2;
+swapv(m, n);    // m = 1, n = 2
+swapp(&m, &n);  // m = 2, n = 1
+```
+
+Arrays are the exception in practice: an array argument decays to a pointer to its first element, so the function can modify the caller's array.
+
+### Scope and lifetime
+
+- **Block scope**: declared inside `{ }`; visible from the declaration to the end of the block. An inner variable **shadows** an outer one with the same name.
+- **File scope** (global): declared outside all functions; visible to the rest of the file.
+
+### Storage classes
+
+| Class | Where stored | Default value | Lifetime | Scope / linkage |
+|---|---|---|---|---|
+| `auto` (default for locals) | Stack | **Garbage** (indeterminate) | Block | Block |
+| `register` | CPU register (hint only) | Garbage | Block | Block; can't take its address |
+| `static` (local) | Data segment | **0** | **Whole program** | Block; keeps its value between calls |
+| `static` (global/function) | Data segment | 0 | Whole program | **This file only** (internal linkage) |
+| `extern` | Data segment | 0 | Whole program | Declares a global defined in another file |
+
+```c
+int counter(void) { static int n = 0; return ++n; }   // n initialized once
+counter(); counter(); counter();   // returns 1, then 2, then 3
+```
+
+### Memory layout of a C program
+
+| Segment | Contains |
+|---|---|
+| Text (code) | Machine instructions (read-only) |
+| Data | Initialized globals and statics |
+| BSS | Uninitialized globals and statics (zeroed) |
+| Heap | `malloc`ed memory; grows upward |
+| Stack | Function frames: locals, parameters, return addresses; grows downward |
+
+### Recursion
+
+A function that calls itself, with a **base case** that stops the recursion and a **recursive case** that moves toward it. Each call gets its own stack frame; too deep → stack overflow.
+
+```c
+int fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }       // fact(5) = 120
+int fib(int n)  { return n < 2 ? n : fib(n - 1) + fib(n - 2); } // fib(10) = 55, but O(2^n) calls
+int gcd(int a, int b) { return b == 0 ? a : gcd(b, a % b); }    // gcd(48, 18) = 6 (Euclid)
+int sumDigits(int n) { return n == 0 ? 0 : n % 10 + sumDigits(n / 10); }   // 1234 → 10
+```
+
+**Tower of Hanoi** with n disks needs $2^n - 1$ moves (n = 4 → 15).
+
+| Recursion | Iteration |
+|---|---|
+| Elegant for naturally recursive problems (trees, divide and conquer) | Usually faster, constant stack |
+| Uses stack frames; risk of stack overflow | No call overhead |
+| Can repeat work (naive Fibonacci) | |
+
+**Tail recursion**: the recursive call is the last operation, so compilers can turn it into a loop.
+
+### Variadic and library functions
+
+`printf` takes a variable number of arguments (`<stdarg.h>`). Useful headers: `<math.h>` (`sqrt`, `pow`, `fabs`, `ceil`, `floor`; link with `-lm` on Linux), `<string.h>`, `<ctype.h>` (`isdigit`, `toupper`), `<stdlib.h>` (`malloc`, `atoi`, `rand`, `qsort`, `exit`).

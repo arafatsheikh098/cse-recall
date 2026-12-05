@@ -1,0 +1,83 @@
+---
+title: Arrays and strings
+order: 5
+---
+
+### Arrays
+
+A fixed-size block of elements of one type, stored **contiguously**, indexed from 0.
+
+```c
+int arr[5] = {10, 20, 30, 40, 50};
+sizeof(arr)                     // 20 bytes (5 × 4)
+sizeof(arr) / sizeof(arr[0])    // 5 elements (works only where arr is a real array)
+int partial[5] = {1, 2};        // remaining elements are 0: {1, 2, 0, 0, 0}
+int zeros[100] = {0};           // all zero
+```
+
+- **No bounds checking**: `arr[5]` reads/writes past the end silently (undefined behaviour).
+- An uninitialized **local** array contains garbage; a global/static one is all zeros.
+- Address of element i: `base + i × sizeof(element)`.
+
+### Passing arrays to functions
+
+```c
+void arrsize(int a[]) { printf("%zu", sizeof(a)); }   // prints 8: a is really an int*
+void printAll(const int *a, int n) { for (int i = 0; i < n; i++) printf("%d ", a[i]); }
+```
+
+The array **decays** to a pointer to its first element, so the length must be passed separately, and the function can modify the original elements (use `const` to prevent that).
+
+### Two-dimensional arrays
+
+```c
+int mat[2][3] = {{1, 2, 3}, {4, 5, 6}};   // stored row-major: 1 2 3 4 5 6
+mat[1][2]            // 6
+*(*(mat + 1) + 1)    // 5   (row 1, column 1)
+*(mat[0] + 2)        // 3
+```
+
+Address of `mat[i][j]` = base + (i × columns + j) × element size. A function parameter must give every dimension except the first: `void f(int m[][3], int rows)`.
+
+### Strings
+
+A C string is a `char` array ending with the **null character** `'\0'`.
+
+```c
+char s1[] = "hello";    // array of 6 chars (5 + '\0'); modifiable
+char *s2 = "hello";     // pointer to a string literal (read-only; modifying it is UB)
+sizeof(s1)  // 6        strlen(s1)  // 5        sizeof(s2)  // 8 (pointer size)
+printf("%s", s1 + 2);   // "llo": printing starts at the given address
+```
+
+| Function (`<string.h>`) | Does | Danger |
+|---|---|---|
+| `strlen(s)` | Length, not counting `'\0'` | O(n) each call |
+| `strcpy(d, s)` / `strncpy` | Copy | No size check → overflow |
+| `strcat(d, s)` / `strncat` | Append | Destination must have room |
+| `strcmp(a, b)` | Negative, 0 or positive (lexicographic) | Don't compare strings with `==` |
+| `strchr`, `strstr` | Find a char / substring | |
+| `sprintf` / `snprintf` | Format into a buffer | Prefer `snprintf` (bounded) |
+
+```c
+char s3[10] = "abc";
+strcat(s3, "de");                  // "abcde", strlen 5
+strcmp("apple", "banana") < 0      // true: 'a' < 'b'
+```
+
+### Classic string programs
+
+```c
+int len(const char *s) { int n = 0; while (s[n]) n++; return n; }
+
+void reverse(char *s) {
+    for (int i = 0, j = strlen(s) - 1; i < j; i++, j--) { char t = s[i]; s[i] = s[j]; s[j] = t; }
+}
+
+int isPalindrome(const char *s) {
+    for (int i = 0, j = strlen(s) - 1; i < j; i++, j--) if (s[i] != s[j]) return 0;
+    return 1;
+}
+// Count vowels: loop and test tolower(c) against "aeiou".
+// Uppercase:    s[i] - 32 for 'a'..'z', or toupper().
+```
