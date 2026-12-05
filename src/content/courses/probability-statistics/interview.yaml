@@ -1,0 +1,103 @@
+questions:
+  - q: Mean vs median. Which would you report for salaries or API response times, and why?
+    a: |-
+      The **median**, because both are right-skewed: a few huge values pull the mean far above the typical case. The median is robust to outliers. For latency, engineers report percentiles (p50, p95, p99) because the tail is what users notice and the mean hides it.
+
+      Report the mean when you need totals (mean × count = total cost) or when data is roughly symmetric.
+    followUp: |-
+      How would you compute p99 latency over a stream of millions of requests? (Approximate quantile sketches such as t-digest or HDR histograms, rather than sorting everything.)
+    tags: [location]
+
+  - q: Does correlation imply causation? Give an example.
+    a: |-
+      No. A correlation can come from a **confounder** (ice-cream sales and drowning both rise in summer), **reverse causation** (hospitals have sick people), selection bias, or chance across many comparisons. Pearson's r also only measures linear association: r = 0 doesn't mean "unrelated".
+
+      To claim causation you need a randomized controlled experiment (an A/B test), or careful causal methods on observational data (controlling for confounders, instrumental variables, difference-in-differences).
+    followUp: |-
+      How does an A/B test establish causation? (Random assignment makes the groups equal on average in every confounder, so the only systematic difference is the treatment.)
+    tags: [correlation]
+
+  - q: Explain linear regression and how you'd judge whether the fit is good.
+    a: |-
+      Least squares picks the line ŷ = a + bx minimizing the sum of squared residuals; b = Cov(x, y)/Var(x) and the line passes through the means. Judge the fit by:
+      - **R²**: the fraction of variance explained (adjusted R² when comparing models with different numbers of predictors)
+      - **Residual plots**: no curvature or funnel shape (non-linearity, unequal variance)
+      - **Coefficient standard errors and p-values**, and out-of-sample error (cross-validation) for prediction
+
+      Watch for outliers with high leverage, extrapolation beyond the data, and multicollinearity in multiple regression.
+    followUp: |-
+      Why squared errors rather than absolute errors? (They're differentiable with a closed-form solution and correspond to maximum likelihood under normal noise; absolute errors are more robust to outliers.)
+    tags: [regression]
+
+  - q: A test for a rare disease is 99 % accurate. Someone tests positive. How worried should they be?
+    a: |-
+      It depends on the base rate. Say prevalence is 1 %, sensitivity 99 %, and the false-positive rate 5 %. Per 10,000 people: 100 are sick and 99 test positive; 9,900 are healthy and 495 test positive. So P(sick | positive) = 99/594 ≈ **17 %**.
+
+      That's Bayes' theorem: posterior ∝ likelihood × prior. A low prior dominates. A second independent positive test raises it to about 80 %. The same reasoning applies to fraud alerts and intrusion detection: rare events create mostly false alarms unless the false-positive rate is very low.
+    followUp: |-
+      How does this relate to precision and recall? (Sensitivity is recall; P(sick | positive) is precision, which falls as the positive class gets rarer.)
+    tags: [probability]
+
+  - q: How does a naive Bayes spam filter work?
+    a: |-
+      It applies Bayes' theorem: P(spam | words) ∝ P(spam) × ∏ P(wordᵢ | spam), with the "naive" assumption that words are conditionally independent given the class. Training counts word frequencies in spam and ham; Laplace smoothing (add 1) avoids zero probabilities for unseen words; sums of log-probabilities avoid underflow. Classify as spam if its score beats ham's.
+
+      Despite the unrealistic independence assumption it works well because ranking only needs the right ordering, not calibrated probabilities. It's fast, needs little data and is a strong baseline for text classification.
+    followUp: |-
+      Why use logarithms? (Multiplying hundreds of small probabilities underflows to 0; adding logs is numerically stable.)
+    tags: [probability]
+
+  - q: Explain the central limit theorem and why it matters.
+    a: |-
+      The average of many independent observations is approximately normal, with mean μ and standard deviation σ/√n, regardless of the original distribution (if its variance is finite). The approximation usually works from n ≈ 30, sooner for symmetric data.
+
+      It's why z and t confidence intervals and many hypothesis tests work for non-normal data, why measurement errors (sums of many small effects) look normal, and why the error of an average shrinks like 1/√n: four times the data halves the error. In A/B tests it lets you compare conversion rates with a normal approximation.
+    followUp: |-
+      When does the CLT fail? (Heavy-tailed distributions with infinite variance like Cauchy, strong dependence between observations, or small samples from very skewed data.)
+    tags: [inference]
+
+  - q: What exactly does a 95 % confidence interval mean?
+    a: |-
+      If you repeated the sampling many times and built an interval each time, about 95 % of those intervals would contain the true parameter. The parameter is fixed; the interval is random. For a single computed interval, you can't say there's a 95 % probability the parameter is inside it (that's a Bayesian credible interval).
+
+      Width depends on the confidence level, the variability and n (width ∝ 1/√n). A 95 % CI that excludes a value corresponds to rejecting that value in a two-sided test at α = 0.05.
+    followUp: |-
+      How would you size an A/B test? (Choose the minimum detectable effect, significance level and power, then solve for n; smaller effects need quadratically more users.)
+    tags: [inference]
+
+  - q: Binomial, Poisson or exponential. Which distribution models what?
+    a: |-
+      - **Binomial(n, p)**: number of successes in a fixed number of independent yes/no trials (defective items in a batch, clicks out of n impressions).
+      - **Poisson(λ)**: number of events in a fixed interval when they happen independently at a constant rate (requests per second, errors per page). Mean = variance = λ; approximates the binomial for large n and small p.
+      - **Exponential(λ)**: time between Poisson events (time to the next request, time to failure for components without wear-out). Memoryless.
+      - **Normal**: sums and averages of many effects (CLT), measurement noise.
+    followUp: |-
+      Requests arrive at 3 per second. What's the chance of none in a second, and the mean gap between requests? (e⁻³ ≈ 0.05; 1/3 second.)
+    tags: [distributions]
+
+  - q: What is a Markov chain? Give a real CS application.
+    a: |-
+      A random process where the next state depends only on the current state, described by a transition matrix P. n-step probabilities are Pⁿ, and an irreducible, aperiodic chain settles into a unique stationary distribution π with πP = π.
+
+      Applications: **PageRank** (π of a random surfer who follows links and sometimes teleports; the teleport makes the chain ergodic), text generation and autocomplete (n-gram models), hidden Markov models in speech recognition, MCMC sampling in Bayesian statistics, and modelling system states (up/down, queue lengths) for reliability and performance.
+    followUp: |-
+      Why does PageRank add a damping factor? (Without teleportation, dead ends and closed groups of pages make the chain reducible or trap probability, so π isn't unique.)
+    tags: [markov]
+
+  - q: Explain Little's law and use it for capacity planning.
+    a: |-
+      L = λW: the average number of items in a stable system equals the arrival rate times the average time each spends inside. It holds for almost any queueing discipline and distribution.
+
+      Example: a service gets 200 requests per second and each takes 50 ms end to end, so about 200 × 0.05 = **10** requests are in flight on average. You need at least that many concurrent workers or connections, plus headroom for bursts. It also works in reverse: if a queue holds 1,000 messages and you drain 100 per second, each waits about 10 seconds.
+    followUp: |-
+      What happens to latency as utilization approaches 100 %? (In M/M/1, W = 1/(μ − λ) grows without bound; at 90 % load the average time is 10× the service time.)
+    tags: [queueing]
+
+  - q: Why do queues explode near full utilization, and what can you do about it?
+    a: |-
+      In M/M/1 the mean number in the system is ρ/(1 − ρ): 1 at 50 % load, 4 at 80 %, 9 at 90 %, 19 at 95 %. Random bursts arrive faster than the server can recover when there's little spare capacity. The Pollaczek–Khinchine formula shows variability in service time also adds waiting: deterministic service halves the queue compared with exponential.
+
+      Remedies: keep utilization moderate (e.g. under 70–80 %), add servers and share one queue (pooling beats separate queues), reduce service-time variance, limit queue length and shed load (M/M/1/K blocking), and use autoscaling triggered before saturation.
+    followUp: |-
+      Is one queue feeding two servers better than two separate queues? (Yes: with a shared queue no server idles while customers wait in the other line, so mean waiting time drops.)
+    tags: [queueing]
