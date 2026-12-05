@@ -1,0 +1,176 @@
+questions:
+  - q: What is time complexity, and why do we use Big-O instead of measuring seconds?
+    a: |-
+      Time complexity describes how the number of basic operations grows with input size n. Seconds depend on hardware, language and load; Big-O captures the **growth rate**, which decides whether an algorithm scales. An O(n log n) algorithm beats an O(n²) one for large n regardless of the machine.
+
+      I usually quote the worst case, and mention average case when it differs (quicksort, hash tables).
+    followUp: |-
+      What's amortized complexity? (Average cost per operation over a worst-case sequence, e.g. dynamic array append is O(1) amortized.)
+    tags: [analysis]
+
+  - q: Explain the master theorem with an example.
+    a: |-
+      For $T(n) = aT(n/b) + f(n)$, compare the work at the root, $f(n)$, with the work at the leaves, $n^{\log_b a}$. If the leaves dominate, $T = \Theta(n^{\log_b a})$; if they're equal (up to logs), multiply by $\log n$; if the root dominates, $T = \Theta(f(n))$.
+
+      Merge sort: $a = 2, b = 2$, $n^{\log_2 2} = n = f(n)$ → $\Theta(n \log n)$.
+    followUp: |-
+      Solve $T(n) = T(n-1) + n$. (Not master form; unroll to $\Theta(n^2)$.)
+    tags: [recurrences]
+
+  - q: Merge sort vs quicksort. Which would you use, and when?
+    a: |-
+      **Quicksort**: in place, cache-friendly, usually fastest for in-memory arrays; average O(n log n) but O(n²) worst case, and not stable. Randomized pivots or introsort fix the worst case in practice.
+
+      **Merge sort**: guaranteed O(n log n), **stable**, but needs O(n) extra space. Preferred for linked lists, external sorting of huge files, and when stability matters.
+
+      Real libraries mix them: C++ `std::sort` is introsort; Java and Python sort objects with Timsort (merge + insertion, stable).
+    followUp: |-
+      How would you sort 100 GB of data with 4 GB of RAM? (External merge sort: sort 4 GB chunks, write runs to disk, then k-way merge with a heap.)
+    tags: [sorting]
+
+  - q: How do you decide whether a problem needs greedy or dynamic programming?
+    a: |-
+      Try to prove the greedy choice is always safe (exchange argument). If I can find a counter-example where the locally best choice leads to a worse total, greedy fails and I need DP, which explores all choices via subproblems.
+
+      Example: coin change with {1, 5, 10} works greedily, but {1, 3, 4} for 6 doesn't (greedy 3 coins, optimal 2). Fractional knapsack is greedy; 0/1 knapsack is DP.
+    followUp: |-
+      Prove greedy activity selection is optimal. (Exchange: replace the first activity of any optimal solution with the earliest-finishing one; still valid, same count.)
+    tags: [greedy, dp]
+
+  - q: What is dynamic programming? Walk me through how you'd design a DP solution.
+    a: |-
+      DP solves problems with overlapping subproblems and optimal substructure by solving each subproblem once and storing it.
+
+      My steps: (1) define the state in words, e.g. `dp[i]` = min coins for amount i; (2) write the transition, `dp[i] = 1 + min(dp[i − c])`; (3) base cases, `dp[0] = 0`; (4) the evaluation order; (5) where the answer is. Complexity = states × transition cost. Then optimize space if only the previous row is needed.
+    followUp: |-
+      Memoization or tabulation, which do you prefer? (Memoization is quicker to write and skips unneeded states; tabulation avoids recursion depth limits and allows rolling arrays.)
+    tags: [dp]
+
+  - q: Solve the 0/1 knapsack problem and state its complexity.
+    a: |-
+      `dp[c]` = best value with capacity c. For each item (v, w), loop c from W down to w: `dp[c] = max(dp[c], v + dp[c − w])`. Going **downward** ensures each item is used at most once. O(nW) time, O(W) space.
+
+      It's pseudo-polynomial: if W is huge (say 10¹⁸), this fails; then use meet-in-the-middle for small n, or DP over values instead of weights.
+    followUp: |-
+      How does the loop change for unbounded knapsack? (Iterate c upward so an item can be reused.)
+    tags: [dp]
+
+  - q: Explain Dijkstra's algorithm. Why doesn't it work with negative weights?
+    a: |-
+      Keep tentative distances in a min-heap. Repeatedly pop the closest unfinalized vertex, finalize it, and relax its edges. O((V + E) log V).
+
+      Correctness relies on: once the closest vertex is popped, no other path can make it shorter, because every other path would go through a vertex at least as far away and edges only add distance. A negative edge breaks that, since a later path could be shorter. Use Bellman-Ford instead.
+    followUp: |-
+      Could you just add a constant to every edge to make them non-negative? (No: paths with more edges get penalized more, which changes which path is shortest. Johnson's algorithm reweights correctly using potentials.)
+    tags: [shortest-paths]
+
+  - q: Compare Dijkstra, Bellman-Ford and Floyd-Warshall.
+    a: |-
+      - **Dijkstra**: single source, non-negative weights, O((V + E) log V), greedy.
+      - **Bellman-Ford**: single source, negative weights allowed, detects negative cycles, O(VE), DP.
+      - **Floyd-Warshall**: all pairs, O(V³), simple triple loop; good for dense graphs and small V (≤ ~400).
+
+      For all pairs on a sparse graph with non-negative weights, running Dijkstra from every vertex (O(VE log V)) beats Floyd-Warshall.
+    followUp: |-
+      Where is Bellman-Ford used in networking? (Distance-vector routing such as RIP.)
+    tags: [shortest-paths]
+
+  - q: Kruskal vs Prim for minimum spanning trees?
+    a: |-
+      Both are greedy and rely on the cut property. **Kruskal** sorts all edges and adds the next lightest edge that doesn't form a cycle, using union-find: O(E log E), good for sparse graphs and when edges come as a list. **Prim** grows one tree from a start vertex using a priority queue: O(E log V), or O(V²) with an array, which is better for dense graphs.
+    followUp: |-
+      How would you split points into k clusters using an MST? (Run Kruskal and stop when k components remain, i.e. remove the k − 1 heaviest MST edges.)
+    tags: [mst]
+
+  - q: BFS vs DFS. When would you choose each?
+    a: |-
+      Both are O(V + E). **BFS** (queue) explores by distance, so it gives shortest paths in unweighted graphs and level-order processing (e.g. minimum moves in a grid). **DFS** (stack/recursion) goes deep, and it's the basis of cycle detection, topological sort, SCCs, bridges and articulation points, and backtracking.
+
+      Memory: BFS holds a whole frontier (can be wide); DFS holds the current path (can hit recursion limits on deep graphs).
+    followUp: |-
+      How do you detect a cycle in an undirected vs a directed graph? (Undirected: DFS finding a visited vertex that isn't the parent, or union-find. Directed: a back edge to a vertex on the current recursion stack, or Kahn's algorithm leaving vertices unprocessed.)
+    tags: [graphs]
+
+  - q: What is a topological sort and where is it used?
+    a: |-
+      A linear order of a DAG's vertices where every edge u → v has u before v. Uses: task and build scheduling (make, package managers), course prerequisites, spreadsheet recalculation, compiler instruction scheduling.
+
+      Kahn's algorithm: start with in-degree-0 vertices, remove them and their edges, repeat. If not all vertices get output, there's a cycle. Alternatively, reverse DFS finish order.
+    followUp: |-
+      How would you detect a circular dependency among packages? (Run Kahn's algorithm; leftover vertices are on or behind a cycle.)
+    tags: [graphs]
+
+  - q: What does NP-complete mean? Give examples.
+    a: |-
+      NP is the set of decision problems whose "yes" answers can be **verified** in polynomial time. A problem is NP-complete if it's in NP and every NP problem reduces to it in polynomial time; they're the hardest problems in NP. Examples: SAT, 3-SAT, vertex cover, clique, Hamiltonian cycle, subset sum, the decision version of TSP.
+
+      If any NP-complete problem had a polynomial algorithm, P would equal NP. That's an open question, widely believed false.
+    followUp: |-
+      In practice, what do you do when you face an NP-hard problem? (Small n: exact exponential/DP or branch and bound. Special structure: polynomial special cases. Otherwise approximation algorithms with guarantees, or heuristics like local search and simulated annealing.)
+    tags: [np]
+
+  - q: Find two numbers in an array that sum to a target.
+    a: |-
+      Brute force checks all pairs, O(n²). Better: one pass with a hash map from value to index. For each x, if `target − x` is in the map, return the pair; otherwise insert x. **O(n) time, O(n) space.**
+
+      If the array is sorted (or I may sort it and indices don't matter), use two pointers from both ends: O(n) time, O(1) extra space.
+    followUp: |-
+      Extend to three numbers summing to zero. (Sort, fix one element, two-pointer the rest: O(n²), skipping duplicates.)
+    tags: [patterns]
+
+  - q: Find the k largest elements in a stream of n numbers.
+    a: |-
+      Keep a **min-heap of size k**. For each number, push it; if the heap exceeds k, pop the smallest. The heap holds the k largest. **O(n log k)** time, O(k) space, works on streams.
+
+      If all data is in memory and order doesn't matter, quickselect finds the k-th largest in O(n) average, then partition around it.
+    followUp: |-
+      How about the median of a stream? (Two heaps: a max-heap for the lower half and a min-heap for the upper half, kept balanced. O(log n) per insert, O(1) median.)
+    tags: [patterns, heaps]
+
+  - q: How would you find the longest increasing subsequence?
+    a: |-
+      O(n²) DP: `dp[i]` = length of the LIS ending at i = 1 + max `dp[j]` for earlier j with a smaller value.
+
+      O(n log n): keep an array `tails` where `tails[k]` is the smallest tail of an increasing subsequence of length k + 1. For each x, binary-search the first tail ≥ x and replace it (or append). The length of `tails` is the answer. It works because keeping tails small leaves the most room to extend.
+    followUp: |-
+      Does `tails` itself hold a valid LIS? (No, only its length is correct. Store parent pointers to rebuild the sequence.)
+    tags: [dp]
+
+  - q: Explain backtracking with the N-Queens problem.
+    a: |-
+      Place queens row by row. For each row, try each column; skip it if the column or either diagonal is already used (sets keyed by `c`, `r − c`, `r + c` give O(1) checks). Recurse to the next row; on return, remove the queen (backtrack). Reaching row n means one full solution.
+
+      Pruning makes it far faster than trying all $n^n$ placements; 8-Queens has 92 solutions.
+    followUp: |-
+      How do backtracking and branch and bound differ? (Backtracking prunes on constraint violation; branch and bound also prunes when an optimistic bound can't beat the best solution so far, used for optimization.)
+    tags: [backtracking]
+
+  - q: What's the difference between divide and conquer and dynamic programming?
+    a: |-
+      Both split a problem into subproblems. In divide and conquer the subproblems are **independent** (merge sort's halves never overlap), so plain recursion is efficient. In DP the subproblems **overlap**, so naive recursion repeats work exponentially (Fibonacci); DP stores each answer once.
+    followUp: |-
+      Is binary search DP or divide and conquer? (Divide and conquer, technically "decrease and conquer": one subproblem, no overlap.)
+    tags: [dp, divide-conquer]
+
+  - q: How do you detect a cycle in a linked list, and find where it starts?
+    a: |-
+      **Floyd's tortoise and hare**: slow moves 1 step, fast moves 2. If they meet, there's a cycle; if fast reaches null, there isn't. O(n) time, O(1) space.
+
+      To find the start, reset one pointer to the head and move both one step at a time; they meet at the cycle's entry. That's because the distance from head to entry equals the distance from the meeting point to the entry (mod cycle length).
+    followUp: |-
+      How do you find the cycle's length? (After meeting, keep one pointer fixed and count steps until the other returns.)
+    tags: [patterns]
+
+  - q: Given a sorted, rotated array, find a target in O(log n).
+    a: |-
+      Modified binary search. At each step one half of `[lo, mid]` or `[mid, hi]` is sorted (compare `a[lo]` with `a[mid]`). If the target lies inside the sorted half's range, search there; otherwise search the other half. O(log n), O(1) space (duplicates can force O(n) in the worst case).
+    followUp: |-
+      Find the rotation point (minimum element). (Binary search comparing `a[mid]` with `a[hi]`: if greater, the minimum is right of mid.)
+    tags: [divide-conquer, patterns]
+
+  - q: Merge overlapping intervals.
+    a: |-
+      Sort intervals by start time. Walk through them: if the current interval starts at or before the last merged interval's end, extend that end to the max of both; otherwise start a new merged interval. O(n log n) for the sort, O(n) for the scan.
+    followUp: |-
+      Minimum number of meeting rooms needed? (Sort by start; keep a min-heap of end times; pop rooms that have ended; the heap's max size is the answer. Or sweep sorted starts and ends with two pointers.)
+    tags: [patterns, greedy]
