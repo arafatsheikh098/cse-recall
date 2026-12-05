@@ -1,0 +1,330 @@
+questions:
+  - q: Which SDLC model is explicitly risk-driven?
+    options: [Waterfall, Spiral, V-model, RAD]
+    answer: 1
+    explanation: |-
+      Each loop of Boehm's spiral model begins by identifying and resolving risks, often with prototypes. Waterfall and V-model are plan-driven; RAD is driven by speed and reuse.
+    difficulty: easy
+    tags: [process]
+  - q: Which model pairs each development phase with a corresponding testing phase?
+    options: [Spiral, Incremental, V-model, Prototyping]
+    answer: 2
+    explanation: |-
+      The V-model maps requirements to acceptance testing, system design to system testing, architecture to integration testing and module design to unit testing.
+    difficulty: easy
+    tags: [process]
+  - q: A client can't describe the screens they want for a new system. Which model fits best?
+    options: [Waterfall, Prototyping, V-model, Big bang]
+    answer: 1
+    explanation: |-
+      Prototyping lets users react to something concrete, which is the best way to discover unclear requirements, especially for user interfaces.
+    difficulty: easy
+    tags: [process]
+  - q: What is the main disadvantage of the waterfall model?
+    options: [Too much customer involvement, Requirement errors are found late and change is costly, It produces no documentation, It needs a risk expert]
+    answer: 1
+    explanation: |-
+      Waterfall finishes each phase before the next, so misunderstood requirements surface only during testing or delivery, when fixing them is expensive.
+    difficulty: easy
+    tags: [process]
+  - q: Which of these is NOT one of the four values of the Agile Manifesto?
+    options: [Individuals and interactions over processes and tools, Working software over comprehensive documentation, Following a plan over responding to change, Customer collaboration over contract negotiation]
+    answer: 2
+    explanation: |-
+      The manifesto says the opposite: responding to change over following a plan.
+    difficulty: easy
+    tags: [agile]
+  - q: In Scrum, who is responsible for ordering the product backlog?
+    options: [Scrum master, Product owner, Project manager, Development team lead]
+    answer: 1
+    explanation: |-
+      The product owner owns the backlog and decides priority to maximize value. The scrum master coaches the process; Scrum has no project manager role.
+    difficulty: easy
+    tags: [agile]
+  - q: What is the time box of the daily scrum?
+    options: [5 minutes, 15 minutes, 1 hour, One sprint]
+    answer: 1
+    explanation: |-
+      The daily scrum is 15 minutes, for the developers to inspect progress toward the sprint goal and plan the next day.
+    difficulty: easy
+    tags: [agile]
+  - q: A team completed 24, 30 and 27 story points in its last three sprints. What is a reasonable velocity for planning?
+    options: ["24", "27", "30", "81"]
+    answer: 1
+    explanation: |-
+      Velocity is usually the average of recent sprints: (24 + 30 + 27) / 3 = 27 points.
+    difficulty: medium
+    tags: [agile]
+  - q: Which practice belongs to Extreme Programming (XP)?
+    options: [Big design up front, Pair programming, Formal Fagan inspections only, Phase sign-off gates]
+    answer: 1
+    explanation: |-
+      XP practices include pair programming, TDD, continuous integration, refactoring and small releases. The others are plan-driven practices.
+    difficulty: easy
+    tags: [agile]
+  - q: Every change that passes the automated pipeline is released to production automatically. This is
+    options: [Continuous integration, Continuous delivery, Continuous deployment, Regression testing]
+    answer: 2
+    explanation: |-
+      Continuous deployment releases automatically. Continuous delivery keeps every change releasable but a human triggers the release; CI is merging and testing often.
+    difficulty: medium
+    tags: [agile]
+  - q: Which feasibility study asks "Will the users and the organization actually use this system?"
+    options: [Technical, Economic, Operational, Legal]
+    answer: 2
+    explanation: |-
+      Operational feasibility checks user acceptance, fit with business processes and management support.
+    difficulty: easy
+    tags: [feasibility]
+  - q: In a DFD, which flow is NOT allowed?
+    options: [Entity to process, Process to data store, Data store directly to another data store, Process to process]
+    answer: 2
+    explanation: |-
+      Data can't move between two stores (or two external entities) without a process transforming it.
+    difficulty: medium
+    tags: [feasibility, modeling]
+  - q: A level-0 DFD is also called
+    options: [Context diagram, Activity diagram, Structure chart, ER diagram]
+    answer: 0
+    explanation: |-
+      The context diagram shows the whole system as one process with its external entities.
+    difficulty: easy
+    tags: [feasibility, modeling]
+  - q: Which is a non-functional requirement?
+    options: [The user can add items to a cart, The system emails an invoice after payment, 95 % of pages load within 2 seconds, Admins can block a user]
+    answer: 2
+    explanation: |-
+      Response time is a quality constraint (performance). The others describe services the system provides.
+    difficulty: easy
+    tags: [requirements]
+  - q: Which requirement is the hardest to verify as written?
+    options: ["The system shall be user-friendly.", "Passwords must be at least 8 characters.", "The report is generated within 5 seconds.", "The system supports 500 concurrent users."]
+    answer: 0
+    explanation: |-
+      "User-friendly" has no measurable criterion. Rewrite it measurably, e.g. "new users complete checkout within 3 minutes without help".
+    difficulty: medium
+    tags: [requirements]
+  - q: Observing users in their workplace to discover how they really work is called
+    options: [Interviewing, Ethnography, Prototyping, Inspection]
+    answer: 1
+    explanation: |-
+      Ethnography is observational and reveals implicit requirements people don't mention in interviews.
+    difficulty: easy
+    tags: [requirements]
+  - q: '"Pay fine" happens only when a returned book is late. Its relationship to "Return book" is'
+    options: [include, extend, generalization, association]
+    answer: 1
+    explanation: |-
+      Extend models optional or conditional behaviour. Include is for behaviour that always happens.
+    difficulty: medium
+    tags: [requirements, modeling]
+  - q: A risk has a 20 % probability and would cost 80,000 Tk. Its risk exposure is
+    options: ["4,000 Tk", "16,000 Tk", "80,000 Tk", "400,000 Tk"]
+    answer: 1
+    explanation: |-
+      Exposure = probability × loss = 0.2 × 80,000 = 16,000 Tk.
+    difficulty: easy
+    tags: [management]
+  - q: Cross-training team members so a resignation won't stall the project is a risk
+    options: [Avoidance strategy, Minimization strategy, Acceptance strategy, Identification step]
+    answer: 1
+    explanation: |-
+      It doesn't stop people leaving (avoidance); it reduces the impact if someone does (minimization).
+    difficulty: medium
+    tags: [management]
+  - q: How many communication paths exist in a team of 6?
+    options: ["6", "12", "15", "30"]
+    answer: 2
+    explanation: |-
+      n(n − 1)/2 = 6 × 5 / 2 = 15.
+    difficulty: easy
+    tags: [management]
+  - q: '"Adding manpower to a late software project makes it later" is'
+    options: [Lehman's law, Brooks's law, Conway's law, Parkinson's law]
+    answer: 1
+    explanation: |-
+      Fred Brooks, The Mythical Man-Month. New people need training and add communication overhead.
+    difficulty: easy
+    tags: [management]
+  - q: An activity has optimistic 2, most likely 5 and pessimistic 14 days. Its PERT expected time is
+    options: ["5 days", "6 days", "7 days", "21 days"]
+    answer: 1
+    explanation: |-
+      (2 + 4 × 5 + 14) / 6 = 36 / 6 = 6 days.
+    difficulty: medium
+    tags: [planning]
+  - q: Which statement about the critical path is true?
+    options: [It is the shortest path through the network, Its activities have zero slack, It always contains every activity, Delaying it never affects the end date]
+    answer: 1
+    explanation: |-
+      The critical path is the longest path; its activities have zero slack, so any delay on it delays the project.
+    difficulty: easy
+    tags: [planning]
+  - q: In basic COCOMO, which mode has the largest exponent on KLOC?
+    options: [Organic, Semi-detached, Embedded, All are equal]
+    answer: 2
+    explanation: |-
+      The exponents are 1.05 (organic), 1.12 (semi-detached) and 1.20 (embedded), so effort grows fastest for embedded projects.
+    difficulty: medium
+    tags: [planning]
+  - q: 'With average weights (EI 4, EO 5, EQ 4, ILF 10, EIF 7), 10 EI, 5 EO, 4 EQ, 3 ILF and 2 EIF give a UFP of'
+    options: ["105", "115", "125", "135"]
+    answer: 2
+    explanation: |-
+      40 + 25 + 16 + 30 + 14 = 125.
+    difficulty: medium
+    tags: [planning]
+  - q: Which estimation technique is language-independent and based on functionality delivered?
+    options: [Lines of code, Function points, Basic COCOMO, Delphi]
+    answer: 1
+    explanation: |-
+      Function points count inputs, outputs, inquiries and files, so they don't depend on the programming language. Basic COCOMO takes KLOC as input.
+    difficulty: easy
+    tags: [planning]
+  - q: In UML, a filled diamond on an association denotes
+    options: [Aggregation, Composition, Generalization, Dependency]
+    answer: 1
+    explanation: |-
+      A filled diamond is composition: the part's lifetime is owned by the whole. A hollow diamond is aggregation.
+    difficulty: easy
+    tags: [modeling]
+  - q: Which UML diagram best shows the order of messages between objects for one scenario?
+    options: [Class diagram, Sequence diagram, Deployment diagram, Package diagram]
+    answer: 1
+    explanation: |-
+      Sequence diagrams put lifelines across the top and messages in time order down the page.
+    difficulty: easy
+    tags: [modeling]
+  - q: Which is a structural UML diagram?
+    options: [State machine, Activity, Component, Sequence]
+    answer: 2
+    explanation: |-
+      Component diagrams show static structure. State machine, activity and sequence diagrams are behavioural.
+    difficulty: easy
+    tags: [modeling]
+  - q: Unix commands chained with pipes are an example of which architecture?
+    options: [Repository, Pipe and filter, Client–server, MVC]
+    answer: 1
+    explanation: |-
+      Each command is a filter transforming a stream; pipes connect them.
+    difficulty: easy
+    tags: [architecture]
+  - q: In MVC, which component handles user input and updates the model?
+    options: [Model, View, Controller, Repository]
+    answer: 2
+    explanation: |-
+      The controller interprets input, updates the model and selects the view. The model holds data and rules; the view presents it.
+    difficulty: easy
+    tags: [architecture]
+  - q: An IDE where the editor, compiler and debugger all share one project database follows
+    options: [Repository architecture, Pipe and filter, Peer to peer, Microservices]
+    answer: 0
+    explanation: |-
+      Components communicating through a shared central data store is the repository pattern.
+    difficulty: medium
+    tags: [architecture]
+  - q: Which is the most desirable combination for module design?
+    options: [High coupling and high cohesion, Low coupling and high cohesion, Low coupling and low cohesion, High coupling and low cohesion]
+    answer: 1
+    explanation: |-
+      Each module should do one job well (high cohesion) and depend little on others (low coupling).
+    difficulty: easy
+    tags: [design]
+  - q: You need to use a third-party SDK whose method names don't match your interface. Which pattern?
+    options: [Decorator, Adapter, Observer, Singleton]
+    answer: 1
+    explanation: |-
+      An adapter converts one interface into another. A decorator keeps the same interface and adds behaviour.
+    difficulty: easy
+    tags: [patterns]
+  - q: "`new BufferedReader(new FileReader(\"a.txt\"))` is an example of which pattern?"
+    options: [Adapter, Decorator, Facade, Factory method]
+    answer: 1
+    explanation: |-
+      BufferedReader wraps another Reader with the same interface and adds buffering: a decorator.
+    difficulty: medium
+    tags: [patterns]
+  - q: An image object loads its large file only when display() is first called. Which pattern?
+    options: [Proxy, Composite, Strategy, Builder]
+    answer: 0
+    explanation: |-
+      A virtual proxy has the same interface as the real object and creates it lazily on first use.
+    difficulty: medium
+    tags: [patterns]
+  - q: Which pattern lets clients treat a single file and a folder of files uniformly?
+    options: [Facade, Composite, Observer, Adapter]
+    answer: 1
+    explanation: |-
+      Composite builds tree structures where leaves and containers share an interface (size() on both).
+    difficulty: easy
+    tags: [patterns]
+  - q: Passing a Comparator to a sort method is an example of
+    options: [Strategy, Observer, Proxy, Singleton]
+    answer: 0
+    explanation: |-
+      The sorting algorithm stays the same while the comparison algorithm is plugged in at runtime: the strategy pattern.
+    difficulty: medium
+    tags: [patterns]
+  - q: Singleton, factory method and builder belong to which category?
+    options: [Structural, Behavioural, Creational, Architectural]
+    answer: 2
+    explanation: |-
+      All three deal with how objects are created.
+    difficulty: easy
+    tags: [patterns]
+  - q: '"Are we building the right product?" describes'
+    options: [Verification, Validation, Inspection, Regression testing]
+    answer: 1
+    explanation: |-
+      Validation checks the product meets the user's real needs. Verification asks whether it meets its specification.
+    difficulty: easy
+    tags: [testing]
+  - q: A valid input range is 1 to 100. Which set is the standard boundary value test set?
+    options: ["1, 50, 100", "0, 1, 2, 99, 100, 101", "−1, 0, 100, 101", "1, 100"]
+    answer: 1
+    explanation: |-
+      Test just below, on and just above each boundary: min − 1, min, min + 1, max − 1, max, max + 1.
+    difficulty: easy
+    tags: [testing]
+  - q: A flow graph has 11 edges, 9 nodes and 1 connected component. Its cyclomatic complexity is
+    options: ["2", "3", "4", "20"]
+    answer: 2
+    explanation: |-
+      V(G) = E − N + 2P = 11 − 9 + 2 = 4.
+    difficulty: medium
+    tags: [testing]
+  - q: In top-down integration testing, missing lower-level modules are replaced by
+    options: [Drivers, Stubs, Mocks of the UI, Oracles]
+    answer: 1
+    explanation: |-
+      Stubs stand in for called modules that aren't ready. Drivers call the module under test in bottom-up integration.
+    difficulty: medium
+    tags: [testing]
+  - q: Testing by real users in their own environment before general release is
+    options: [Alpha testing, Beta testing, Unit testing, Smoke testing]
+    answer: 1
+    explanation: |-
+      Beta testing happens at the users' site. Alpha testing is done by users with the developers, at the developer's site.
+    difficulty: easy
+    tags: [testing]
+  - q: Updating software to work with a new version of the operating system is
+    options: [Corrective maintenance, Adaptive maintenance, Perfective maintenance, Preventive maintenance]
+    answer: 1
+    explanation: |-
+      Adaptive maintenance keeps the software working in a changed environment.
+    difficulty: easy
+    tags: [maintenance]
+  - q: A server has MTTF 450 hours and MTTR 50 hours. Its availability is
+    options: ["80 %", "88.9 %", "90 %", "99 %"]
+    answer: 2
+    explanation: |-
+      MTTF / (MTTF + MTTR) = 450 / 500 = 90 %.
+    difficulty: medium
+    tags: [quality]
+  - q: At which CMMI level are processes "quantitatively managed"?
+    options: [Level 2, Level 3, Level 4, Level 5]
+    answer: 2
+    explanation: |-
+      1 Initial, 2 Managed, 3 Defined, 4 Quantitatively managed, 5 Optimizing.
+    difficulty: medium
+    tags: [quality]
