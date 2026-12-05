@@ -1,0 +1,68 @@
+---
+title: Run-time environments
+order: 8
+---
+
+The compiler decides how memory is laid out and how procedures call each other at run time.
+
+### Storage organization
+
+| Area | Holds | Allocation |
+|---|---|---|
+| Code (text) | Machine instructions | Fixed at compile time |
+| **Static** data | Globals, static variables, constants | Fixed at compile time |
+| **Stack** | Activation records of active procedures | Grows and shrinks with calls |
+| **Heap** | Dynamically allocated data (`malloc`, `new`) | Explicit free or garbage collection |
+
+**Storage strategies**:
+- **Static allocation**: every name gets a fixed address at compile time. No recursion and no dynamic data (early FORTRAN).
+- **Stack allocation**: each call pushes an activation record; locals disappear on return. Supports recursion (C, Pascal, Java locals).
+- **Heap allocation**: data that outlives the call that created it (objects, closures). Needs manual freeing or a garbage collector.
+
+### Activation records
+
+A typical **activation record** (stack frame) contains:
+
+1. Actual parameters
+2. Returned value
+3. **Control link** (dynamic link): pointer to the caller's activation record
+4. **Access link** (static link): pointer to the record of the lexically enclosing procedure (for nested procedures)
+5. Saved machine status: return address, saved registers
+6. Local data
+7. Temporaries
+
+**Calling sequence**: the caller evaluates arguments, stores the return address and old frame pointer, and jumps; the callee saves registers, allocates locals, runs, then places the result and restores state; the caller copies the result. The **activation tree** shows all calls made during a run; the **control stack** holds the currently live activations.
+
+### Scope
+
+- **Static (lexical) scope**: a name refers to the declaration in the textually enclosing block. Used by C, Java, Python and most languages. Nested procedures use access links or a **display** to reach non-local variables.
+- **Dynamic scope**: a name refers to the most recent active binding at run time (early Lisp, bash, Perl's `local`).
+
+```bash
+x=1
+g() { echo "$x"; }
+f() { local x=2; g; }
+f          # bash prints 2 (dynamic scope); a lexically scoped language would print 1
+```
+
+### Parameter passing
+
+```cpp
+void f(int x, int y) { x = x + 1; y = y + x; }
+// a = 1; f(a, a); then print a
+```
+
+| Mechanism | Idea | a afterwards |
+|---|---|---|
+| **Call by value** | Copy the value into the formal | **1** (C, Java primitives) |
+| **Call by reference** | Pass the address; formal aliases the actual | **4** (C++ `&`; x and y both alias a: a = 2, then a = 2 + 2) |
+| **Copy-restore** (value-result) | Copy in, compute, copy back on return | **3** (x = 2, y = 3, copied back x then y; order-dependent) |
+| **Call by name** | Re-evaluate the argument expression at each use (like macro substitution) | Algol 60; Jensen's device |
+
+The value and reference results were checked by compiling the code with clang++; bash was run for the scoping example.
+
+### Heap management and garbage collection
+
+- Allocation strategies: first fit, best fit, buddy systems; fragmentation is the main concern.
+- **Garbage collection**: reference counting (immediate reclamation, can't free cycles), **mark and sweep** (trace from roots, free unmarked), **copying** collectors (compact live objects), **generational** collectors (most objects die young).
+- Problems with manual management: **dangling pointers** and **memory leaks**.
