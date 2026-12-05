@@ -1,0 +1,253 @@
+cards:
+  - q: When is p → q false?
+    a: |-
+      Only when p is true and q is false. If p is false the implication is vacuously true.
+    tags: [logic]
+  - q: Which statement is equivalent to p → q?
+    a: |-
+      Its contrapositive ¬q → ¬p, and also ¬p ∨ q. The converse q → p and inverse ¬p → ¬q are not equivalent to it.
+    tags: [logic]
+  - q: State De Morgan's laws for logic.
+    a: |-
+      $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ and $\lnot(p \lor q) \equiv \lnot p \land \lnot q$.
+    tags: [logic]
+  - q: What is ¬(p → q)?
+    a: |-
+      $p \land \lnot q$.
+    tags: [logic]
+  - q: Tautology vs contradiction vs contingency?
+    a: |-
+      Always true; always false; sometimes true and sometimes false.
+    tags: [logic]
+  - q: How do you build a DNF from a truth table?
+    a: |-
+      For each row where the formula is true, AND the literals of that row; OR all those terms together. (CNF: one OR-clause per false row, with negated literals.)
+    tags: [logic]
+  - q: Negate ∀x P(x) and ∃x P(x).
+    a: |-
+      $\lnot\forall x P(x) \equiv \exists x \lnot P(x)$; $\lnot\exists x P(x) \equiv \forall x \lnot P(x)$.
+    tags: [logic]
+  - q: '"Every student in the class knows Java": which connective goes with ∀?'
+    a: |-
+      Implication: $\forall x (S(x) \to J(x))$. With ∃ use ∧: $\exists x (S(x) \land J(x))$.
+    tags: [logic]
+  - q: Modus ponens vs modus tollens?
+    a: |-
+      Ponens: from p and p → q conclude q. Tollens: from ¬q and p → q conclude ¬p.
+    tags: [proofs]
+  - q: Name the two classic fallacies.
+    a: |-
+      Affirming the conclusion (q, p → q, so p) and denying the hypothesis (¬p, p → q, so ¬q).
+    tags: [proofs]
+  - q: Proof by contraposition vs contradiction?
+    a: |-
+      Contraposition proves ¬q → ¬p. Contradiction assumes p ∧ ¬q (or ¬statement) and derives something false.
+    tags: [proofs]
+  - q: Size of the power set of an n-element set?
+    a: |-
+      $2^n$.
+    tags: [sets]
+  - q: Number of functions, injections and bijections from an m-set to an n-set?
+    a: |-
+      Functions $n^m$; injections $n!/(n-m)!$ (m ≤ n); bijections $n!$ when m = n.
+    tags: [functions]
+  - q: How many onto functions are there from a 5-set to a 3-set?
+    a: |-
+      $3^5 - 3 \cdot 2^5 + 3 = 150$ (inclusion–exclusion).
+    tags: [functions, counting]
+  - q: When does a function have an inverse?
+    a: |-
+      Exactly when it's a bijection (one-to-one and onto).
+    tags: [functions]
+  - q: Which sets are countable? Which aren't?
+    a: |-
+      ℕ, ℤ, ℚ and all finite sets are countable. ℝ and the power set of ℕ are uncountable (Cantor's diagonal argument).
+    tags: [sets]
+  - q: Define reflexive, symmetric, antisymmetric, transitive.
+    a: |-
+      Reflexive: aRa for all a. Symmetric: aRb ⇒ bRa. Antisymmetric: aRb and bRa ⇒ a = b. Transitive: aRb and bRc ⇒ aRc.
+    tags: [relations]
+  - q: Number of relations, reflexive relations and symmetric relations on an n-set?
+    a: |-
+      $2^{n^2}$, $2^{n^2-n}$, $2^{n(n+1)/2}$. For n = 3: 512, 64, 64.
+    tags: [relations]
+  - q: What is an equivalence relation, and what do its classes form?
+    a: |-
+      Reflexive, symmetric and transitive. Its equivalence classes form a partition of the set.
+    tags: [relations]
+  - q: How many equivalence relations are there on a 4-element set?
+    a: |-
+      The Bell number $B_4 = 15$ (one per partition).
+    tags: [relations]
+  - q: What is a partial order? A total order?
+    a: |-
+      Reflexive, antisymmetric, transitive. A total order also makes every pair comparable.
+    tags: [relations]
+  - q: How do you draw a Hasse diagram?
+    a: |-
+      Draw the partial order with smaller elements lower, omit loops and edges implied by transitivity, and drop arrowheads.
+    tags: [relations]
+  - q: What is a lattice?
+    a: |-
+      A poset in which every pair of elements has a least upper bound (join) and a greatest lower bound (meet).
+    tags: [relations]
+  - q: Warshall's algorithm computes what, and how fast?
+    a: |-
+      The transitive closure of a relation (reachability), in $O(n^3)$, with k as the outer loop.
+    tags: [relations]
+  - q: Euclid's algorithm?
+    a: |-
+      $\gcd(a, b) = \gcd(b, a \bmod b)$ until the remainder is 0. O(log min(a, b)) steps.
+    tags: [number-theory]
+  - q: State Bézout's identity.
+    a: |-
+      For integers a, b there exist s, t with gcd(a, b) = sa + tb (found by the extended Euclidean algorithm).
+    tags: [number-theory]
+  - q: When does a have an inverse modulo m?
+    a: |-
+      Exactly when gcd(a, m) = 1.
+    tags: [number-theory]
+  - q: State Fermat's little theorem.
+    a: |-
+      If p is prime and p doesn't divide a, then $a^{p-1} \equiv 1 \pmod p$.
+    tags: [number-theory]
+  - q: Euler's totient of n, pq and 36?
+    a: |-
+      $\varphi(n) = n\prod_{p \mid n}(1 - 1/p)$; $\varphi(pq) = (p-1)(q-1)$; $\varphi(36) = 12$.
+    tags: [number-theory]
+  - q: What does the Chinese remainder theorem say?
+    a: |-
+      If the moduli are pairwise coprime, a system of congruences $x \equiv a_i \pmod{m_i}$ has a unique solution modulo their product.
+    tags: [number-theory]
+  - q: How many divisors does 360 have?
+    a: |-
+      $360 = 2^3 3^2 5$, so $(3+1)(2+1)(1+1) = 24$.
+    tags: [number-theory]
+  - q: RSA key relationships?
+    a: |-
+      n = pq; choose e coprime to φ(n); $d = e^{-1} \bmod \varphi(n)$. Encrypt $c = m^e \bmod n$, decrypt $m = c^d \bmod n$.
+    tags: [number-theory]
+  - q: Two steps of mathematical induction?
+    a: |-
+      Basis: prove P(b). Inductive step: for arbitrary k ≥ b, assume P(k) and prove P(k + 1).
+    tags: [induction]
+  - q: When do you need strong induction?
+    a: |-
+      When P(k + 1) depends on cases earlier than P(k), e.g. prime factorization or postage-stamp problems.
+    tags: [induction]
+  - q: What is structural induction?
+    a: |-
+      Induction over a recursively defined set: prove the property for base elements and show every construction rule preserves it.
+    tags: [induction]
+  - q: Sum formulas for i, i² and i³ from 1 to n?
+    a: |-
+      $n(n+1)/2$, $n(n+1)(2n+1)/6$, $\left(n(n+1)/2\right)^2$.
+    tags: [induction, recurrences]
+  - q: General solution when the characteristic equation has distinct roots? A repeated root?
+    a: |-
+      Distinct: $\alpha_1 r_1^n + \alpha_2 r_2^n$. Repeated root $r_0$: $(\alpha_1 + \alpha_2 n) r_0^n$.
+    tags: [recurrences]
+  - q: Solve $a_n = 5a_{n-1} - 6a_{n-2}$, $a_0 = 1$, $a_1 = 0$.
+    a: |-
+      $a_n = 3 \cdot 2^n - 2 \cdot 3^n$.
+    tags: [recurrences]
+  - q: Tower of Hanoi recurrence and solution?
+    a: |-
+      $H_n = 2H_{n-1} + 1$, $H_1 = 1$, so $H_n = 2^n - 1$.
+    tags: [recurrences]
+  - q: How many bit strings of length n have no two consecutive 1s?
+    a: |-
+      $a_n = a_{n-1} + a_{n-2}$ with $a_1 = 2$, $a_2 = 3$: Fibonacci numbers (length 8 → 55).
+    tags: [recurrences, counting]
+  - q: Permutations vs combinations formulas?
+    a: |-
+      $P(n, r) = n!/(n-r)!$ when order matters; $C(n, r) = n!/(r!(n-r)!)$ when it doesn't.
+    tags: [counting]
+  - q: Selections of r from n types with repetition, order irrelevant?
+    a: |-
+      $\binom{n + r - 1}{r}$ (stars and bars).
+    tags: [counting]
+  - q: Non-negative integer solutions of $x_1 + x_2 + x_3 = 10$?
+    a: |-
+      $\binom{12}{2} = 66$.
+    tags: [counting]
+  - q: Arrangements of the letters of MISSISSIPPI?
+    a: |-
+      $11!/(4!\,4!\,2!) = 34{,}650$.
+    tags: [counting]
+  - q: Ways to seat n people around a round table?
+    a: |-
+      $(n-1)!$, since rotations are the same.
+    tags: [counting]
+  - q: State the pigeonhole principle (generalized).
+    a: |-
+      If n objects go into k boxes, some box contains at least $\lceil n/k \rceil$ objects.
+    tags: [counting]
+  - q: Inclusion–exclusion for three sets?
+    a: |-
+      $|A \cup B \cup C| = |A| + |B| + |C| - |A \cap B| - |A \cap C| - |B \cap C| + |A \cap B \cap C|$.
+    tags: [counting]
+  - q: What is a derangement, and what is $D_5$?
+    a: |-
+      A permutation with no fixed points. $D_5 = 44$; $D_n/n! \to 1/e$.
+    tags: [counting]
+  - q: Binomial theorem?
+    a: |-
+      $(x + y)^n = \sum_{k=0}^n \binom nk x^{n-k} y^k$. Setting x = y = 1 gives $\sum_k \binom nk = 2^n$.
+    tags: [counting]
+  - q: What does $1/(1-x)^n$ generate?
+    a: |-
+      $\binom{n + k - 1}{k}$ as the coefficient of $x^k$: combinations with repetition.
+    tags: [counting]
+  - q: State the handshake theorem.
+    a: |-
+      $\sum_v \deg(v) = 2|E|$, so the number of odd-degree vertices is even.
+    tags: [graphs]
+  - q: Edges in $K_n$, $K_{m,n}$ and $Q_n$?
+    a: |-
+      $n(n-1)/2$; $mn$; $n 2^{n-1}$ (with $2^n$ vertices).
+    tags: [graphs]
+  - q: When is a graph bipartite?
+    a: |-
+      Exactly when it has no odd cycle, i.e. it's 2-colourable.
+    tags: [graphs]
+  - q: Graph isomorphism invariants?
+    a: |-
+      Number of vertices and edges, degree sequence, cycle lengths, connectedness, bipartiteness. Matching invariants don't prove isomorphism.
+    tags: [graphs]
+  - q: Condition for an Euler circuit and an Euler path?
+    a: |-
+      Connected and every degree even (circuit); exactly two odd-degree vertices (path between them).
+    tags: [graphs]
+  - q: Dirac's sufficient condition for a Hamilton circuit?
+    a: |-
+      n ≥ 3 and every vertex has degree ≥ n/2. (Deciding Hamiltonicity in general is NP-complete.)
+    tags: [graphs]
+  - q: Euler's formula for planar graphs and its corollaries?
+    a: |-
+      $v - e + f = 2$. Simple, v ≥ 3: $e \le 3v - 6$; with no triangles: $e \le 2v - 4$.
+    tags: [graphs]
+  - q: Why are $K_5$ and $K_{3,3}$ non-planar?
+    a: |-
+      $K_5$: 10 > 3·5 − 6 = 9. $K_{3,3}$ (bipartite, no triangles): 9 > 2·6 − 4 = 8.
+    tags: [graphs]
+  - q: Chromatic numbers of $K_n$, a tree, an odd cycle and a planar graph?
+    a: |-
+      n; 2 (if it has an edge); 3; at most 4 (four colour theorem).
+    tags: [graphs]
+  - q: Equivalent characterizations of a tree on n vertices?
+    a: |-
+      Connected and acyclic; unique path between any two vertices; connected with n − 1 edges; acyclic with n − 1 edges.
+    tags: [trees]
+  - q: Vertices and leaves of a full m-ary tree with i internal vertices?
+    a: |-
+      $n = mi + 1$, $l = (m - 1)i + 1$.
+    tags: [trees]
+  - q: Cayley's formula?
+    a: |-
+      There are $n^{n-2}$ labelled trees on n vertices (also the number of spanning trees of $K_n$).
+    tags: [trees]
+  - q: Preorder, inorder and postorder correspond to which expression notations?
+    a: |-
+      Prefix (Polish), infix, postfix (reverse Polish).
+    tags: [trees]
