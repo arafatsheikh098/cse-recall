@@ -1,0 +1,68 @@
+---
+title: Encapsulation and abstraction
+order: 4
+---
+
+### Encapsulation
+
+**Bundle the data with the methods that operate on it, and restrict direct access to the data.** Fields are `private`; the class exposes methods that keep the object **valid** (invariants).
+
+```java
+public class Temperature {
+    private double celsius;
+    public void setCelsius(double c) {
+        if (c < -273.15) throw new IllegalArgumentException("below absolute zero");
+        celsius = c;
+    }
+    public double getCelsius() { return celsius; }
+    public double getFahrenheit() { return celsius * 9 / 5 + 32; }   // derived, no extra field
+}
+```
+
+Benefits: validation in one place, freedom to change the internal representation without breaking callers, read-only or write-only properties, easier debugging and thread-safety.
+
+**Information hiding** is the principle; encapsulation is the mechanism. An **immutable class** is the strongest form: `final` class, `private final` fields, no setters, defensive copies of mutable inputs and outputs (like `String`, `Integer`, `LocalDate`).
+
+### Abstraction
+
+**Show the essential features, hide the implementation.** Callers of `List.add()` don't know or care whether it's an array or a linked list. In Java, abstraction is expressed with **abstract classes** and **interfaces**.
+
+```java
+abstract class Shape {
+    private final String name;
+    Shape(String name) { this.name = name; }        // abstract classes can have constructors and state
+    abstract double area();                           // no body: subclasses must implement
+    public String describe() { return name + " with area " + area(); }   // concrete method
+}
+class Circle extends Shape {
+    private final double r;
+    Circle(double r) { super("circle"); this.r = r; }
+    @Override double area() { return Math.PI * r * r; }
+}
+interface Drawable { void draw(); }
+interface Resizable { default void resize(double f) { System.out.println("resized by " + f); } }
+class Square extends Shape implements Drawable, Resizable {   // one class, many interfaces
+    private final double s;
+    Square(double s) { super("square"); this.s = s; }
+    @Override double area() { return s * s; }
+    @Override public void draw() { System.out.println("[]"); }
+}
+```
+
+### Abstract class vs interface
+
+| | Abstract class | Interface |
+|---|---|---|
+| Keyword | `abstract class`, `extends` | `interface`, `implements` |
+| Multiple | A class extends **one** | A class implements **many** |
+| Methods | Abstract and concrete | Abstract; `default` and `static` (Java 8), `private` (Java 9) |
+| Fields | Any (instance state allowed) | Only `public static final` constants |
+| Constructors | Yes | No |
+| Access modifiers on members | Any | Public by default |
+| Use it for | A **base type** sharing state and code (is-a) | A **capability** or contract (can-do): `Comparable`, `Runnable`, `Serializable` |
+
+You can't instantiate an abstract class, but you can have a reference of its type: `Shape s = new Circle(2);`. A class with even one abstract method must be declared abstract; an abstract class may have zero abstract methods.
+
+<Callout type="interview">
+"Abstraction vs encapsulation?" Abstraction is a **design-level** idea: decide what to expose (an interface). Encapsulation is an **implementation-level** mechanism: hide and protect the data (private fields + methods). A car's pedals are abstraction; the sealed engine bay is encapsulation.
+</Callout>

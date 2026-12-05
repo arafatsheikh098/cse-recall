@@ -1,0 +1,87 @@
+---
+title: Polymorphism and dynamic dispatch
+order: 6
+---
+
+**Polymorphism** ("many forms"): one name, different behaviour depending on the types involved.
+
+| | Compile-time (static) | Runtime (dynamic) |
+|---|---|---|
+| Mechanism | **Method overloading** (and operator overloading in C++) | **Method overriding** |
+| Resolved | By the compiler, from argument types | By the JVM, from the **actual object's** class |
+| Also called | Early binding | Late binding, dynamic method dispatch |
+
+### Overloading
+
+Same method name, **different parameter lists** (number, types or order) in the same class. The return type alone can't distinguish overloads.
+
+The compiler picks the most specific match, in phases: exact/widening match, then boxing, then varargs.
+
+```java
+static void p(long x)    { System.out.println("long"); }
+static void p(Integer x) { System.out.println("Integer"); }
+static void p(int... x)  { System.out.println("varargs"); }
+p(5);                         // "long": widening beats boxing beats varargs
+
+void m(Object o) { ... }  void m(String s) { ... }
+m(null);                      // calls m(String): the most specific type wins
+```
+
+### Overriding
+
+A subclass provides its own implementation of an inherited instance method with the **same signature**.
+
+Rules:
+- Same name and parameters; return type the same or a **subtype** (covariant return).
+- Access can't be **more restrictive** (a public method can't become protected).
+- Can't throw **broader checked exceptions** than the parent method.
+- `final`, `static` and `private` methods can't be overridden.
+- Use `@Override` so the compiler catches signature mistakes.
+
+### Dynamic method dispatch
+
+```java
+class Animal { void speak() { System.out.println("..."); } }
+class Dog extends Animal {
+    @Override void speak() { System.out.println("Woof"); }
+    void fetch() { System.out.println("fetch"); }
+}
+Animal a = new Dog();     // upcasting: always safe, implicit
+a.speak();                // "Woof": the object's real class decides
+// a.fetch();             // compile error: the reference type Animal has no fetch()
+if (a instanceof Dog) ((Dog) a).fetch();    // downcasting needs a cast and a check
+```
+
+A wrong downcast throws `ClassCastException` at runtime.
+
+**The reference type decides what you may call; the object type decides which implementation runs.**
+
+### What is NOT polymorphic
+
+```java
+class Parent { String name = "parent"; static void hello() { System.out.println("Parent.hello"); } }
+class Child extends Parent { String name = "child"; static void hello() { System.out.println("Child.hello"); } }
+Parent p = new Child();
+p.name;      // "parent": fields are resolved by the reference type (field hiding)
+p.hello();   // "Parent.hello": static methods are hidden, not overridden
+```
+
+### How it works: the vtable
+
+Each class with overridable methods has a **virtual method table**: an array of pointers to the implementations of its methods. Each object holds a pointer to its class's table. A virtual call looks up the slot and jumps there. That's one extra indirection, which JITs often remove by inlining.
+
+In **C++**, methods are non-virtual by default; only methods marked `virtual` are dispatched dynamically, and only through **pointers or references**:
+
+```cpp
+struct Shape  { virtual void draw() { cout << "Shape\n"; }  void plain() { cout << "Shape::plain\n"; } };
+struct Circle : Shape { void draw() override { cout << "Circle\n"; }  void plain() { cout << "Circle::plain\n"; } };
+Circle c;
+Shape s = c;   s.draw();    // "Shape":  object slicing (copied into a plain Shape)
+Shape& r = c;  r.draw();    // "Circle": dynamic dispatch through a reference
+Shape* p = &c; p->draw();   // "Circle"
+p->plain();                 // "Shape::plain": not virtual, static binding
+```
+
+<Callout type="interview">
+Real-world example: a payment system calls `payment.process()` on a `Payment` reference; `CardPayment`, `BkashPayment` and `CashPayment` each override it. New payment types can be added without changing the checkout code (open/closed principle).
+</Callout>

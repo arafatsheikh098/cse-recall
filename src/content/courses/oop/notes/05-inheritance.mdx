@@ -1,0 +1,80 @@
+---
+title: Inheritance and composition
+order: 5
+---
+
+**Inheritance** lets a subclass acquire the fields and methods of a superclass and add or override behaviour. It models an **is-a** relationship: a `Dog` is an `Animal`.
+
+```java
+class Employee {
+    protected String name; protected double salary;
+    Employee(String name, double salary) { this.name = name; this.salary = salary; }
+    double pay() { return salary; }
+}
+class Manager extends Employee {
+    private double bonus;
+    Manager(String name, double salary, double bonus) {
+        super(name, salary);                  // must be the first statement
+        this.bonus = bonus;
+    }
+    @Override double pay() { return super.pay() + bonus; }   // reuse the parent's logic
+}
+```
+
+### Types of inheritance
+
+<Mermaid code={`graph TD
+  subgraph Single
+    A1[A] --> B1[B]
+  end
+  subgraph Multilevel
+    A2[A] --> B2[B] --> C2[C]
+  end
+  subgraph Hierarchical
+    A3[A] --> B3[B]
+    A3 --> C3[C]
+  end
+  subgraph MI["Multiple (C++ only, interfaces in Java)"]
+    A4[A] --> C4[C]
+    B4[B] --> C4
+  end`} caption="Arrows point from parent to child" />
+
+Java doesn't allow multiple inheritance of **classes**, to avoid the **diamond problem** (which parent's version of a method does the child get?). A class can implement many interfaces; if two interfaces provide the same `default` method, the class must override it and can pick one with `A.super.method()`.
+
+### `super`
+
+- `super(...)`: call the parent constructor. If you don't, the compiler inserts `super()`, which fails to compile if the parent has no no-arg constructor.
+- `super.method()`: call the parent's version of an overridden method.
+- `super.field`: access a parent field hidden by a child field of the same name.
+
+### What is and isn't inherited
+
+- Inherited: public and protected members (and package-private ones in the same package).
+- Not inherited: constructors, private members (they exist in the object but aren't accessible), static members belong to the class (accessible but not overridden).
+
+### The `Object` class
+
+Every class extends `java.lang.Object`. Key methods: `equals()`, `hashCode()`, `toString()`, `getClass()`, `clone()`, `wait()`/`notify()`/`notifyAll()`, `finalize()` (deprecated).
+
+### Composition vs inheritance
+
+**Composition** = an object **has** other objects as fields and delegates work to them (**has-a**).
+
+```java
+class Engine { void start() { System.out.println("engine on"); } }
+class Car {
+    private final Engine engine = new Engine();   // has-a
+    void start() { engine.start(); }               // delegate
+}
+```
+
+| | Inheritance (is-a) | Composition (has-a) |
+|---|---|---|
+| Coupling | Tight: subclass depends on parent internals | Loose: depends only on the part's interface |
+| Flexibility | Fixed at compile time | Parts can be swapped at runtime |
+| Encapsulation | Weaker (protected members leak) | Stronger |
+| Risk | Fragile base class problem | More delegation code |
+
+"**Favour composition over inheritance**" (Gang of Four). Use inheritance only when the subclass truly is a substitutable kind of the parent (see Liskov in the SOLID section).
+
+UML relationships to know: **association** (uses), **aggregation** (has-a, part can exist alone, hollow diamond: a team has players), **composition** (has-a, part dies with the whole, filled diamond: a house has rooms), **generalization** (inheritance, hollow triangle), **realization** (implements an interface, dashed line with hollow triangle).
