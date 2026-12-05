@@ -1,0 +1,212 @@
+cards:
+  - q: Define Big-O, Big-Omega and Big-Theta.
+    a: |-
+      $f = O(g)$: f grows **at most** as fast as g (upper bound). $f = \Omega(g)$: **at least** as fast (lower bound). $f = \Theta(g)$: both, a tight bound.
+    tags: [analysis]
+  - q: Why doesn't the base of a logarithm matter in Big-O?
+    a: |-
+      $\log_a n = \log_b n / \log_b a$, so logs in different bases differ only by a constant factor.
+    tags: [analysis]
+  - q: Lower bound for comparison-based sorting?
+    a: |-
+      $\Omega(n \log n)$. A decision tree must have at least $n!$ leaves, so its height is at least $\log_2 n! = \Theta(n \log n)$.
+    tags: [analysis, sorting]
+  - q: Complexity of `for (i = 1; i <= n; i++) for (j = 1; j <= n; j += i)`?
+    a: |-
+      $n/1 + n/2 + \dots + n/n = n H_n = \Theta(n \log n)$ (harmonic series).
+    tags: [analysis]
+  - q: State the three cases of the master theorem.
+    a: |-
+      For $T(n) = aT(n/b) + f(n)$, compare $f$ with $n^{\log_b a}$:
+      1. $f$ polynomially smaller → $\Theta(n^{\log_b a})$
+      2. $f = \Theta(n^{\log_b a}\log^k n)$ → $\Theta(n^{\log_b a}\log^{k+1} n)$
+      3. $f$ polynomially larger (+ regularity) → $\Theta(f(n))$
+    tags: [recurrences]
+  - q: Solve $T(n) = 2T(n/2) + n$.
+    a: |-
+      $\Theta(n \log n)$ (master case 2). This is merge sort.
+    tags: [recurrences]
+  - q: Solve $T(n) = T(n-1) + n$.
+    a: |-
+      $\Theta(n^2)$. Quicksort's worst case and selection sort.
+    tags: [recurrences]
+  - q: Solve $T(n) = 2T(n-1) + 1$.
+    a: |-
+      $\Theta(2^n)$. Tower of Hanoi needs $2^n - 1$ moves.
+    tags: [recurrences]
+  - q: Solve $T(n) = 7T(n/2) + n^2$, and name the algorithm.
+    a: |-
+      $\Theta(n^{\log_2 7}) \approx \Theta(n^{2.81})$. Strassen's matrix multiplication (7 multiplications instead of 8).
+    tags: [recurrences, divide-conquer]
+  - q: What are the three steps of divide and conquer?
+    a: |-
+      **Divide** into subproblems, **conquer** them recursively, **combine** their solutions.
+    tags: [divide-conquer]
+  - q: Minimum comparisons to find both max and min of n elements?
+    a: |-
+      $\lceil 3n/2 \rceil - 2$, by comparing elements in pairs (instead of $2n - 2$ naively).
+    tags: [divide-conquer]
+  - q: Merge sort time, space and stability?
+    a: |-
+      $\Theta(n \log n)$ in every case, O(n) extra space, **stable**.
+    tags: [sorting, divide-conquer]
+  - q: Quicksort's worst case, when does it happen, and how is it avoided?
+    a: |-
+      $\Theta(n^2)$ when the pivot is always the smallest or largest element (e.g. sorted input with first/last pivot). Use a **random pivot** or median-of-three; introsort switches to heapsort.
+    tags: [sorting, divide-conquer]
+  - q: Why is quicksort usually faster than merge sort in practice?
+    a: |-
+      It's in place with sequential memory access (excellent cache behaviour) and has a small inner loop. Merge sort copies to an auxiliary array.
+    tags: [sorting]
+  - q: What is quickselect?
+    a: |-
+      Finds the k-th smallest element by partitioning and recursing into **one** side only. O(n) average, O(n²) worst (median of medians gives O(n) worst).
+    tags: [divide-conquer]
+  - q: When can binary search be used beyond sorted arrays?
+    a: |-
+      Whenever a yes/no predicate is **monotone** over the search space ("binary search on the answer"): minimum capacity, square root, first bad version.
+    tags: [divide-conquer]
+  - q: Two properties a problem needs for greedy to be optimal?
+    a: |-
+      **Greedy-choice property** (a locally best choice is part of some optimal solution) and **optimal substructure**.
+    tags: [greedy]
+  - q: Greedy rule for activity selection?
+    a: |-
+      Sort by **finish time**; take each activity that starts after the last selected one finishes. O(n log n).
+    tags: [greedy]
+  - q: Why does greedy work for fractional knapsack but not 0/1?
+    a: |-
+      In fractional knapsack you can fill leftover capacity with part of the next-best item, so the ratio order is optimal. In 0/1, a high-ratio item can waste capacity that two other items would use better (e.g. capacity 50: greedy 160 vs optimal 220).
+    tags: [greedy, dp]
+  - q: Kruskal's algorithm and its complexity?
+    a: |-
+      Sort edges by weight; add each edge that joins two different components (union-find). **O(E log E)**. Good for sparse graphs.
+    tags: [mst, greedy]
+  - q: Prim's algorithm and its complexity?
+    a: |-
+      Grow one tree from a start vertex, always adding the cheapest edge leaving the tree (min-heap). **O(E log V)** with a binary heap, O(V²) with an array (dense graphs).
+    tags: [mst, greedy]
+  - q: State the cut property of MSTs.
+    a: |-
+      For any cut, the minimum-weight edge crossing it belongs to some MST. It's why Kruskal and Prim are correct.
+    tags: [mst]
+  - q: When is the MST unique?
+    a: |-
+      When all edge weights are distinct (sufficient, not necessary).
+    tags: [mst]
+  - q: Two properties that make DP applicable?
+    a: |-
+      **Overlapping subproblems** and **optimal substructure**.
+    tags: [dp]
+  - q: Memoization vs tabulation?
+    a: |-
+      Memoization is top-down recursion with a cache (computes only needed states). Tabulation is bottom-up loops filling a table in dependency order (no recursion overhead, easy to save space).
+    tags: [dp]
+  - q: 0/1 knapsack recurrence and complexity?
+    a: |-
+      $dp[i][c] = \max(dp[i-1][c],\ v_i + dp[i-1][c - w_i])$. O(nW) time; O(W) space if c loops downward.
+    tags: [dp]
+  - q: Why is O(nW) knapsack called pseudo-polynomial?
+    a: |-
+      It's polynomial in the **value** W, but W takes only $\log W$ bits to write, so it's exponential in the input size.
+    tags: [dp, np]
+  - q: LCS recurrence?
+    a: |-
+      If $a_i = b_j$: $L[i][j] = L[i-1][j-1] + 1$. Else $L[i][j] = \max(L[i-1][j], L[i][j-1])$. O(mn).
+    tags: [dp]
+  - q: Edit distance between kitten and sitting?
+    a: |-
+      **3**: k→s, e→i, insert g.
+    tags: [dp]
+  - q: Matrix chain multiplication recurrence and complexity?
+    a: |-
+      $m[i][j] = \min_{i \le k < j}(m[i][k] + m[k+1][j] + p_{i-1}p_kp_j)$. O(n³) time, O(n²) space.
+    tags: [dp]
+  - q: How do you find LIS in O(n log n)?
+    a: |-
+      Keep `tails[k]` = smallest tail of an increasing subsequence of length k+1. For each x, binary-search the first tail ≥ x and replace it, or append. The answer is `len(tails)`.
+    tags: [dp]
+  - q: Kadane's algorithm?
+    a: |-
+      Maximum subarray sum in O(n): `cur = max(x, cur + x)`, `best = max(best, cur)`.
+    tags: [dp, patterns]
+  - q: Coin change "count ways"—why must coins be the outer loop?
+    a: |-
+      With coins outside, each combination is counted once in a fixed coin order. With amounts outside, different orders (1+2 and 2+1) are counted separately, giving permutations.
+    tags: [dp]
+  - q: BFS vs DFS data structure and use?
+    a: |-
+      BFS uses a **queue**, explores by levels, finds shortest paths in unweighted graphs. DFS uses a **stack**/recursion, goes deep; used for cycles, topological sort, SCCs, bridges.
+    tags: [graphs]
+  - q: How does DFS detect a cycle in a directed graph?
+    a: |-
+      A **back edge**: reaching a vertex that is still on the recursion stack (grey/in-progress).
+    tags: [graphs]
+  - q: Two ways to do a topological sort?
+    a: |-
+      **Kahn's algorithm**: repeatedly remove in-degree-0 vertices (BFS). **DFS**: list vertices in reverse finishing order. Both O(V + E); only for DAGs.
+    tags: [graphs]
+  - q: Kosaraju's SCC algorithm?
+    a: |-
+      1) DFS to get finish order. 2) Transpose the graph. 3) DFS on the transpose in decreasing finish time; each tree is an SCC. O(V + E).
+    tags: [graphs]
+  - q: Dijkstra's complexity and restriction?
+    a: |-
+      O((V + E) log V) with a binary heap. Requires **non-negative** edge weights.
+    tags: [shortest-paths]
+  - q: Bellman-Ford's idea and complexity?
+    a: |-
+      Relax every edge V − 1 times; if a V-th pass still improves a distance, there's a negative cycle. O(VE).
+    tags: [shortest-paths]
+  - q: Floyd-Warshall recurrence and loop order?
+    a: |-
+      $d[i][j] = \min(d[i][j], d[i][k] + d[k][j])$ with **k as the outermost loop**. O(V³).
+    tags: [shortest-paths]
+  - q: Shortest paths in a DAG with negative weights?
+    a: |-
+      Relax edges in **topological order**. O(V + E), works with negative weights since there are no cycles.
+    tags: [shortest-paths]
+  - q: What is relaxation?
+    a: |-
+      If `d[u] + w(u,v) < d[v]`, update `d[v]` and set `parent[v] = u`.
+    tags: [shortest-paths]
+  - q: Backtracking vs branch and bound?
+    a: |-
+      Backtracking prunes partial solutions that **violate constraints** (decision/enumeration). Branch and bound prunes subtrees whose **bound can't beat the best** found so far (optimization).
+    tags: [backtracking]
+  - q: How many solutions does 8-Queens have?
+    a: |-
+      **92** (4-Queens has 2).
+    tags: [backtracking]
+  - q: Define P and NP.
+    a: |-
+      **P**: decision problems solvable in polynomial time. **NP**: problems whose "yes" certificates can be verified in polynomial time. P ⊆ NP.
+    tags: [np]
+  - q: NP-hard vs NP-complete?
+    a: |-
+      NP-hard: every NP problem reduces to it (may not be in NP). NP-complete: NP-hard **and** in NP.
+    tags: [np]
+  - q: How do you prove a problem X is NP-complete?
+    a: |-
+      Show X ∈ NP, then reduce a **known** NP-complete problem **to X** in polynomial time.
+    tags: [np]
+  - q: What was the first NP-complete problem?
+    a: |-
+      **SAT** (boolean satisfiability), by the Cook–Levin theorem.
+    tags: [np]
+  - q: 2-approximation for vertex cover?
+    a: |-
+      Pick any uncovered edge, add **both** endpoints, remove their edges, repeat. The chosen edges form a matching; any cover needs one endpoint per edge, so ours is at most 2× optimal.
+    tags: [np]
+  - q: 'Sliding window: when to use it?'
+    a: |-
+      For contiguous subarrays/substrings where you can extend the right end and shrink the left end while keeping a constraint (e.g. longest substring without repeats). O(n).
+    tags: [patterns]
+  - q: How do you find the number of subarrays with sum k?
+    a: |-
+      Prefix sums + hash map: for each prefix sum s, add `count[s − k]` to the answer, then increment `count[s]`. O(n).
+    tags: [patterns]
+  - q: Check if n is a power of two with bits?
+    a: |-
+      `n > 0 && (n & (n - 1)) == 0`.
+    tags: [patterns]
