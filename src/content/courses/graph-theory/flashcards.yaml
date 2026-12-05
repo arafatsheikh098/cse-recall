@@ -1,0 +1,201 @@
+cards:
+  - q: Induced subgraph vs spanning subgraph?
+    a: |-
+      Induced G[S]: vertices S with every edge of G between them. Spanning: contains all vertices of G (e.g. a spanning tree).
+    tags: [basics]
+  - q: Edges in G plus edges in its complement?
+    a: |-
+      $\binom n2$.
+    tags: [basics]
+  - q: Which n allow a self-complementary graph, and give two examples.
+    a: |-
+      n ≡ 0 or 1 (mod 4), since it needs n(n − 1)/4 edges. Examples: $P_4$ and $C_5$.
+    tags: [basics]
+  - q: Characterize bipartite graphs.
+    a: |-
+      A graph is bipartite iff it has no odd cycle (iff it's 2-colourable).
+    tags: [basics]
+  - q: What is the girth of a graph? Of the Petersen graph?
+    a: |-
+      The length of the shortest cycle. The Petersen graph has girth 5.
+    tags: [basics]
+  - q: State Kirchhoff's matrix-tree theorem.
+    a: |-
+      The number of spanning trees equals any cofactor of the Laplacian L = D − A.
+    tags: [trees]
+  - q: Spanning trees of $K_n$, $C_n$ and $K_{r,s}$?
+    a: |-
+      $n^{n-2}$; n; $r^{s-1}s^{r-1}$.
+    tags: [trees]
+  - q: Define eccentricity, radius and diameter.
+    a: |-
+      e(v) = max distance from v. Radius = min eccentricity; diameter = max eccentricity. rad ≤ diam ≤ 2 rad.
+    tags: [distance]
+  - q: What is the center of a tree?
+    a: |-
+      One vertex or two adjacent vertices (Jordan); found by repeatedly removing all leaves.
+    tags: [distance]
+  - q: Define a cut vertex and a bridge.
+    a: |-
+      A vertex (edge) whose removal increases the number of components. An edge is a bridge iff it lies on no cycle.
+    tags: [connectivity]
+  - q: What is a block?
+    a: |-
+      A maximal connected subgraph without a cut vertex of its own: a maximal 2-connected subgraph, a bridge, or an isolated vertex.
+    tags: [connectivity]
+  - q: Tarjan's test for a cut vertex and a bridge?
+    a: |-
+      Non-root u is a cut vertex if some DFS child v has low(v) ≥ disc(u); the root if it has ≥ 2 children. Edge (u, v) is a bridge if low(v) > disc(u).
+    tags: [connectivity]
+  - q: State Whitney's inequality.
+    a: |-
+      κ(G) ≤ λ(G) ≤ δ(G).
+    tags: [connectivity]
+  - q: State Menger's theorem (vertex version).
+    a: |-
+      For non-adjacent u, v, the minimum number of vertices separating them equals the maximum number of internally disjoint u–v paths.
+    tags: [connectivity]
+  - q: Whitney's characterization of 2-connected graphs?
+    a: |-
+      A graph with at least 3 vertices is 2-connected iff every two vertices lie on a common cycle.
+    tags: [connectivity]
+  - q: κ($K_n$) and κ($K_{r,s}$)?
+    a: |-
+      n − 1 and min(r, s).
+    tags: [connectivity]
+  - q: When does a connected graph have an Euler tour? An Euler trail?
+    a: |-
+      Tour: every degree even. Trail (open): exactly two odd-degree vertices.
+    tags: [euler]
+  - q: Hierholzer's algorithm runs in what time?
+    a: |-
+      O(m): follow unused edges with a stack and splice sub-tours.
+    tags: [euler]
+  - q: How do you solve the Chinese postman problem?
+    a: |-
+      Find the odd-degree vertices, pair them with minimum total shortest-path distance, duplicate those paths, then take an Euler tour. Cost = total weight + pairing cost.
+    tags: [euler]
+  - q: State Dirac's and Ore's theorems.
+    a: |-
+      Dirac: n ≥ 3 and δ ≥ n/2 ⇒ Hamiltonian. Ore: deg(u) + deg(v) ≥ n for all non-adjacent u, v ⇒ Hamiltonian.
+    tags: [hamilton]
+  - q: Necessary conditions for a Hamiltonian cycle?
+    a: |-
+      2-connected, and removing any k vertices leaves at most k components (1-tough). Bipartite graphs need equal parts.
+    tags: [hamilton]
+  - q: Is the Petersen graph Hamiltonian?
+    a: |-
+      No, although it's 3-regular and 3-connected (it does have a Hamiltonian path).
+    tags: [hamilton]
+  - q: Held–Karp complexity for TSP?
+    a: |-
+      $O(n^2 2^n)$ time, $O(n 2^n)$ space.
+    tags: [tsp]
+  - q: Approximation ratios for metric TSP?
+    a: |-
+      MST doubling: 2. Christofides: 1.5. Without the triangle inequality there's no constant-factor approximation unless P = NP.
+    tags: [tsp]
+  - q: Maximal vs maximum matching?
+    a: |-
+      Maximal: no edge can be added. Maximum: largest possible. A maximal matching is at least half the size of a maximum one.
+    tags: [matching]
+  - q: State Berge's theorem.
+    a: |-
+      A matching is maximum iff there is no augmenting path.
+    tags: [matching]
+  - q: State Hall's marriage theorem.
+    a: |-
+      A bipartite graph has a matching saturating X iff |N(S)| ≥ |S| for every S ⊆ X.
+    tags: [matching]
+  - q: State the König–Egerváry theorem.
+    a: |-
+      In a bipartite graph, maximum matching size = minimum vertex cover size.
+    tags: [matching]
+  - q: State Tutte's theorem.
+    a: |-
+      G has a perfect matching iff for every S ⊆ V, G − S has at most |S| odd components.
+    tags: [matching]
+  - q: What does the Hungarian method solve, and how fast?
+    a: |-
+      The assignment problem (minimum-cost perfect matching in a complete bipartite graph), in $O(n^3)$.
+    tags: [matching]
+  - q: Complexity of Hopcroft–Karp?
+    a: |-
+      $O(m\sqrt n)$ for maximum bipartite matching.
+    tags: [matching]
+  - q: What is a 1-factorization of $K_{2n}$ used for?
+    a: |-
+      Splitting the edges into 2n − 1 perfect matchings: a round-robin tournament schedule, one matching per round.
+    tags: [matching]
+  - q: State the max-flow min-cut theorem.
+    a: |-
+      The maximum s–t flow value equals the minimum capacity of an s–t cut.
+    tags: [flow]
+  - q: Which edges count toward the capacity of an s–t cut?
+    a: |-
+      Only edges going from the source side S to the sink side T.
+    tags: [flow]
+  - q: What are backward edges in a residual graph for?
+    a: |-
+      They let an augmenting path cancel (undo) flow sent earlier, with residual capacity equal to the current flow.
+    tags: [flow]
+  - q: Edmonds–Karp vs Ford–Fulkerson?
+    a: |-
+      Edmonds–Karp always augments along a shortest (BFS) path, giving $O(nm^2)$; generic Ford–Fulkerson is O(m·|f*|).
+    tags: [flow]
+  - q: How do you find a minimum cut after computing max flow?
+    a: |-
+      Take S = all vertices reachable from s in the final residual graph.
+    tags: [flow]
+  - q: How do you solve bipartite matching with max flow?
+    a: |-
+      Source → each left vertex, left → right edges, each right vertex → sink, all capacity 1. The max flow is the maximum matching.
+    tags: [flow, matching]
+  - q: Bounds on the chromatic number?
+    a: |-
+      ω(G) ≤ χ(G) ≤ Δ(G) + 1; Brooks: χ ≤ Δ unless G is complete or an odd cycle.
+    tags: [colouring]
+  - q: Deletion–contraction for chromatic polynomials?
+    a: |-
+      P(G, k) = P(G − e, k) − P(G / e, k).
+    tags: [colouring]
+  - q: Chromatic polynomials of $K_n$, a tree and $C_n$?
+    a: |-
+      $k(k-1)\cdots(k-n+1)$; $k(k-1)^{n-1}$; $(k-1)^n + (-1)^n(k-1)$.
+    tags: [colouring]
+  - q: State Vizing's theorem.
+    a: |-
+      For a simple graph, Δ ≤ χ′ ≤ Δ + 1 (class 1 or class 2).
+    tags: [colouring]
+  - q: Chromatic index of bipartite graphs and of $K_n$?
+    a: |-
+      Bipartite: Δ (König). $K_n$: n − 1 if n is even, n if n is odd.
+    tags: [colouring]
+  - q: Chromatic index of the Petersen graph?
+    a: |-
+      4 (class 2), with Δ = 3.
+    tags: [colouring]
+  - q: Euler's formula and the edge bounds for planar graphs?
+    a: |-
+      n − m + f = 2; m ≤ 3n − 6; triangle-free m ≤ 2n − 4.
+    tags: [planar]
+  - q: Kuratowski vs Wagner?
+    a: |-
+      Kuratowski: planar iff no subdivision of $K_5$ or $K_{3,3}$. Wagner: planar iff no $K_5$ or $K_{3,3}$ minor.
+    tags: [planar]
+  - q: How are a plane graph and its dual related?
+    a: |-
+      The dual has a vertex per face and an edge crossing each edge: $n^* = f$, $m^* = m$, $f^* = n$. Cycles correspond to cuts.
+    tags: [planar]
+  - q: What is a perfect graph?
+    a: |-
+      One where χ(H) = ω(H) for every induced subgraph H.
+    tags: [perfect]
+  - q: State the strong perfect graph theorem.
+    a: |-
+      G is perfect iff it contains no odd hole (induced odd cycle of length ≥ 5) and no odd antihole.
+    tags: [perfect]
+  - q: Name four classes of perfect graphs.
+    a: |-
+      Bipartite graphs, chordal graphs (including interval graphs and trees), comparability graphs, and complements of bipartite graphs.
+    tags: [perfect]
