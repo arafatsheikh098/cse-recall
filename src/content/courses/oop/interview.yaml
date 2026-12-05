@@ -1,0 +1,193 @@
+questions:
+  - q: Explain the four pillars of OOP with real-world examples.
+    a: |-
+      - **Encapsulation**: a `BankAccount` keeps `balance` private and exposes `deposit()`/`withdraw()`, which validate amounts, so the balance can never become invalid.
+      - **Abstraction**: you call `list.add(x)` without knowing whether it's an array or a linked list underneath, like driving a car without knowing how the engine works.
+      - **Inheritance**: `SavingsAccount` and `CurrentAccount` extend `Account`, reusing common code and adding their own rules.
+      - **Polymorphism**: a checkout calls `payment.process()`, and card, bKash or cash payments each do it their own way.
+    followUp: |-
+      Which pillar do you think matters most in large codebases? (A good answer: encapsulation and abstraction, because they limit how changes spread; inheritance is the most overused.)
+    tags: [basics]
+
+  - q: What's the difference between an abstract class and an interface? When would you use each?
+    a: |-
+      An abstract class is a partial base type: it can have state, constructors and concrete methods, and a class extends only one. An interface is a contract: no instance state, methods are abstract or `default`/`static`, and a class can implement many.
+
+      I use an **abstract class** when related classes share state and code (e.g. `Shape` with a name and a `describe()` method). I use an **interface** for a capability that unrelated classes can have (`Comparable`, `Serializable`, `PaymentGateway`), and when I want to allow multiple inheritance of type. In practice I prefer interfaces for APIs and use an abstract class as a convenience base implementation behind them.
+    followUp: |-
+      Java 8 added default methods. Doesn't that make interfaces the same as abstract classes? (No: interfaces still can't hold instance state or constructors, and default methods exist mainly to evolve APIs without breaking implementers.)
+    tags: [abstraction]
+
+  - q: Overloading vs overriding?
+    a: |-
+      **Overloading**: same method name with different parameter lists, usually in the same class. Chosen at **compile time** from the argument types. Example: `print(int)`, `print(String)`.
+
+      **Overriding**: a subclass redefines an inherited instance method with the same signature. Chosen at **runtime** from the object's actual class (dynamic dispatch). Rules: same parameters, same or covariant return type, no weaker access, no broader checked exceptions; static, final and private methods can't be overridden.
+    followUp: |-
+      Can you overload by return type only? (No: calls can ignore the return value, so the compiler couldn't choose.)
+    tags: [polymorphism]
+
+  - q: How does runtime polymorphism work under the hood?
+    a: |-
+      Each class has a **virtual method table** listing the addresses of its overridable methods, with overrides replacing the parent's entries. Every object stores a pointer to its class's table. A call like `animal.speak()` loads the object's table and jumps to the entry for `speak`, so the object's real class decides what runs. The JIT often devirtualizes and inlines calls when only one implementation is loaded.
+    followUp: |-
+      Why are fields not polymorphic? (Field access is compiled to a fixed offset based on the reference type; there's no table lookup.)
+    tags: [polymorphism]
+
+  - q: Why is String immutable in Java, and what is the String pool?
+    a: |-
+      The String pool is a JVM-wide cache of string literals: `"java"` written twice refers to the same object. Sharing is only safe because strings can't change. Immutability also makes strings thread-safe without locks, lets them cache their hash codes (fast `HashMap` keys), and keeps security checks valid (a file path or class name can't be altered after validation).
+
+      `new String("java")` bypasses the pool and creates a new object; `intern()` returns the pooled copy.
+    followUp: |-
+      Why is `char[]` preferred over String for passwords? (You can overwrite an array after use; a String stays in memory until garbage collected.)
+    tags: [strings]
+
+  - q: Explain `==` vs `equals()`, and the equals/hashCode contract.
+    a: |-
+      `==` checks whether two references point to the same object (or compares primitive values). `equals()` checks logical equality as the class defines it; `Object.equals` defaults to `==`.
+
+      Contract: equal objects must have equal hash codes. Hash-based collections first use `hashCode()` to pick a bucket, then `equals()` inside it. If you override `equals` without `hashCode`, two equal objects usually land in different buckets and a `HashSet` stores both. I implement both from the same fields, e.g. `Objects.hash(id, email)`, and keep those fields immutable while the object is in a collection.
+    followUp: |-
+      What happens if a key's fields change after you put it in a HashMap? (Its hash changes, so lookups go to the wrong bucket; the entry becomes unreachable.)
+    tags: [collections, java-basics]
+
+  - q: Is Java pass-by-value or pass-by-reference?
+    a: |-
+      Strictly **pass-by-value**. For a primitive, the value is copied. For an object, the **reference** is copied. So a method can change the object's state through its copy (`sb.append(...)` is visible to the caller), but assigning a new object to the parameter only changes the local copy. That's why a `swap(a, b)` method can't swap the caller's variables.
+    followUp: |-
+      How would you return two values from a method then? (Return an object/record, an array, or mutate a holder object.)
+    tags: [java-basics]
+
+  - q: Composition vs inheritance. Why "favour composition"?
+    a: |-
+      Inheritance models **is-a** and ties the subclass to the parent's implementation: changes in the base class can break subclasses (fragile base class), and the relationship is fixed at compile time. Composition models **has-a**: an object holds other objects and delegates to them through their interfaces, so parts can be swapped (even at runtime) and tested independently.
+
+      I use inheritance only for genuine substitutable subtypes (Liskov), e.g. `SavingsAccount` is an `Account`. For reuse, I compose: a `Car` has an `Engine`, an `OrderService` has a `PaymentGateway`.
+    followUp: |-
+      Give a classic inheritance mistake. (`Stack extends Vector` in Java: a stack inherited methods like `insertElementAt` that break stack behaviour.)
+    tags: [inheritance, design]
+
+  - q: Checked vs unchecked exceptions? How do you design exception handling?
+    a: |-
+      Checked exceptions (`IOException`, `SQLException`) must be caught or declared: they represent recoverable conditions outside the program's control. Unchecked exceptions (`RuntimeException` subclasses such as `NullPointerException`, `IllegalArgumentException`) usually signal bugs and aren't enforced by the compiler. `Error`s are JVM failures you shouldn't catch.
+
+      My rules: validate inputs early, catch only where I can actually handle or add context, wrap low-level exceptions with a meaningful one while keeping the cause, never swallow exceptions silently, and use try-with-resources for anything closeable.
+    followUp: |-
+      Does `finally` always run? (Yes, except on `System.exit`, a JVM crash or a killed thread; and a `return` in finally overrides the try's return.)
+    tags: [exceptions]
+
+  - q: How does HashMap work internally?
+    a: |-
+      It's an array of buckets (default 16). `put(k, v)` computes `k.hashCode()`, spreads the high bits, and maps it to an index with `(n − 1) & hash`. Entries in the same bucket form a linked list; `equals()` finds the right key. Since Java 8, a bucket with more than 8 entries turns into a red-black tree (when the table has at least 64 buckets), so the worst case is O(log n). When the size passes capacity × 0.75, the array doubles and entries are redistributed.
+
+      Average get/put is O(1). It allows one null key and isn't thread-safe; use `ConcurrentHashMap` for concurrency.
+    followUp: |-
+      Why is the capacity a power of two? (So the index can be computed with a fast bit mask instead of modulo, and resizing splits each bucket into two predictable ones.)
+    tags: [collections]
+
+  - q: ArrayList vs LinkedList. Which would you use?
+    a: |-
+      ArrayList is a resizable array: O(1) indexed access, amortized O(1) append, O(n) insert/delete in the middle (shifting), compact and cache-friendly. LinkedList is a doubly linked list: O(1) insert/delete at the ends or at an iterator position, but O(n) access by index and a lot of per-node memory.
+
+      In practice ArrayList wins almost always; for queue/stack behaviour I use `ArrayDeque`.
+    followUp: |-
+      What's the amortized cost of ArrayList growth? (It grows by about 1.5× when full; copying is spread across many appends, so O(1) amortized.)
+    tags: [collections]
+
+  - q: What is a race condition and how do you prevent it in Java?
+    a: |-
+      A race condition happens when the result depends on the timing of threads accessing shared mutable state, e.g. two threads doing `count++` (read, add, write) lose updates.
+
+      Prevention: avoid shared mutable state (immutability, thread confinement); protect critical sections with `synchronized` or a `ReentrantLock`; use atomic classes (`AtomicInteger`) for simple counters; use concurrent collections (`ConcurrentHashMap`, `BlockingQueue`). `volatile` only fixes visibility, not atomicity.
+    followUp: |-
+      How would you avoid deadlock when a method must lock two accounts for a transfer? (Always lock in a global order, e.g. by account ID, or use `tryLock` with a timeout.)
+    tags: [threads]
+
+  - q: Explain the SOLID principles with examples.
+    a: |-
+      - **S**: one reason to change. Split an `Invoice` that also prints and saves itself.
+      - **O**: add behaviour by adding code, not editing it. New payment types are new classes implementing `Payment`, not new `if` branches.
+      - **L**: subtypes must honour the base type's contract. `Square extends Rectangle` breaks callers that set width and height separately.
+      - **I**: small focused interfaces. Don't force a `Robot` to implement `eat()`.
+      - **D**: depend on abstractions. `OrderService` receives a `Repository` interface instead of creating `MySqlRepository`, which also makes it unit-testable.
+    followUp: |-
+      Which one do you apply most often? (Usually D and S: dependency injection and small classes make code testable.)
+    tags: [design]
+
+  - q: Implement a thread-safe singleton.
+    a: |-
+      The simplest correct options:
+
+      ```java
+      public enum Config { INSTANCE; }          // serialization- and reflection-safe
+
+      public final class Config {               // lazy, thread-safe, no locking cost
+          private Config() {}
+          private static class Holder { static final Config INSTANCE = new Config(); }
+          public static Config getInstance() { return Holder.INSTANCE; }
+      }
+      ```
+
+      The holder class is loaded only on the first `getInstance()` call, and class initialization is thread-safe by the JVM spec. Double-checked locking also works but needs the field to be `volatile`.
+    followUp: |-
+      Why are singletons often considered an anti-pattern? (Hidden global state, tight coupling, hard to test; dependency injection with a single instance is usually better.)
+    tags: [design]
+
+  - q: What happens when you create an object with `new`?
+    a: |-
+      1. The class is loaded, linked and initialized if this is its first use (static blocks run, parent first).
+      2. Memory is allocated on the heap and all fields get default values (0, false, null).
+      3. The constructor chain runs: `super(...)` up to `Object`, then each class's field initializers and instance blocks, then its constructor body, from parent down to child.
+      4. A reference to the fully constructed object is returned.
+    followUp: |-
+      What does a subclass override see if the parent constructor calls it? (Default field values, since the subclass fields haven't been initialized yet.)
+    tags: [constructors, java-platform]
+
+  - q: How does garbage collection work in Java?
+    a: |-
+      The GC frees objects that are no longer **reachable** from GC roots (local variables on thread stacks, static fields, JNI references). Most JVMs use **generational** collection: new objects go into the young generation, which is collected often and cheaply because most objects die young; survivors are promoted to the old generation, collected less often. Collectors like G1 split the heap into regions and aim for short pause times.
+
+      You can't force GC (`System.gc()` is only a hint). Memory leaks in Java come from objects that stay reachable unintentionally: static collections that grow forever, listeners never removed, caches without eviction.
+    followUp: |-
+      Can reference cycles cause leaks in Java? (No: tracing GC collects unreachable cycles, unlike pure reference counting.)
+    tags: [memory, java-platform]
+
+  - q: What are the differences between Java and C++ OOP?
+    a: |-
+      - Java methods are virtual by default; C++ needs `virtual`.
+      - Java has single class inheritance plus interfaces; C++ has multiple inheritance with virtual inheritance for diamonds.
+      - Java uses garbage collection; C++ uses deterministic destructors, RAII and smart pointers.
+      - C++ has operator overloading, pointers, templates (code generation) and copy semantics by value; Java has references only and generics by type erasure.
+      - A virtual call in a C++ constructor runs the base version; Java calls the override.
+      - C++ needs virtual destructors in polymorphic bases and can slice objects copied by value.
+    followUp: |-
+      What is RAII? (Tie resource lifetime to an object's scope: acquire in the constructor, release in the destructor, so cleanup is automatic and exception-safe.)
+    tags: [cpp]
+
+  - q: Design a library management system. What classes would you create?
+    a: |-
+      Core classes: `Book` (ISBN, title, authors), `BookCopy` (barcode, status: available/loaned/reserved), `Member` (id, name, active loans), `Librarian`, `Loan` (copy, member, issue date, due date, return date), `Reservation`, and a `Library` facade with `borrow`, `returnCopy`, `reserve`, `search`.
+
+      Relationships: a Book has many BookCopies (composition), a Member has many Loans, a Loan links one Member and one BookCopy. Rules as strategies: `FinePolicy` (per-day fine, capped), `LoanPolicy` (max books, loan length by member type). Notifications (due soon, reserved copy available) via an observer or a notification service. Search through a `Catalog` interface so the backing store can change.
+    followUp: |-
+      How would you prevent two members borrowing the same copy at once? (Make the status change atomic: a synchronized/locked method, or a database transaction with a row lock or conditional update.)
+    tags: [design]
+
+  - q: What is the difference between an interface default method and an abstract class method? What if two interfaces have the same default method?
+    a: |-
+      A default method gives an interface a body so new methods can be added without breaking existing implementers, but it can't use instance state (interfaces have none). An abstract class's concrete method can use the class's fields.
+
+      If a class implements two interfaces with the same default method, compilation fails until the class overrides it; inside the override it can pick one with `A.super.method()`. A method inherited from a superclass always wins over an interface default.
+    followUp: |-
+      Can an interface have a private method? (Yes, since Java 9, to share code between default methods.)
+    tags: [abstraction]
+
+  - q: Explain shallow copy vs deep copy.
+    a: |-
+      A **shallow copy** copies the object's fields as-is, so reference fields still point to the same nested objects; changing a nested list through the copy changes the original. A **deep copy** recursively copies the nested objects too, giving a fully independent object.
+
+      In Java, `Object.clone()` is shallow by default and awkward (Cloneable is a marker interface with a protected method), so I prefer copy constructors or static factory methods that copy explicitly. In C++, the implicit copy constructor is shallow for raw pointers, which causes double deletes; that's what the rule of three addresses.
+    followUp: |-
+      How do you copy an immutable object? (You don't need to; sharing it is safe. That's a big advantage of immutability.)
+    tags: [java-basics, cpp]
