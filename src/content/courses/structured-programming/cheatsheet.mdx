@@ -1,0 +1,61 @@
+---
+---
+
+## Types (64-bit) and formats
+
+- char 1 · short 2 · int 4 · long 8 (4 on Windows) · long long 8 · float 4 · double 8 · pointer 8
+- `%d %u %ld %lld %f %lf(scanf) %c %s %p %x %o %e %zu %%` · `%5d` width · `%-5d` left · `%05d` zeros · `%.2f`
+- printf returns chars printed · scanf returns items read and needs addresses (`&x`, not for arrays)
+
+## Operators
+
+- `7/2 = 3` · `-7/2 = -3` · `-7 % 3 = -1` · `7.0/2 = 3.5` · `double d = 10/4` → 2.0
+- `x++` use then add · `++x` add then use · `&&`/`||` short-circuit
+- Precedence: postfix > unary/cast/`*`/`&`/sizeof (R→L) > `* / %` > `+ -` > shifts > relational > `== !=` > `&` > `^` > `|` > `&&` > `||` > `?:` (R→L) > assignment (R→L) > comma
+- `5 > 3 > 1` = 0 · `-1 < 1u` = 0 (signed → unsigned) · `char c = 300` → 44 · unsigned wraps, signed overflow is UB
+- UB: modifying a variable twice / reading and writing it without a sequence point; argument evaluation order unspecified
+
+## Control
+
+- switch: integer expression, constant labels, falls through without `break`
+- `do while` runs at least once · `for(;;)` infinite · stray `;` after `for(...)` = empty body
+- `continue` in a for still runs the update
+
+## Functions and storage
+
+- Always pass by value; pass addresses to modify the caller's variables
+- auto: stack, garbage · static local: one copy, keeps value, zero-initialized · static global: file-private · extern: declared elsewhere · register: no `&`
+- Memory: text | data | BSS | heap ↑ | stack ↓
+- Recursion: base case + progress · Hanoi $2^n - 1$ moves
+
+## Arrays, strings, pointers
+
+- `a[i]` ≡ `*(a + i)` ≡ `i[a]` · array params decay to pointers (sizeof → 8)
+- `p + n` moves n × sizeof(type) bytes · pointer − pointer = element count
+- `*p++` (move after use) · `(*p)++` (increment value) · `const int *p` vs `int *const p`
+- `"hello"` needs 6 bytes · `sizeof` counts '\0' for arrays · strlen doesn't · compare with strcmp
+- `int (*f)(int)` pointer to function · `int *f(int)` function returning pointer · `int (*p)[3]` pointer to array of 3
+
+## Memory
+
+- malloc (garbage) · calloc (zeroed) · realloc (may move; assign via temp) · free once, then NULL
+- Leak · double free · use after free · dangling · wild · buffer overflow · free(NULL) is safe
+
+## struct / union / enum
+
+- `.` for variables, `->` for pointers · structs assign/copy by value, can't `==`
+- Padding: `{char, int, char}` = 12, `{int, char, char}` = 8, `{char, double}` = 16
+- union size = largest member · enum values increment from the last explicit one
+- Bit field `unsigned b : 3` · no `&` on bit fields
+
+## Files
+
+- r (must exist) · w (truncate/create) · a (append/create) · + read and write · b binary
+- fgetc/fputc · fgets/fputs · fscanf/fprintf · fread/fwrite · fseek(SET/CUR/END) · ftell · rewind
+- Check fopen for NULL · loop on the read's return value, not `!feof(fp)` · `fgetc` returns int
+
+## Bits and macros
+
+- `x & 1` odd · `x | 1<<k` set · `x & ~(1<<k)` clear · `x ^ 1<<k` toggle · `x & (x-1)` drop lowest bit · power of two: `(x & (x-1)) == 0`
+- `~x = -x - 1` · `<<` multiply by 2ⁿ · `>>` divide (arithmetic for negatives on typical compilers)
+- `#define SQ(x) ((x)*(x))` · macros evaluate args multiple times · include guards `#ifndef/#define/#endif`
