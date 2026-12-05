@@ -1,0 +1,45 @@
+---
+summary: Describing data and reasoning under uncertainty. Descriptive statistics, correlation and regression, probability and Bayes' theorem, random variables and the standard distributions, confidence intervals, Markov chains and queueing models. The basis for machine learning, performance analysis and A/B testing.
+prereqs:
+  - School algebra
+  - Discrete Mathematics (counting) helps for probability
+focus:
+  - Mean, median, mode, standard deviation, coefficient of variation; grouped-data formulas
+  - Pearson and Spearman correlation; least-squares regression and R²
+  - Conditional probability and Bayes' theorem (the false-positive problem)
+  - Expectation and variance rules; binomial, geometric, Poisson, exponential, normal
+  - Central limit theorem and confidence intervals
+  - Markov chains (stationary distribution) and M/M/1 queues with Little's law
+pitfalls:
+  - mistake: Dividing by n for a sample variance.
+    fix: The sample variance divides by n − 1 (Bessel's correction) to be unbiased; divide by n only for a whole population.
+  - mistake: Reading correlation as causation.
+    fix: A strong r only says x and y move together linearly. A confounder, reverse causation or coincidence can explain it.
+  - mistake: Interpreting r = 0 as "no relationship".
+    fix: Pearson's r measures **linear** association only; y = x² on symmetric x has r = 0 but a perfect relationship.
+  - mistake: Confusing P(A | B) with P(B | A).
+    fix: A test with 99 % sensitivity doesn't mean a positive result is 99 % likely to be true. Use Bayes' theorem with the base rate (prevalence).
+  - mistake: Assuming independent events are mutually exclusive.
+    fix: Mutually exclusive events with non-zero probability are **dependent** (if one happens the other can't). Independence means P(A ∩ B) = P(A) P(B).
+  - mistake: Adding standard deviations of independent variables.
+    fix: Variances add for independent variables, not standard deviations. Var(X − Y) is also Var(X) + Var(Y).
+  - mistake: Saying a 95 % confidence interval contains the true mean with probability 0.95.
+    fix: The parameter is fixed. 95 % of intervals built this way would contain it; a particular interval either does or doesn't.
+  - mistake: Using M/M/1 formulas when ρ ≥ 1.
+    fix: The queue is stable only when ρ = λ/μ < 1. At or above 1 it grows without bound.
+---
+
+## Why this course matters
+
+Statistics turns data into decisions: summarizing measurements, spotting relationships, estimating with known uncertainty. Probability models randomness: spam filters and medical tests (Bayes), network arrivals (Poisson), failure times (exponential), measurement noise (normal). Stochastic processes and queueing theory predict waiting times in servers, routers and call centres. Machine learning, data science and performance engineering all build on this course.
+
+<Mermaid code={`graph LR
+  D[Data] --> DS[Descriptive statistics]
+  DS --> CR[Correlation and regression]
+  P[Probability] --> RV[Random variables]
+  RV --> DIST[Distributions]
+  DIST --> INF[Sampling and confidence intervals]
+  RV --> MC[Markov chains]
+  MC --> Q[Queueing models]`} caption="Statistics (left) and probability (right) meet in inference" />
+
+Every numerical answer in this course was computed with numpy and scipy.
