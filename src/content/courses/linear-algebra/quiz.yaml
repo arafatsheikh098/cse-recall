@@ -1,0 +1,302 @@
+questions:
+  - q: A is 3 × 4 and B is 4 × 2. The product AB is
+    options: [Undefined, 3 × 2, 4 × 4, 2 × 3]
+    answer: 1
+    explanation: |-
+      Inner sizes match (4 = 4), and the result takes the outer sizes 3 × 2. BA is undefined because 2 ≠ 3.
+    difficulty: easy
+    tags: [matrices]
+  - q: Which identity is correct for invertible matrices?
+    options: ["(AB)⁻¹ = A⁻¹B⁻¹", "(AB)⁻¹ = B⁻¹A⁻¹", "(A + B)⁻¹ = A⁻¹ + B⁻¹", "(AB)ᵀ = AᵀBᵀ"]
+    answer: 1
+    explanation: |-
+      (AB)(B⁻¹A⁻¹) = A(BB⁻¹)A⁻¹ = I. Transposes also reverse: (AB)ᵀ = BᵀAᵀ.
+    difficulty: easy
+    tags: [matrices]
+  - q: A matrix with Aᵀ = −A is called
+    options: [Symmetric, Skew-symmetric, Orthogonal, Idempotent]
+    answer: 1
+    explanation: |-
+      Skew-symmetric; its diagonal entries must be 0 since aᵢᵢ = −aᵢᵢ.
+    difficulty: easy
+    tags: [matrices]
+  - q: For an orthogonal matrix Q, Q⁻¹ equals
+    options: [Q, Qᵀ, −Q, adj Q]
+    answer: 1
+    explanation: |-
+      QᵀQ = I by definition, so the inverse is the transpose.
+    difficulty: easy
+    tags: [matrices]
+  - q: A 3 × 3 matrix has det A = 5. What is det(2A)?
+    options: ["10", "20", "30", "40"]
+    answer: 3
+    explanation: |-
+      Each of the 3 rows is multiplied by 2: 2³ × 5 = 40.
+    difficulty: medium
+    tags: [determinants]
+  - q: Swapping two rows of a matrix
+    options: [Leaves the determinant unchanged, Changes the sign of the determinant, Doubles the determinant, Makes the determinant zero]
+    answer: 1
+    explanation: |-
+      Each row swap multiplies the determinant by −1.
+    difficulty: easy
+    tags: [determinants]
+  - q: What is det [[1, 2, 3], [4, 5, 6], [7, 8, 9]]?
+    options: ["−3", "0", "3", "45"]
+    answer: 1
+    explanation: |-
+      The rows are dependent (row 3 − row 2 = row 2 − row 1), so the determinant is 0.
+    difficulty: easy
+    tags: [determinants]
+  - q: If det A = 4 for a 3 × 3 matrix, det(A⁻¹) is
+    options: ["−4", "1/4", "4", "1/64"]
+    answer: 1
+    explanation: |-
+      det(A) det(A⁻¹) = det(I) = 1.
+    difficulty: easy
+    tags: [determinants]
+  - q: Using Cramer's rule on x + 2y = 5, 3x + 4y = 11, the value of y is
+    options: ["1", "2", "3", "−2"]
+    answer: 1
+    explanation: |-
+      det A = 4 − 6 = −2. Replacing column 2 by b: det = 11 − 15 = −4. y = −4/−2 = 2 (and x = 1).
+    difficulty: medium
+    tags: [determinants]
+  - q: The inverse of [[2, 5], [1, 3]] is
+    options: ["[[3, −5], [−1, 2]]", "[[−3, 5], [1, −2]]", "[[3, 5], [1, 2]]", "[[2, −1], [−5, 3]]"]
+    answer: 0
+    explanation: |-
+      det = 6 − 5 = 1. Swap the diagonal and negate the off-diagonal entries, then divide by 1.
+    difficulty: easy
+    tags: [inverse]
+  - q: A⁻¹ = adj(A)/det(A). The adjoint adj(A) is
+    options: [The matrix of minors, The transpose of the cofactor matrix, The conjugate transpose, The inverse times the determinant squared]
+    answer: 1
+    explanation: |-
+      Take each cofactor Cᵢⱼ = (−1)^(i+j) Mᵢⱼ, then transpose.
+    difficulty: easy
+    tags: [inverse]
+  - q: Which is NOT equivalent to an n × n matrix A being invertible?
+    options: [det A ≠ 0, rank A = n, Ax = 0 has infinitely many solutions, 0 is not an eigenvalue]
+    answer: 2
+    explanation: |-
+      Invertible means Ax = 0 has only the trivial solution. Infinitely many solutions means A is singular.
+    difficulty: easy
+    tags: [inverse]
+  - q: The rank of [[1, 2, 3], [2, 4, 6], [1, 1, 1]] is
+    options: ["1", "2", "3", "0"]
+    answer: 1
+    explanation: |-
+      Row 2 is twice row 1, and row 3 isn't a multiple of row 1, so two independent rows.
+    difficulty: easy
+    tags: [rank]
+  - q: Which property does row reduction NOT preserve?
+    options: [Rank, Null space, Row space, Column space]
+    answer: 3
+    explanation: |-
+      Row operations change the columns' span; use the pivot columns of the original matrix for a column-space basis.
+    difficulty: medium
+    tags: [rank]
+  - q: A 4 × 6 matrix has rank at most
+    options: ["4", "6", "10", "24"]
+    answer: 0
+    explanation: |-
+      rank ≤ min(m, n) = 4.
+    difficulty: easy
+    tags: [rank]
+  - q: Using row and column operations, a matrix of rank r reduces to
+    options: [Its RREF, The normal form with Iᵣ in the top-left corner and zeros elsewhere, The identity matrix, An upper triangular matrix with r rows]
+    answer: 1
+    explanation: |-
+      The normal (canonical) form. Two matrices of the same size are equivalent iff they have the same rank.
+    difficulty: medium
+    tags: [rank]
+  - q: A system Ax = b has rank A = 2 and rank [A | b] = 3. It has
+    options: [A unique solution, Infinitely many solutions, No solution, Exactly two solutions]
+    answer: 2
+    explanation: |-
+      The ranks differ, so elimination produces a row 0 = c with c ≠ 0.
+    difficulty: easy
+    tags: [systems]
+  - q: A consistent system has 5 unknowns and rank 3. How many free variables does its solution have?
+    options: ["0", "2", "3", "5"]
+    answer: 1
+    explanation: |-
+      n − r = 5 − 3 = 2 free parameters, so infinitely many solutions.
+    difficulty: easy
+    tags: [systems]
+  - q: For which k does x + y + z = 6, x + 2y + 3z = 10, x + 2y + kz = 11 have no solution?
+    options: [k = 3, k = 4, k = 0, No value of k]
+    answer: 0
+    explanation: |-
+      det A = k − 3. At k = 3 the last two equations give 0 = 1, inconsistent. Other k give a unique solution.
+    difficulty: medium
+    tags: [systems]
+  - q: A homogeneous system with more unknowns than equations
+    options: [Has only the trivial solution, Always has non-trivial solutions, May be inconsistent, Has exactly one non-trivial solution]
+    answer: 1
+    explanation: |-
+      Rank ≤ number of equations < number of unknowns, so there's at least one free variable. Homogeneous systems are never inconsistent.
+    difficulty: medium
+    tags: [systems]
+  - q: Partial pivoting in Gaussian elimination is used to
+    options: [Reduce the number of operations, Improve numerical stability, Compute the determinant, Find eigenvalues]
+    answer: 1
+    explanation: |-
+      Choosing the largest available pivot avoids dividing by tiny numbers that amplify rounding errors.
+    difficulty: easy
+    tags: [systems]
+  - q: Which set is a subspace of ℝ³?
+    options: [The plane x + y + z = 1, The plane x + y + z = 0, The unit sphere, The first octant]
+    answer: 1
+    explanation: |-
+      Only a plane through the origin contains 0 and is closed under addition and scaling.
+    difficulty: easy
+    tags: [spaces]
+  - q: Any 4 vectors in ℝ³ are
+    options: [Linearly independent, Linearly dependent, A basis, Orthogonal]
+    answer: 1
+    explanation: |-
+      ℝ³ has dimension 3, so more than 3 vectors must be dependent.
+    difficulty: easy
+    tags: [spaces]
+  - q: A 5 × 7 matrix has rank 3. Its null space has dimension
+    options: ["2", "3", "4", "5"]
+    answer: 2
+    explanation: |-
+      Rank–nullity: nullity = columns − rank = 7 − 3 = 4.
+    difficulty: medium
+    tags: [spaces]
+  - q: The coordinates of (2, 3, 4) in the basis (1, 0, 0), (1, 1, 0), (1, 1, 1) are
+    options: ["(2, 3, 4)", "(−1, −1, 4)", "(1, 1, 4)", "(−1, 3, 4)"]
+    answer: 1
+    explanation: |-
+      −1(1, 0, 0) − 1(1, 1, 0) + 4(1, 1, 1) = (2, 3, 4).
+    difficulty: medium
+    tags: [spaces]
+  - q: The null space of A is orthogonal to
+    options: [The column space of A, The row space of A, The left null space, Every eigenvector]
+    answer: 1
+    explanation: |-
+      Ax = 0 means x is perpendicular to every row of A, hence to the row space.
+    difficulty: medium
+    tags: [spaces]
+  - q: The eigenvalues of [[5, 4], [1, 2]] are
+    options: ["1 and 6", "2 and 5", "3 and 4", "−1 and 6"]
+    answer: 0
+    explanation: |-
+      λ² − 7λ + 6 = 0 (trace 7, determinant 6), so λ = 1, 6.
+    difficulty: medium
+    tags: [eigen]
+  - q: A 2 × 2 matrix has trace 9 and determinant 14. Its eigenvalues are
+    options: ["2 and 7", "3 and 6", "1 and 14", "4 and 5"]
+    answer: 0
+    explanation: |-
+      Sum 9 and product 14: λ = 2 and 7.
+    difficulty: easy
+    tags: [eigen]
+  - q: The eigenvalues of [[3, 5, 7], [0, −1, 2], [0, 0, 4]] are
+    options: ["3, 5, 7", "3, −1, 4", "0, 0, 0", "3, 4, 7"]
+    answer: 1
+    explanation: |-
+      For a triangular matrix the eigenvalues are the diagonal entries.
+    difficulty: easy
+    tags: [eigen]
+  - q: If A has eigenvalues 2 and 5, A² has eigenvalues
+    options: ["2 and 5", "4 and 25", "4 and 10", "7 and 10"]
+    answer: 1
+    explanation: |-
+      Av = λv implies A²v = λ²v.
+    difficulty: easy
+    tags: [eigen]
+  - q: A square matrix is singular if and only if
+    options: [It is symmetric, 0 is one of its eigenvalues, All eigenvalues are equal, It has complex eigenvalues]
+    answer: 1
+    explanation: |-
+      det A = product of eigenvalues, which is 0 iff some eigenvalue is 0.
+    difficulty: easy
+    tags: [eigen]
+  - q: Which matrix is NOT diagonalizable?
+    options: ["[[2, 0], [0, 3]]", "[[1, 1], [0, 1]]", "[[2, 1], [1, 2]]", "[[1, 2], [0, 3]]"]
+    answer: 1
+    explanation: |-
+      Eigenvalue 1 has algebraic multiplicity 2 but only one eigenvector. The others have distinct eigenvalues or are symmetric.
+    difficulty: medium
+    tags: [eigen]
+  - q: The Cayley–Hamilton theorem states that
+    options: [Every matrix is diagonalizable, A matrix satisfies its own characteristic equation, Eigenvalues sum to the determinant, Symmetric matrices have real eigenvalues]
+    answer: 1
+    explanation: |-
+      If p(λ) = det(A − λI), then p(A) = 0. It gives A⁻¹ and high powers as polynomials in A.
+    difficulty: easy
+    tags: [eigen]
+  - q: A real symmetric matrix always has
+    options: [Complex eigenvalues, Real eigenvalues and orthogonal eigenvectors, Determinant 1, Only positive eigenvalues]
+    answer: 1
+    explanation: |-
+      The spectral theorem: A = QDQᵀ with Q orthogonal. Positive eigenvalues additionally require positive definiteness.
+    difficulty: medium
+    tags: [eigen]
+  - q: Why is LU decomposition preferred to computing A⁻¹ when solving Ax = b for many b?
+    options: [It is exact in floating point, Factor once in O(n³) and then each b costs only O(n²), It works for singular matrices, It finds eigenvalues too]
+    answer: 1
+    explanation: |-
+      Forward and back substitution are O(n²), and avoiding the explicit inverse is also more accurate.
+    difficulty: medium
+    tags: [factorizations]
+  - q: The least-squares solution of an overdetermined system satisfies
+    options: ["Ax = b exactly", "AᵀA x̂ = Aᵀb", "A x̂ = 0", "AAᵀ x̂ = b"]
+    answer: 1
+    explanation: |-
+      The normal equations: the residual b − Ax̂ is orthogonal to the column space of A.
+    difficulty: medium
+    tags: [factorizations]
+  - q: The singular values of a matrix A are
+    options: [Its eigenvalues, The square roots of the eigenvalues of AᵀA, Its diagonal entries, The pivots of its echelon form]
+    answer: 1
+    explanation: |-
+      They're always real and non-negative, and exist for any m × n matrix. The number of non-zero ones is the rank.
+    difficulty: medium
+    tags: [factorizations]
+  - q: PCA finds principal components using
+    options: [LU decomposition, The SVD of the centred data (or eigenvectors of its covariance matrix), Cramer's rule, The determinant of the data matrix]
+    answer: 1
+    explanation: |-
+      The directions of maximum variance are the top right singular vectors (equivalently, covariance eigenvectors).
+    difficulty: medium
+    tags: [factorizations]
+  - q: The angle between (1, 1, 0) and (1, 0, 1) is
+    options: ["30°", "45°", "60°", "90°"]
+    answer: 2
+    explanation: |-
+      cos θ = 1/(√2 · √2) = 1/2.
+    difficulty: easy
+    tags: [vectors]
+  - q: Three vectors are coplanar if and only if
+    options: [Their dot products are zero, Their scalar triple product is zero, Their cross product is zero, They have equal lengths]
+    answer: 1
+    explanation: |-
+      The triple product is the volume of the parallelepiped they span, which is 0 iff they lie in one plane.
+    difficulty: easy
+    tags: [vectors]
+  - q: The volume of the parallelepiped spanned by (1, 0, 0), (0, 2, 0) and (1, 1, 3) is
+    options: ["3", "5", "6", "9"]
+    answer: 2
+    explanation: |-
+      The determinant of the matrix with these rows is 1 · (2·3 − 0·1) = 6.
+    difficulty: medium
+    tags: [vectors]
+  - q: The curl of any gradient field ∇φ is
+    options: [∇²φ, Zero, ∇φ, Undefined]
+    answer: 1
+    explanation: |-
+      Mixed partial derivatives cancel, so gradient fields are irrotational.
+    difficulty: easy
+    tags: [vectors]
+  - q: The direction in which φ increases fastest at a point is
+    options: [Along ∇ × φ, Along ∇φ, Perpendicular to ∇φ, Along the z-axis]
+    answer: 1
+    explanation: |-
+      The directional derivative ∇φ · u is largest when u points along ∇φ, with rate |∇φ|. Gradient descent moves the other way.
+    difficulty: easy
+    tags: [vectors]
