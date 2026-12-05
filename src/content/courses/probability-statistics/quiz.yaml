@@ -1,0 +1,309 @@
+questions:
+  - q: Temperature in degrees Celsius is measured on which scale?
+    options: [Nominal, Ordinal, Interval, Ratio]
+    answer: 2
+    explanation: |-
+      Differences are meaningful but 0 °C is not "no temperature", so ratios like "twice as hot" are not.
+    difficulty: easy
+    tags: [data]
+  - q: Which graph suits the distribution of a continuous variable?
+    options: [Pie chart, Bar diagram, Histogram, Tree diagram]
+    answer: 2
+    explanation: |-
+      Histograms show continuous data grouped into adjacent classes. Bar diagrams and pie charts are for categories.
+    difficulty: easy
+    tags: [data]
+  - q: For the data 3, 5, 7, 9, 11, the sample variance is
+    options: ["7", "8", "10", "√10"]
+    answer: 2
+    explanation: |-
+      Squared deviations from 7 sum to 16 + 4 + 0 + 4 + 16 = 40; 40/(5 − 1) = 10. Dividing by n gives the population variance 8.
+    difficulty: easy
+    tags: [dispersion]
+  - q: Which measure of location is least affected by an extreme outlier?
+    options: [Arithmetic mean, Median, Harmonic mean, Range]
+    answer: 1
+    explanation: |-
+      The median depends only on the middle value(s), not on how extreme the tails are.
+    difficulty: easy
+    tags: [location]
+  - q: For the positive numbers 2 and 8, the geometric mean is
+    options: ["3.2", "4", "5", "16"]
+    answer: 1
+    explanation: |-
+      √(2 × 8) = 4, between the HM (3.2) and the AM (5).
+    difficulty: easy
+    tags: [location]
+  - q: Grouped data with median class 20–30, N = 50, cumulative frequency 13 before it and class frequency 15. The median is
+    options: ["25", "27", "28", "30"]
+    answer: 2
+    explanation: |-
+      20 + (25 − 13)/15 × 10 = 20 + 8 = 28.
+    difficulty: medium
+    tags: [location]
+  - q: Shop A has mean sales 50 with SD 5; shop B has mean 200 with SD 15. Which is more consistent?
+    options: [A (CV 10 %), B (CV 7.5 %), Equally consistent, Can't compare different means]
+    answer: 1
+    explanation: |-
+      Compare coefficients of variation: 5/50 = 10 % and 15/200 = 7.5 %. Lower CV means more consistent.
+    difficulty: medium
+    tags: [dispersion]
+  - q: Adding 10 to every observation changes the standard deviation by
+    options: [Adding 10, Multiplying by 10, Nothing, Adding √10]
+    answer: 2
+    explanation: |-
+      Shifting every value moves the mean by the same amount, so deviations from the mean don't change.
+    difficulty: easy
+    tags: [dispersion]
+  - q: In a positively skewed distribution, typically
+    options: ["mean < median < mode", "mean = median = mode", "mean > median > mode", "median > mean > mode"]
+    answer: 2
+    explanation: |-
+      The long right tail pulls the mean up the most, then the median.
+    difficulty: medium
+    tags: [dispersion]
+  - q: A distribution with kurtosis greater than 3 is called
+    options: [Platykurtic, Mesokurtic, Leptokurtic, Symmetric]
+    answer: 2
+    explanation: |-
+      Leptokurtic: more peaked with heavier tails than the normal (kurtosis 3).
+    difficulty: easy
+    tags: [dispersion]
+  - q: Pearson's r = 0 between x and y means
+    options: [x and y are independent, There is no linear relationship, y is constant, The regression slope is undefined]
+    answer: 1
+    explanation: |-
+      A perfect non-linear relationship (y = x² on symmetric x) can still give r = 0. Zero correlation doesn't imply independence.
+    difficulty: medium
+    tags: [correlation]
+  - q: Which change does NOT affect Pearson's r?
+    options: [Converting x from cm to inches, Adding an outlier, Replacing y by −y, Keeping only part of the x range]
+    answer: 0
+    explanation: |-
+      r is invariant to positive linear rescaling. Negating y flips its sign; outliers and range restriction change its value.
+    difficulty: medium
+    tags: [correlation]
+  - q: Five contestants have Σd² = 2 between two judges' ranks. Spearman's rank correlation is
+    options: ["0.8", "0.9", "0.95", "0.98"]
+    answer: 1
+    explanation: |-
+      1 − 6 × 2/(5 × 24) = 1 − 0.1 = 0.9.
+    difficulty: medium
+    tags: [correlation]
+  - q: The partial correlation r₁₂.₃ measures
+    options: [The correlation of 1 with 2 and 3 combined, The correlation of 1 and 2 with the effect of 3 removed, The correlation of 3 with 1, The average of r₁₂ and r₁₃]
+    answer: 1
+    explanation: |-
+      It holds variable 3 constant. The multiple correlation R₁.₂₃ relates 1 to the combination of 2 and 3.
+    difficulty: easy
+    tags: [correlation]
+  - q: The least-squares regression line always passes through
+    options: [The origin, 'The point (x̄, ȳ)', The first data point, The median of x and y]
+    answer: 1
+    explanation: |-
+      From a = ȳ − b x̄, so ŷ = ȳ when x = x̄.
+    difficulty: easy
+    tags: [regression]
+  - q: If b_yx = 0.8 and b_xy = 0.45, the correlation r is
+    options: ["0.36", "0.6", "0.625", "1.25"]
+    answer: 1
+    explanation: |-
+      r² = b_yx b_xy = 0.36, and r takes the sign of the coefficients: r = 0.6.
+    difficulty: medium
+    tags: [regression]
+  - q: R² = 0.81 in a simple linear regression means
+    options: [81 % of the points lie on the line, 81 % of the variation in y is explained by x, The slope is 0.81, r = 0.81]
+    answer: 1
+    explanation: |-
+      R² = 1 − SSE/SST is the explained share of variance; here |r| = 0.9.
+    difficulty: easy
+    tags: [regression]
+  - q: Multicollinearity in multiple regression means
+    options: [Residuals are correlated, Predictors are highly correlated with each other, The response is categorical, The model has too few predictors]
+    answer: 1
+    explanation: |-
+      It inflates the standard errors of coefficients and makes their individual effects unstable.
+    difficulty: medium
+    tags: [regression]
+  - q: Drawing one card, P(king or heart) is
+    options: [1/4, 4/13, 17/52, 1/52]
+    answer: 1
+    explanation: |-
+      4/52 + 13/52 − 1/52 = 16/52 = 4/13; subtract the king of hearts counted twice.
+    difficulty: easy
+    tags: [probability]
+  - q: Rolling two fair dice, P(sum = 7) is
+    options: [1/12, 1/6, 7/36, 1/36]
+    answer: 1
+    explanation: |-
+      6 of the 36 ordered outcomes sum to 7.
+    difficulty: easy
+    tags: [probability]
+  - q: P(at least one head in 3 fair coin tosses) is
+    options: [3/8, 1/2, 7/8, 1]
+    answer: 2
+    explanation: |-
+      1 − P(no heads) = 1 − 1/8.
+    difficulty: easy
+    tags: [probability]
+  - q: Events A and B with P(A) = 0.3, P(B) = 0.4 are mutually exclusive. Are they independent?
+    options: ["Yes, always", "No: P(A ∩ B) = 0 ≠ 0.12", Only if P(A ∪ B) = 0.7, Not enough information]
+    answer: 1
+    explanation: |-
+      Independence would require P(A ∩ B) = 0.3 × 0.4 = 0.12.
+    difficulty: medium
+    tags: [probability]
+  - q: A disease has 1 % prevalence; a test has 99 % sensitivity and a 5 % false-positive rate. P(disease | positive) is about
+    options: ["99 %", "95 %", "50 %", "17 %"]
+    answer: 3
+    explanation: |-
+      0.0099/(0.0099 + 0.0495) ≈ 0.167. The many healthy people produce most of the positives.
+    difficulty: medium
+    tags: [probability]
+  - q: Machines A, B, C make 50 %, 30 %, 20 % of items with defect rates 2 %, 3 %, 5 %. P(defective) is
+    options: ["0.025", "0.029", "0.033", "0.10"]
+    answer: 1
+    explanation: |-
+      Total probability: 0.010 + 0.009 + 0.010 = 0.029.
+    difficulty: medium
+    tags: [probability]
+  - q: If Var(X) = 4, then Var(3X − 2) is
+    options: ["10", "12", "34", "36"]
+    answer: 3
+    explanation: |-
+      Var(aX + b) = a² Var(X) = 9 × 4. The constant shift doesn't matter.
+    difficulty: easy
+    tags: [random-variables]
+  - q: X and Y are independent with Var(X) = 4 and Var(Y) = 9. The SD of X − Y is
+    options: ["1", "√5", "√13", "5"]
+    answer: 2
+    explanation: |-
+      Variances add even for a difference: 4 + 9 = 13, SD = √13 ≈ 3.61.
+    difficulty: medium
+    tags: [random-variables]
+  - q: The moment generating function gives E[X²] as
+    options: ["M(0)", "M′(0)", "M″(0)", "M(2)"]
+    answer: 2
+    explanation: |-
+      The r-th derivative at t = 0 gives the r-th raw moment E[Xʳ].
+    difficulty: medium
+    tags: [random-variables]
+  - q: Exactly 2 heads in 4 fair coin tosses has probability
+    options: ["0.25", "0.375", "0.5", "0.625"]
+    answer: 1
+    explanation: |-
+      C(4, 2)/16 = 6/16 = 0.375.
+    difficulty: easy
+    tags: [distributions]
+  - q: Which distribution has mean equal to its variance?
+    options: [Binomial, Geometric, Poisson, Normal]
+    answer: 2
+    explanation: |-
+      Poisson(λ) has mean λ and variance λ.
+    difficulty: easy
+    tags: [distributions]
+  - q: Errors occur at 2 per page on average (Poisson). P(a page has no errors) is about
+    options: ["0.050", "0.135", "0.271", "0.5"]
+    answer: 1
+    explanation: |-
+      e⁻² ≈ 0.135.
+    difficulty: medium
+    tags: [distributions]
+  - q: A die is rolled until a six appears. The expected number of rolls is
+    options: ["3", "3.5", "6", "36"]
+    answer: 2
+    explanation: |-
+      Geometric with p = 1/6 has mean 1/p = 6.
+    difficulty: easy
+    tags: [distributions]
+  - q: Which continuous distribution is memoryless?
+    options: [Normal, Uniform, Exponential, Student's t]
+    answer: 2
+    explanation: |-
+      P(T > s + t | T > s) = P(T > t) holds only for the exponential.
+    difficulty: easy
+    tags: [distributions]
+  - q: About what fraction of a normal distribution lies within 2 standard deviations of the mean?
+    options: ["68 %", "90 %", "95 %", "99.7 %"]
+    answer: 2
+    explanation: |-
+      Precisely about 95.4 %; the 68–95–99.7 rule.
+    difficulty: easy
+    tags: [distributions]
+  - q: Marks are N(70, 10²). P(mark > 85) is about
+    options: ["0.0228", "0.0668", "0.1587", "0.3085"]
+    answer: 1
+    explanation: |-
+      z = (85 − 70)/10 = 1.5 and 1 − Φ(1.5) ≈ 0.0668.
+    difficulty: medium
+    tags: [distributions]
+  - q: The central limit theorem says the sample mean is approximately normal when
+    options: [The population is normal only, 'n is large, whatever the population', The sample is small, The population is uniform]
+    answer: 1
+    explanation: |-
+      For large n (rule of thumb 30) the mean of independent observations is approximately N(μ, σ²/n).
+    difficulty: easy
+    tags: [inference]
+  - q: σ = 20 and n = 100. The standard error of the mean is
+    options: ["0.2", "2", "5", "20"]
+    answer: 1
+    explanation: |-
+      σ/√n = 20/10 = 2.
+    difficulty: easy
+    tags: [inference]
+  - q: To halve the width of a confidence interval, you need
+    options: [Twice the sample size, Four times the sample size, Half the sample size, A lower confidence level only]
+    answer: 1
+    explanation: |-
+      Width ∝ 1/√n, so n must be multiplied by 4.
+    difficulty: medium
+    tags: [inference]
+  - q: For a 95 % CI for a mean with σ unknown and n = 16, the critical value comes from
+    options: [The z table (1.96), The t distribution with 15 degrees of freedom, The t distribution with 16 degrees of freedom, The chi-square table]
+    answer: 1
+    explanation: |-
+      Use t with n − 1 = 15 df (2.131), which is wider than z to account for estimating σ.
+    difficulty: medium
+    tags: [inference]
+  - q: A chain has P(S→S) = 0.8, P(S→R) = 0.2, P(R→S) = 0.4, P(R→R) = 0.6. Its stationary distribution is
+    options: ["(1/2, 1/2)", "(2/3, 1/3)", "(0.8, 0.2)", "(1/3, 2/3)"]
+    answer: 1
+    explanation: |-
+      π_S = 0.8π_S + 0.4π_R gives π_S = 2π_R, normalized to (2/3, 1/3).
+    difficulty: medium
+    tags: [markov]
+  - q: In a stationary Markov chain with π₁ = 0.25, the mean return time to state 1 is
+    options: ["0.25", "2", "4", "8"]
+    answer: 2
+    explanation: |-
+      Mean recurrence time = 1/π₁.
+    difficulty: medium
+    tags: [markov]
+  - q: An M/M/1 queue has λ = 5 and μ = 6 per minute. The mean number in the system is
+    options: ["0.83", "1", "5", "6"]
+    answer: 2
+    explanation: |-
+      ρ = 5/6 and L = ρ/(1 − ρ) = 5. Equivalently W = 1/(μ − λ) = 1 minute and L = λW = 5.
+    difficulty: medium
+    tags: [queueing]
+  - q: A server receives 100 requests per minute and each spends 3 seconds in the system. By Little's law the average number in the system is
+    options: ["3", "5", "33", "300"]
+    answer: 1
+    explanation: |-
+      λ = 100/60 per second, W = 3 s, L = λW = 5. Keep the units consistent.
+    difficulty: medium
+    tags: [queueing]
+  - q: Compared with M/M/1 at the same λ and mean service time, the M/D/1 queue length L_q is
+    options: [The same, Half, Double, Zero]
+    answer: 1
+    explanation: |-
+      By Pollaczek–Khinchine, Var(S) = 0 removes the λ²Var(S) term, leaving ρ²/(2(1 − ρ)), half of ρ²/(1 − ρ).
+    difficulty: hard
+    tags: [queueing]
+  - q: In an M/M/1/K queue, the effective arrival rate is
+    options: ["λ", "λ(1 − P_K)", "λ P_K", "μ"]
+    answer: 1
+    explanation: |-
+      Arrivals that find the system full (probability P_K) are blocked and lost.
+    difficulty: medium
+    tags: [queueing]
