@@ -1,0 +1,46 @@
+---
+title: Rank, elementary operations and echelon forms
+order: 4
+---
+
+### Elementary row operations
+
+1. Swap two rows ($R_i \leftrightarrow R_j$).
+2. Multiply a row by a non-zero scalar ($R_i \to kR_i$).
+3. Add a multiple of one row to another ($R_i \to R_i + kR_j$).
+
+Each one is multiplication on the left by an **elementary matrix** (the identity with that operation applied), which is invertible. Matrices related by row operations are **row-equivalent**; they share the same row space, null space and rank.
+
+### Echelon forms
+
+**Row echelon form (REF)**:
+- Zero rows are at the bottom.
+- Each leading entry (pivot) is to the right of the pivot above it.
+- Entries below each pivot are zero.
+
+**Reduced row echelon form (RREF)** additionally has every pivot equal to 1 and the only non-zero entry in its column. The RREF of a matrix is unique.
+
+$$
+\begin{pmatrix}1&2&1&3\\2&4&3&7\\3&6&4&10\end{pmatrix} \xrightarrow{\text{RREF}} \begin{pmatrix}1&2&0&2\\0&0&1&1\\0&0&0&0\end{pmatrix}
+$$
+
+Pivots are in columns 1 and 3, so the rank is 2.
+
+### Rank
+
+The **rank** of A is the number of pivots in its echelon form, which equals:
+- the maximum number of linearly independent rows = the maximum number of linearly independent columns (row rank = column rank)
+- the dimension of the column space
+- the order of the largest non-zero minor
+
+Properties: rank A ≤ min(m, n); rank $A^T$ = rank A; rank(AB) ≤ min(rank A, rank B); multiplying by an invertible matrix doesn't change rank.
+
+### Normal (canonical) form
+
+Using both row and column operations, any m × n matrix of rank r reduces to
+
+$$
+\begin{pmatrix}I_r & 0\\ 0 & 0\end{pmatrix}
+$$
+
+so there are invertible P and Q with PAQ in normal form. The rank is the size of the identity block. Two matrices of the same size are equivalent (under row and column operations) iff they have the same rank.

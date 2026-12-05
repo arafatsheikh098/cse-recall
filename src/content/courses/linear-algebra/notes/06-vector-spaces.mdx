@@ -1,0 +1,53 @@
+---
+title: Vector spaces, independence and basis
+order: 6
+---
+
+A **vector space** is a set closed under addition and scalar multiplication satisfying the usual axioms (zero vector, additive inverses, associativity, distributivity). Examples: $\mathbb R^n$, m × n matrices, polynomials of degree at most n, functions.
+
+A **subspace** is a non-empty subset closed under addition and scalar multiplication; it must contain 0. Lines and planes through the origin in $\mathbb R^3$ are subspaces; a line not through the origin isn't.
+
+### Span and linear independence
+
+- **Span**: all linear combinations $c_1v_1 + \dots + c_kv_k$.
+- **Linearly independent**: $c_1v_1 + \dots + c_kv_k = 0$ only when every $c_i = 0$. Equivalently, no vector is a combination of the others.
+
+Test: put the vectors as columns of a matrix; they're independent iff the rank equals the number of vectors (for n vectors in $\mathbb R^n$: iff the determinant is non-zero).
+
+- (1, 2, 3), (0, 1, 4), (5, 6, 0): det = 1 ≠ 0, independent.
+- (1, 2, 3), (2, 4, 6), (0, 1, 1): rank 2, dependent (the second is twice the first).
+
+More than n vectors in $\mathbb R^n$ are always dependent. Any set containing 0 is dependent.
+
+### Basis and dimension
+
+A **basis** is a linearly independent spanning set. Every basis of a space has the same number of vectors, the **dimension**. Each vector has unique coordinates in a given basis.
+
+Coordinates of (2, 3, 4) in the basis (1, 0, 0), (1, 1, 0), (1, 1, 1): solve to get (−1, −1, 4).
+
+dim $\mathbb R^n$ = n; dim of polynomials of degree ≤ n is n + 1; dim of m × n matrices is mn.
+
+### The four fundamental subspaces
+
+For an m × n matrix A of rank r:
+
+| Subspace | Lives in | Dimension | Basis from RREF |
+|---|---|---|---|
+| Column space C(A) | $\mathbb R^m$ | r | Pivot columns of the **original** A |
+| Row space C($A^T$) | $\mathbb R^n$ | r | Non-zero rows of the RREF |
+| Null space N(A) | $\mathbb R^n$ | n − r | Special solutions (one per free variable) |
+| Left null space N($A^T$) | $\mathbb R^m$ | m − r | From the null space of $A^T$ |
+
+The **rank–nullity theorem**: rank A + nullity A = n (number of columns). The null space is orthogonal to the row space; the left null space is orthogonal to the column space.
+
+### Orthogonality and Gram–Schmidt
+
+Vectors are orthogonal when their dot product is 0. An **orthonormal basis** makes coordinates trivial (just dot products) and is numerically ideal.
+
+**Gram–Schmidt** turns a basis into an orthogonal one by subtracting projections:
+
+$$
+u_1 = v_1, \qquad u_2 = v_2 - \frac{v_2 \cdot u_1}{u_1 \cdot u_1}u_1, \quad \dots
+$$
+
+then normalize. For $v_1$ = (1, 1, 0) and $v_2$ = (1, 0, 1): $u_2$ = (1, 0, 1) − ½(1, 1, 0) = (½, −½, 1). This is exactly the QR factorization.
