@@ -1,0 +1,161 @@
+questions:
+  - q: What is a pointer? Why are pointers useful?
+    a: |-
+      A pointer is a variable that stores a memory address. They let functions modify the caller's data (pass the address), avoid copying large structures, work with dynamically allocated memory, build linked data structures (lists, trees), handle arrays and strings efficiently, and pass functions as callbacks (function pointers). The cost is responsibility: invalid pointers cause crashes and security bugs.
+    followUp: |-
+      What happens if you dereference an uninitialized pointer? (Undefined behaviour: it holds a garbage address; you may crash or silently corrupt memory.)
+    tags: [pointers]
+
+  - q: What is the difference between an array and a pointer?
+    a: |-
+      An array is a block of contiguous elements; its name usually **decays** to a pointer to the first element, which is why `a[i]` and `*(a + i)` are the same. But they differ: `sizeof(array)` is the whole array, while `sizeof(pointer)` is the pointer size; an array name can't be reassigned; `&array` has type "pointer to the whole array". When an array is passed to a function, the function receives only a pointer, so the length must be passed separately.
+    followUp: |-
+      Why does `sizeof(arr)/sizeof(arr[0])` fail inside a function? (The parameter is a pointer, so it gives 8/4 = 2 on a 64-bit system regardless of the real length.)
+    tags: [pointers, arrays]
+
+  - q: Is C call by value or call by reference? How do you swap two variables with a function?
+    a: |-
+      C is strictly call by value: functions get copies of the arguments. To let a function change the caller's variables, pass their addresses and dereference them:
+
+      ```c
+      void swap(int *a, int *b) { int t = *a; *a = *b; *b = t; }
+      swap(&x, &y);
+      ```
+      This is often called "call by reference" in C courses, but technically the pointer itself is passed by value.
+    followUp: |-
+      Can you swap without a temporary? (Yes, with XOR or arithmetic, but it's less readable and the XOR trick zeroes the value if both pointers refer to the same variable.)
+    tags: [functions, pointers]
+
+  - q: Explain the storage classes in C.
+    a: |-
+      - **auto**: default for locals; on the stack, uninitialized, lives until the block ends.
+      - **register**: a hint to keep the variable in a CPU register; you can't take its address. Modern compilers ignore the hint.
+      - **static**: on a local variable, it keeps its value between calls and is initialized once (to 0 by default); on a global or function, it restricts visibility to the current file.
+      - **extern**: declares a global defined in another file, so several files can share it.
+    followUp: |-
+      Where are static variables stored? (In the data segment if initialized, BSS if not, not on the stack.)
+    tags: [storage]
+
+  - q: What's the difference between malloc, calloc, realloc and free?
+    a: |-
+      `malloc(n)` allocates n bytes, uninitialized. `calloc(count, size)` allocates count × size bytes and zeroes them. `realloc(p, n)` resizes a block, possibly moving it and copying the contents; if it fails it returns NULL and leaves the old block untouched, so assign the result to a temporary first. `free(p)` returns the block to the allocator; afterwards p is dangling, so set it to NULL. All allocation functions return NULL on failure, which must be checked.
+    followUp: |-
+      What is a memory leak and how would you find one? (Allocated memory with no remaining pointer to it; find it with Valgrind or AddressSanitizer's leak checker.)
+    tags: [memory]
+
+  - q: Explain the memory layout of a C program.
+    a: |-
+      From low to high addresses (typically): the **text** segment (machine code, read-only), the **data** segment (initialized globals and statics), **BSS** (uninitialized globals and statics, zeroed at startup), the **heap** (dynamic allocations, grows upward), and the **stack** (function frames with locals, parameters and return addresses, grows downward). Stack memory is automatic and fast but limited; heap memory is flexible but must be freed manually.
+    followUp: |-
+      What causes a stack overflow? (Very deep or infinite recursion, or huge local arrays.)
+    tags: [memory]
+
+  - q: What is a dangling pointer? A wild pointer? A NULL pointer?
+    a: |-
+      A **dangling** pointer points to memory that is no longer valid: freed heap memory, or a local variable whose function has returned. A **wild** pointer is uninitialized and holds an arbitrary address. A **NULL** pointer deliberately points nowhere; dereferencing it crashes predictably. Avoid the first two by initializing pointers (to NULL if nothing else), setting them to NULL after free, and never returning addresses of locals.
+    followUp: |-
+      Is `free(NULL)` safe? (Yes, it does nothing.)
+    tags: [pointers, memory]
+
+  - q: Structure vs union. When would you use a union?
+    a: |-
+      In a structure every member has its own storage, so the size is roughly the sum of the members (plus padding) and all members are valid at once. In a union all members share the same storage, so its size is that of the largest member and only the last-written member is meaningful.
+
+      Use a union when a value can be one of several types but never more than one at a time, usually with a tag field saying which one is active (a variant/tagged union), for example a token that is either an int, a double or a string. Unions are also used to look at the raw bytes of a value and in embedded code for hardware registers.
+    followUp: |-
+      Why might sizeof a struct be larger than the sum of its members? (Alignment padding between members and at the end.)
+    tags: [structures]
+
+  - q: What is structure padding and how can you reduce it?
+    a: |-
+      CPUs access data fastest (or only) at addresses aligned to the data's size, so the compiler inserts padding bytes so each member is aligned, and pads the end so arrays of the struct stay aligned. `struct { char c; int i; char d; }` takes 12 bytes on a typical machine, while reordering to `{ int i; char c; char d; }` takes 8. Order members from largest to smallest alignment. Packing pragmas (`#pragma pack`) remove padding at the cost of slower or unaligned access.
+    followUp: |-
+      Why shouldn't you `fwrite` a struct to a file shared between different machines? (Padding, type sizes and endianness can differ; serialize fields explicitly.)
+    tags: [structures]
+
+  - q: What are macros, and what problems do they have? How is `#define` different from `const`?
+    a: |-
+      Macros are textual substitutions done by the preprocessor. Problems: no type checking; precedence surprises without parentheses (`#define SQUARE(x) x*x` makes SQUARE(2+3) = 11); arguments evaluated more than once (`SQ(i++)` increments twice); no scope; hard to debug. A `const` variable has a type and scope and is visible in the debugger; an `inline` function gives macro-like speed with real argument semantics. Macros are still right for include guards, conditional compilation and small compile-time constants.
+    followUp: |-
+      What does an include guard do? (Prevents a header's contents from being processed twice in one translation unit.)
+    tags: [preprocessor]
+
+  - q: What is undefined behaviour? Give examples.
+    a: |-
+      Behaviour the C standard places no requirements on: the program may crash, give different results with different compilers or optimization levels, or appear to work. Examples: dereferencing NULL or a dangling pointer, out-of-bounds array access, signed integer overflow, modifying a variable twice without a sequence point (`i = i++ + 1`), using an uninitialized variable, modifying a string literal, double free.
+
+      It matters because optimizers assume UB never happens and may remove checks. For example, printing `a` and `(a = 3)` as two printf arguments gave "10 3" with clang and "3 3" with GCC on the same machine.
+    followUp: |-
+      What's the difference between undefined, unspecified and implementation-defined behaviour? (Unspecified: one of several allowed outcomes, like argument evaluation order. Implementation-defined: the compiler documents its choice, like the size of int or right-shifting a negative number.)
+    tags: [operators]
+
+  - q: How do function pointers work, and where are they used?
+    a: |-
+      A function's name decays to its address, which can be stored in a variable of type such as `int (*op)(int, int)` and called through it: `op(3, 4)`. They let you choose behaviour at runtime: callbacks (the comparator passed to `qsort`), dispatch tables (an array of handlers indexed by command), event handlers, plugin interfaces, and state machines. They're C's equivalent of polymorphism.
+    followUp: |-
+      Write the declaration of an array of 3 pointers to functions taking an int and returning void. (`void (*handlers[3])(int);`)
+    tags: [pointers]
+
+  - q: Explain recursion. When would you avoid it?
+    a: |-
+      A recursive function solves a problem by calling itself on a smaller instance until it reaches a base case, like `fact(n) = n * fact(n − 1)` with `fact(1) = 1`. Each call gets its own stack frame.
+
+      Avoid it when the depth can be large (risk of stack overflow), when it recomputes the same subproblems (naive Fibonacci is exponential; use iteration or memoization), or in tight performance-critical loops where call overhead matters. Recursion shines for naturally recursive structures: trees, divide and conquer, backtracking.
+    followUp: |-
+      What is tail recursion? (The recursive call is the last action, so the compiler can reuse the frame, effectively turning it into a loop.)
+    tags: [functions]
+
+  - q: How do you read a file line by line in C safely?
+    a: |-
+      ```c
+      FILE *fp = fopen("data.txt", "r");
+      if (!fp) { perror("fopen"); return 1; }
+      char line[256];
+      while (fgets(line, sizeof line, fp) != NULL) {
+          line[strcspn(line, "\n")] = '\0';   // strip the newline
+          /* process line */
+      }
+      fclose(fp);
+      ```
+      Check `fopen`'s result, bound every read with the buffer size, loop on the read function's return value (not `!feof(fp)`), and always close the file.
+    followUp: |-
+      Text mode vs binary mode? (Text mode may translate newlines on some systems; binary mode reads exact bytes, needed for fread/fwrite of records.)
+    tags: [files]
+
+  - q: "What is the difference between `char *s = \"hello\"` and `char s[] = \"hello\"`?"
+    a: |-
+      `char s[] = "hello"` creates a 6-byte array (including '\0') initialized with a copy of the characters; you can modify it, and `sizeof s` is 6. `char *s = "hello"` creates a pointer to a string literal stored in read-only memory; modifying it (`s[0] = 'H'`) is undefined behaviour (often a segfault), and `sizeof s` is the pointer size. Use `const char *` for pointers to literals.
+    followUp: |-
+      How would you copy a string safely? (`snprintf(dst, sizeof dst, "%s", src)` or `strncpy` with explicit termination, after checking the destination size.)
+    tags: [strings]
+
+  - q: How do you check whether a number is a power of two, and how do you count set bits?
+    a: |-
+      Power of two: `n > 0 && (n & (n - 1)) == 0`. A power of two has exactly one 1 bit; subtracting 1 turns it off and turns on all bits below, so the AND is zero.
+
+      Count set bits (Kernighan): `while (n) { n &= n - 1; count++; }`, one iteration per set bit. For 52 (110100) that's 3 iterations.
+    followUp: |-
+      How would you swap the nibbles of a byte? (`((x & 0x0F) << 4) | ((x & 0xF0) >> 4)`.)
+    tags: [bits]
+
+  - q: What are the differences between C and C++?
+    a: |-
+      C is a procedural language; C++ adds object-oriented features (classes, inheritance, virtual functions), templates, exceptions, references, function and operator overloading, namespaces, `new`/`delete`, RAII and the STL. C has a smaller runtime and is common in kernels, embedded systems and libraries with a stable ABI. Most C code compiles as C++, but not all (e.g. implicit conversion from `void *` is allowed in C but not C++).
+    followUp: |-
+      Why is C still used for operating systems and embedded code? (Predictable performance, minimal runtime, direct memory and hardware access, and portable compilers for almost every platform.)
+    tags: [basics]
+
+  - q: Write a function to reverse a string in place.
+    a: |-
+      ```c
+      void reverse(char *s) {
+          if (s == NULL) return;
+          for (size_t i = 0, j = strlen(s); i + 1 < j; i++, j--) {
+              char t = s[i]; s[i] = s[j - 1]; s[j - 1] = t;
+          }
+      }
+      ```
+      Two indices move toward each other and swap; O(n) time, O(1) extra space. Handle NULL and empty strings, and note it won't work on a string literal (read-only).
+    followUp: |-
+      Reverse the order of words in a sentence. (Reverse the whole string, then reverse each word.)
+    tags: [strings]
