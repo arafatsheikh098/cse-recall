@@ -1,0 +1,337 @@
+questions:
+  - q: Which layer sits directly above the Linux kernel in the Android stack?
+    options: ["System apps", "The Java API framework", "ART", "The hardware abstraction layer (HAL)"]
+    answer: 3
+    explanation: |-
+      The HAL gives the framework standard interfaces (camera, sensors, Bluetooth) over vendor drivers in the kernel; ART and native libraries sit above it, then the framework, then apps.
+    difficulty: easy
+    tags: [platform]
+  - q: Why can't one app read another app's private files?
+    options: ["Each app runs as a separate Linux user in its own process (the sandbox)", "ART encrypts all files with the app's signing key", "Files are stored on the SD card", "R8 obfuscates every file name"]
+    answer: 0
+    explanation: |-
+      Android assigns each app its own Linux UID, so ordinary file permissions isolate its private directory. Obfuscation and signing don't protect files.
+    difficulty: easy
+    tags: [platform, security]
+  - q: An app's code and libraries reference 70,000 methods in total. What is the minimum number of DEX files?
+    options: ["3", "1", "2", "70"]
+    answer: 2
+    explanation: |-
+      One DEX file can reference at most 65,536 methods, and ⌈70,000 / 65,536⌉ = 2, so the build must use multidex (native on API 21+).
+    difficulty: medium
+    tags: [platform]
+  - q: Which setting decides which platform behaviour changes (such as edge-to-edge enforcement) apply to your app?
+    options: ["targetSdk", "minSdk", "compileSdk", "versionCode"]
+    answer: 0
+    explanation: |-
+      New restrictions are applied only to apps whose targetSdk is at or above the version that introduced them. compileSdk controls which APIs you can call, minSdk which devices can install.
+    difficulty: easy
+    tags: [platform]
+  - q: How many pixels is a 48 dp touch target on an xxhdpi (480 dpi) screen?
+    options: ["144", "192", "72", "96"]
+    answer: 0
+    explanation: |-
+      px = dp × dpi / 160 = 48 × 480 / 160 = 144. 96 is xhdpi, 72 hdpi, 192 xxxhdpi.
+    difficulty: easy
+    tags: [platform, ui]
+  - q: A phone is 1080 px wide at 420 dpi. About how wide is it in dp?
+    options: ["257 dp", "411 dp", "1080 dp", "675 dp"]
+    answer: 1
+    explanation: |-
+      dp = px × 160 / dpi = 1080 / 2.625 ≈ 411.4 dp, a typical phone width (below the 600 dp tablet threshold).
+    difficulty: medium
+    tags: [platform, ui]
+  - q: The user presses Home while your activity is in front (Android 9+). Which sequence runs?
+    options: ["onPause, onStop, onDestroy", "onStop, onPause", "onPause, onSaveInstanceState, onStop", "onPause, onStop, onSaveInstanceState"]
+    answer: 3
+    explanation: |-
+      Since API 28, onSaveInstanceState is called after onStop. The activity isn't destroyed by Home; it stays in memory in the Stopped state.
+    difficulty: easy
+    tags: [lifecycle]
+  - q: After rotation, when is onRestoreInstanceState called on the new instance?
+    options: ["After onResume", "Between onCreate and onStart", "Between onStart and onResume", "Before onCreate"]
+    answer: 2
+    explanation: |-
+      The new instance runs onCreate(bundle) → onStart → onRestoreInstanceState → onResume. The same Bundle is also available in onCreate.
+    difficulty: medium
+    tags: [lifecycle]
+  - q: Activity A starts full-screen activity B. What is the order?
+    options: ["A.onPause, B.onCreate, B.onStart, B.onResume, A.onStop", "A.onPause, A.onStop, B.onCreate, B.onStart, B.onResume", "B.onCreate, A.onPause, B.onStart, A.onStop, B.onResume", "A.onStop, A.onPause, B.onCreate, B.onStart, B.onResume"]
+    answer: 0
+    explanation: |-
+      A pauses first, B comes all the way to Resumed, and only then is A no longer visible, so it stops. The overlap matters if A saves data in onStop that B reads in onCreate.
+    difficulty: medium
+    tags: [lifecycle]
+  - q: The user presses Back on activity B, returning to A. Which callback comes last?
+    options: ["B.onDestroy", "A.onResume", "A.onRestart", "B.onPause"]
+    answer: 0
+    explanation: |-
+      B.onPause → A.onRestart → A.onStart → A.onResume → B.onStop → B.onDestroy. A is made interactive before B is torn down.
+    difficulty: medium
+    tags: [lifecycle]
+  - q: An AlertDialog is shown on top of an activity. Which callbacks does the activity receive?
+    options: ["onPause and onStop", "onStop", "onPause", "None"]
+    answer: 3
+    explanation: |-
+      A dialog is a window within the same activity, so the activity stays Resumed. Only a separate (dialog-themed or translucent) activity on top causes onPause.
+    difficulty: medium
+    tags: [lifecycle]
+  - q: Which callback is NOT guaranteed to run before the system reclaims your app's memory?
+    options: ["onResume", "onCreate", "onPause", "onDestroy"]
+    answer: 3
+    explanation: |-
+      Under memory pressure the system kills a stopped app's whole process without further callbacks, so onDestroy may never run. Save data earlier (at the latest in onStop).
+    difficulty: medium
+    tags: [lifecycle]
+  - q: Which state holder survives a rotation but NOT process death?
+    options: ["A SavedStateHandle entry", "A ViewModel field", "A Room table", "A rememberSaveable value"]
+    answer: 1
+    explanation: |-
+      The ViewModel is retained across configuration changes but lives in process memory. Saved state goes into the system-held Bundle and Room into a database file, so both survive process death.
+    difficulty: medium
+    tags: [lifecycle, architecture]
+  - q: Since Android 12, pressing Back on the app's root launcher activity
+    options: ["Kills the process", "Moves the task to the background without finishing the activity", "Always calls onDestroy", "Does nothing at all"]
+    answer: 1
+    explanation: |-
+      Android 12 changed root launcher activities to be moved to the back (onPause, onStop) instead of finished, so a return is a warm start.
+    difficulty: hard
+    tags: [lifecycle]
+  - q: In a fragment, why should you observe data with viewLifecycleOwner?
+    options: ["viewLifecycleOwner runs on a background thread", "Fragments have no lifecycle of their own", "It is required for Compose", "The fragment can outlive its view, so observers tied to the fragment would leak and duplicate"]
+    answer: 3
+    explanation: |-
+      On the back stack a fragment gets onDestroyView but stays alive; returning creates a new view. Observers scoped to the view lifecycle are removed with each view.
+    difficulty: medium
+    tags: [lifecycle]
+  - q: An activity with launchMode singleTop is already on top and is started again. What happens?
+    options: ["A second instance is created", "The app crashes", "The whole task is cleared", "The existing instance receives onNewIntent"]
+    answer: 3
+    explanation: |-
+      singleTop reuses the instance only when it is at the top of the stack, delivering the new intent to onNewIntent. If it isn't on top, a new instance is created.
+    difficulty: medium
+    tags: [lifecycle, intents]
+  - q: Which intent lets the user pick any app to share text?
+    options: ["A PendingIntent with FLAG_MUTABLE", "An implicit ACTION_SEND intent with type text/plain", "A broadcast intent", "An explicit intent naming the share activity class"]
+    answer: 1
+    explanation: |-
+      Implicit intents describe an action and data; the system matches them against other apps' intent filters and shows a chooser.
+    difficulty: easy
+    tags: [intents]
+  - q: Since API 31, what must every PendingIntent specify?
+    options: ["A content URI", "The target app's signing key", "Whether it is mutable or immutable", "A notification channel"]
+    answer: 2
+    explanation: |-
+      Apps targeting API 31 must pass FLAG_IMMUTABLE or FLAG_MUTABLE; immutable is the safe default because other apps can't alter the wrapped intent.
+    difficulty: medium
+    tags: [intents, security]
+  - q: What is the modern replacement for startActivityForResult?
+    options: ["onActivityResult in a Service", "A BroadcastReceiver", "registerForActivityResult with a contract", "Intent.createChooser"]
+    answer: 2
+    explanation: |-
+      The Activity Result API registers a launcher and a callback at creation time, so results are delivered correctly even if the activity was recreated meanwhile.
+    difficulty: easy
+    tags: [intents]
+  - q: A started Service's onStartCommand runs on
+    options: ["A separate process by default", "Dispatchers.IO", "The main thread", "A new background thread created automatically"]
+    answer: 2
+    explanation: |-
+      Service callbacks run on the main thread unless you create threads or coroutines yourself; heavy work in onStartCommand causes ANRs.
+    difficulty: medium
+    tags: [background]
+  - q: The app must sync every 6 hours on Wi-Fi while charging, even after a reboot. Best choice?
+    options: ["A Handler with postDelayed", "A WorkManager periodic request with constraints", "A foreground service running forever", "A coroutine in viewModelScope"]
+    answer: 1
+    explanation: |-
+      WorkManager persists the request, survives reboots, honours network and charging constraints and retries with backoff. The others die with the process or waste battery.
+    difficulty: easy
+    tags: [background]
+  - q: A music app must keep playing with the screen off. Targeting API 34+, what does it need?
+    options: ["A foreground service with a notification and foregroundServiceType mediaPlayback", "A plain background service", "A WorkManager one-time request", "A BroadcastReceiver for SCREEN_OFF"]
+    answer: 0
+    explanation: |-
+      Ongoing user-visible work uses a foreground service; since Android 14 it must declare a type and the matching permission. Plain background services are stopped in the background.
+    difficulty: medium
+    tags: [background]
+  - q: In Compose, a counter is stored as a plain local var. Tapping the button doesn't update the text because
+    options: ["Buttons can't change state", "Recomposition only happens on rotation", "Compose only recomposes when observable State it read changes", "Text can only show strings from resources"]
+    answer: 2
+    explanation: |-
+      Compose tracks reads of State objects (mutableStateOf). A plain variable is invisible to it, and would be reset each time the function runs anyway.
+    difficulty: easy
+    tags: [compose]
+  - q: Which keeps a Compose value across rotation and process death?
+    options: ["SideEffect", "remember", "derivedStateOf", "rememberSaveable"]
+    answer: 3
+    explanation: |-
+      rememberSaveable stores its value in the saved-instance-state Bundle; remember only survives recomposition.
+    difficulty: easy
+    tags: [compose, lifecycle]
+  - q: Passing a value down and an onChange lambda up, so the composable holds no state, is called
+    options: ["Prop drilling", "Recomposition", "State hoisting", "Data binding"]
+    answer: 2
+    explanation: |-
+      Hoisting makes composables stateless and reusable and gives a single owner of the state, which is unidirectional data flow.
+    difficulty: easy
+    tags: [compose]
+  - q: You want to show a snackbar when an error appears in state, cancelling it if the error changes. Which API fits?
+    options: ["derivedStateOf", "LaunchedEffect keyed on the error", "DisposableEffect with no key", "Calling the snackbar directly in the composable body"]
+    answer: 1
+    explanation: |-
+      LaunchedEffect runs a suspend block when entering composition and restarts when its key changes. Side effects directly in the body would rerun on every recomposition.
+    difficulty: medium
+    tags: [compose]
+  - q: Why must composable functions be free of side effects?
+    options: ["They may run often, in any order, or be skipped", "They run only once per app launch", "They always run on a background thread", "Side effects make the APK larger"]
+    answer: 0
+    explanation: |-
+      Compose may recompose a function on every frame of an animation or skip it entirely, so side effects would run an unpredictable number of times. Use effect APIs instead.
+    difficulty: medium
+    tags: [compose]
+  - q: What does RecyclerView's ViewHolder do?
+    options: ["Computes list differences", "Caches references to a row's child views for fast rebinding", "Downloads data for each row", "Decides the order of rows"]
+    answer: 1
+    explanation: |-
+      Rows are recycled; the ViewHolder keeps their child views so onBindViewHolder can update them without searching the view tree. The LayoutManager positions rows and DiffUtil computes differences.
+    difficulty: easy
+    tags: [lists]
+  - q: Old list IDs A, B, C, D, E; new list A, C, D, F, E with unchanged contents. What does DiffUtil dispatch?
+    options: ["Remove B and insert F", "Change all five rows", "Move C, D and E", "Remove B, C, D and insert C, D, F"]
+    answer: 0
+    explanation: |-
+      The longest common subsequence A, C, D, E stays; B is removed and F inserted. Only those rows animate, unlike notifyDataSetChanged, which rebinds everything.
+    difficulty: medium
+    tags: [lists]
+  - q: You mutate the list already held by a ListAdapter and call submitList with the same instance. What happens?
+    options: ["The app crashes", "Nothing updates, because the same list reference is ignored", "Only the last item updates", "Everything rebinds"]
+    answer: 1
+    explanation: |-
+      ListAdapter skips the diff when the new list is the same object as the current one. Always submit a new list instance.
+    difficulty: hard
+    tags: [lists]
+  - q: In a LazyColumn without keys, a new item is inserted at the top. What goes wrong with remembered per-row state?
+    options: ["All state is saved to disk", "State stays with positions, so it appears on the wrong items", "Nothing, keys are only for performance", "The list can't scroll"]
+    answer: 1
+    explanation: |-
+      Without keys items are identified by index. A stable key such as the item ID keeps state with the item and enables move animations.
+    difficulty: medium
+    tags: [lists, compose]
+  - q: Which dispatcher should a blocking file read use?
+    options: ["Dispatchers.Unconfined", "Dispatchers.Default", "Dispatchers.IO", "Dispatchers.Main"]
+    answer: 2
+    explanation: |-
+      IO has a large pool meant for threads that block on I/O. Default is sized to CPU cores for computation, and Main must never block.
+    difficulty: easy
+    tags: [coroutines]
+  - q: A coroutine launched in viewModelScope is cancelled when
+    options: ["The screen rotates", "The ViewModel is cleared because its owner finished", "The app goes to the background", "onPause is called"]
+    answer: 1
+    explanation: |-
+      viewModelScope is cancelled in onCleared. The ViewModel survives rotation and backgrounding, so the work continues through them.
+    difficulty: medium
+    tags: [coroutines, architecture]
+  - q: Why is wrapping a suspend call in runCatching risky?
+    options: ["It runs the call on the main thread", "It retries forever", "It converts exceptions to ANRs", "It also catches CancellationException, breaking cooperative cancellation"]
+    answer: 3
+    explanation: |-
+      Cancellation is signalled with CancellationException; swallowing it lets a cancelled coroutine keep running. Catch specific exceptions or rethrow cancellation.
+    difficulty: hard
+    tags: [coroutines]
+  - q: Which flow type is best for exposing screen UI state from a ViewModel?
+    options: ["StateFlow", "A cold Flow collected once", "SharedFlow with no replay", "Channel"]
+    answer: 0
+    explanation: |-
+      StateFlow always holds the current value, so a new collector (for example after rotation) immediately gets the latest state, and it emits only distinct values.
+    difficulty: easy
+    tags: [coroutines, architecture]
+  - q: A Retrofit suspend function returning a body type gets a 500 response. What happens?
+    options: ["It retries automatically", "It returns null", "It throws IOException", "It throws HttpException"]
+    answer: 3
+    explanation: |-
+      Non-2xx responses throw HttpException (with the code); IOException means the request failed at the network level. Return Response of T if you want to inspect status codes yourself.
+    difficulty: medium
+    tags: [networking]
+  - q: An app targeting API 28+ calls an http:// URL. What happens by default?
+    options: ["It works normally", "It is silently upgraded to HTTPS", "Cleartext traffic is blocked", "The INTERNET permission dialog appears"]
+    answer: 2
+    explanation: |-
+      Cleartext is disabled by default from API 28; allow specific hosts in a network security config if unavoidable. INTERNET is a normal permission with no dialog.
+    difficulty: medium
+    tags: [networking, security]
+  - q: Where should a dark-mode on/off setting be stored?
+    options: ["A Room table", "MediaStore", "Preferences DataStore", "cacheDir"]
+    answer: 2
+    explanation: |-
+      A single key-value setting fits DataStore, which is asynchronous and exposes changes as a Flow. Room is for structured records, cacheDir may be cleared.
+    difficulty: easy
+    tags: [persistence]
+  - q: What does Room do if you run a DAO query on the main thread?
+    options: ["Runs it slowly but correctly", "Moves it to a background thread automatically", "Throws IllegalStateException", "Returns an empty list"]
+    answer: 2
+    explanation: |-
+      Room refuses main-thread database access to prevent jank and ANRs. Use suspend DAO functions or Flow return types, which are main-safe.
+    difficulty: medium
+    tags: [persistence]
+  - q: You add a column to a Room entity and ship an update. What else is required?
+    options: ["Clear the app cache", "Nothing, Room alters tables automatically", "Uninstall and reinstall the app", "Bump the database version and provide a migration"]
+    answer: 3
+    explanation: |-
+      Room validates the schema against its version; without a migration the app crashes on open, and a destructive fallback would delete user data.
+    difficulty: medium
+    tags: [persistence]
+  - q: Which statement about the ViewModel is correct?
+    options: ["It must not hold references to Activity or View objects", "It runs on a background thread", "It survives the user pressing Back to close the screen", "It is destroyed and recreated on every rotation"]
+    answer: 0
+    explanation: |-
+      Because the ViewModel outlives the activity across rotation, holding the activity or its views would leak them. It is cleared when the screen finishes and runs on the main thread.
+    difficulty: easy
+    tags: [architecture]
+  - q: In an offline-first design, what is the single source of truth for a list of articles?
+    options: ["The latest network response held in the UI", "The local Room database, which the network refresh writes into", "The RecyclerView adapter", "SharedPreferences"]
+    answer: 1
+    explanation: |-
+      The UI observes Room through the repository; a refresh writes fresh data into Room, so the UI updates automatically and works offline.
+    difficulty: medium
+    tags: [architecture]
+  - q: How does MVP differ from MVVM?
+    options: ["The presenter holds a view interface reference; the ViewModel only exposes observable state", "They are identical", "MVP cannot be unit-tested", "MVVM requires XML layouts"]
+    answer: 0
+    explanation: |-
+      In MVP the presenter calls the view directly and must attach and detach; in MVVM the view observes the ViewModel, which knows nothing about it.
+    difficulty: medium
+    tags: [architecture]
+  - q: The user has denied the camera permission once. What does shouldShowRequestPermissionRationale return now?
+    options: ["null", "It throws", "false", "true"]
+    answer: 3
+    explanation: |-
+      It returns true after one denial so you can explain why the permission is needed. It is false before the first request and again after repeated denials.
+    difficulty: medium
+    tags: [permissions]
+  - q: Which permission is granted automatically at install time?
+    options: ["INTERNET", "POST_NOTIFICATIONS", "CAMERA", "ACCESS_FINE_LOCATION"]
+    answer: 0
+    explanation: |-
+      INTERNET is a normal permission. The other three are runtime (dangerous) permissions that the user must grant in a dialog.
+    difficulty: easy
+    tags: [permissions]
+  - q: How can an app let the user choose a profile picture without any storage permission?
+    options: ["Request READ_CONTACTS", "Read every file in /sdcard", "Request MANAGE_EXTERNAL_STORAGE", "Use the system photo picker (PickVisualMedia)"]
+    answer: 3
+    explanation: |-
+      The photo picker returns only the items the user selects, so no permission is needed. Broad storage access is restricted and rarely approved on Play.
+    difficulty: easy
+    tags: [permissions, persistence]
+  - q: Why shouldn't an API secret be hard-coded in the app?
+    options: ["Play rejects all apps with strings", "It makes the APK fail to install", "Anyone can decompile the APK and extract it", "R8 deletes string constants"]
+    answer: 2
+    explanation: |-
+      APKs are easy to decompile, and obfuscation doesn't hide strings well. Keep real secrets on a server and restrict client keys.
+    difficulty: easy
+    tags: [security]
+  - q: How does Flutter render its UI?
+    options: ["By wrapping native Android Views", "With its own rendering engine drawing every widget", "With Jetpack Compose", "In a WebView"]
+    answer: 1
+    explanation: |-
+      Flutter paints its widgets itself (Impeller engine), giving identical UI on every platform. React Native, by contrast, drives real native views.
+    difficulty: easy
+    tags: [cross-platform]
