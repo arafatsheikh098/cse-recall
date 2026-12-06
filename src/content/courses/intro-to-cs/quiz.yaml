@@ -1,0 +1,344 @@
+questions:
+  - q: Which technology defines third-generation computers?
+    options: [Vacuum tubes, Transistors, Integrated circuits, Microprocessors]
+    answer: 2
+    explanation: |-
+      Generations are defined by switching technology: vacuum tubes (1st), transistors (2nd), integrated circuits (3rd), microprocessors/VLSI (4th).
+    difficulty: easy
+    tags: [history]
+  - q: The first microprocessor, the Intel 4004, processed data in units of
+    options: [4 bits, 8 bits, 16 bits, 32 bits]
+    answer: 0
+    explanation: |-
+      The 4004 (1971) was a 4-bit processor designed for a calculator. The 8-bit 8008 and 8080 followed.
+    difficulty: medium
+    tags: [history]
+  - q: Which machine was the first general-purpose electronic digital computer, but was programmed by rewiring rather than by a stored program?
+    options: [EDSAC, UNIVAC I, Harvard Mark I, ENIAC]
+    answer: 3
+    explanation: |-
+      ENIAC used about 18,000 vacuum tubes and was reprogrammed with cables and switches. EDSAC was a stored-program machine, UNIVAC I came later as a commercial machine, and the Mark I was electromechanical.
+    difficulty: medium
+    tags: [history]
+  - q: A patient-monitoring machine in an ICU that measures heartbeat as a continuous signal and displays digital readings is an example of a
+    options: [Hybrid computer, Analog computer, Digital computer, Supercomputer]
+    answer: 0
+    explanation: |-
+      It combines analog measurement with digital processing and display, which is the definition of a hybrid computer.
+    difficulty: easy
+    tags: [classification]
+  - q: Which register holds the address of the next instruction to be fetched?
+    options: [Instruction register, Program counter, Memory data register, Accumulator]
+    answer: 1
+    explanation: |-
+      The PC holds the next instruction's address and is incremented during each fetch. The IR holds the instruction currently being executed.
+    difficulty: easy
+    tags: [organization]
+  - q: Which bus is unidirectional in a typical computer?
+    options: [Data bus, Control bus, Address bus, All three are bidirectional]
+    answer: 2
+    explanation: |-
+      Only the CPU (or a DMA controller acting for it) places addresses on the address bus, so addresses flow one way to memory and I/O. Data moves both ways.
+    difficulty: easy
+    tags: [organization]
+  - q: A byte-addressable computer has 24 address lines. What is the maximum memory it can address?
+    options: [24 MiB, 16 MiB, 4 MiB, 64 MiB]
+    answer: 1
+    explanation: |-
+      $2^{24} = 16{,}777{,}216$ bytes $= 2^4 \times 2^{20}$ = 16 MiB.
+    difficulty: medium
+    tags: [organization]
+  - q: The von Neumann bottleneck refers to
+    options:
+      - The limited speed of the ALU compared with the CU
+      - The shared path between CPU and memory used by both instructions and data
+      - The small size of the cache
+      - The time taken to boot the operating system
+    answer: 1
+    explanation: |-
+      In a von Neumann machine instructions and data share one memory and bus, so the CPU often waits for memory. Harvard architecture separates them.
+    difficulty: medium
+    tags: [organization]
+  - q: Which technique lets a disk controller move a block of data into memory without the CPU copying each byte?
+    options: [Polling, Pipelining, Spooling, DMA]
+    answer: 3
+    explanation: |-
+      Direct memory access transfers a whole block and interrupts the CPU once at the end. Polling and interrupt-driven I/O still need the CPU to move the data.
+    difficulty: medium
+    tags: [organization, io]
+  - q: Banks use which technology to read the account and cheque numbers printed at the bottom of cheques?
+    options: [OMR, OCR, MICR, Barcode reader]
+    answer: 2
+    explanation: |-
+      Magnetic ink character recognition reads characters printed in magnetic ink, which is hard to forge and readable even through stamps or signatures.
+    difficulty: easy
+    tags: [io]
+  - q: Which of these is an impact printer?
+    options: [Dot-matrix printer, Laser printer, Inkjet printer, Thermal printer]
+    answer: 0
+    explanation: |-
+      A dot-matrix printer strikes an inked ribbon with pins, so it can print carbon copies. The others form the image without striking the paper.
+    difficulty: easy
+    tags: [io]
+  - q: Which memory is used to build CPU cache?
+    options: [SRAM, DRAM, EPROM, Flash]
+    answer: 0
+    explanation: |-
+      SRAM stores each bit in a flip-flop, needs no refresh and is much faster than DRAM, at a higher cost per bit, which suits a small, fast cache.
+    difficulty: easy
+    tags: [memory]
+  - q: Which type of ROM is erased by exposing the chip to ultraviolet light?
+    options: [PROM, EEPROM, Mask ROM, EPROM]
+    answer: 3
+    explanation: |-
+      EPROM chips have a quartz window; UV light erases the whole chip. EEPROM is erased electrically, PROM and mask ROM cannot be erased.
+    difficulty: easy
+    tags: [memory]
+  - q: Which statement about DRAM is true?
+    options:
+      - It keeps data without power
+      - It uses flip-flops and never needs refreshing
+      - It stores bits as charge on capacitors and must be refreshed periodically
+      - It is faster than SRAM
+    answer: 2
+    explanation: |-
+      Capacitors leak, so DRAM must be refreshed thousands of times per second. It is volatile and slower than SRAM, but denser and cheaper.
+    difficulty: easy
+    tags: [memory]
+  - q: Arrange in increasing order of access speed (slowest first).
+    options:
+      - Cache, RAM, hard disk, registers
+      - Hard disk, RAM, cache, registers
+      - RAM, hard disk, registers, cache
+      - Registers, cache, RAM, hard disk
+    answer: 1
+    explanation: |-
+      Speed rises toward the CPU: disk (milliseconds), RAM (tens of nanoseconds), cache (a few nanoseconds), registers (within a clock cycle).
+    difficulty: easy
+    tags: [memory]
+  - q: Windows shows a newly bought "1 TB" hard disk as about
+    options: [1024 GB, 1000 GB, 976 GB, 931 GB]
+    answer: 3
+    explanation: |-
+      The maker's 1 TB is $10^{12}$ bytes; Windows divides by $2^{30}$, giving about 931.3 GiB, which it labels "GB".
+    difficulty: medium
+    tags: [memory, units]
+  - q: A 7200 RPM hard disk has an average rotational latency of about
+    options: [8.33 ms, 7.2 ms, 4.17 ms, 2.0 ms]
+    answer: 2
+    explanation: |-
+      One rotation takes 60/7200 s = 8.33 ms; on average the sector is half a rotation away, so 4.17 ms.
+    difficulty: medium
+    tags: [memory]
+  - q: How long does it take to download a 500 MB file over a 40 Mbps connection, ignoring overhead?
+    options: [12.5 s, 100 s, 400 s, 800 s]
+    answer: 1
+    explanation: |-
+      $500 \times 10^6 \times 8 = 4 \times 10^9$ bits; divided by $40 \times 10^6$ bits/s = 100 s. Forgetting to multiply by 8 gives the wrong answer 12.5 s.
+    difficulty: medium
+    tags: [units, networks]
+  - q: What is $10110110_2$ in hexadecimal?
+    options: [B6, D6, A6, 6B]
+    answer: 0
+    explanation: |-
+      Group into 4-bit nibbles from the right: 1011 = B, 0110 = 6, so B6 (= 182 in decimal).
+    difficulty: easy
+    tags: [data]
+  - q: What is $375_8$ in decimal?
+    options: ["245", "253", "255", "375"]
+    answer: 1
+    explanation: |-
+      $3 \times 64 + 7 \times 8 + 5 = 192 + 56 + 5 = 253$.
+    difficulty: easy
+    tags: [data]
+  - q: What is the 8-bit 2's complement representation of −20?
+    options: ["10010100", "11101011", "11101100", "00010100"]
+    answer: 2
+    explanation: |-
+      20 = 00010100. Invert to 11101011 (that is the 1's complement), then add 1: 11101100.
+    difficulty: medium
+    tags: [data]
+  - q: The range of integers in 8-bit 2's complement is
+    options: ["−127 to +127", "−128 to +127", "−127 to +128", "0 to 255"]
+    answer: 1
+    explanation: |-
+      $-2^{7}$ to $2^{7}-1$. There is only one zero, so one more negative value fits than in sign-magnitude or 1's complement (−127 to +127).
+    difficulty: easy
+    tags: [data]
+  - q: Adding 01110000 and 01010000 in 8-bit 2's complement gives 11000000. What happened?
+    options:
+      - Correct result, −64
+      - Correct result, 192
+      - Overflow, because two positive numbers produced a negative result
+      - Underflow of the exponent
+    answer: 2
+    explanation: |-
+      112 + 80 = 192, which exceeds +127. Two positives giving a result with sign bit 1 is the signature of overflow.
+    difficulty: medium
+    tags: [data]
+  - q: In IEEE 754 single precision, how many bits hold the exponent?
+    options: ["8", "11", "23", "52"]
+    answer: 0
+    explanation: |-
+      Single precision is 1 sign + 8 exponent (bias 127) + 23 fraction bits. Double uses 11 exponent and 52 fraction bits.
+    difficulty: easy
+    tags: [data]
+  - q: How many bytes does the Bengali letter ক (U+0995) take in UTF-8?
+    options: ["1", "2", "3", "4"]
+    answer: 2
+    explanation: |-
+      Code points from U+0800 to U+FFFF take 3 bytes in UTF-8; ক is E0 A6 95. ASCII takes 1 byte and emoji (above U+FFFF) take 4.
+    difficulty: medium
+    tags: [data]
+  - q: Standard ASCII is a code of how many bits, representing how many characters?
+    options: [7 bits and 128 characters, 8 bits and 256 characters, 16 bits and 65536 characters, 6 bits and 64 characters]
+    answer: 0
+    explanation: |-
+      Standard ASCII is 7-bit (0–127). The 8-bit, 256-character sets are "extended ASCII" code pages.
+    difficulty: easy
+    tags: [data]
+  - q: An uncompressed 1024 × 768 image uses 24-bit colour. Its size is
+    options: [768 KiB, 1.5 MiB, 2.25 MiB, 3 MiB]
+    answer: 2
+    explanation: |-
+      $1024 \times 768 \times 3$ bytes = 2,359,296 bytes = 2.25 MiB (divide by 1,048,576).
+    difficulty: medium
+    tags: [data]
+  - q: Which of these is application software?
+    options: [Device driver, Spreadsheet program, Operating system, Assembler]
+    answer: 1
+    explanation: |-
+      A spreadsheet does a task for the user. Drivers, operating systems and translators (assemblers, compilers) are system software.
+    difficulty: easy
+    tags: [software]
+  - q: Which program places an executable file into main memory and starts it?
+    options: [Linker, Compiler, Assembler, Loader]
+    answer: 3
+    explanation: |-
+      The loader (part of the OS) copies the program into memory and transfers control to it. The linker builds the executable beforehand.
+    difficulty: easy
+    tags: [software]
+  - q: An OS that must respond to events within a strict deadline, as in an airbag controller, is a
+    options: [Hard real-time OS, Batch OS, Time-sharing OS, Distributed OS]
+    answer: 0
+    explanation: |-
+      In a hard real-time system a missed deadline is a failure. Time-sharing aims at fair response, not guaranteed deadlines.
+    difficulty: easy
+    tags: [software]
+  - q: Which statement about threads is true?
+    options:
+      - Threads of one process share its memory but each has its own stack and registers
+      - Each thread has a completely separate address space
+      - A thread can exist without a process
+      - Creating a thread costs more than creating a process
+    answer: 0
+    explanation: |-
+      Threads are units of execution inside a process; sharing the address space makes them cheaper to create and switch than processes.
+    difficulty: medium
+    tags: [software]
+  - q: Software distributed free for a trial period, after which the user is expected to pay, is called
+    options: [Freeware, Open-source software, Public-domain software, Shareware]
+    answer: 3
+    explanation: |-
+      Shareware is "try before you buy". Freeware is free with no payment expected; open source is about access to the code, not a trial.
+    difficulty: easy
+    tags: [software]
+  - q: In a flowchart, a decision is drawn as a
+    options: [Rectangle, Parallelogram, Oval, Diamond]
+    answer: 3
+    explanation: |-
+      A diamond has one entry and two exits (yes/no). Rectangles are processes, parallelograms input/output, ovals start/end.
+    difficulty: easy
+    tags: [algorithms]
+  - q: Which property of an algorithm requires that it stops after a finite number of steps?
+    options: [Definiteness, Effectiveness, Finiteness, Generality]
+    answer: 2
+    explanation: |-
+      Finiteness means termination. Definiteness means each step is unambiguous; effectiveness means each step is basic enough to carry out exactly.
+    difficulty: easy
+    tags: [algorithms]
+  - q: |-
+      What does this pseudocode print? `x ← 1; c ← 0; while x < 50 do x ← x × 2; c ← c + 1; print c`
+    options: ["5", "6", "7", "50"]
+    answer: 1
+    explanation: |-
+      x goes 1 → 2 → 4 → 8 → 16 → 32 → 64. The loop body runs 6 times before x reaches 50 or more, so c = 6.
+    difficulty: medium
+    tags: [algorithms]
+  - q: At most how many comparisons does binary search need on a sorted list of 1,000 items?
+    options: ["10", "500", "100", "1000"]
+    answer: 0
+    explanation: |-
+      Each comparison halves the remaining range; $2^{10} = 1024 \ge 1000$, so at most 10 comparisons. Linear search could need 1,000.
+    difficulty: medium
+    tags: [algorithms]
+  - q: SQL is an example of which generation of programming language?
+    options: [2GL, 3GL, 4GL, 5GL]
+    answer: 2
+    explanation: |-
+      SQL is non-procedural: you state what data you want, not how to get it, which characterizes 4GLs. Prolog is the usual 5GL example.
+    difficulty: easy
+    tags: [languages]
+  - q: Which language is a logic programming language?
+    options: [Haskell, Prolog, C, Java]
+    answer: 1
+    explanation: |-
+      Prolog programs are facts and rules; the system answers queries by logical inference. Haskell is functional, C procedural, Java object-oriented.
+    difficulty: easy
+    tags: [languages]
+  - q: Which device forwards frames using MAC addresses only to the port where the destination is connected?
+    options: [Hub, Repeater, Router, Switch]
+    answer: 3
+    explanation: |-
+      A switch learns which MAC address is on which port. A hub copies frames to all ports; a router forwards packets between networks using IP addresses.
+    difficulty: easy
+    tags: [networks]
+  - q: How many links are needed to connect 8 computers in a full mesh?
+    options: ["8", "16", "28", "56"]
+    answer: 2
+    explanation: |-
+      Each pair needs a link: $8 \times 7 / 2 = 28$. 56 counts each link twice.
+    difficulty: medium
+    tags: [networks]
+  - q: Which protocol is used to send email from a client to a mail server?
+    options: [SMTP, POP3, IMAP, FTP]
+    answer: 0
+    explanation: |-
+      SMTP (port 25) sends and relays mail. POP3 and IMAP are used to retrieve mail from a mailbox.
+    difficulty: easy
+    tags: [networks]
+  - q: HTTPS uses which default port?
+    options: ["80", "21", "25", "443"]
+    answer: 3
+    explanation: |-
+      HTTPS (HTTP over TLS) uses 443. 80 is plain HTTP, 21 is FTP control and 25 is SMTP.
+    difficulty: easy
+    tags: [networks]
+  - q: An IPv6 address is how many bits long?
+    options: ["32", "48", "64", "128"]
+    answer: 3
+    explanation: |-
+      IPv6 uses 128-bit addresses. IPv4 is 32 bits and a MAC address is 48 bits.
+    difficulty: easy
+    tags: [networks]
+  - q: Which malware spreads across a network on its own, without attaching to a host file or needing a user to run it?
+    options: [Virus, Trojan horse, Worm, Adware]
+    answer: 2
+    explanation: |-
+      A worm is standalone and self-replicating over networks. A virus needs a host file that someone runs; a trojan relies on the user installing it and does not replicate.
+    difficulty: easy
+    tags: [security]
+  - q: To send a message only Rahim can read, Karim should encrypt it with
+    options: [Karim's private key, Karim's public key, Rahim's private key, Rahim's public key]
+    answer: 3
+    explanation: |-
+      Anyone can use Rahim's public key, but only Rahim's private key decrypts the result. Signing, by contrast, uses the sender's own private key.
+    difficulty: medium
+    tags: [security]
+  - q: Which backup type copies only the files changed since the last full backup?
+    options: [Incremental, Differential, Mirror, Full]
+    answer: 1
+    explanation: |-
+      Differential backups grow until the next full backup; a restore needs the full plus the latest differential. Incremental copies changes since the last backup of any type.
+    difficulty: medium
+    tags: [security]
