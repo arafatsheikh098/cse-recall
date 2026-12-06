@@ -1,0 +1,67 @@
+---
+title: Colour image processing
+order: 8
+---
+
+### Colour fundamentals
+
+Visible light spans roughly 400–700 nm. The eye has three kinds of **cones**, most sensitive to red, green and blue, so most colours can be matched by mixing three **primaries**. A colour is often described by:
+- **Hue**: the dominant wavelength (red, yellow, …),
+- **Saturation**: purity, how little white is mixed in,
+- **Brightness / intensity**: how much light.
+
+Hue and saturation together are **chromaticity**.
+
+### Colour models
+
+| Model | Components | Used for |
+|---|---|---|
+| **RGB** | Red, green, blue (additive) | Displays, cameras; a 24-bit image has $2^{24}$ ≈ 16.8 million colours |
+| **CMY / CMYK** | Cyan, magenta, yellow (+ black) (subtractive) | Printing |
+| **HSI / HSV** | Hue, saturation, intensity (or value) | Human-oriented editing and segmentation |
+| **YCbCr / YUV / YIQ** | Luma plus two chroma differences | Video, JPEG, broadcast TV |
+| CIE L*a*b* | Lightness plus two opponent axes | Perceptually uniform colour differences |
+
+**RGB to CMY** (values in [0, 1]): C = 1 − R, M = 1 − G, Y = 1 − B. **CMYK** pulls out the common black: K = min(C, M, Y), then subtracts it, which saves coloured ink and gives true black.
+
+### RGB to HSI
+
+With R, G, B in [0, 1]:
+
+$$I = \frac{R + G + B}{3}, \qquad S = 1 - \frac{3\min(R, G, B)}{R + G + B}$$
+
+$$\theta = \cos^{-1}\left(\frac{\frac12[(R - G) + (R - B)]}{\sqrt{(R - G)^2 + (R - B)(G - B)}}\right), \qquad H = \begin{cases} \theta & B \le G \\ 360° - \theta & B \gt G \end{cases}$$
+
+**Example**: (R, G, B) = (0.8, 0.4, 0.2), an orange-brown.
+- I = 1.4 / 3 = **0.467**
+- S = 1 − 3(0.2)/1.4 = **0.571**
+- θ = cos⁻¹(0.5 × (0.4 + 0.6) / √(0.16 + 0.12)) = cos⁻¹(0.945) = **19.1°**; B ≤ G, so H = 19.1° (close to red, toward yellow).
+
+HSI decouples intensity from colour, so processing can act on I alone (histogram equalization of I enhances contrast without shifting hues) and segmentation by hue is robust to shading.
+
+### RGB to YCbCr
+
+For 8-bit values (ITU-R BT.601, as in JPEG):
+
+$$Y = 0.299R + 0.587G + 0.114B$$
+$$C_b = 128 - 0.1687R - 0.3313G + 0.5B, \qquad C_r = 128 + 0.5R - 0.4187G - 0.0813B$$
+
+(200, 100, 50) gives **Y = 124.2**, Cb = 86.1, Cr = 182.1. Green has the biggest weight in Y because the eye is most sensitive to it. Y alone is the standard **greyscale conversion** (a plain average of R, G, B looks wrong because it ignores this sensitivity).
+
+Since the eye resolves colour detail less finely than brightness detail, JPEG and video **subsample** Cb and Cr (4:2:0 keeps one chroma sample per 2 × 2 luma block), halving the data before any other compression.
+
+### Pseudocolour
+
+Assign colours to grey levels of a monochrome image to make differences visible: **intensity slicing** (each range of levels gets a colour) or separate R, G, B transformation functions of the grey level. Used for thermal images, X-ray baggage scanners and medical images, and for heat maps of any scalar field.
+
+### Full-colour processing
+
+- **Per-channel** processing (filter R, G, B separately) works for linear operations like smoothing, but per-channel histogram equalization changes hues.
+- **Colour-vector** processing treats each pixel as a 3-vector: smoothing averages vectors; colour edge detection uses the gradient of the vector field rather than adding per-channel gradients.
+- **Colour balancing and correction**: adjust channel gains (white balance), apply tone curves.
+- **Colour segmentation**: in HSI, threshold hue (and saturation, masking out unsaturated pixels whose hue is unreliable); in RGB, classify pixels by distance to a reference colour (a sphere or box around it).
+- **Noise**: noise in one channel spreads into all HSI components after conversion.
+
+<Callout type="interview" title="Why do JPEG and video convert RGB to YCbCr?">
+It separates brightness (Y) from colour (Cb, Cr). Human vision is much more sensitive to brightness detail, so the two chroma channels can be stored at lower resolution and quantized more coarsely with little visible loss. That alone cuts the raw data in half before the DCT and quantization even start.
+</Callout>

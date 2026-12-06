@@ -1,0 +1,79 @@
+---
+title: Image compression and standards
+order: 9
+---
+
+A raw 1920 × 1080, 24-bit frame is about 6.2 MB; one second of 30 fps video would be 187 MB. **Compression** reduces the bits needed by removing **redundancy** (lossless) and **irrelevant** information the viewer won't notice (lossy).
+
+### Measures
+
+- **Compression ratio** $C = b / b'$ (original bits over compressed bits). A 1024 × 768 24-bit image (2.25 MB) stored in 150 KB has C = **15.4**.
+- **Relative redundancy** $R = 1 - 1/C$: C = 16 means 93.75 % of the original data was redundant.
+- **Fidelity** for lossy methods: mean squared error and **PSNR** = $10\log_{10}(255^2 / \text{MSE})$ dB for 8-bit images. MSE = 25 gives **34.2 dB**; MSE = 100 gives 28.1 dB. Above about 35–40 dB differences are hard to see. Subjective ratings matter too.
+
+### Three kinds of redundancy
+
+| Redundancy | Meaning | Removed by |
+|---|---|---|
+| **Coding** | Fixed-length codes waste bits on rare values | Variable-length codes (Huffman, arithmetic) |
+| **Spatial / temporal (interpixel)** | Neighbouring pixels and frames are correlated | Run-length, predictive coding, transforms, motion compensation |
+| **Psychovisual (irrelevant)** | Information the eye ignores | Quantization (lossy) |
+
+**Entropy** $H = -\sum_k p_k \log_2 p_k$ bits/symbol is the lower bound on the average length of any lossless code for independent symbols (Shannon's source coding theorem).
+
+### Huffman coding
+
+Repeatedly merge the two least probable symbols into one node until one remains, then assign 0 and 1 to the two branches at each merge. Frequent symbols get short codes, and no code is a prefix of another, so decoding is unambiguous.
+
+**Example** (Gonzalez and Woods): six symbols with probabilities 0.4, 0.3, 0.1, 0.1, 0.06, 0.04.
+
+| Symbol | Probability | Code | Length |
+|---|---|---|---|
+| a₁ | 0.4 | 0 | 1 |
+| a₂ | 0.3 | 10 | 2 |
+| a₃ | 0.1 | 1110 | 4 |
+| a₄ | 0.1 | 1111 | 4 |
+| a₅ | 0.06 | 1101 | 4 |
+| a₆ | 0.04 | 1100 | 4 |
+
+Average length = 0.4(1) + 0.3(2) + 0.3(4) = **2.2 bits/symbol** vs 3 bits for a fixed-length code (C = 1.36). Entropy = **2.14** bits, so the code is 97.4 % efficient. (Codes can differ in the 0/1 assignment and ties; the lengths and average are what matter.)
+
+**Arithmetic coding** encodes a whole message as one number in [0, 1), approaching the entropy without Huffman's whole-bit-per-symbol limit. **LZW** builds a dictionary of repeated strings (GIF, TIFF, PDF).
+
+### Run-length coding
+
+Replace runs of identical values by (value, count). The binary row 0000000111100000011 (19 bits) becomes (0, 7), (1, 4), (0, 6), (1, 2). Very effective for binary images with long runs (fax, documents): fax standards (CCITT Group 3 and 4) Huffman-code the run lengths, and Group 4 codes each row relative to the previous one. Useless (expanding) on noisy, detailed images.
+
+### Predictive coding
+
+Predict each pixel from already-coded neighbours (e.g. the pixel to the left) and code only the **prediction error**, which is small and peaked near zero, so it has low entropy. Lossless predictive coding underlies PNG's filters and lossless JPEG; adding quantization of the error gives lossy **DPCM**.
+
+### Transform coding and JPEG
+
+1. **Colour transform** to YCbCr and **chroma subsampling** (4:2:0).
+2. Split into **8 × 8 blocks**; shift levels by −128.
+3. **2-D DCT** of each block: energy concentrates in the low-frequency corner.
+4. **Quantize**: divide each coefficient by its entry in a quantization table and round. The table has larger divisors at high frequencies (less visible), and a quality setting scales it. This is the **only lossy step**. Example: a DC coefficient of −415 with divisor 16 becomes round(−25.9) = **−26**, reconstructed as −416; a coefficient of −30 with divisor 11 becomes −3 (reconstructed −33).
+5. **Zig-zag scan** the 8 × 8 coefficients from low to high frequency, which groups the many zeros at the end.
+6. **Entropy coding**: the DC coefficient is coded as the difference from the previous block's DC; AC coefficients as (run of zeros, value) pairs, then Huffman coded; an end-of-block code ends each block early.
+
+At high compression, JPEG shows **blocking** (visible 8 × 8 grid) and **ringing** around edges.
+
+### Standards
+
+| Standard | Type | Method |
+|---|---|---|
+| CCITT Group 3 / 4 | Binary, lossless | Run-length + Huffman (fax) |
+| JBIG / JBIG2 | Binary | Context-based arithmetic coding |
+| GIF | Lossless, 256 colours | LZW |
+| PNG | Lossless | Prediction filters + DEFLATE (LZ77 + Huffman) |
+| **JPEG** | Lossy (mostly) | 8 × 8 DCT + quantization + Huffman |
+| **JPEG 2000** | Lossy or lossless | Wavelet transform + arithmetic coding; no blocking, progressive, regions of interest |
+| WebP, AVIF, HEIC | Lossy or lossless | Video-codec intra-frame coding (VP8, AV1, HEVC) |
+| MPEG-1/2/4, **H.264**, H.265 (HEVC), AV1 | Video | Motion-compensated prediction between frames + DCT-like transform coding of residuals |
+
+Video adds **temporal** prediction: I-frames are coded alone (like JPEG), P-frames predict from earlier frames with motion vectors, B-frames from both directions, so only the motion and the small residual are coded.
+
+<Callout type="interview" title="Lossless vs lossy: when to use which?">
+Lossless (PNG, lossless JPEG 2000, TIFF with LZW) when every pixel matters: medical and scientific images, screenshots and graphics with sharp edges, archival masters, images that will be edited repeatedly. Lossy (JPEG, WebP, AVIF) for photographs and video for people to look at, where 10–20× compression with no visible change is typical. Never re-save lossy images repeatedly: the losses accumulate.
+</Callout>
