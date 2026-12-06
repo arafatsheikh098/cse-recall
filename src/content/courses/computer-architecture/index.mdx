@@ -1,0 +1,50 @@
+---
+summary: How a processor and its memory system are designed and why they perform the way they do. Performance equations and Amdahl's law, instruction set design, computer arithmetic and IEEE 754, datapath and control, pipelining and hazards, caches, virtual memory support, I/O and parallel architectures. Exams love CPI calculations, cache address splits, pipeline timing and Booth's algorithm.
+prereqs:
+  - Digital Logic Design (gates, adders, multiplexers, flip-flops)
+  - Structured Programming (how C code maps to loads, stores and branches)
+  - Microprocessors & Assembly (registers, instruction execution)
+focus:
+  - "CPU time = IC × CPI × clock period; MIPS and why it misleads; Amdahl's law"
+  - RISC vs CISC, instruction formats, addressing modes and MIPS encodings
+  - Two's complement, Booth's multiplication, restoring division, IEEE 754 single precision
+  - Single-cycle vs multicycle datapath; hardwired vs microprogrammed control
+  - 5-stage pipelining, hazards, forwarding, load-use stalls, branch prediction
+  - Cache mapping, tag/index/offset splits, hit/miss traces, AMAT and multilevel caches
+  - TLBs and page tables from the hardware side; polling, interrupts and DMA
+  - ILP, superscalar and out-of-order execution, Flynn's taxonomy, MESI coherence
+pitfalls:
+  - mistake: Comparing processors by clock rate or MIPS alone.
+    fix: Only execution time for the same program is a fair measure. CPU time = IC × CPI ÷ clock rate, and a faster clock with a higher CPI or more instructions can lose.
+  - mistake: Applying Amdahl's law to the whole program with the enhanced fraction measured after the enhancement.
+    fix: The fraction f is measured on the original (unenhanced) execution time. Speedup = 1 / ((1 − f) + f/s), and it can never exceed 1/(1 − f).
+  - mistake: Counting a k-stage pipeline's time for n instructions as n × k cycles or as n cycles.
+    fix: Ideal pipelined time is (k + n − 1) cycles. The first instruction takes k cycles; each later one finishes one cycle after the previous.
+  - mistake: Assuming forwarding removes every data hazard.
+    fix: A load followed immediately by an instruction that uses its result still needs one stall cycle, because the data only exists after the MEM stage.
+  - mistake: Using word addresses when the question gives byte addresses (or the reverse).
+    fix: Offset bits = log2(block size in bytes) for a byte-addressed machine. Divide the byte address by the block size to get the block number, then index = block number mod number of sets.
+  - mistake: Computing the index bits from the number of blocks in a set-associative cache.
+    fix: Index bits = log2(number of sets), and sets = blocks ÷ associativity. A fully associative cache has no index bits at all.
+  - mistake: Forgetting the bias or the hidden 1 in IEEE 754.
+    fix: "Value = (−1)^S × 1.F × 2^(E − 127) for normalized single precision. The stored exponent is biased by 127 and the leading 1 is not stored."
+  - mistake: Treating the global and local L2 miss rates as the same thing.
+    fix: Local L2 miss rate = L2 misses ÷ L2 accesses; global = L2 misses ÷ all CPU accesses = L1 miss rate × L2 local miss rate. AMAT formulas use the local rate inside the L1 miss penalty.
+---
+
+## Why this course matters
+
+Software performance is set by the hardware underneath it. Knowing why a loop over rows is faster than a loop over columns, why a mispredicted branch costs cycles, or why two threads writing neighbouring variables slow each other down is everyday knowledge for systems, embedded and performance engineers. Job exams and GATE ask a predictable set of numerical questions: CPI and speedup, pipeline cycle counts, cache address splits and traces, AMAT, IEEE 754 encodings and Booth's algorithm.
+
+<Mermaid code={`graph LR
+  CPU["Processor: datapath + control"] -->|instructions, data| L1[L1 I/D caches]
+  L1 --> L2[L2 / L3 cache]
+  L2 --> MEM[Main memory DRAM]
+  MEM -.->|page faults| DISK[Disk / SSD]
+  CPU --- BUS[System interconnect]
+  BUS --- IO[I/O controllers]
+  IO -.->|DMA| MEM`} caption="The parts this course studies: the processor, the memory hierarchy and I/O" />
+
+Organization vs architecture: **architecture** is what the programmer sees (instruction set, registers, addressing modes, data types); **organization** is how it is built (pipeline depth, cache sizes, control design). Two processors can share an architecture (x86-64) and differ completely in organization.
+
+Every number in this course (CPI, speedups, pipeline timings, cache traces, Booth's and division traces, IEEE 754 and MIPS encodings) was computed or simulated by script.
