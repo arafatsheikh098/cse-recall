@@ -1,0 +1,50 @@
+---
+summary: How digital images are formed, represented, enhanced, transformed, segmented and compressed. Sampling and quantization, pixel relationships, histogram processing, spatial and frequency-domain filtering, the DFT, DCT, Walsh-Hadamard, slant and wavelet transforms, edge detection and the Hough transform, thresholding (Otsu) and region-based segmentation, colour models, and compression with Huffman, run-length and transform coding (JPEG). Exams love histogram equalization, convolution and Sobel results, Otsu thresholds, Huffman codes and DCT/Hadamard computations.
+prereqs:
+  - Linear Algebra (matrices, orthogonal transforms)
+  - Probability & Statistics (histograms as distributions, entropy)
+  - Basic signals (sampling, sinusoids, convolution) is helpful
+focus:
+  - Sampling vs quantization, spatial and intensity resolution, storage size
+  - Neighbourhoods, connectivity and the Euclidean, city-block and chessboard distances
+  - Intensity transforms (negative, log, gamma) and histogram equalization by hand
+  - Convolution, smoothing, median filtering, Laplacian and Sobel by hand
+  - 2-D DFT, its properties and frequency-domain filters (ideal, Butterworth, Gaussian)
+  - DCT, Walsh-Hadamard, slant and Haar transforms and energy compaction
+  - Edge detection (Sobel, LoG, Canny), edge linking and the Hough transform
+  - Global, iterative and Otsu thresholding; region growing, split-and-merge, watershed; motion
+  - RGB, CMY(K), HSI and YCbCr colour models
+  - Redundancy, entropy, Huffman and run-length coding, JPEG transform coding, standards
+pitfalls:
+  - mistake: Confusing sampling with quantization.
+    fix: Sampling digitizes the coordinates (how many pixels); quantization digitizes the amplitude (how many grey levels). Too few samples gives blockiness and aliasing; too few levels gives false contouring.
+  - mistake: Expecting histogram equalization to produce a perfectly flat histogram.
+    fix: For discrete images several input levels can map to the same output level, so the result is only approximately uniform. It spreads the cumulative distribution, not the individual bars.
+  - mistake: Using a mean filter to remove salt-and-pepper noise.
+    fix: Averaging smears impulse noise into neighbouring pixels and blurs edges. A median filter removes isolated extreme values while preserving edges.
+  - mistake: Using the ideal low-pass filter and being surprised by ringing.
+    fix: A sharp cutoff in frequency corresponds to a sinc in space, which causes ringing around edges. Butterworth (low order) or Gaussian filters give a smooth transition with little or no ringing.
+  - mistake: Forgetting that the Laplacian is very sensitive to noise.
+    fix: Second derivatives amplify noise. Smooth first (Laplacian of Gaussian) or use gradient-based detectors such as Sobel or Canny.
+  - mistake: Thinking transform coding alone compresses the image.
+    fix: The DCT is lossless and only compacts energy. The loss (and most of the compression) comes from quantizing the coefficients; entropy coding then removes the remaining redundancy.
+  - mistake: Mixing up the natural (Hadamard) order with the sequency (Walsh) order.
+    fix: The Hadamard matrix built by Kronecker products is in natural order; reorder its rows by the number of sign changes (0, 1, 2, …) to get the Walsh (sequency-ordered) transform.
+---
+
+## Why this course matters
+
+Images are the largest data type on the internet and the input to medical imaging, satellite analysis, document scanning, photography, video and computer vision. Image processing gives the toolkit underneath all of them: enhancement to make detail visible, filtering to remove noise, transforms to analyse frequency content and to compress, and segmentation to split an image into objects. Modern vision pipelines still start with these operations (resizing, normalizing, colour conversion, JPEG decoding), and convolution itself is the core of convolutional neural networks.
+
+<Mermaid code={`graph LR
+  A[Acquisition] --> D["Digitization: sampling, quantization"]
+  D --> E["Enhancement: histograms, spatial filters"]
+  D --> T["Transforms: DFT, DCT, Walsh-Hadamard, wavelets"]
+  T --> F[Frequency-domain filtering]
+  T --> C["Compression: Huffman, RLE, JPEG"]
+  E --> S["Segmentation: edges, Hough, thresholds, regions"]
+  S --> R[Representation and analysis]`} caption="The image processing pipeline this course follows" />
+
+The Computer Vision course builds on this one with features, geometry and deep learning.
+
+Every number in this course (histogram equalization tables, filter and gradient outputs, DFT, DCT, Hadamard, slant and Haar coefficients, Otsu thresholds, Hough parameters, Huffman codes, compression ratios, PSNR and colour conversions) was computed by script with NumPy and SciPy.
