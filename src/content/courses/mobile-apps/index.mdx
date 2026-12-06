@@ -1,0 +1,55 @@
+---
+summary: Building Android apps the way junior interviews expect. The platform stack and ART, the manifest and Gradle build, SDK levels and screen density, the activity and fragment lifecycles with configuration changes and process death, intents and the four app components, Views versus Jetpack Compose (state, recomposition, side effects), lists with RecyclerView and LazyColumn, persistence with DataStore and Room, networking with Retrofit and coroutines/Flow under the main-thread rule, MVVM with ViewModel and repositories, runtime permissions, background work with WorkManager and foreground services, security basics, cross-platform frameworks versus native, testing and publishing on Google Play. Labs and interviews love lifecycle traces, "where does this state survive?", fixing a network call on the main thread, and picking the right storage or background API.
+prereqs:
+  - Object-Oriented Programming (classes, interfaces, inheritance; Kotlin or Java)
+  - Software Engineering (layers, design patterns, testing)
+  - Database Systems (SQL for Room) and Computer Networks (HTTP, JSON) help
+focus:
+  - The Android stack, ART and DEX, the manifest, minSdk vs targetSdk vs compileSdk
+  - Activity lifecycle callback order for launch, Home, rotation, starting another activity and Back
+  - What survives a configuration change and what survives process death (ViewModel, SavedStateHandle, rememberSaveable)
+  - Fragment lifecycle and the view lifecycle
+  - Explicit vs implicit intents, intent filters, the Activity Result API, PendingIntent
+  - Compose state, recomposition, state hoisting and side effects; Views vs Compose
+  - RecyclerView, ViewHolder and DiffUtil; LazyColumn with keys
+  - DataStore vs SharedPreferences vs Room vs files
+  - Coroutines, dispatchers, structured concurrency, StateFlow; Retrofit and JSON
+  - MVVM, repository, single source of truth, unidirectional data flow, Hilt
+  - Runtime permission flow; WorkManager vs foreground services vs coroutines
+  - Security basics, Flutter and React Native vs native, testing and Play publishing
+pitfalls:
+  - mistake: Doing network or disk I/O on the main thread.
+    fix: |-
+      Network calls on the main thread throw `NetworkOnMainThreadException`, and any blocking work over about 5 seconds causes an ANR. Launch a coroutine in `viewModelScope` and call main-safe suspend functions (Retrofit and Room suspend APIs, or `withContext(Dispatchers.IO)` around blocking code).
+  - mistake: Keeping screen state in plain fields of the Activity or in `remember` and losing it on rotation.
+    fix: |-
+      Rotation destroys and recreates the activity. Keep screen data in a ViewModel (survives configuration changes), small UI state in `rememberSaveable` or `SavedStateHandle` (also survives process death), and real data in Room or DataStore.
+  - mistake: Holding an Activity, View or Context reference inside a ViewModel.
+    fix: |-
+      The ViewModel outlives the activity across rotation, so it leaks the old activity and its whole view tree. Expose state with StateFlow and let the UI observe it; if you truly need a Context, use the application context.
+  - mistake: Assuming onDestroy (or onStop) is always called and saving data there.
+    fix: |-
+      The system can kill a stopped app's process without calling onDestroy. Persist user data as soon as it changes, or at the latest in onStop; treat onDestroy as cleanup only.
+  - mistake: Requesting a dangerous permission at app start and crashing or giving up when it's denied.
+    fix: |-
+      Request in context, when the user starts the feature; check first, show a rationale when `shouldShowRequestPermissionRationale` is true, handle denial gracefully, and after repeated denials send the user to app settings. Prefer permission-free APIs (photo picker, camera intent) when they suffice.
+  - mistake: Using WorkManager for everything, or a background Service for long work.
+    fix: |-
+      Work tied to the screen belongs in a coroutine in `viewModelScope`; deferrable work that must survive app exit and reboot belongs in WorkManager; user-visible ongoing work (music, navigation, a call) needs a foreground service with a declared type. Plain background services are killed or blocked since Android 8.
+---
+
+## Why this course matters
+
+Phones are the main computer for most people, and Android runs on about 70 % of them worldwide. This lab course is where you build real apps, and junior mobile interviews ask the same things every time: the activity lifecycle and what happens on rotation, why the UI freezes when you fetch data on the main thread, how a ViewModel and repository fit together, how Compose decides what to redraw, how a list updates efficiently, where to store a setting versus a table of records, and how permissions and background work are restricted on modern Android. The ideas carry over to iOS (view controller lifecycle, SwiftUI state) and to Flutter and React Native, which reuse the same reactive UI model.
+
+<Mermaid code={`graph LR
+  UI["UI layer: Compose screens"] -->|events| VM[ViewModel]
+  VM -->|"StateFlow of UiState"| UI
+  VM --> R[Repository]
+  R --> L["Local: Room, DataStore"]
+  R --> N["Remote: Retrofit API"]
+  L -->|Flow| R`} caption="The recommended app architecture: state flows down, events flow up, the repository owns the data" />
+
+Object-Oriented Programming supplies the Kotlin/Java basics; Database Systems covers the SQL behind Room; Computer Networks explains HTTP, TLS and JSON APIs; Operating Systems explains processes, threads and why the main thread must never block.
+
+Lifecycle callback orders follow the official Android documentation (Android 9 and later, where `onSaveInstanceState` runs after `onStop`). Platform rules are stated as of December 2026 (Android 16, API 36, is the Google Play target requirement). Every number in this course (dp and pixel conversions, bitmap memory, frame budgets, DEX method counts, list-diff operations) was computed by script.
