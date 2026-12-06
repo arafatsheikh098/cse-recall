@@ -1,0 +1,92 @@
+---
+title: Uninformed search strategies
+order: 3
+---
+
+Search builds a **search tree**: the root is the initial state, and **expanding** a node generates its successors. The set of generated but unexpanded nodes is the **frontier** (open list). Strategies differ only in **which frontier node to expand next**.
+
+- **Tree search** may revisit states (loops, redundant paths).
+- **Graph search** also keeps an **explored set** (closed list) and never re-expands a state.
+
+**Uninformed** (blind) strategies use only the problem definition, no estimate of distance to the goal.
+
+### Measuring a strategy
+
+- **Completeness**: does it always find a solution if one exists?
+- **Optimality**: does it find the lowest-cost solution?
+- **Time** and **space** complexity, in terms of the **branching factor b**, the **depth d** of the shallowest goal and the **maximum depth m** of the space.
+
+### Running example
+
+<Mermaid code={`graph LR
+  S -->|1| A
+  S -->|4| B
+  A -->|2| B
+  A -->|5| C
+  A -->|12| D
+  B -->|2| C
+  C -->|3| D
+  C -->|8| G
+  D -->|3| G`} caption="Directed graph with step costs; start S, goal G. Ties are broken alphabetically." />
+
+### Breadth-first search (BFS)
+
+Expand the **shallowest** node first: the frontier is a **FIFO queue**.
+
+Expansion order (goal test when a node is expanded): **S, A, B, C, D, G**. The path found is **S → A → C → G**: 3 steps, the fewest edges, but cost 1 + 5 + 8 = **14**, not the cheapest. BFS is optimal only when all steps cost the same.
+
+With the goal test on **generation** (a common optimization), BFS stops as soon as G is generated from C.
+
+### Depth-first search (DFS)
+
+Expand the **deepest** node first: the frontier is a **LIFO stack** (or recursion).
+
+Expansion order: **S, A, B, C, D, G**, path S → A → B → C → D → G (cost 11). Here it happens to be cheap; in general DFS returns the first path it reaches, however long. Without an explored set it can loop forever on cyclic graphs, and on infinite spaces it can dive down an endless branch.
+
+Its strength is **memory**: it stores only one path plus the siblings along it, O(bm).
+
+### Uniform-cost search (UCS)
+
+Expand the node with the lowest **path cost g(n)**: the frontier is a **priority queue** (this is Dijkstra's algorithm with a goal test).
+
+| Step | Expand | g | Frontier after (node:g) |
+|---|---|---|---|
+| 1 | S | 0 | A:1, B:4 |
+| 2 | A | 1 | B:3, C:6, D:13 (B improved from 4 to 3) |
+| 3 | B | 3 | C:5, D:13 |
+| 4 | C | 5 | D:8, G:13 |
+| 5 | D | 8 | G:11 |
+| 6 | G | 11 | done |
+
+Path **S → A → B → C → D → G**, cost **11**, which is optimal. Note that G was first *generated* with cost 13 at step 4; stopping then would have been wrong. UCS tests for the goal when a node is **expanded**.
+
+### Depth-limited and iterative deepening search
+
+**Depth-limited search (DLS)** is DFS that treats nodes at depth l as leaves. It solves the infinite-path problem but fails if the goal is deeper than l.
+
+**Iterative deepening search (IDS)** runs DLS with l = 0, 1, 2, … until a goal is found. It combines BFS's completeness and optimality (for unit costs) with DFS's O(bd) memory.
+
+The repeated work is small because most nodes are at the bottom level. For b = 10, d = 5:
+- BFS generates 10 + 100 + 1,000 + 10,000 + 100,000 = **111,110** nodes.
+- IDS generates 5(10) + 4(100) + 3(1,000) + 2(10,000) + 1(100,000) = **123,450** nodes, only about 11% more.
+
+IDS is the preferred uninformed method when the search space is large and the depth of the solution is unknown.
+
+### Bidirectional search
+
+Search forward from the start and backward from the goal at the same time; stop when the frontiers meet. Time and space drop to $O(b^{d/2})$: for b = 10, d = 6, about 2,000 nodes instead of a million. It needs actions that can be reversed and an explicit goal state (not just a goal test).
+
+### Comparison
+
+| Criterion | BFS | Uniform-cost | DFS | Depth-limited | Iterative deepening | Bidirectional |
+|---|---|---|---|---|---|---|
+| Complete? | Yes¹ | Yes¹ ² | No | No | Yes¹ | Yes¹ ⁴ |
+| Optimal? | Yes³ | Yes | No | No | Yes³ | Yes³ ⁴ |
+| Time | $O(b^d)$ | $O(b^{1 + \lfloor C^*/\epsilon \rfloor})$ | $O(b^m)$ | $O(b^l)$ | $O(b^d)$ | $O(b^{d/2})$ |
+| Space | $O(b^d)$ | $O(b^{1 + \lfloor C^*/\epsilon \rfloor})$ | $O(bm)$ | $O(bl)$ | $O(bd)$ | $O(b^{d/2})$ |
+
+¹ if b is finite. ² if every step costs at least some ε above 0. ³ if all step costs are equal. ⁴ if both directions use BFS. C* is the optimal solution cost.
+
+<Callout type="interview" title="BFS or DFS?">
+BFS when you need the shortest path in an unweighted graph and memory allows (social-network degrees, word ladder). DFS when solutions are deep and plentiful, memory is tight, or you need to explore everything anyway (topological sort, cycle detection, puzzles with backtracking). With weights, use uniform-cost (Dijkstra) or A*.
+</Callout>

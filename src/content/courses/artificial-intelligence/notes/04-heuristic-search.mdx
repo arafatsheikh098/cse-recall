@@ -1,0 +1,78 @@
+---
+title: Heuristic search, A* and problem reduction
+order: 4
+---
+
+A **heuristic function h(n)** estimates the cost of the cheapest path from node n to a goal. It adds problem-specific knowledge that blind search lacks: straight-line distance for route finding, misplaced tiles for the 8-puzzle.
+
+**Best-first search** expands the node with the lowest evaluation **f(n)**. Different choices of f give different algorithms:
+
+| Algorithm | f(n) | Behaviour |
+|---|---|---|
+| Uniform-cost | g(n) | Cost so far only |
+| **Greedy best-first** | h(n) | Rushes toward what looks closest |
+| **A\*** | g(n) + h(n) | Estimated cost of the cheapest solution through n |
+
+### Greedy best-first and A* on the running example
+
+Same graph as the previous note, with heuristic h: S 7, A 6, B 4, C 3, D 2, G 0. (The true remaining costs h* are S 11, A 10, B 8, C 6, D 3, G 0, so h never overestimates.)
+
+**Greedy** (lowest h): expand S, then **B** (h 4 beats A's 6), then C, then G. Path **S → B → C → G**, cost **14**: fast, but not optimal.
+
+**A\*** (lowest f = g + h):
+
+| Step | Expand | g | f | Frontier after (node: g + h = f) |
+|---|---|---|---|---|
+| 1 | S | 0 | 7 | A: 1 + 6 = 7, B: 4 + 4 = 8 |
+| 2 | A | 1 | 7 | B: 3 + 4 = 7, C: 6 + 3 = 9, D: 13 + 2 = 15 |
+| 3 | B | 3 | 7 | C: 5 + 3 = 8, D: 15 |
+| 4 | C | 5 | 8 | D: 8 + 2 = 10, G: 13 + 0 = 13 |
+| 5 | D | 8 | 10 | G: 11 + 0 = 11 |
+| 6 | G | 11 | 11 | goal selected: stop |
+
+Path **S → A → B → C → D → G**, cost **11**, optimal. A* found the same answer as uniform-cost search; with a more informative h it would expand fewer nodes.
+
+### When is A* optimal?
+
+- **Admissible** heuristic: never overestimates, $h(n) \le h^*(n)$ for every n. Then A* **tree search** is optimal.
+- **Consistent** (monotone) heuristic: for every edge n → n′ with cost c, $h(n) \le c + h(n')$ (a triangle inequality), and h(goal) = 0. Then f never decreases along a path, so the first time A* expands a node it has found the cheapest path to it, and A* **graph search** is optimal. Every consistent heuristic is admissible.
+
+A* is also **optimally efficient**: no other optimal algorithm using the same heuristic is guaranteed to expand fewer nodes. Its weakness is memory: it keeps every generated node. **IDA\*** (iterative deepening on f) and **SMA\*** (memory-bounded) trade time for space.
+
+### Designing heuristics: the 8-puzzle
+
+- **h1** = number of misplaced tiles.
+- **h2** = sum of **Manhattan distances** of each tile from its goal square.
+
+Both are admissible: every misplaced tile needs at least one move, and at least its Manhattan distance in moves. For the start state 7 2 4 / 5 _ 6 / 8 3 1 with goal _ 1 2 / 3 4 5 / 6 7 8: **h1 = 8**, **h2 = 18**.
+
+h2 **dominates** h1 (h2 ≥ h1 everywhere), so A* with h2 never expands more nodes. Heuristics come from **relaxed problems**: h1 is the exact cost if a tile could jump anywhere, h2 if a tile could slide onto occupied squares. With several admissible heuristics, $h(n) = \max(h_1, h_2, \dots)$ is admissible and dominates each.
+
+**Effective branching factor b\***: if A* generates N nodes to find a solution at depth d, b* solves $N + 1 = 1 + b^* + (b^*)^2 + \dots + (b^*)^d$. 52 nodes at depth 5 gives b* ≈ **1.92**. A good heuristic brings b* close to 1.
+
+**Weighted A\*** uses f = g + w·h with w above 1: faster, solutions at most w times optimal.
+
+### Generate-and-test
+
+The simplest heuristic method: generate a candidate solution (a state or a path), test whether it's a goal, repeat. Systematic generation is exhaustive search (British Museum algorithm); random generation may never finish. It becomes practical when combined with constraints that prune candidates early (the DENDRAL system generated molecular structures consistent with spectrometry data).
+
+### Problem reduction: AND-OR graphs
+
+Some problems **decompose** into subproblems that must **all** be solved. An **AND-OR graph** has OR arcs (alternatives, solve any one) and AND arcs (connected by a curve, solve all of them).
+
+<Mermaid code={`graph TD
+  G["Goal: acquire a TV"] -->|OR| S["Steal a TV"]
+  G -->|AND| E["Earn money"]
+  G -->|AND| B["Buy a TV"]`} caption="One OR alternative (steal) and one AND pair (earn money and buy); the AND pair costs the sum of both" />
+
+The **AO\*** algorithm searches AND-OR graphs: it expands the most promising partial solution graph, then propagates revised costs back up to the root (the cost of an AND node is the sum of its children's costs plus the arc costs). Unlike A*, it must also handle interactions between subgoals and it marks nodes **SOLVED** when all needed successors are solved. Uses: symbolic integration, theorem proving, game strategies.
+
+### Means-ends analysis
+
+Used by GPS (the General Problem Solver, Newell and Simon). Compare the current state with the goal, find the most important **difference**, and choose an operator that reduces it, looked up in a **difference table**. If the operator's preconditions don't hold, set up a subgoal to achieve them (recursively), apply the operator, then solve the remaining difference from its result to the goal.
+
+Example (household robot): to move a desk with two objects on it to another room, the biggest difference is location → operator PUSH; its precondition "arm empty and desk clear" fails → subgoals: pick up and put down each object; then push; then put the objects back. It mixes forward and backward reasoning.
+
+<Callout type="interview" title="How would you speed up Dijkstra for route planning?">
+Use A* with straight-line distance (or travel time at maximum speed) as the heuristic: it's admissible because no road is shorter than a straight line. Real map engines go further with precomputation (contraction hierarchies, landmarks with the triangle inequality, called ALT), but A* is the core idea.
+</Callout>
