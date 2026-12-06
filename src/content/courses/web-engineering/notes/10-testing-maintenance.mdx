@@ -1,0 +1,71 @@
+---
+title: Testing and maintenance of web applications
+order: 10
+---
+
+### Why testing web apps is harder
+
+- **Many runtime combinations**: browsers, versions, operating systems, devices, screen sizes, network speeds.
+- **Distributed, multi-tier**: failures can be in the browser, network, server, database or third-party APIs.
+- **Unknown users and load**: usage spikes (a sale, a news mention) are hard to predict.
+- **Continuous change**: daily releases mean testing has to be **automated** and run in CI.
+- **Content and look matter**: broken links, layout regressions and spelling are defects too.
+- **Security** and **accessibility** are non-functional but mandatory.
+
+### Test levels and the test pyramid
+
+<Mermaid code={`graph TB
+  E2E["End-to-end UI tests: few, slow, brittle (Playwright, Cypress, Selenium)"]
+  I["Integration / API tests: some (Supertest, Postman, contract tests)"]
+  U["Unit tests: many, fast (Jest, Vitest, PHPUnit)"]
+  E2E --- I --- U`} caption="Many fast unit tests at the bottom, few end-to-end tests at the top" />
+
+| Kind | What it checks | Tools |
+|---|---|---|
+| Unit | A function or component in isolation (mocks for I/O) | Jest, Vitest, PHPUnit, Testing Library |
+| Integration / API | Routes, database access, status codes and bodies | Supertest, Postman/Newman, REST-assured |
+| Contract | Consumer and provider agree on an API shape | Pact, OpenAPI validation |
+| End-to-end (E2E) | Real browser, real user flows (login, checkout) | Playwright, Cypress, Selenium WebDriver |
+| Cross-browser | Same flows on many browsers/devices | Playwright projects, BrowserStack |
+| Visual regression | Screenshot diffs to catch layout changes | Percy, Playwright screenshots |
+| Accessibility | WCAG rules: contrast, labels, keyboard use | axe, Lighthouse, screen readers |
+| Performance / load | Response times and throughput under load | k6, JMeter, Gatling, Lighthouse |
+| Security | OWASP vulnerabilities | OWASP ZAP, Burp Suite, dependency scanners |
+| Link and HTML validation | Broken links, invalid markup | W3C validator, link checkers |
+
+**Load testing** checks expected load; **stress testing** pushes past it to find the breaking point; **soak (endurance) testing** runs long to find memory leaks; **spike testing** applies sudden jumps.
+
+**Usability testing**: watch 5 or so real users attempt tasks while thinking aloud; measure task success, time and errors. **A/B testing**: show two variants to random users in production and compare a metric (conversion) with a statistical test.
+
+### Testing in the delivery pipeline
+
+<Mermaid code={`graph LR
+  C[Commit] --> L["Lint, type-check"]
+  L --> UT[Unit tests]
+  UT --> B[Build]
+  B --> IT["Integration / API tests"]
+  IT --> ST[Deploy to staging]
+  ST --> E[E2E + smoke tests]
+  E --> P["Production: canary or blue-green"]
+  P --> M["Monitoring, logs, alerts"]`} caption="CI/CD: every change runs the same automated checks" />
+
+- **Smoke test**: a quick check that the main pages and endpoints respond after a deploy.
+- **Canary release**: send a small percentage of traffic to the new version first. **Blue–green**: run two environments and switch traffic, so rollback is instant. **Feature flags** separate deploying code from releasing a feature.
+- **Monitoring in production** (logs, metrics, traces, real-user monitoring, uptime checks) catches what tests miss.
+
+### Maintenance and evolution
+
+Web apps change continuously: new content, new features, security patches, framework upgrades, browser changes.
+
+| Type | Example |
+|---|---|
+| Corrective | Fix a checkout bug |
+| Adaptive | Support a new browser API, move to a new hosting platform, comply with a new privacy law |
+| Perfective | Faster pages, new feature, better UX |
+| Preventive | Refactor, upgrade dependencies before they go out of support, pay down technical debt |
+
+Practices: version control and code review, automated tests as a safety net for refactoring, semantic versioning of APIs and deprecation periods, dependency updates (Dependabot/Renovate), documentation, **content management systems** so non-developers update content, and logging/analytics to decide what to improve.
+
+<Callout type="exam" title="Regression testing">
+After any change, re-run the existing tests to make sure old features still work. On the web this is the main reason test suites are automated: a team releasing daily can't re-test manually.
+</Callout>

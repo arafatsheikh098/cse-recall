@@ -1,0 +1,59 @@
+---
+title: Security of web applications (overview)
+order: 12
+---
+
+This is a short overview for web developers. The **Information Security** course covers attacks, cryptography and defences in depth.
+
+### Why web apps are exposed
+
+They're reachable by anyone, built from many third-party components, accept untrusted input everywhere (URLs, forms, headers, cookies, JSON, uploads), and hold valuable data. Security goals: **confidentiality, integrity, availability**, plus authentication, authorization and accountability.
+
+### OWASP Top 10 (2021)
+
+| # | Category | Typical example |
+|---|---|---|
+| A01 | Broken access control | Changing `/orders/42` to `/orders/43` shows someone else's order (IDOR) |
+| A02 | Cryptographic failures | Plain HTTP, unsalted MD5 password hashes |
+| A03 | Injection (includes XSS) | SQL injection, command injection |
+| A04 | Insecure design | No rate limit on password reset |
+| A05 | Security misconfiguration | Default passwords, verbose stack traces, open cloud buckets |
+| A06 | Vulnerable and outdated components | Unpatched library with a known CVE |
+| A07 | Identification and authentication failures | Credential stuffing, weak session handling |
+| A08 | Software and data integrity failures | Unsigned updates, compromised build pipeline |
+| A09 | Security logging and monitoring failures | Breach goes unnoticed for months |
+| A10 | Server-side request forgery (SSRF) | Server fetches an attacker-supplied URL that points to internal services |
+
+(The 2025 revision reorganizes some categories, adding software supply chain failures and mishandling of exceptional conditions; broken access control stays first.)
+
+### The four attacks every web developer should explain
+
+**SQL injection**: user input is concatenated into a query and changes its structure. `' OR '1'='1` turns a login check into "true". **Fix**: parameterized queries/prepared statements (or an ORM), least-privilege database accounts, input validation as defence in depth.
+
+```php
+// vulnerable
+$pdo->query("SELECT * FROM users WHERE email = '$email'");
+// safe
+$stmt = $pdo->prepare('SELECT * FROM users WHERE email = ?'); $stmt->execute([$email]);
+```
+
+**XSS (cross-site scripting)**: attacker-controlled script runs in the victim's browser in your site's origin, so it can read the page, act as the user, or steal non-HttpOnly tokens. **Stored** (saved in a comment), **reflected** (echoed from the URL), **DOM-based** (client JS writes untrusted data into `innerHTML`). **Fix**: context-aware output encoding (templating engines escape by default), `textContent` instead of `innerHTML`, sanitize HTML you must allow (DOMPurify), a **Content-Security-Policy** that forbids inline scripts, `HttpOnly` cookies.
+
+**CSRF (cross-site request forgery)**: a malicious site makes the victim's browser send a state-changing request to your site, and the browser attaches the victim's cookies automatically. **Fix**: `SameSite=Lax` or `Strict` cookies, anti-CSRF tokens (synchronizer token or double-submit), checking `Origin`, and never changing state with GET. APIs that use an `Authorization` header instead of cookies aren't vulnerable in the same way.
+
+**CORS misconfiguration**: reflecting any `Origin` back in `Access-Control-Allow-Origin` together with `Allow-Credentials: true` lets any site read authenticated responses. Use an explicit allow-list. Remember CORS relaxes the same-origin policy; it's not an access-control mechanism.
+
+<Mermaid code={`graph LR
+  X["XSS: attacker's script runs in YOUR origin"] --> X1["Fix: encode output, CSP"]
+  C["CSRF: attacker's site sends request WITH victim's cookies"] --> C1["Fix: SameSite, CSRF token"]
+  S["SQLi: input changes query structure"] --> S1["Fix: prepared statements"]`} caption="What each attack abuses" />
+
+### Baseline checklist
+
+- HTTPS everywhere plus **HSTS**; secure, HttpOnly, SameSite cookies.
+- Hash passwords with **bcrypt, scrypt or Argon2** (salted, slow); offer MFA; rate-limit login.
+- Check **authorization on the server for every request** (object-level), never just hide buttons.
+- Validate input on the server (allow-lists), encode output, use prepared statements.
+- Security headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `frame-ancestors` (clickjacking), `Referrer-Policy`.
+- Keep dependencies patched; scan them; secrets in environment variables or a vault, never in the repo.
+- Log security events and monitor them; generic error pages for users.

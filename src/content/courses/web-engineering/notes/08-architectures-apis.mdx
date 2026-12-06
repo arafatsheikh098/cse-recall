@@ -1,0 +1,115 @@
+---
+title: Web architectures, MVC, REST, GraphQL, JSON and XML
+order: 8
+---
+
+### Layered and multi-tier architectures
+
+<Mermaid code={`graph LR
+  B[Browser] --> CDN["CDN / reverse proxy"]
+  CDN --> LB[Load balancer]
+  LB --> W1["Web/app server 1"]
+  LB --> W2["Web/app server 2"]
+  W1 --> CA["Cache (Redis)"]
+  W2 --> CA
+  W1 --> DB[(Database)]
+  W2 --> DB
+  W1 --> Q["Queue, workers"]`} caption="A typical scalable three-tier web architecture" />
+
+- **Two-tier** (client–server): browser talks to a server that holds logic and data.
+- **Three-tier / n-tier**: **presentation** (browser, web server), **application/business logic** (app server), **data** (database). Each tier scales and is secured separately.
+- **Web server vs application server**: a web server (Nginx, Apache) serves static files and forwards dynamic requests; an app server (Node, PHP-FPM, Tomcat, Gunicorn) runs the application code. A **reverse proxy** sits in front of servers: TLS termination, load balancing, caching, compression.
+- **Stateless app servers** (session state kept in a shared store or a token) let a load balancer send any request to any server, so you scale horizontally by adding servers.
+- **Monolith vs microservices**: one deployable unit vs many small services with their own data, talking over HTTP or messages. Microservices buy independent deployment and scaling at the cost of distributed-systems complexity. Start with a well-structured monolith.
+
+### MVC on the web
+
+| Part | Responsibility | Web example |
+|---|---|---|
+| **Model** | Data and business rules, persistence | `Order` class, ORM, validation |
+| **View** | Presentation | HTML template, JSON serializer |
+| **Controller** | Handles a request, calls the model, picks the view | `OrdersController#create` handling `POST /orders` |
+
+Server-side MVC frameworks: Laravel (PHP), Django (Python, calls it MTV), Rails (Ruby), Spring MVC (Java), ASP.NET MVC, Express (minimal). Variants: **MVP** (presenter updates a passive view), **MVVM** (two-way data binding between view and view-model; Angular, Vue, WPF). The **front controller** pattern routes every request through one entry point (`index.php`, a router).
+
+### Rendering strategies
+
+| Strategy | HTML produced | Pros | Cons |
+|---|---|---|---|
+| **MPA** (classic server-rendered) | Server, per request, full page reloads | Simple, SEO-friendly, little JS | Full reloads, less app-like |
+| **SPA** (client-side rendering) | Browser builds DOM from JS and JSON | App-like, fast navigation after load | Big JS bundle, slow first load, SEO needs care |
+| **SSR** (+ hydration) | Server renders the first view, JS takes over | Fast first paint, SEO | Server cost; hydration cost |
+| **SSG** (static generation) | At build time | Fastest, cacheable on a CDN, cheap | Rebuild to change content |
+| **ISR / islands** | Static pages, revalidated or with small interactive parts | Mix of the above | Framework-specific |
+
+(This site is built with SSG plus small interactive islands.) A **PWA** (progressive web app) adds a service worker and a manifest for offline use and installability.
+
+### REST
+
+**REST** (Representational State Transfer, Roy Fielding 2000) is an architectural style with constraints: **client–server**, **stateless** (each request carries everything needed), **cacheable** responses, **uniform interface** (resources identified by URIs, manipulated through representations, self-descriptive messages, hypermedia/HATEOAS), **layered system**, optional code on demand.
+
+**Resource-oriented design**: URIs are nouns, the HTTP method is the verb.
+
+| Action | Request | Success status |
+|---|---|---|
+| List orders (paginated, filtered) | `GET /orders?status=paid&page=2` | 200 |
+| Get one | `GET /orders/42` | 200 (404 if missing) |
+| Create | `POST /orders` | **201** + `Location: /orders/42` |
+| Replace | `PUT /orders/42` | 200 or 204 |
+| Partial update | `PATCH /orders/42` | 200 or 204 |
+| Delete | `DELETE /orders/42` | 204 |
+| Sub-resource | `GET /customers/7/orders` | 200 |
+| Action that isn't CRUD | `POST /orders/42/cancellation` | 201 or 200 |
+
+Good practice: plural nouns, no verbs in paths (`/getOrders` is RPC style), versioning (`/v1/` or a header), consistent error bodies (e.g. RFC 9457 problem details), pagination (offset or cursor), filtering through query parameters, **idempotency keys** for retried POSTs (payments), rate limiting (429), and documentation with **OpenAPI**.
+
+Richardson maturity model: level 0 (one endpoint, RPC over HTTP), 1 (resources), 2 (HTTP verbs and status codes), 3 (hypermedia links). Most "REST" APIs are level 2.
+
+### REST vs GraphQL vs gRPC
+
+| | REST | GraphQL | gRPC |
+|---|---|---|---|
+| Endpoints | Many (per resource) | One (`/graphql`) | Service methods |
+| Who shapes the response | Server | **Client** picks fields | Server (protobuf schema) |
+| Over/under-fetching | Common (extra fields; N requests for related data) | Avoided | Avoided by design |
+| HTTP caching | Natural (GET + URLs) | Hard (POSTs to one URL); needs client caches or persisted queries | Not HTTP-cacheable |
+| Typing | Optional (OpenAPI) | Strong schema, introspection | Strong (protobuf) |
+| Best for | Public APIs, simple CRUD, caching | Many clients with different data needs, nested data | Internal service-to-service, streaming |
+
+```graphql
+query {
+  customer(id: 7) {
+    name
+    orders(last: 3) { id total }
+  }
+}
+```
+
+GraphQL pitfalls: the **N+1 query problem** in resolvers (fix with batching, e.g. DataLoader), expensive deep queries (limit depth/complexity), and weaker HTTP caching.
+
+### JSON vs XML
+
+```json
+{ "id": 42, "customer": "Rahim", "items": [ { "sku": "PEN", "qty": 2 } ], "paid": true }
+```
+
+```xml
+<order id="42" paid="true">
+  <customer>Rahim</customer>
+  <items><item sku="PEN" qty="2"/></items>
+</order>
+```
+
+| | JSON | XML |
+|---|---|---|
+| Size and readability | Compact | Verbose (closing tags) |
+| Types | string, number, boolean, null, array, object | Everything is text unless a schema says otherwise |
+| Schema | JSON Schema (optional) | DTD, XSD (mature) |
+| Extras | Maps directly to JS objects | Attributes, namespaces, mixed content, comments, XPath/XSLT |
+| Typical use | REST APIs, config | Documents, SOAP, RSS/Atom, office formats, SVG |
+
+`JSON.parse` and `JSON.stringify` convert in JS. **SOAP** is an XML-based RPC protocol with WSDL contracts and WS-* standards (security, transactions), still found in banking and enterprise integration. **RSS** is an XML feed format: a `channel` with `item`s (title, link, description, pubDate) that readers poll.
+
+### Web 2.0 and web APIs
+
+Web 2.0 apps expose **open APIs** so others can build **mashups** (combining several services, e.g. a map with listings). Typical integrations: maps, payments, OAuth login ("Sign in with Google"), webhooks (the provider calls *your* URL when something happens).

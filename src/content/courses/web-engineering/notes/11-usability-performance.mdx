@@ -1,0 +1,62 @@
+---
+title: Usability, accessibility and performance
+order: 11
+---
+
+### Usability
+
+ISO 9241-11: the extent to which specified users can achieve specified goals with **effectiveness**, **efficiency** and **satisfaction** in a specified context of use. Nielsen adds learnability, memorability and errors.
+
+**Nielsen's 10 heuristics**: visibility of system status; match between system and the real world; user control and freedom (undo, cancel); consistency and standards; error prevention; recognition rather than recall; flexibility and efficiency of use (shortcuts); aesthetic and minimalist design; help users recognize, diagnose and recover from errors; help and documentation.
+
+**Web-specific guidelines**: users scan rather than read (F-pattern), so use clear headings and short paragraphs; navigation should answer "where am I, where can I go"; keep the important content above the fold; links should look like links; forms should validate inline with helpful messages; mobile-first layouts with touch targets about 44–48 px.
+
+**Evaluation methods**: heuristic evaluation (experts check against heuristics), cognitive walkthrough, usability testing with think-aloud, A/B tests, analytics and heatmaps, surveys (SUS score).
+
+### Accessibility (a11y)
+
+**WCAG 2.2** principles, **POUR**: **Perceivable** (alt text, captions, contrast at least 4.5 : 1 for normal text at level AA), **Operable** (everything works with a keyboard, visible focus, no seizure-inducing flashes), **Understandable** (clear language, predictable behaviour, error help), **Robust** (valid semantic HTML that assistive technology can parse). Conformance levels A, **AA** (the usual legal target), AAA.
+
+Use native elements (`button`, not a clickable `div`), `label` for inputs, landmarks and headings, and **ARIA** only when no native element fits ("no ARIA is better than bad ARIA").
+
+### Performance: why and what to measure
+
+Slow pages lose users and revenue, and Google uses page experience in ranking. Measure with **lab** tools (Lighthouse, WebPageTest, DevTools) and **field** data (real-user monitoring, the Chrome UX Report).
+
+| Metric | Measures | "Good" threshold (75th percentile of page loads) |
+|---|---|---|
+| **LCP** Largest Contentful Paint | Loading: when the biggest image or text block renders | ≤ 2.5 s |
+| **INP** Interaction to Next Paint | Responsiveness: delay from a user interaction to the next frame (replaced FID in 2024) | ≤ 200 ms |
+| **CLS** Cumulative Layout Shift | Visual stability: how much content jumps around | ≤ 0.1 |
+| TTFB Time to First Byte | Server and network latency | ≤ 0.8 s |
+| FCP First Contentful Paint | First text/image painted | ≤ 1.8 s |
+
+LCP, INP and CLS are the **Core Web Vitals**. Poor thresholds are LCP over 4 s, INP over 500 ms and CLS over 0.25.
+
+### Making pages fast
+
+| Problem | Fixes |
+|---|---|
+| Slow server or far away | CDN, caching (HTTP, reverse proxy, Redis), database indexes, SSG/SSR, HTTP/2 and HTTP/3 |
+| Too many bytes | Compression (Brotli, gzip), minification, tree shaking, code splitting, modern image formats (WebP, AVIF), responsive images |
+| Render-blocking resources | Inline critical CSS, `defer` scripts, preload key fonts/images (`rel="preload"`), `preconnect` to third-party origins |
+| Slow LCP image | Don't lazy-load it; `fetchpriority="high"`; serve right-sized images from a CDN |
+| Layout shift (CLS) | Set `width`/`height` or `aspect-ratio` on images and embeds; reserve space for ads; `font-display: swap` with size-matched fallbacks |
+| Poor INP | Break up long tasks (over 50 ms), less JS, debounce handlers, move work to Web Workers, avoid layout thrashing |
+| Below-the-fold content | `loading="lazy"` for images and iframes |
+
+### CDN (content delivery network)
+
+A CDN keeps copies of content on **edge servers** in many locations. DNS or anycast routes each user to a nearby edge. Benefits: lower latency (shorter round trips), less load and bandwidth at the origin, absorbing traffic spikes and DDoS attacks, TLS termination near the user. It caches according to `Cache-Control`/`s-maxage`; **purging** or hashed file names handle updates. Modern CDNs also run code at the edge (edge functions).
+
+### Scalability and capacity
+
+- **Latency** (time per request) vs **throughput** (requests per second). Report latency as percentiles (p50, p95, p99), not averages: the tail is what users complain about.
+- **Little's law**: $L = \lambda W$. Average number of requests in the system = arrival rate × average time in system. A server with 200 req/s and 0.25 s average response time has 50 requests in flight; if each needs a worker thread, you need at least 50.
+- Utilization $\rho = \lambda / \mu$ must stay below 1; response time grows sharply as $\rho \to 1$ (for an M/M/1 queue, $W = 1/(\mu - \lambda)$).
+- **Vertical scaling** (bigger machine) vs **horizontal scaling** (more machines behind a load balancer; needs stateless servers). Add caching and read replicas for read-heavy loads; queues for slow background work.
+- **Page weight arithmetic**: transfer time ≈ round trips × RTT + bytes / bandwidth. A 2 MB page on a 10 Mbit/s link needs at least 1.6 s just for the bytes.
+
+<Callout type="tip" title="Performance budget">
+Agree on limits up front (e.g. JS under 170 KB compressed, LCP under 2.5 s on a mid-range phone over 4G) and fail the CI build when a change exceeds them.
+</Callout>
