@@ -1,0 +1,84 @@
+---
+title: Shannon's theory, perfect secrecy and entropy
+order: 2
+---
+
+Shannon (1949) asked what it means for a cipher to be secure against an attacker with **unlimited computing power**.
+
+### Kinds of security
+
+- **Computational security**: the best known attack needs an infeasible amount of work (say $2^{128}$ operations). Nothing is proved; this is how AES and RSA are judged.
+- **Provable security**: breaking the scheme would solve a problem believed hard (factoring, discrete log). A reduction, not an absolute proof.
+- **Unconditional security**: secure even against infinite computation. Only possible when the key carries as much uncertainty as the message.
+
+### Perfect secrecy
+
+A cryptosystem has **perfect secrecy** if seeing the ciphertext tells you nothing about the plaintext:
+
+$$P(x \mid y) = P(x) \quad \text{for every plaintext } x \text{ and ciphertext } y$$
+
+**Theorem (Shannon).** If $|K| = |C| = |P|$, the system has perfect secrecy iff every key is used with probability $1/|K|$ and for each x and y there's exactly one key with $e_k(x) = y$. In general perfect secrecy needs $|K| \ge |P|$.
+
+Example: a shift cipher on a **single letter** with a uniformly random key is perfectly secret; whatever ciphertext letter is seen, every plaintext letter keeps exactly the probability it had before.
+
+### The one-time pad
+
+Vernam (1917): $y = x \oplus k$ with a truly random key as long as the message, **used once**. It's perfectly secret, and the drawbacks follow from the theorem:
+- the key is as long as all the traffic, so key distribution is as hard as sending the message securely;
+- reusing a key (a **two-time pad**) gives $y_1 \oplus y_2 = x_1 \oplus x_2$, which is easy to unpick with language statistics (the Venona decrypts of Soviet traffic);
+- it gives no integrity: flipping ciphertext bits flips the same plaintext bits.
+
+Stream ciphers imitate the pad with a pseudorandom keystream from a short key, trading unconditional for computational security.
+
+### Entropy
+
+The **entropy** of a random variable is the average information, in bits, of one outcome:
+
+$$H(X) = -\sum_x P(x) \log_2 P(x)$$
+
+- Uniform over n outcomes: $\log_2 n$ (the maximum). A fair coin 1 bit; a fair die 2.58 bits; a uniformly random letter 4.70 bits.
+- P = (1/2, 1/4, 1/4): H = 1.5 bits. A biased coin (0.9, 0.1): 0.47 bits.
+- Huffman coding achieves average length between H and H + 1.
+
+**Conditional entropy** H(X | Y) is the uncertainty left about X after seeing Y. For a cryptosystem, the **key equivocation** is
+
+$$H(K \mid C) = H(K) + H(P) - H(C)$$
+
+the uncertainty about the key left after seeing the ciphertext.
+
+Example: plaintexts a, b with P = (1/4, 3/4); three keys with P = (1/2, 1/4, 1/4); $e_1$: a→1, b→2; $e_2$: a→2, b→3; $e_3$: a→3, b→4. Then P(C) = (1/8, 7/16, 1/4, 3/16), H(P) = 0.81, H(K) = 1.5, H(C) = 1.85, so H(K | C) ≈ **0.46** bits. Not perfectly secret: seeing y = 1 tells you x = a for certain.
+
+### Redundancy and unicity distance
+
+The **entropy of a natural language** $H_L$ is the information per letter of meaningful text: for English about 1.0 to 1.5 bits, against $\log_2 26 = 4.70$ for random letters. The **redundancy** is
+
+$$R_L = 1 - \frac{H_L}{\log_2 |P|} \approx 0.75 \text{ for English}$$
+
+so English is about 75 % redundant (that's why compression works and why ciphertexts can be checked for meaningful decryptions).
+
+A wrong key that still decrypts to meaningful text is a **spurious key**. The **unicity distance** is the ciphertext length at which the expected number of spurious keys drops to zero, so the key is (in principle) determined:
+
+$$n_0 \approx \frac{\log_2 |K|}{R_L \log_2 |P|}$$
+
+| Cipher | $\log_2 \lvert K\rvert$ | $n_0$ with $R_L \log_2 26 \approx 3.5$ bits per letter |
+|---|---|---|
+| Shift | 4.70 | ≈ 1.3, so a couple of letters |
+| Affine | 8.29 | ≈ 2.4 |
+| Vigenère, key length 5 | 23.5 | ≈ 6.7 |
+| Substitution | 88.4 | ≈ **25** letters |
+
+Unicity distance says how much ciphertext *information-theoretically* fixes the key, not how much work it takes to find it. Compressing before encrypting lowers the redundancy and raises $n_0$.
+
+### Product cryptosystems
+
+Composing two cryptosystems $S_1 \times S_2$ (encrypt with $S_1$, then $S_2$) gives a new one. A cipher is **idempotent** if $S \times S = S$: the shift, affine, substitution, Vigenère and Hill ciphers all are (two affine encryptions are one affine encryption, $a_2(a_1x + b_1) + b_2$), so iterating them adds no security.
+
+Non-idempotent round functions are what modern **iterated ciphers** are built from: a simple round repeated many times with different round keys. Shannon named the two goals:
+- **Confusion**: make the relationship between key and ciphertext complex (S-boxes, nonlinear substitution).
+- **Diffusion**: spread each plaintext bit's influence over many ciphertext bits (permutations, linear mixing).
+
+The **avalanche effect** is the observable result: flipping one plaintext or key bit flips about half the ciphertext bits.
+
+<Callout type="interview" title="Why not use the one-time pad everywhere?">
+Its key must be truly random, as long as all the data, never reused, and shared securely in advance, which is the original problem in a different place. Real systems use AES with a 128 or 256-bit key exchanged by public-key methods, accepting computational security in return.
+</Callout>

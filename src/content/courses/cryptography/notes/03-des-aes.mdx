@@ -1,0 +1,91 @@
+---
+title: DES, differential cryptanalysis, AES and modes
+order: 3
+---
+
+A **block cipher** encrypts fixed-size blocks under a key: a keyed family of permutations. Modern block ciphers are **iterated**: a round function applied many times with round keys from a **key schedule**. The two main structures are Feistel networks (DES) and substitution-permutation networks (AES).
+
+### Feistel networks
+
+Split the block into halves L and R. Each round:
+
+$$L_i = R_{i-1}, \qquad R_i = L_{i-1} \oplus f(R_{i-1}, K_i)$$
+
+<Mermaid code={`graph TD
+  L0["L(i-1)"] --> X(("XOR"))
+  R0["R(i-1)"] --> F["f with round key K(i)"]
+  F --> X
+  R0 --> L1["L(i) = R(i-1)"]
+  X --> R1["R(i)"]`} caption="One Feistel round: only half the block is changed, then the halves swap" />
+
+The key property: decryption is the **same circuit with the round keys in reverse order**, whatever f is. f need not be invertible, so designers can make it as nonlinear as they like.
+
+### DES
+
+The Data Encryption Standard (IBM's Lucifer, modified with the NSA, standard in 1977):
+
+| Parameter | Value |
+|---|---|
+| Block | 64 bits |
+| Key | 64 bits with 8 parity bits, so **56 effective** |
+| Rounds | 16 Feistel rounds, 48-bit round keys |
+| Extras | Initial permutation IP and final $IP^{-1}$ (no security value) |
+
+The round function $f(R, K)$ on the 32-bit half:
+1. **Expansion E**: 32 → 48 bits (some bits duplicated).
+2. XOR with the 48-bit round key.
+3. **Eight S-boxes**, each 6 bits → 4 bits: the outer two bits pick one of 4 rows, the middle four pick one of 16 columns. The S-boxes are the **only nonlinear** part of DES.
+4. **Permutation P** of the 32 output bits.
+
+**Key schedule**: PC-1 drops the parity bits and splits the 56 bits into two 28-bit halves; each round both halves rotate left by 1 bit (rounds 1, 2, 9, 16) or 2 bits (the rest), and PC-2 selects 48 bits.
+
+Quirks: 4 **weak keys** (encryption is its own inverse) and 6 pairs of semi-weak keys; the **complementation property** $E_{\bar k}(\bar x) = \overline{E_k(x)}$ halves exhaustive search.
+
+### Differential cryptanalysis
+
+Biham and Shamir (1990), a **chosen-plaintext** attack. Encrypt pairs $(x, x^*)$ with a fixed XOR difference $x' = x \oplus x^*$ and study how the difference propagates:
+- through expansion, permutation and the key XOR the difference passes **deterministically**, because $(x \oplus k) \oplus (x^* \oplus k) = x \oplus x^*$: the key cancels;
+- through an S-box it doesn't: for a given input XOR, the output XORs are **unevenly distributed** (the difference distribution table), so some input → output differences hold with high probability.
+
+Chaining high-probability round differences gives a **characteristic** for most of the cipher. Right pairs then suggest candidate last-round subkey bits; counting votes reveals the key. Breaking full 16-round DES needs about $2^{47}$ chosen plaintexts, more than is practical: IBM had known the technique since 1974 and designed the S-boxes to resist it.
+
+**Linear cryptanalysis** (Matsui, 1993) is the known-plaintext counterpart: find linear approximations (XORs of plaintext, ciphertext and key bits) that hold with probability away from 1/2; full DES needs about $2^{43}$ known plaintexts.
+
+### DES in practice: brute force and multiple encryption
+
+The real weakness is the 56-bit key: $2^{56} \approx 7.2 \times 10^{16}$ keys. The EFF's Deep Crack machine found a DES key in under three days in 1998.
+
+- **Double DES** with two keys falls to **meet-in-the-middle**: given (x, y), tabulate $E_{k_1}(x)$ for all $2^{56}$ keys, compute $D_{k_2}(y)$ for each $k_2$ and look for a match. About $2^{57}$ work and $2^{56}$ memory, barely better than single DES.
+- **Triple DES** (EDE: $E_{k_1}(D_{k_2}(E_{k_3}(x)))$) has 168 key bits but about **112-bit** security because of meet-in-the-middle; with $k_1 = k_2 = k_3$ it reduces to single DES for compatibility. It's now deprecated: slow, and its 64-bit block gives birthday collisions after about $2^{32}$ blocks (the Sweet32 attack).
+
+### AES
+
+Rijndael (Daemen and Rijmen) won NIST's open competition and became AES in 2001.
+
+| Key | Rounds |
+|---|---|
+| 128 bits | 10 |
+| 192 bits | 12 |
+| 256 bits | 14 |
+
+The 128-bit block is a 4 × 4 matrix of bytes (the **state**). AES is a substitution-permutation network, not a Feistel cipher; each round applies:
+1. **SubBytes**: one fixed S-box on every byte (multiplicative inverse in $GF(2^8)$ followed by an affine map), the nonlinear step.
+2. **ShiftRows**: row i rotates left by i bytes.
+3. **MixColumns**: each column is multiplied by a fixed matrix over $GF(2^8)$ (modulus $x^8 + x^4 + x^3 + x + 1$), diffusion within columns.
+4. **AddRoundKey**: XOR with the round key.
+
+There's an initial AddRoundKey, and the last round omits MixColumns. After two rounds every output bit depends on every input bit. No practical attack on full AES is known; the best are side channels (cache timing, power analysis) against implementations. Modern CPUs have AES instructions (AES-NI).
+
+### Modes of operation
+
+| Mode | How | Notes |
+|---|---|---|
+| ECB | Each block encrypted independently | Equal blocks give equal ciphertext: leaks patterns (the ECB penguin). Never for data. |
+| CBC | $y_i = E_k(x_i \oplus y_{i-1})$, $y_0$ = random IV | Sequential encryption; IV must be unpredictable; padding oracles if errors leak |
+| CFB, OFB | Block cipher used to make a keystream | Turn a block cipher into a stream cipher |
+| CTR | $y_i = x_i \oplus E_k(\text{nonce} \Vert i)$ | Parallel, random access, no padding; nonce must never repeat |
+| GCM | CTR + polynomial MAC (GHASH) | **Authenticated encryption** (AEAD): confidentiality and integrity; the default in TLS |
+
+<Callout type="interview" title="Which mode would you pick?">
+An AEAD mode: AES-GCM (or ChaCha20-Poly1305 without AES hardware) with a unique 96-bit nonce per message under each key. It encrypts and authenticates in one step, so tampering is detected and there's no padding to leak through an oracle.
+</Callout>

@@ -1,0 +1,65 @@
+---
+title: Classical ciphers and cryptanalysis
+order: 1
+---
+
+A **cryptosystem** is a five-tuple (P, C, K, E, D): plaintexts, ciphertexts, keys, and for each key k an encryption rule $e_k$ and decryption rule $d_k$ with $d_k(e_k(x)) = x$. Letters are numbered A = 0, …, Z = 25 and arithmetic is mod 26.
+
+**Kerckhoffs' principle**: the system must stay secure when everything except the key is public. Security through obscurity of the algorithm doesn't last.
+
+### Attack models (weakest attacker first)
+
+| Model | Attacker has | Example |
+|---|---|---|
+| Ciphertext-only | Only ciphertext | Frequency analysis of an intercepted message |
+| Known-plaintext | Some (plaintext, ciphertext) pairs | Predictable headers ("Dear Sir", WWII weather reports) |
+| Chosen-plaintext (CPA) | An encryption oracle | Getting a target to encrypt your message |
+| Chosen-ciphertext (CCA) | A decryption oracle (except on the target) | Padding-oracle attacks |
+
+Modern ciphers must resist all four; a cipher that falls to known-plaintext is useless in practice.
+
+### Monoalphabetic ciphers
+
+- **Shift (Caesar)**: $e_k(x) = (x + k) \bmod 26$. Key 3: ATTACK AT DAWN → **DWWDFN DW GDZQ**. Only 26 keys, so exhaustive search breaks it instantly.
+- **Affine**: $e(x) = (ax + b) \bmod 26$ with $\gcd(a, 26) = 1$, decryption $d(y) = a^{-1}(y - b)$. There are φ(26) = 12 valid a and 26 values of b: **312 keys**. With a = 5, b = 8: AFFINE CIPHER → **IHHWVC SWFRCP**, and $5^{-1} \equiv 21 \pmod{26}$ decrypts it.
+- **Substitution**: the key is any permutation of the alphabet: $26! \approx 4 \times 10^{26} \approx 2^{88}$ keys. Too many to search, but still trivial to break, because each plaintext letter always maps to the same ciphertext letter and **letter frequencies survive**.
+
+The moral: a huge key space is necessary but not sufficient.
+
+### Frequency analysis
+
+English letter frequencies: E ≈ 12.7 %, T ≈ 9.1 %, A ≈ 8.2 %, O, I, N, S, H, R next; common digrams TH, HE, IN, ER; trigrams THE, AND. Match the most frequent ciphertext letters to E and T and solve.
+
+For the affine cipher two guesses give two linear equations. If e → R and t → K: $4a + b \equiv 17$, $19a + b \equiv 10$, so $15a \equiv 19$, $a = 19 \cdot 15^{-1} = 19 \cdot 7 \equiv 3$, b = 5. (If a guess gives a with $\gcd(a, 26) \ne 1$, it's wrong: try the next frequent letter.)
+
+### Polyalphabetic ciphers: Vigenère
+
+The key is a word of length m; the i-th letter is shifted by key letter $i \bmod m$. Plaintext ATTACKATDAWN with key LEMON → **LXFOPVEFRNHR**. The same plaintext letter (the A's) encrypts to different letters, flattening the frequency distribution.
+
+Breaking it is a two-step job:
+1. **Find the key length m.**
+   - **Kasiski test**: repeated ciphertext fragments are usually the same plaintext under the same key alignment, so the distances between repeats are multiples of m; take their gcd.
+   - **Index of coincidence** $I_c = \sum_i \frac{f_i(f_i - 1)}{n(n - 1)}$, the probability that two random letters of the text are equal. English ≈ **0.066**, uniformly random text = 1/26 ≈ **0.038**. Split the ciphertext into m columns; at the right m each column is a shift cipher and its $I_c$ is near 0.066.
+2. **Solve each column** as a shift cipher by frequency analysis (or the mutual index of coincidence between columns).
+
+### Hill cipher
+
+Encrypt blocks of m letters with an invertible m × m key matrix: $y = xK \bmod 26$ (row-vector convention), decrypt with $x = yK^{-1}$. K is invertible mod 26 iff $\gcd(\det K, 26) = 1$, and
+
+$$K^{-1} = (\det K)^{-1} \operatorname{adj}(K) \bmod 26$$
+
+With $K = \begin{pmatrix} 11 & 8 \\ 3 & 7 \end{pmatrix}$: det = 77 − 24 = 53 ≡ 1, so $K^{-1} = \operatorname{adj}(K) = \begin{pmatrix} 7 & 18 \\ 23 & 11 \end{pmatrix}$. "july" = (9, 20)(11, 24) → (3, 4)(11, 22) = **DELW**.
+
+Hill hides single-letter frequencies, but it's **linear**, so it falls instantly to known plaintext: with m independent plaintext blocks stacked as X and their ciphertexts as Y, $K = X^{-1}Y$.
+
+### Permutation (transposition) ciphers
+
+Keep the letters, permute their positions within each block (columnar transposition, rail fence). Letter frequencies are exactly those of English, which identifies the cipher type; anagramming common digrams recovers the permutation. A permutation cipher is a special case of the Hill cipher (K is a permutation matrix).
+
+### Stream ciphers and rotor machines
+
+A **stream cipher** generates a keystream $z_1 z_2 \dots$ and encrypts $y_i = x_i + z_i$. Vigenère is a periodic stream cipher; the **autokey** cipher uses the plaintext itself as keystream after a seed. Linear feedback shift registers (LFSRs) give long-period keystreams but are linear: 2n known keystream bits of an n-stage LFSR reveal it (Berlekamp-Massey). The Enigma machine was a rotor-based polyalphabetic cipher broken with known plaintext ("cribs") and procedural mistakes.
+
+<Callout type="exam" title="Classical cipher questions">
+Convert letters to 0–25, do the arithmetic mod 26, convert back. Check $\gcd(a, 26) = 1$ for affine keys and $\gcd(\det K, 26) = 1$ for Hill keys; the useful inverses mod 26 are 1↔1, 3↔9, 5↔21, 7↔15, 11↔19, 17↔23, 25↔25.
+</Callout>
