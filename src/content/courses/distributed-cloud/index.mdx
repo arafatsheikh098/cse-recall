@@ -1,0 +1,67 @@
+---
+summary: Many independent computers that cooperate and look like one system. Communication, time and ordering, election and mutual exclusion, replication and consistency, fault tolerance and consensus, then the cloud built on top of it all. Asked in every backend, system-design and cloud/DevOps interview.
+prereqs:
+  - Operating Systems (processes, threads, synchronization, file systems)
+  - Computer Networks (TCP/IP, sockets, DNS, HTTP)
+  - Database Systems (transactions, ACID, concurrency control)
+focus:
+  - Transparency types, scalability techniques and the fallacies of distributed computing
+  - RPC and message queues, at-most-once vs at-least-once semantics, idempotency
+  - Lamport and vector clocks, Cristian, Berkeley and NTP numericals
+  - Bully and ring elections, distributed mutual exclusion message counts
+  - CAP and PACELC, consistency models, leader-follower replication, quorums R + W > N
+  - 2PC and 3PC, Paxos and Raft at the level of "how does a leader get elected and a log get committed"
+  - Partitioning and consistent hashing, MapReduce, GFS/HDFS
+  - IaaS, PaaS, SaaS, serverless; VMs vs containers; Kubernetes, load balancing and autoscaling
+pitfalls:
+  - mistake: Reading CAP as "pick any two of consistency, availability and partition tolerance".
+    fix: Partitions are not optional in a real network. CAP says that **during a partition** you must give up either consistency (linearizability) or availability. When there is no partition you can have both; PACELC adds the latency vs consistency trade-off for that normal case.
+  - mistake: Concluding that a happened before b because L(a) is less than L(b).
+    fix: Lamport clocks give $a \to b \Rightarrow L(a) \lt L(b)$, **not** the converse. Only vector clocks capture causality exactly; $V(a) \lt V(b)$ iff $a \to b$.
+  - mistake: Thinking 2PC is fault tolerant because it has a prepare phase.
+    fix: 2PC is **blocking**. If the coordinator crashes after participants vote yes, they are stuck in the READY state holding locks until it recovers. 3PC reduces blocking but assumes a synchronous network; real systems put the coordinator on top of Paxos/Raft instead.
+  - mistake: Expecting exactly-once delivery from the network or a message broker.
+    fix: Networks give at-most-once or at-least-once. "Exactly-once" in practice means at-least-once delivery plus **idempotent** handlers or deduplication by message ID.
+  - mistake: Choosing an even number of nodes for a Raft or ZooKeeper cluster to get more fault tolerance.
+    fix: A majority quorum of 4 is 3, so 4 nodes tolerate 1 failure, the same as 3. Use odd sizes; 5 nodes tolerate 2.
+  - mistake: Calling containers "lightweight VMs" with the same isolation.
+    fix: Containers share the host kernel and are isolated with namespaces and cgroups. VMs each run their own kernel on a hypervisor, so they isolate more strongly but start slower and use more memory.
+  - mistake: Using `hash(key) mod N` to place data on N servers.
+    fix: Changing N remaps most keys (going from 3 to 4 servers moves 75% of them). **Consistent hashing** moves only about 1/N of the keys, and virtual nodes even out the load.
+  - mistake: Treating replication as a backup.
+    fix: Replication copies deletes and corruption to every replica instantly. Backups and snapshots are point-in-time copies for recovery; you need both.
+---
+
+## Why this course matters
+
+Almost every real system today is distributed: a web app behind a load balancer, a replicated database, a message queue, a Kubernetes cluster in a cloud region. Interviewers use this course to check whether you understand what breaks when there is **no shared memory, no shared clock and no reliable network**, and how real systems cope.
+
+<Mermaid code={`graph TD
+  DS[Distributed & cloud systems] --> F[Foundations]
+  DS --> C[Coordination]
+  DS --> R[Replication & faults]
+  DS --> CL[Cloud & scale]
+  F --> F1[Goals & transparency]
+  F --> F2["Communication (RPC, MOM)"]
+  F --> F3[Processes & naming]
+  C --> C1[Clocks & ordering]
+  C --> C2[Election & mutual exclusion]
+  C --> C3["Transactions (2PC, 3PC)"]
+  R --> R1[Consistency models & CAP]
+  R --> R2[Replication & quorums]
+  R --> R3["Consensus (Paxos, Raft)"]
+  CL --> CL1["IaaS, PaaS, SaaS, serverless"]
+  CL --> CL2[VMs, containers, Kubernetes]
+  CL --> CL3[Partitioning, MapReduce, HDFS]`} caption="Topic map" />
+
+## The five things to be able to explain cold
+
+1. **Why distributed systems are hard**: partial failure (one node dies while others continue), unbounded network delay (you cannot tell a slow node from a dead one), and no global clock.
+2. **Logical time**: the happened-before relation, Lamport clocks for a total order, vector clocks for detecting concurrency.
+3. **Replication trade-offs**: leader-follower vs leaderless, synchronous vs asynchronous, quorums $R + W > N$, and CAP/PACELC.
+4. **Consensus**: why you need a majority, how Raft elects a leader with terms and commits log entries once a majority has them.
+5. **The cloud stack**: who manages what in IaaS, PaaS, SaaS and serverless, and how containers, Kubernetes, load balancers and autoscalers fit together.
+
+<Callout type="interview" title="The one-line definition">
+A distributed system is a collection of independent computers that appears to its users as a single coherent system (Tanenbaum). Lamport's version is the one interviewers enjoy: "one in which the failure of a computer you didn't even know existed can render your own computer unusable."
+</Callout>
