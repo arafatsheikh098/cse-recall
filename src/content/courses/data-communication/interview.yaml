@@ -1,0 +1,136 @@
+questions:
+  - q: People say "bandwidth" for both Hz and bits per second. What's the difference, and how are they related?
+    a: |-
+      **Bandwidth in hertz** is a range of frequencies: what a signal contains or what a channel passes (a phone line passes roughly 300–3400 Hz; a Wi-Fi channel is 20–160 MHz wide). **Bandwidth in bps** is a data rate: how many bits per second a link carries.
+
+      They're linked because sending bits faster means the signal must change faster, which needs higher frequencies. Two formulas connect them:
+      - **Nyquist** (noiseless): $2B\log_2 L$ bps with L signal levels.
+      - **Shannon** (with noise): $C = B\log_2(1 + \text{SNR})$, the hard ceiling.
+
+      So a link's bit rate grows linearly with its bandwidth in hertz, and only logarithmically with signal quality. That's why operators pay so much for spectrum and why Wi-Fi 6/7 keep widening channels.
+    followUp: |-
+      A 1 MHz channel has SNR 63. What's the maximum rate, and how many levels would you use for 4 Mbps? (Shannon: 10⁶ × log₂ 64 = 6 Mbps. Nyquist for 4 Mbps: 2 × 10⁶ × log₂ L = 4 × 10⁶, so L = 4.)
+    tags: [capacity, signals]
+
+  - q: Your Wi-Fi shows 866 Mbps next to the router but much less in the next room. Explain using data communication concepts.
+    a: |-
+      The bandwidth (channel width) is the same in both places; the **SNR** is not. Walls and distance attenuate the signal (losses add in dB), while the noise floor stays put, so SNR falls. Shannon's $C = B\log_2(1 + \text{SNR})$ drops with it.
+
+      Wi-Fi uses **adaptive modulation and coding**: close to the router it uses 256-QAM or 1024-QAM (8–10 bits per symbol) with light error correction. As SNR falls, the points of a dense constellation get too close to tell apart under noise, so it steps down to 64-QAM, 16-QAM, QPSK and stronger FEC codes, carrying fewer bits per symbol. Retransmissions after errors cut actual throughput further, and the advertised figure was a PHY rate, not application throughput anyway.
+    followUp: |-
+      How would you improve it? (Raise SNR: move the access point, use 5/6 GHz closer by or a mesh node, reduce interference by changing channel; a wider channel helps only if SNR stays high enough.)
+    tags: [capacity, modulation]
+
+  - q: Why don't links just send 1 as high voltage and 0 as low? What do line coding and block coding solve?
+    a: |-
+      Plain NRZ has two practical problems:
+      1. **Clock recovery**: the receiver has no separate clock wire. It locks onto transitions in the signal, so a long run of identical bits gives it nothing to lock on and it drifts, misreading the bit count.
+      2. **DC and baseline wander**: long runs shift the average voltage. Transformer- or capacitor-coupled links block DC, and the receiver's decision threshold drifts.
+
+      Solutions trade bandwidth for transitions and balance:
+      - **Manchester** (10 Mbps Ethernet): a transition in every bit; self-clocking and DC-free, but needs twice the baud rate.
+      - **Block codes** (4B/5B, 8B/10B, 64B/66B): map groups of bits to codewords with guaranteed transitions and balanced 1s and 0s. 8B/10B costs 25 %; 64B/66B (10G Ethernet) costs about 3 %.
+      - **Scrambling** (B8ZS, HDB3, or XOR with a pseudorandom sequence) breaks long runs without adding bits.
+    followUp: |-
+      Why did PCIe 3.0 move from 8B/10B to 128B/130B? (To cut overhead from 20 % of the line rate to about 1.5 %, nearly doubling useful throughput at a modest clock increase; scrambling provides the transitions.)
+    tags: [line-coding]
+
+  - q: Walk through how your voice becomes bits on a digital phone call. Why 64 kbps?
+    a: |-
+      **Pulse code modulation**:
+      1. A low-pass filter keeps speech below about 4 kHz (enough for intelligibility) and prevents aliasing.
+      2. **Sampling** at the Nyquist rate, twice the highest frequency: 8000 samples per second, one every 125 µs.
+      3. **Quantization**: each sample is mapped to one of 256 levels using μ-law or A-law **companding**, which gives quiet sounds finer steps.
+      4. **Encoding**: 8 bits per sample. 8000 × 8 = **64 kbps**, the DS0 channel.
+
+      24 of these are time-division multiplexed into a T-1 (1.544 Mbps) or 30 into an E-1 (2.048 Mbps). Modern VoIP and mobile codecs (Opus, AMR) compress speech to 6–32 kbps by modelling the voice instead of sending raw samples.
+    followUp: |-
+      What happens if you sample below the Nyquist rate? (Aliasing: frequencies above half the sampling rate fold back as false lower tones that can't be removed afterwards, so the anti-aliasing filter must come before the sampler.)
+    tags: [pcm]
+
+  - q: Why do Wi-Fi, LTE and cable modems use QAM, and what limits how dense the constellation can be?
+    a: |-
+      A carrier has amplitude and phase. QAM varies both, so each symbol is a point on a 2-D grid and carries $\log_2 M$ bits (64-QAM: 6 bits) in the same bandwidth as one bit of BPSK. Spreading points over a plane keeps them farther apart than putting the same number of amplitude levels on a line, so it's more noise-tolerant for a given power.
+
+      The limit is **SNR**: denser constellations put points closer together, and noise, interference and amplifier non-linearity push received points across decision boundaries. Systems adapt the constellation to the measured SNR and use Gray coding so a slip to a neighbour costs one bit. Combined with **OFDM**, which splits the channel into many narrow subcarriers, each subcarrier can use QAM without suffering much from multipath echoes.
+    followUp: |-
+      What does a constellation diagram from a spectrum analyser tell you? (Tight clusters mean high SNR; fuzzy clouds mean noise; rotated or stretched grids reveal phase or gain errors in the radio.)
+    tags: [modulation]
+
+  - q: Compare FDM, TDM and CDMA. How do many phones share one cell tower?
+    a: |-
+      - **FDM/FDMA**: each user gets a different frequency band, with guard bands between them. Simple; used in 1G and radio broadcasting. Idle users waste their band.
+      - **TDM/TDMA**: users share a band and take turns in time slots. GSM gives 8 users time slots on each 200 kHz carrier. Needs tight synchronization; synchronous TDM wastes empty slots, statistical TDM assigns them on demand.
+      - **CDMA**: everyone transmits on the whole band at once, each with an orthogonal spreading code; the receiver correlates with one code to pull out that user. Needs careful power control (the near-far problem). Used in 3G.
+
+      4G and 5G use **OFDMA**, a combination: the band is split into many subcarriers and the scheduler assigns blocks of subcarriers × time slots to users every millisecond, according to demand and channel quality. Fibre adds **WDM**, frequency division of light.
+    followUp: |-
+      Why does CDMA need power control? (A nearby phone's signal can be far stronger than a distant one's; since all share the band, the strong signal raises the noise for everyone and drowns the weak one, so each phone is told to transmit just loud enough.)
+    tags: [multiplexing, spread-spectrum]
+
+  - q: When would you choose fibre, copper or wireless for a link?
+    a: |-
+      - **Twisted-pair copper** (Cat 6/6a): cheap, easy to terminate, carries power (PoE); up to 10 Gbps but only about 100 m. Desk and access-point connections.
+      - **Optical fibre**: huge bandwidth, about 0.2 dB/km loss at 1550 nm, immune to electromagnetic interference, hard to tap. Single-mode for kilometres (campus, metro, undersea); multimode for short data-centre runs. Costlier optics and splicing.
+      - **Wireless**: no cabling and supports mobility, but bandwidth is shared, SNR varies, and it suffers interference, multipath and security exposure. Microwave or satellite links where trenching is impossible.
+
+      In practice: fibre for backbones and between buildings, copper to the desk, Wi-Fi for mobile devices, and satellite for remote sites.
+    followUp: |-
+      Why is fibre immune to electrical interference? (It carries light in glass, not current in metal, so nearby motors, power lines or lightning induce no noise, and it doesn't create ground loops between buildings.)
+    tags: [media]
+
+  - q: Why did the Internet adopt packet switching instead of the phone network's circuit switching?
+    a: |-
+      Circuit switching reserves a path for the whole call: great for constant-rate voice (low, fixed delay, no per-packet headers), but data is **bursty**, so a reserved circuit sits idle most of the time. Setting up a circuit also takes time, and if any switch fails, the call drops.
+
+      Packet switching splits data into packets that share links **on demand** (statistical multiplexing), so many bursty users share capacity efficiently. Datagrams are routed independently, so the network survives failures by rerouting, which was a design goal of ARPANET. Pipelining across hops also cuts delay for large transfers.
+
+      The costs are variable delay, queuing and possible loss, which TCP and QoS mechanisms handle. Virtual-circuit ideas came back where predictability matters (ATM, MPLS), and today even phone calls run over packet networks (VoIP, VoLTE).
+    followUp: |-
+      Why do smaller packets reduce end-to-end delay, and why not make them tiny? (With n packets over k hops delay is about (n + k − 1) × packet time, so smaller packets pipeline better; but each carries a header, so very small packets waste capacity.)
+    tags: [switching]
+
+  - q: CRC, checksum and cryptographic hash all detect changes. When would you use each?
+    a: |-
+      - **Internet checksum** (IP, TCP, UDP): one's-complement sum of 16-bit words. Very cheap in software, but weak: it misses reordered words and errors that cancel out.
+      - **CRC** (Ethernet, Wi-Fi, ZIP, PNG, storage): polynomial division over GF(2). Cheap in hardware (shift register and XOR gates) and catches all bursts up to the generator's degree, all odd error counts (with an x + 1 factor), and almost everything else. Ideal for random channel noise.
+      - **Cryptographic hash or MAC** (SHA-256, HMAC): designed so that nobody can craft a different message with the same value. Needed against **deliberate** tampering; CRCs and checksums are linear and trivially forged.
+
+      So: CRC for link-level noise, checksum as a cheap end-to-end sanity check, and HMAC or digital signatures when an attacker might modify the data.
+    followUp: |-
+      If Ethernet already has CRC-32, why does TCP need a checksum? (The CRC protects only each link; errors can be introduced inside routers' memory or buses between links. The end-to-end argument says the endpoints must check for themselves.)
+    tags: [error-control]
+
+  - q: Error detection with retransmission vs forward error correction. When do you use which?
+    a: |-
+      **Detection + ARQ** adds few redundant bits (a CRC) and resends corrupted frames. It's efficient when errors are rare and a retransmission is quick: wired Ethernet, TCP.
+
+      **Forward error correction** adds enough redundancy for the receiver to fix errors itself. Use it when retransmission is too slow or impossible:
+      - Long delay: satellites and deep-space probes (a round trip to Mars takes minutes).
+      - One-way or broadcast: TV, radio, streaming to many receivers.
+      - Real-time: voice and video, where a late packet is useless.
+      - Storage: CDs, SSDs and QR codes (Reed–Solomon), ECC RAM (Hamming SECDED).
+      - Noisy wireless links, where Wi-Fi, LTE and 5G use LDPC, turbo or polar codes.
+
+      Many systems combine both (**hybrid ARQ**): FEC fixes most errors and retransmission catches the rest.
+    followUp: |-
+      What does "corrects 1, detects 2" mean for ECC memory? (Hamming plus an overall parity bit gives minimum distance 4: any single-bit flip is corrected automatically, and a double-bit flip is detected and reported but can't be corrected.)
+    tags: [error-control]
+
+  - q: Explain how a Hamming code finds and corrects a flipped bit.
+    a: |-
+      Put parity bits at positions that are powers of 2 (1, 2, 4, 8, …) and data bits everywhere else. Parity bit $p_{2^i}$ covers every position whose binary index has bit i set; for example $p_1$ checks positions 1, 3, 5, 7, … and $p_2$ checks 2, 3, 6, 7, … Each position is covered by a unique combination of parity bits.
+
+      At the receiver, recompute each check. The failing checks, read as a binary number (the **syndrome**), are the position of the bad bit, and 0 means no error. Flip that bit and you're done. For m data bits you need the smallest r with $2^r \ge m + r + 1$: 3 parity bits for 4 data bits (Hamming(7,4)), 7 for 64 (plus one overall parity bit for 72-bit ECC words).
+    followUp: |-
+      Data 1001 in Hamming(7,4) becomes 0011001. If bit 5 flips, what does the receiver compute? (Checks p₁ and p₄ fail, so the syndrome is 101 = 5; flipping bit 5 restores 0011001.)
+    tags: [error-control]
+
+  - q: Why does a geostationary satellite link feel slow even with high bandwidth, and how do LEO constellations like Starlink change that?
+    a: |-
+      Geostationary satellites orbit 35,786 km up so they appear fixed in the sky. A signal goes up and down: about 239 ms one way, so a request and reply take nearly half a second before any processing. Bandwidth can't fix propagation delay. Interactive apps, gaming and TCP handshakes all suffer, and TCP needs a window of at least the bandwidth-delay product to fill the link.
+
+      LEO satellites fly at roughly 500–1200 km, so the round trip is tens of milliseconds, close to terrestrial broadband. The cost is that each satellite is visible for only minutes, so you need thousands of them, phased-array antennas that track them electronically, frequent handoffs and inter-satellite links to route traffic.
+    followUp: |-
+      What window size is needed on a 10 Mbps GEO link with a 0.5 s round trip? (Bandwidth-delay product: 10⁷ × 0.5 = 5 × 10⁶ bits = 625 KB, far beyond TCP's original 64 KB limit, hence the window-scaling option.)
+    tags: [media]
