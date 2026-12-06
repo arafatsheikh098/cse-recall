@@ -1,0 +1,51 @@
+---
+summary: How computers draw. Display devices and the graphics pipeline, scan-conversion of lines, circles and polygons, 2-D and 3-D transformations with homogeneous matrices, viewing, clipping and projections, polygon meshes, Bezier and B-spline curves, BSP trees, octrees and fractals, visible-surface detection (z-buffer, BSP, ray casting), illumination and shading models, ray tracing, height-map terrain and texture mapping. Exams love Bresenham and midpoint-circle traces, composite transformation matrices, Cohen-Sutherland outcodes, perspective projection, Bezier points and the Phong model.
+prereqs:
+  - Linear Algebra (matrices, vectors, dot and cross products)
+  - Structured Programming (C) for the OpenGL lab
+  - Basic trigonometry and geometry
+focus:
+  - Raster vs random scan, frame buffer size and refresh
+  - DDA, Bresenham (midpoint) line and midpoint circle algorithms by hand
+  - Scan-line and flood/boundary fill; antialiasing
+  - Homogeneous 2-D and 3-D transformation matrices and their composition
+  - Window-to-viewport mapping; Cohen-Sutherland, Liang-Barsky and Sutherland-Hodgman clipping
+  - Parallel and perspective projections; the viewing pipeline
+  - Polygon meshes, Bezier and B-spline curves, BSP trees, octrees, fractals
+  - Back-face culling, z-buffer, painter's and BSP visibility, ray casting
+  - Ambient, diffuse and specular lighting; flat, Gouraud and Phong shading
+  - Recursive ray tracing, height-map terrain, texture and bump mapping
+pitfalls:
+  - mistake: Multiplying transformation matrices in the wrong order.
+    fix: Matrices apply right to left to column vectors. To rotate about a point P, the composite is T(P) · R · T(−P); reversing the order rotates about the origin and then moves the result.
+  - mistake: Using the plain slope-intercept equation to draw lines.
+    fix: It needs floating-point multiplication and rounding per pixel and leaves gaps for steep lines. DDA steps along the major axis; Bresenham uses only integer additions and a decision parameter.
+  - mistake: Forgetting the homogeneous divide in perspective projection.
+    fix: After multiplying by the projection matrix, divide x, y and z by w. That division is what makes distant objects smaller.
+  - mistake: Thinking Bezier curves pass through all control points.
+    fix: They interpolate only the first and last control points and lie inside the convex hull of all of them; inner points pull the curve without being reached.
+  - mistake: Interpolating colours (Gouraud) and expecting sharp specular highlights.
+    fix: Gouraud shading computes lighting only at vertices, so a highlight inside a triangle is missed or smeared. Phong shading interpolates normals and lights every pixel.
+  - mistake: Assuming back-face culling alone solves visibility.
+    fix: It removes polygons facing away from the viewer (about half), but front-facing polygons can still hide each other. A z-buffer or other visible-surface method is still needed.
+---
+
+## Why this course matters
+
+Graphics turns models into images: games, films, CAD, maps, data visualization, user interfaces, VR and AR all run on the ideas in this course. Even when an engine or GPU does the work, you need the concepts to use them: transformations and cameras are the same matrices in every engine, shading models decide how things look, and depth buffers, clipping and culling explain performance and artefacts. The rasterization algorithms are classic exam material, and the geometry carries straight into computer vision (cameras, projections) and simulation.
+
+<Mermaid code={`graph LR
+  M["Models: meshes, curves"] --> MT[Modelling transforms]
+  MT --> V[Viewing transform]
+  V --> L[Lighting]
+  L --> P[Projection]
+  P --> C[Clipping]
+  C --> VP[Viewport mapping]
+  VP --> R["Rasterization: lines, polygons"]
+  R --> H["Hidden surfaces: z-buffer"]
+  H --> S["Shading, textures"]
+  S --> FB[Frame buffer]`} caption="The classic graphics pipeline, from 3-D models to pixels" />
+
+The Computer Vision course runs this pipeline backwards (from images to 3-D); Digital Image Processing covers colour and filtering.
+
+Every trace and number in this course (Bresenham, DDA and midpoint-circle steps, transformation results, clipping parameters, projections, Bezier and B-spline points, fractal dimensions, buffer sizes, lighting, refraction and texture values) was computed by script.
