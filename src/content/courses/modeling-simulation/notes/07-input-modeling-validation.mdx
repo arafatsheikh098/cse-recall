@@ -1,0 +1,41 @@
+---
+title: Input modelling, verification and validation
+order: 7
+---
+
+"Garbage in, garbage out": a perfect model fed wrong input distributions gives wrong answers. **Input modelling** chooses the distributions for random inputs.
+
+### Steps
+
+1. **Collect data**: plan carefully (what, when, how often), record time stamps, watch for unusual events, look for **non-stationarity** (rates that vary by time of day) and dependence between variables (an order's size and processing time).
+2. **Identify a family** of distributions: histograms (choose bin widths carefully), summary statistics (coefficient of variation: about 1 suggests exponential), and physical reasoning (counts of rare events → Poisson; sums → normal; time to failure → Weibull).
+3. **Estimate parameters**: usually by **maximum likelihood**; for exponential, $\hat\lambda = 1/\bar X$; for Poisson, $\hat\lambda = \bar X$ (100 five-minute periods with an average of **3.64** arrivals give λ̂ = 3.64); for normal, the sample mean and variance.
+4. **Test goodness of fit** and inspect plots.
+
+### Goodness-of-fit tests
+
+- **Chi-square**: group data into k classes, compute expected counts $E_i$ under the fitted distribution (at least 5 per class, merging classes if needed), $\chi^2 = \sum (O_i - E_i)^2/E_i$ with **k − s − 1** degrees of freedom (s = number of estimated parameters). Reject the fit if χ² exceeds the critical value. Sensitive to the choice of classes.
+- **Kolmogorov-Smirnov**: compare the empirical CDF with the fitted CDF; largest vertical gap D. No grouping needed; best for continuous data and small samples (critical values are conservative if parameters were estimated).
+- **Q-Q plots and P-P plots**: plot sample quantiles against fitted quantiles; a straight line means a good fit, and the plot shows where (tails or centre) it fails.
+
+With large samples, tests reject even practically fine fits; with small samples, they accept almost anything. Use them with plots and judgement.
+
+### Special cases
+
+- **Non-stationary Poisson process**: arrival rate λ(t) varies (restaurant lunch rush). Estimate it by averaging counts per time slot over many days. Generate by **thinning**: generate a Poisson process at the maximum rate λ*, and accept an arrival at time t with probability λ(t)/λ*.
+- **No data**: use engineering estimates, manufacturers' specifications, expert opinion: a **triangular** distribution from (minimum, most likely, maximum), uniform when only bounds are known, or beta (PERT). Run sensitivity analysis to see if the choice matters.
+- **Multivariate and time-series inputs**: correlated inputs (a large order takes longer) need joint models (bivariate normal); autocorrelated sequences (daily demand) can use AR(1) models, $X_t = \mu + \phi(X_{t-1} - \mu) + \varepsilon_t$. Ignoring positive correlation usually **understates** variability and congestion.
+
+### Verification, validation and calibration
+
+| | Question | How |
+|---|---|---|
+| **Verification** | Did we build the model **right**? Does the code implement the conceptual model correctly? | Code reviews, structured walkthroughs, traces of events, animation, checking simple cases against queueing formulas, consistency checks (Little's law), varying inputs and checking that outputs move sensibly, using a debugger and assertions |
+| **Validation** | Did we build the **right** model? Does it represent the real system accurately enough for its purpose? | Face validity (experts review it), checking assumptions (structural and data), comparing model output with real system output for the same inputs (statistical tests, confidence intervals), Turing tests (can experts tell real from simulated reports?) |
+| **Calibration** | Iteratively adjusting the model (parameters, logic) to make it match the real system better | Repeat validation after each adjustment; beware of overfitting to one data set, so validate on separate data |
+
+Validation is never absolute: a model is valid **for a purpose** and within a range of conditions. Naylor and Finger's three-step approach: build a model with high **face validity**, **validate its assumptions**, and **compare its input-output transformations** with the real system's.
+
+<Callout type="interview" title="Verification vs validation in one line each">
+Verification: is the program a correct implementation of the model we designed (no bugs, logic as intended)? Validation: is that model a good enough representation of the real system to answer our questions? You can perfectly verify a model that is invalid, and a valid conceptual model can be ruined by a bug.
+</Callout>

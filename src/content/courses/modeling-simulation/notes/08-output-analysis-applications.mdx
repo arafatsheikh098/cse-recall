@@ -1,0 +1,66 @@
+---
+title: Output analysis, comparing designs and applications
+order: 8
+---
+
+Simulation outputs are random: two runs with different seeds give different answers. **Output analysis** turns them into estimates with known precision.
+
+### Terminating vs steady-state simulations
+
+- **Terminating**: a natural start and end event (a bank open 9 to 5, a single production batch, a project). The initial conditions are part of the system; estimate measures over that horizon.
+- **Non-terminating (steady-state)**: long-run behaviour of a system that runs continuously (a 24-hour factory, a network). Estimates must remove the influence of the starting conditions.
+
+Within a run, observations are **autocorrelated** (a customer who waits long is followed by others who wait long) and **non-stationary** early on, so the classical i.i.d. formulas don't apply to observations within one run.
+
+### Terminating simulations: independent replications
+
+Run R independent **replications** (different random-number streams), each giving one estimate $Y_r$ (e.g. the average wait on day r). These are i.i.d., so
+
+$$\bar Y \pm t_{\alpha/2, R-1}\frac{S}{\sqrt R}$$
+
+**Example**: 10 replications of average waiting time (minutes): 4.2, 3.8, 5.1, 4.6, 4.0, 4.9, 3.7, 4.5, 4.3, 4.8. $\bar Y$ = **4.39**, S = 0.472, $t_{0.025, 9}$ = 2.262, half-width = 2.262 × 0.472/√10 = **0.338**: the 95 % interval is **(4.05, 4.73)**.
+
+**How many replications** for a desired half-width ε? Find the smallest R with $t_{\alpha/2, R-1} S/\sqrt R \le ε$. For ε = 0.2 with S = 0.472: the normal approximation suggests about 22; with the t correction, **R = 24**. Halving ε needs about four times as many replications.
+
+### Steady-state simulations
+
+- **Initialization bias**: starting empty and idle understates congestion. Remedies: start in a typical state, or delete a **warm-up period**. **Welch's method**: average several replications point by point, smooth with a moving average, and choose the time after which the curve levels off.
+- **Replication/deletion**: R replications, each discarding the warm-up, each giving one average; then use the CI above.
+- **Batch means**: one long run (warm-up deleted) split into k batches large enough that batch averages are nearly independent; treat the k averages as i.i.d. Saves repeated warm-ups.
+- Run length should be much longer than the warm-up, and the ratio of run length to the system's correlation time matters more than the number of observations.
+
+### Comparing two system designs
+
+Estimate $\theta_1 - \theta_2$ and check whether its confidence interval contains 0.
+- **Independent sampling** (different streams for each design): Welch's two-sample t interval.
+- **Common random numbers (CRN)**: drive both designs with the same random-number streams (synchronized: the same customer gets the same interarrival and service times in both), then use the **paired-t** interval on the differences $D_r = Y_{1r} - Y_{2r}$. Positive correlation between the designs' outputs reduces the variance of the difference.
+
+**Example**: five paired replications of designs 1 and 2: 12.1 vs 11.2, 10.4 vs 9.9, 13.5 vs 12.4, 11.8 vs 11.5, 12.9 vs 12.0. Differences 0.9, 0.5, 1.1, 0.3, 0.9: mean **0.74**, standard deviation 0.329, 95 % paired-t interval **(0.33, 1.15)**: design 2 is significantly better (lower). Treating the same numbers as independent samples (Welch) gives a half-width of 1.58, an interval that includes 0. CRN made a real difference visible with only five replications.
+
+### Comparing several designs
+
+- With k designs, many pairwise intervals inflate the overall error rate. The **Bonferroni inequality**: to have overall confidence at least 1 − α across m intervals, make each at level 1 − α/m (three comparisons at overall 95 % → each at **98.33 %**).
+- **Ranking and selection** procedures choose the best design with a guaranteed probability, sizing the number of replications per design.
+- **Metamodelling**: fit a regression (response surface) or other surrogate relating output to design variables, then explore it cheaply.
+- **Optimization via simulation**: search over decision variables (staff levels, buffer sizes) with methods robust to noise: ranking and selection for few alternatives, response-surface methods, simulated annealing, genetic algorithms, OptQuest-style metaheuristics, always with replications to account for randomness.
+
+### Manufacturing and material-handling systems
+
+Goals: estimate **throughput**, **cycle time** (time in the system), **work in process (WIP)**, **utilization** of machines and workers, queue lengths and buffer sizes, and identify **bottlenecks**; evaluate layouts, scheduling rules, staffing and new equipment. Little's law links WIP = throughput × cycle time.
+
+Modelling issues: **downtime** (random breakdowns: model time to failure as a function of busy time, not calendar time; repair times), scheduled maintenance, setups and batching, shift patterns, rework and scrap, material-handling equipment (conveyors, automated guided vehicles, forklifts, cranes) that can itself be a bottleneck, and limited buffers that cause **blocking** and **starving**.
+
+### Networked computer systems
+
+Simulation evaluates protocols, network designs and capacity before deployment.
+- **Tools**: ns-2 / **ns-3**, **OMNeT++**, OPNET (Riverbed), and custom discrete-event simulators; trace-driven simulation replays recorded traffic.
+- **Model input**: traffic models (Poisson for aggregated sessions, but real packet traffic is **bursty and self-similar**, better modelled with heavy-tailed on/off sources or traces), packet sizes, topology, link rates and delays.
+- **Mobility models** for wireless networks: **random waypoint** (pick a random destination and speed, move, pause, repeat; its node density concentrates in the centre and average speed decays over time, so a warm-up is needed), random walk, Gauss-Markov, group mobility, and trace-based mobility.
+- **The OSI stack in simulation**: each layer is modelled as a module (application traffic generators, TCP/UDP, routing, MAC, physical), so protocols can be swapped and measured independently.
+- **Physical layer in wireless systems**: path loss (free space, two-ray, log-distance), shadowing (log-normal), multipath fading (Rayleigh, Rician), interference and noise determine the signal-to-interference-plus-noise ratio and thus packet error rates (see Data Communication).
+
+Metrics: throughput, delay and jitter, packet loss, energy consumption, fairness.
+
+<Callout type="interview" title="How would you decide how many servers a call centre needs?">
+Estimate arrival rates by time of day and service-time distributions from data. A quick M/M/c (Erlang C) calculation gives a first staffing level for a target such as 80 % of calls answered within 20 seconds. Then build a simulation with time-varying arrivals, abandonment, breaks and shift schedules; validate it against historical performance; run replications for candidate staffing plans with common random numbers, and compare service levels and costs with confidence intervals.
+</Callout>
