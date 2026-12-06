@@ -1,0 +1,121 @@
+---
+title: Data and control hazards, forwarding and branch prediction
+order: 9
+---
+
+### Data dependences and hazards
+
+For instruction i followed by instruction j:
+
+| Hazard | Dependence | Example | Occurs in the 5-stage pipeline? |
+|---|---|---|---|
+| **RAW** (read after write) | True dependence: j reads what i writes | `add $t1, ...` then `sub $t3, $t1, ...` | **Yes**, the common case |
+| **WAR** (write after read) | Anti-dependence: j writes what i reads | i reads `$t1`, j writes `$t1` | No (reads in ID always precede later writes in WB) |
+| **WAW** (write after write) | Output dependence: both write the same register | two writes to `$t1` | No (all writes in WB, in order) |
+
+WAR and WAW are **name dependences**: they disappear if j uses a different register. They matter in out-of-order and multi-length pipelines, where **register renaming** removes them.
+
+### Stalls without forwarding
+
+Without forwarding, a dependent instruction must wait in ID until the producer's WB (the register file writes in the first half of the cycle and reads in the second). An ALU result needed by the very next instruction costs **2 stall cycles**.
+
+### Forwarding (bypassing)
+
+The result exists at the end of EX (ALU instructions) or MEM (loads), long before WB. **Forwarding** paths take it from the EX/MEM or MEM/WB pipeline register straight to the ALU inputs. Forwarding unit conditions (EX hazard):
+
+```c
+if (EX/MEM.RegWrite && EX/MEM.Rd != 0 && EX/MEM.Rd == ID/EX.Rs)  ForwardA = 10;
+if (MEM/WB.RegWrite && MEM/WB.Rd != 0 && MEM/WB.Rd == ID/EX.Rs
+    && !(EX/MEM.RegWrite && EX/MEM.Rd != 0 && EX/MEM.Rd == ID/EX.Rs)) ForwardA = 01;
+```
+
+The second test gives priority to the **most recent** result when both pipeline registers hold a write to the same register.
+
+### The load-use hazard
+
+A load's data is available only at the end of MEM, but the next instruction needs it at the start of EX, one cycle earlier. Forwarding can't go backward in time, so the **hazard detection unit** in ID inserts **one bubble** (it holds the PC and IF/ID register and zeroes the control signals in ID/EX):
+
+```c
+if (ID/EX.MemRead && (ID/EX.Rt == IF/ID.Rs || ID/EX.Rt == IF/ID.Rt)) stall();
+```
+
+<Callout type="exam" title="Same code, with and without forwarding">
+`lw $t0, 0($s0)` · `add $t1, $t0, $t2` · `sub $t3, $t1, $t4` · `sw $t3, 4($s0)` (s = stall, simulated by script).
+
+Without forwarding: **14 cycles** (2 stalls before each of the three dependent instructions).
+
+| Instruction | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `lw $t0, 0($s0)` | IF | ID | EX | MEM | WB |  |  |  |  |  |  |  |  |  |
+| `add $t1, $t0, $t2` |  | IF | ID | s | s | EX | MEM | WB |  |  |  |  |  |  |
+| `sub $t3, $t1, $t4` |  |  | IF | s | s | ID | s | s | EX | MEM | WB |  |  |  |
+| `sw $t3, 4($s0)` |  |  |  |  |  | IF | s | s | ID | s | s | EX | MEM | WB |
+
+With forwarding: **9 cycles**. Only the load-use stall remains; `sub` gets `$t1` from EX/MEM, and `sw` gets `$t3` the same way.
+
+| Instruction | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| `lw $t0, 0($s0)` | IF | ID | EX | MEM | WB |  |  |  |  |
+| `add $t1, $t0, $t2` |  | IF | ID | s | EX | MEM | WB |  |  |
+| `sub $t3, $t1, $t4` |  |  | IF | s | ID | EX | MEM | WB |  |
+| `sw $t3, 4($s0)` |  |  |  |  | IF | ID | EX | MEM | WB |
+</Callout>
+
+### Compiler scheduling to hide load delays
+
+For `a = b + e; c = b + f;` the straightforward code has two load-use stalls (13 cycles with forwarding). Moving the third load up removes both (11 cycles, the ideal 7 + 4):
+
+| Original order | Reordered |
+|---|---|
+| `lw $t1, 0($t0)` | `lw $t1, 0($t0)` |
+| `lw $t2, 4($t0)` | `lw $t2, 4($t0)` |
+| `add $t3, $t1, $t2` ← stall | `lw $t4, 8($t0)` |
+| `sw $t3, 12($t0)` | `add $t3, $t1, $t2` |
+| `lw $t4, 8($t0)` | `sw $t3, 12($t0)` |
+| `add $t5, $t1, $t4` ← stall | `add $t5, $t1, $t4` |
+| `sw $t5, 16($t0)` | `sw $t5, 16($t0)` |
+
+### Control hazards
+
+The pipeline must fetch the next instruction before knowing whether a branch is taken. If the branch resolves in stage r, a wrong guess wastes r − 1 fetched instructions (in the basic MIPS pipeline the branch decision is in MEM, giving a 3-cycle penalty; moving the comparison and target adder into ID cuts it to **1 cycle**).
+
+Techniques:
+
+1. **Stall** until the branch resolves: simple, costs the full penalty on every branch.
+2. **Predict not taken**: keep fetching sequentially; **flush** the wrong instructions (turn them into no-ops) if taken.
+3. **Static prediction**: e.g. backward branches taken (loops), forward not taken, or a compiler hint bit.
+4. **Delayed branch**: the instruction right after the branch (the **delay slot**) always executes; the compiler fills it with a useful independent instruction, or a `nop`. Used by MIPS, SPARC; awkward with deep or superscalar pipelines.
+5. **Dynamic prediction** in hardware (below).
+
+$$\text{CPI} = 1 + f_{branch} \times f_{mispredicted} \times \text{penalty}$$
+
+20% branches, 3-cycle penalty: always stall → CPI 1.6; predict not taken with 60% taken → 1 + 0.2 × 0.6 × 3 = **1.36**; a 90%-accurate predictor → 1 + 0.2 × 0.1 × 3 = **1.06**.
+
+### Dynamic branch prediction
+
+- **Branch history table (BHT)** / branch prediction buffer: a small table indexed by low bits of the branch address, holding prediction bits. Different branches can alias to one entry.
+- **1-bit predictor**: remember the last outcome. A loop branch mispredicts **twice** per execution of the loop: on the exit, and again on the first iteration next time.
+- **2-bit saturating counter**: states strongly/weakly taken/not taken; the prediction flips only after **two** consecutive mispredictions. A loop branch mispredicts only **once** per loop execution (at the exit).
+
+<Mermaid code={`stateDiagram-v2
+  ST: Strongly taken 11
+  WT: Weakly taken 10
+  WN: Weakly not taken 01
+  SN: Strongly not taken 00
+  ST --> ST: T
+  ST --> WT: N
+  WT --> ST: T
+  WT --> WN: N
+  WN --> WT: T
+  WN --> SN: N
+  SN --> WN: T
+  SN --> SN: N`} caption="2-bit saturating counter: predict taken in the two upper states" />
+
+Simulated on an inner loop branch with outcomes T T T N, repeated for 3 executions of the loop (12 branches): 1-bit predictor starting at N → **6** mispredictions; 2-bit starting strongly taken → **3** (one per loop exit).
+
+- **Correlating (two-level) predictors** use the outcomes of recent branches (global history) as part of the index; **tournament** predictors choose between a local and a global predictor per branch. Modern CPUs (TAGE, perceptron predictors) exceed 95% accuracy.
+- **Branch target buffer (BTB)**: a cache indexed by the PC of a branch, giving the **predicted target address** during IF, so a taken branch costs no bubble when predicted right. A **return address stack** predicts `jr $ra` targets.
+
+<Callout type="interview">
+Why do sorted arrays make some loops faster? In `if (a[i] >= 128) sum += a[i];` over random data, the branch is unpredictable and mispredicts about half the time. Sorted data makes it a long run of not-taken followed by a long run of taken, which a predictor gets almost always right. Branchless code (conditional moves) removes the branch altogether.
+</Callout>

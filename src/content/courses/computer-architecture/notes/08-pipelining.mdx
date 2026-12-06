@@ -1,0 +1,74 @@
+---
+title: Pipelining basics and speedup
+order: 8
+---
+
+**Pipelining** overlaps the execution of instructions, like an assembly line or a laundry with separate washer, dryer and folder. It does not make one instruction faster (latency stays the same or grows slightly); it increases **throughput**.
+
+### The classic 5-stage RISC pipeline
+
+| Stage | Work |
+|---|---|
+| **IF** (instruction fetch) | Read instruction at PC, PC ← PC + 4 |
+| **ID** (decode / register read) | Decode, read registers, sign-extend immediate |
+| **EX** (execute) | ALU operation or address calculation; branch comparison |
+| **MEM** (memory) | Load or store data memory |
+| **WB** (write back) | Write the result into the register file |
+
+**Pipeline registers** (IF/ID, ID/EX, EX/MEM, MEM/WB) between stages hold each instruction's data and control signals as it moves along. The register file is written in the first half of a cycle and read in the second half, so an instruction in ID can read a value written by WB in the same cycle.
+
+| Cycle | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| I1 | IF | ID | EX | MEM | WB | | |
+| I2 | | IF | ID | EX | MEM | WB | |
+| I3 | | | IF | ID | EX | MEM | WB |
+
+Each instruction enters one cycle after the previous one. In a long sequence, once the pipeline is full (from cycle 5), all five stages are busy with different instructions and one instruction completes every cycle.
+
+### Timing formulas
+
+For a k-stage pipeline with clock period $t_p$ executing n instructions (no stalls):
+
+$$T_{pipe} = (k + n - 1)\, t_p \qquad T_{nonpipe} = n \cdot t_n \qquad S = \frac{n \cdot t_n}{(k+n-1)\, t_p}$$
+
+- k − 1 cycles to **fill** the pipeline, then one instruction completes every cycle.
+- If the unpipelined time per instruction is $t_n = k\, t_p$ (perfectly balanced stages, no latch overhead), then $S = \dfrac{nk}{k+n-1} \to k$ as n → ∞. Example: k = 5, n = 100 → 104 cycles, S = 500/104 = **4.81**.
+- **Efficiency** = S/k; **throughput** = n / $T_{pipe}$, approaching one instruction per cycle.
+
+### Unbalanced stages and latch overhead
+
+The clock must fit the **slowest stage plus the pipeline register delay**: $t_p = \max(\text{stage}_i) + t_{latch}$.
+
+<Callout type="exam" title="Worked example">
+Stages take 200, 150, 250, 200 and 100 ps; each pipeline register adds 20 ps. Non-pipelined time per instruction = 900 ps. Pipelined clock = 250 + 20 = **270 ps**.
+
+For 1000 instructions: pipelined (5 + 999) × 270 = 271,080 ps; non-pipelined 900,000 ps. Speedup = **3.32**. The limit as n → ∞ is 900/270 = 3.33, not 5, because the stages are unbalanced and the latches cost time.
+
+A single instruction actually gets *slower*: 5 × 270 = 1350 ps instead of 900 ps.
+</Callout>
+
+Deeper pipelines allow a faster clock, but each extra stage adds latch overhead, makes hazards more expensive (more cycles lost per mispredicted branch) and uses more power. Pentium 4's 20–31 stage pipelines are the classic example of going too deep.
+
+### What breaks the ideal: hazards
+
+A **hazard** prevents the next instruction from executing in its designated cycle.
+
+| Hazard | Cause | Main fixes |
+|---|---|---|
+| **Structural** | Two instructions need the same hardware in one cycle | Duplicate resources (separate I and D caches), pipeline the unit, or stall |
+| **Data** | An instruction needs a result not yet produced | Forwarding (bypassing), stalls, compiler scheduling |
+| **Control** | The next PC depends on a branch not yet resolved | Stall, predict, resolve early, delayed branch |
+
+**Structural example**: with a single memory port, an instruction's MEM stage and a later instruction's IF collide in the same cycle; one must wait. This is why pipelined processors have separate L1 instruction and data caches.
+
+### CPI with stalls
+
+$$\text{CPI}_{pipe} = 1 + \text{stall cycles per instruction} \qquad \text{Speedup over unpipelined} = \frac{\text{pipeline depth}}{1 + \text{stalls per instruction}}$$
+
+(The second form assumes balanced stages so the unpipelined CPI equals the depth.)
+
+Example: 30% of instructions are loads and 20% of those are followed by a dependent instruction (1 stall each); 15% are branches, 40% of them taken, with a 2-cycle penalty under predict-not-taken. Stalls per instruction = 0.3 × 0.2 × 1 + 0.15 × 0.4 × 2 = 0.06 + 0.12 = 0.18. CPI = **1.18**, and speedup over a 5-stage unpipelined design = 5/1.18 = **4.24**.
+
+<Callout type="interview">
+"Does pipelining reduce the time of one instruction?" No. Latency stays the same or gets a little worse because of pipeline registers and the slowest stage setting the clock. Pipelining improves throughput by working on several instructions at once.
+</Callout>
