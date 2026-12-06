@@ -1,0 +1,209 @@
+cards:
+  - q: Random-scan vs raster-scan displays?
+    a: |-
+      Random (vector) scan draws lines directly from a display list: smooth lines but no filled areas. Raster scan sweeps every row, reading pixel values from a frame buffer: supports fills and images, with jagged edges.
+    tags: [display]
+  - q: How big is a frame buffer?
+    a: |-
+      Width × height × bits per pixel / 8 bytes. 1920 × 1080 at 24 bits is about 5.93 MB.
+    tags: [display]
+  - q: What is a colour lookup table?
+    a: |-
+      The frame buffer stores small indices (e.g. 8 bits) into a table of full colours (24 bits each), so 256 colours chosen from 16.7 million can appear at once with little memory.
+    tags: [display]
+  - q: What is double buffering?
+    a: |-
+      Rendering into a hidden back buffer and swapping it with the displayed front buffer when complete, avoiding flicker and tearing.
+    tags: [display]
+  - q: What do vertex and fragment shaders do?
+    a: |-
+      Vertex shaders transform each vertex (and pass attributes); after rasterization, fragment (pixel) shaders compute each pixel's colour, e.g. lighting and texturing.
+    tags: [display]
+  - q: How does the DDA line algorithm work?
+    a: |-
+      Step one unit along the major axis (steps = max(|Δx|, |Δy|)), add a constant fractional increment to the other coordinate, and round to plot. Simple but uses floating point.
+    tags: [raster]
+  - q: Bresenham decision parameter rules for 0 ≤ slope ≤ 1?
+    a: |-
+      $p_0 = 2Δy - Δx$. If $p_k \lt 0$: plot (x + 1, y), $p += 2Δy$. Else plot (x + 1, y + 1), $p += 2Δy - 2Δx$. Integer arithmetic only.
+    tags: [raster]
+  - q: Midpoint circle algorithm rules?
+    a: |-
+      Start at (0, r) with $p_0 = 1 - r$. If p below 0: next (x + 1, y), p += 2x + 1; else next (x + 1, y − 1), p += 2x + 1 − 2y. Compute one octant and use 8-way symmetry.
+    tags: [raster]
+  - q: Why does the ellipse algorithm use two regions?
+    a: |-
+      In the first region the slope magnitude is below 1, so x is stepped; past the point where it exceeds 1, y is stepped. Symmetry gives the other quadrants.
+    tags: [raster]
+  - q: How does scan-line polygon filling work?
+    a: |-
+      For each scan line, find intersections with polygon edges, sort by x, and fill between pairs; an edge table and active edge list update intersections incrementally.
+    tags: [raster]
+  - q: Boundary fill vs flood fill?
+    a: |-
+      Boundary fill spreads from a seed until reaching a boundary colour. Flood fill recolours all connected pixels that have the old interior colour.
+    tags: [raster]
+  - q: What is aliasing in graphics and how is it reduced?
+    a: |-
+      Jagged edges and moiré from undersampling continuous geometry onto a pixel grid. Supersampling (MSAA), area sampling and filtering reduce it.
+    tags: [raster]
+  - q: Why use homogeneous coordinates?
+    a: |-
+      They make translation (and perspective) a matrix multiplication, so any sequence of transformations combines into one matrix.
+    tags: [transform]
+  - q: How do you rotate an object about an arbitrary point P?
+    a: |-
+      Translate P to the origin, rotate, translate back: M = T(P) · R(θ) · T(−P), applied right to left.
+    tags: [transform]
+  - q: Is matrix composition order important?
+    a: |-
+      Yes. Rotating (1, 0) by 90° then translating by (5, 0) gives (5, 1); translating then rotating gives (0, 6).
+    tags: [transform]
+  - q: Window-to-viewport mapping formula?
+    a: |-
+      $x_v = x_{vmin} + (x_w - x_{wmin})\frac{x_{vmax} - x_{vmin}}{x_{wmax} - x_{wmin}}$, similarly for y. Unequal x and y scales distort shapes.
+    tags: [transform]
+  - q: How do Cohen-Sutherland outcodes decide quickly?
+    a: |-
+      Each endpoint gets 4 bits (top, bottom, right, left). Both 0000: accept. Bitwise AND non-zero: both outside the same edge, reject. Otherwise clip at an edge and repeat.
+    tags: [clipping]
+  - q: What is the idea of Liang-Barsky clipping?
+    a: |-
+      Use the parametric line and compute entering (u₁) and leaving (u₂) parameters against each edge from $p_k$ and $q_k$; reject if u₁ above u₂. Fewer intersection computations than Cohen-Sutherland.
+    tags: [clipping]
+  - q: How does Sutherland-Hodgman clip polygons?
+    a: |-
+      Clip against one window edge at a time; for each polygon edge S → P output P (in-in), the intersection (in-out), intersection then P (out-in), or nothing (out-out).
+    tags: [clipping]
+  - q: What are the stages of the 3-D viewing pipeline?
+    a: |-
+      Modelling transform, viewing (camera) transform, projection, clipping against the view volume, perspective divide to normalized device coordinates, viewport mapping.
+    tags: [3d]
+  - q: How are normals transformed?
+    a: |-
+      By the inverse transpose of the model matrix, so they stay perpendicular to surfaces under non-uniform scaling.
+    tags: [3d]
+  - q: Parallel vs perspective projection?
+    a: |-
+      Parallel keeps sizes regardless of depth (engineering drawings; orthographic, oblique). Perspective converges projectors at an eye point, so distant objects shrink and parallel lines meet at vanishing points.
+    tags: [3d]
+  - q: Perspective projection equations?
+    a: |-
+      With the eye at the origin and the plane at z = d: $x_p = dx/z$, $y_p = dy/z$. In matrix form, set w = z/d and divide.
+    tags: [3d]
+  - q: Cavalier vs cabinet projection?
+    a: |-
+      Both oblique. Cavalier draws depth lines at full length; cabinet at half length, which looks more realistic.
+    tags: [3d]
+  - q: What is a vanishing point?
+    a: |-
+      The point in a perspective image where projections of parallel 3-D lines (not parallel to the image plane) converge. One-, two- and three-point perspective have that many principal vanishing points.
+    tags: [3d]
+  - q: What does a polygon mesh store?
+    a: |-
+      Vertex coordinates, edges and faces (polygon tables), plus per-vertex normals, colours and texture coordinates. Each face has a plane equation.
+    tags: [representation]
+  - q: Key properties of Bezier curves?
+    a: |-
+      They pass through the first and last control points, are tangent to the first and last control-polygon edges, lie in the convex hull of the control points, and every control point affects the whole curve.
+    tags: [representation]
+  - q: What is de Casteljau's algorithm?
+    a: |-
+      Repeated linear interpolation between control points at parameter t until one point remains: the curve point. It's numerically stable and splits the curve.
+    tags: [representation]
+  - q: B-spline advantages over Bezier?
+    a: |-
+      Local control (a control point affects only nearby segments), degree independent of the number of control points, and built-in smoothness at joins ($C^2$ for cubics).
+    tags: [representation]
+  - q: What is a BSP tree used for?
+    a: |-
+      Recursively splitting space with planes; traversal gives a correct back-to-front polygon order from any viewpoint (visibility), and it speeds up collision detection.
+    tags: [representation]
+  - q: What is an octree?
+    a: |-
+      A tree subdividing a cube into 8 octants recursively until cells are uniform or simple; used for volume data, collision detection and ray-tracing acceleration.
+    tags: [representation]
+  - q: How is fractal dimension computed for self-similar shapes?
+    a: |-
+      D = log N / log(1/s) for N copies scaled by s. Koch curve: log 4 / log 3 = 1.262; Sierpinski triangle: log 3 / log 2 = 1.585.
+    tags: [representation]
+  - q: How do fractals help model terrain?
+    a: |-
+      Random midpoint displacement or fractal noise adds detail at every scale with decreasing amplitude, producing natural-looking mountains, coastlines and clouds from a few parameters.
+    tags: [representation]
+  - q: What is back-face culling?
+    a: |-
+      Discarding polygons whose outward normal points away from the viewer (N · V ≤ 0). It removes about half of a closed object's polygons but doesn't resolve visibility between front faces.
+    tags: [visibility]
+  - q: How does the z-buffer algorithm work?
+    a: |-
+      Store a depth per pixel; for each polygon pixel, draw it only if its depth is nearer than the stored depth, then update. Order-independent and hardware-friendly; costs memory and suffers z-fighting.
+    tags: [visibility]
+  - q: Painter's algorithm and its problem?
+    a: |-
+      Sort polygons by depth and draw back to front. Overlapping or cyclically overlapping and intersecting polygons need extra tests and splitting.
+    tags: [visibility]
+  - q: Object-space vs image-space visibility methods?
+    a: |-
+      Object-space methods compare objects or polygons (exact, cost grows with object count squared). Image-space methods decide per pixel (z-buffer, ray casting), cost grows with resolution × objects.
+    tags: [visibility]
+  - q: What is ray casting?
+    a: |-
+      For each pixel, shoot a ray from the eye and find the nearest intersection with the scene; that surface is visible there.
+    tags: [visibility]
+  - q: What are the three terms of the Phong reflection model?
+    a: |-
+      Ambient $k_aI_a$, diffuse $k_dI_l(N \cdot L)$ and specular $k_sI_l(R \cdot V)^n$, where n is the shininess exponent.
+    tags: [shading]
+  - q: What does the shininess exponent control?
+    a: |-
+      The size of the specular highlight: small n gives broad highlights (plastic), large n tight ones (polished metal).
+    tags: [shading]
+  - q: What is Blinn-Phong?
+    a: |-
+      Replace R · V with N · H, where H is the halfway vector between L and V: cheaper and better-behaved at grazing angles.
+    tags: [shading]
+  - q: Flat vs Gouraud vs Phong shading?
+    a: |-
+      Flat: one colour per polygon (faceted). Gouraud: light at vertices, interpolate colours (smooth, misses highlights). Phong: interpolate normals, light every pixel (correct highlights, more cost).
+    tags: [shading]
+  - q: What causes Mach bands?
+    a: |-
+      The visual system exaggerates intensity changes where the shading gradient changes abruptly, such as polygon edges under Gouraud shading.
+    tags: [shading]
+  - q: How does shadow mapping work?
+    a: |-
+      Render depth from the light's viewpoint; when shading a pixel, transform it into light space and compare its depth to the stored depth: if farther, it's in shadow.
+    tags: [shading]
+  - q: What rays does Whitted ray tracing spawn at each hit?
+    a: |-
+      Shadow rays toward each light, a reflected ray for reflective surfaces and a refracted (transmitted) ray for transparent ones, recursively up to a depth limit.
+    tags: [raytracing]
+  - q: State Snell's law and the critical angle.
+    a: |-
+      $n_1\sin\theta_1 = n_2\sin\theta_2$. Going into a less dense medium, beyond $\sin^{-1}(n_2/n_1)$ light is totally internally reflected (41.8° for glass to air).
+    tags: [raytracing]
+  - q: Rasterization vs ray tracing?
+    a: |-
+      Rasterization projects triangles to pixels with a z-buffer: very fast, but reflections and shadows need tricks. Ray tracing traces rays per pixel: physically accurate reflections, refractions and shadows, much more costly.
+    tags: [raytracing]
+  - q: How do ray tracers stay fast?
+    a: |-
+      Acceleration structures (bounding volume hierarchies, k-d trees, grids, octrees) cut intersection tests from all objects to a few; GPUs add ray-tracing hardware.
+    tags: [raytracing]
+  - q: How is terrain rendered from a height map?
+    a: |-
+      Build a grid mesh with vertex heights from the map, compute normals from neighbouring heights, and use level of detail for distant areas. Height maps can't represent overhangs.
+    tags: [textures]
+  - q: What are texture coordinates?
+    a: |-
+      (u, v) values assigned to vertices, interpolated across polygons (perspective-correctly) to look up texels in the texture image.
+    tags: [textures]
+  - q: What is mipmapping?
+    a: |-
+      Precomputed half-size, filtered copies of a texture (about 1/3 extra memory); the level matching each pixel's footprint is sampled, avoiding aliasing on distant surfaces.
+    tags: [textures]
+  - q: Bump mapping vs displacement mapping?
+    a: |-
+      Bump (or normal) mapping perturbs normals for lighting only; silhouettes stay smooth. Displacement mapping actually moves surface geometry.
+    tags: [textures]
