@@ -1,0 +1,112 @@
+---
+title: App architecture (MVVM, repository, DI) and testing
+order: 7
+---
+
+### Why architecture matters on Android
+
+Activities are created and destroyed by the system, can be recreated at any rotation, and the process can die in the background. Putting data loading and business logic inside an Activity (the "massive activity") means it is lost or repeated on every recreation, leaks when callbacks outlive the screen, and can't be unit-tested without a device. Architecture separates what survives from what doesn't.
+
+### MVC, MVP, MVVM, MVI
+
+| Pattern | Who holds logic | Link to the view | Notes |
+|---|---|---|---|
+| **MVC** | Controller | In classic Android the Activity is both view and controller | Logic tangled with lifecycle |
+| **MVP** | Presenter | Presenter calls methods on a View **interface** | Testable, but the presenter holds a view reference: must attach and detach, doesn't survive rotation by itself |
+| **MVVM** | ViewModel | ViewModel exposes **observable state**; the view observes. No view reference | Google's recommended approach with Jetpack ViewModel |
+| **MVI** | ViewModel plus a reducer | One immutable state object; the view sends intents (actions); `newState = reduce(oldState, action)` | Very predictable; more boilerplate |
+
+### Google's recommended architecture
+
+<Mermaid code={`graph TB
+  subgraph UI["UI layer"]
+    S["Composable screen"] -->|"events: onRefresh"| VM["ViewModel (state holder)"]
+    VM -->|"UiState via StateFlow"| S
+  end
+  subgraph Domain["Domain layer (optional)"]
+    UC["Use cases"]
+  end
+  subgraph Data["Data layer"]
+    REPO[Repository]
+    LDS["Local data source: Room DAO"]
+    RDS["Remote data source: Retrofit API"]
+  end
+  VM --> UC
+  UC --> REPO
+  REPO --> LDS
+  REPO --> RDS`} caption="UI, optional domain and data layers; dependencies point inward toward the data" />
+
+Principles:
+- **Separation of concerns**: UI code renders state and forwards events; nothing else.
+- **Drive UI from data models**, ideally persistent ones, so the app works offline and after process death.
+- **Single source of truth (SSOT)**: each piece of data has one owner that is allowed to modify it (usually the repository, backed by Room), and everyone else observes it.
+- **Unidirectional data flow (UDF)**: state flows down (repository → ViewModel → UI), events flow up (UI → ViewModel → repository).
+
+### ViewModel
+
+- Scoped to a `ViewModelStoreOwner` (an activity, a fragment, or a navigation destination); retained across configuration changes; `onCleared` runs when the owner is finished for good.
+- Obtain it with `by viewModels()` (activity or fragment), `viewModel()` or `hiltViewModel()` (Compose).
+- Takes a `SavedStateHandle` in its constructor to keep small state (an ID, a query) across **process death**.
+- Must **not** hold Activity, Fragment, View or composable references (they would leak after rotation). Use the application Context if one is needed, or better, inject a repository that hides it.
+- Exposes **one UI state** per screen, typically a data class or sealed interface in a `StateFlow`, plus functions for user events.
+
+```kotlin
+sealed interface NotesUiState {
+    data object Loading : NotesUiState
+    data class Ready(val notes: List<Note>, val query: String) : NotesUiState
+}
+
+@HiltViewModel
+class NotesViewModel @Inject constructor(
+    private val repo: NotesRepository,
+    private val savedState: SavedStateHandle,
+) : ViewModel() {
+    private val query = savedState.getStateFlow("query", "")
+
+    val uiState: StateFlow<NotesUiState> = combine(repo.observeNotes(), query) { notes, q ->
+        NotesUiState.Ready(notes.filter { it.title.contains(q, ignoreCase = true) }, q)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState.Loading)
+
+    fun onQueryChange(q: String) { savedState["query"] = q }
+    fun onDelete(id: Long) = viewModelScope.launch { repo.delete(id) }
+}
+```
+
+### Repository
+
+A repository is the data layer's public API for one type of data. It hides **where** data comes from (Room, network, DataStore), decides caching policy, maps DTOs and entities to domain models, and exposes `Flow` for observable data and `suspend` functions for one-shot operations. With an **offline-first** design the repository's Flow reads from Room and a refresh writes network results into Room, so the UI updates automatically and works without a connection.
+
+### Dependency injection
+
+Classes receive their dependencies through the **constructor** instead of creating them, so tests can pass fakes and singletons (the database, OkHttp client) are created once.
+- **Hilt** (built on Dagger, compile-time): `@HiltAndroidApp` on the Application, `@AndroidEntryPoint` on activities and fragments, `@HiltViewModel` with `@Inject constructor`, `@Module` plus `@Provides` or `@Binds` for interfaces and third-party types, scopes such as `@Singleton`.
+- **Manual DI**: an `AppContainer` built in `Application.onCreate` is fine for small apps.
+- **Koin**: a runtime service-locator style alternative (errors appear at runtime, not compile time).
+
+### Testing
+
+| Kind | Runs on | Tools | Tests |
+|---|---|---|---|
+| Local unit tests (most tests) | The JVM on your computer | JUnit, kotlinx-coroutines-test (`runTest`), Turbine for Flows, fakes | ViewModels, repositories, use cases, mappers |
+| Robolectric | The JVM with a simulated Android framework | Robolectric | Code touching Android classes, faster than a device |
+| Instrumented tests | Device or emulator (`androidTest`) | AndroidX Test, in-memory Room database, Espresso (Views), Compose test rule | DAOs, UI behaviour, integration |
+| End-to-end and performance | Device | UI Automator (across apps), Macrobenchmark, Baseline Profile generation | Startup, scrolling, critical journeys |
+
+Follow the **testing pyramid**: many fast unit tests, fewer integration tests, few slow end-to-end tests. Prefer **fakes** (a simple in-memory repository implementing the same interface) to mocks for data classes; they make tests less brittle. Replace `Dispatchers.Main` in unit tests with `Dispatchers.setMain(StandardTestDispatcher())` (usually wrapped in a JUnit rule), and inject dispatchers rather than hard-coding `Dispatchers.IO` so tests control them.
+
+```kotlin
+class CounterScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun clickingIncrementsTheCount() {
+        compose.setContent { CounterScreen() }
+        compose.onNodeWithText("Clicked 0 times").performClick()
+        compose.onNodeWithText("Clicked 1 times").assertIsDisplayed()
+    }
+}
+```
+
+<Callout type="interview" title="Why is MVVM a good fit for Android?">
+The ViewModel survives configuration changes, so data isn't reloaded on rotation; it holds no reference to the view, so it can't leak the activity and can be tested on the JVM; and the UI simply renders the latest state it observes, which fits declarative Compose exactly. MVP needed manual attach/detach and recreated presenters; MVI is a stricter MVVM with a single state object and a reducer.
+</Callout>

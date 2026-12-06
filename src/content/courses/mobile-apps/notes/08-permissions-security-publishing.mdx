@@ -1,0 +1,74 @@
+---
+title: Permissions, security and publishing
+order: 8
+---
+
+### Permission types
+
+| Type | Granted | Examples |
+|---|---|---|
+| **Install-time, normal** | Automatically at install; low risk | `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `FOREGROUND_SERVICE` |
+| **Install-time, signature** | Only to apps signed with the same key as the declaring app | Custom permissions shared between one company's apps |
+| **Runtime (dangerous)**, since Android 6.0 (API 23) | The user grants it in a dialog while the app runs | `CAMERA`, `RECORD_AUDIO`, `ACCESS_FINE_LOCATION`, `READ_CONTACTS`, `POST_NOTIFICATIONS`, `READ_MEDIA_IMAGES` |
+| **Special** | The user toggles it on a Settings screen | `SYSTEM_ALERT_WINDOW`, `MANAGE_EXTERNAL_STORAGE`, `SCHEDULE_EXACT_ALARM` |
+
+Every permission must be declared in the manifest with `uses-permission`; runtime permissions must **also** be requested in code.
+
+### The runtime permission flow
+
+<Mermaid code={`graph TD
+  A["User taps a feature that needs CAMERA"] --> B{"Already granted?"}
+  B -->|yes| USE[Use the feature]
+  B -->|no| C{"shouldShowRequestPermissionRationale?"}
+  C -->|yes| R["Explain why in your UI"] --> REQ[Launch the request]
+  C -->|no| REQ
+  REQ --> D{"User's choice"}
+  D -->|granted| USE
+  D -->|denied| F["Degrade gracefully; after repeated denials offer a link to app settings"]`} caption="Request runtime permissions in context, when the feature is used" />
+
+```kotlin
+@Composable
+fun ScanButton(onScan: () -> Unit) {
+    val context = LocalContext.current
+    var denied by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onScan() else denied = true
+    }
+    Button(onClick = {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) onScan() else launcher.launch(Manifest.permission.CAMERA)
+    }) { Text("Scan a code") }
+    if (denied) Text("Camera access is needed to scan. You can allow it in Settings.")
+}
+```
+
+Behaviour worth knowing:
+- `shouldShowRequestPermissionRationale` is false before the first request, true after one denial, and false again once the user has denied repeatedly. Since Android 11, **denying twice** means the system stops showing the dialog; the request returns "denied" immediately, and only app settings can grant it.
+- Android 11: **one-time** permissions for location, microphone and camera ("Only this time"); permissions of unused apps are **auto-reset**; **background location** must be requested separately, after foreground location, and is granted on the settings page.
+- Android 12: the user can grant **approximate** instead of precise location (request `ACCESS_COARSE_LOCATION` together with `ACCESS_FINE_LOCATION`); Bluetooth uses `BLUETOOTH_SCAN` and `BLUETOOTH_CONNECT` instead of location.
+- Android 13: notifications need the **POST_NOTIFICATIONS** runtime permission; media reading is split into `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`. Android 14 lets users grant access to **selected photos only**.
+- Avoid permissions when an API does the job: the **photo picker** needs none, `ACTION_IMAGE_CAPTURE` lets the camera app take a photo for you (but if your manifest declares `CAMERA` and the user hasn't granted it, that intent throws `SecurityException`), and the Storage Access Framework opens documents the user picks.
+
+### Security basics
+
+- **Sandbox and signing**: each app has its own Linux UID and private storage; an update must be signed with the same key.
+- **Exported components** are an attack surface: set `exported="false"` unless other apps truly need access, validate every incoming intent extra and URI, and use explicit intents for internal communication. Make PendingIntents immutable.
+- **Network**: HTTPS only (cleartext is blocked by default from API 28); configure exceptions in a network security config; don't disable certificate validation to "fix" an error.
+- **No secrets in the APK**: an APK can be decompiled in minutes (jadx). API keys in code or `BuildConfig` are public; keep real secrets on your server and restrict client keys. R8 obfuscation slows reverse engineering but is not protection.
+- **Storing tokens**: generate a key in the **Android Keystore** (hardware-backed where available, non-exportable) and use it to encrypt data you write to DataStore or a file. Jetpack's `EncryptedSharedPreferences` (security-crypto) was deprecated in 2025 in favour of using the Keystore directly.
+- **Authentication**: `BiometricPrompt` (optionally unlocking a Keystore key), **Credential Manager** for passwords and passkeys.
+- **Other**: use Room's parameter binding (never concatenate user input into SQL); keep personal data out of Logcat; `FLAG_SECURE` blocks screenshots of sensitive screens; WebViews shouldn't enable JavaScript or `addJavascriptInterface` for untrusted content; the **Play Integrity API** lets your server check that requests come from a genuine app on a genuine device. OWASP MASVS is the standard checklist.
+
+### Building and publishing a release
+
+1. **Release build**: `isMinifyEnabled = true` and `isShrinkResources = true` (R8), Baseline Profile included, debug logging removed, `versionCode` increased.
+2. **Signing**: sign the bundle with your **upload key**. With **Play App Signing** (mandatory for app bundles) Google keeps the **app signing key** and re-signs the APKs it serves; a lost upload key can be reset, a lost self-managed signing key could never be replaced.
+3. **Android App Bundle** (`.aab`) uploaded to the Play Console; Play generates per-device split APKs.
+4. **Store listing and policy**: 512 × 512 icon, 1024 × 500 feature graphic, screenshots, description, privacy policy, **Data safety** form, content rating, target audience, and the **target API** requirement (API 36 for new apps and updates from 31 August 2026).
+5. **Testing tracks**: internal (up to 100 testers, available within minutes), closed, open, then production. New **personal** developer accounts (created after 13 November 2023) must run a closed test with at least **12 testers for 14 days** before applying for production.
+6. **Staged rollout**: release to a small percentage of users, watch **Android vitals** (crash and ANR rates; Play's bad-behaviour thresholds are 1.09 % user-perceived crashes and 0.47 % user-perceived ANRs averaged across devices), then increase or halt.
+
+<Callout type="exam" title="Permission flow in four steps">
+Declare in the manifest → check with `checkSelfPermission` → if needed, show a rationale when `shouldShowRequestPermissionRationale` is true → request with the Activity Result API and handle both outcomes. Never assume a grant lasts forever: check every time the feature is used, because the user can revoke it in Settings (which kills the app's process).
+</Callout>
