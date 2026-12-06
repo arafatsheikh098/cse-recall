@@ -1,0 +1,71 @@
+---
+title: Digital image fundamentals
+order: 1
+---
+
+### What is a digital image?
+
+A monochrome image is a 2-D function f(x, y) giving the **intensity** (grey level) at each spatial point. A **digital image** has both the coordinates and the intensities made discrete: it's an M × N matrix of **pixels**, each holding one of L grey levels (usually $L = 2^k$, so k bits per pixel).
+
+Image formation: an illumination i(x, y) is reflected by the scene with reflectance r(x, y), so $f(x, y) = i(x, y)\,r(x, y)$, with $0 \lt r \lt 1$ (snow reflects about 0.93, black velvet 0.01). A sensor array (CCD or CMOS) converts light to voltages, which are then digitized.
+
+### Sampling and quantization
+
+- **Sampling** digitizes the **coordinates**: how many pixels (spatial resolution).
+- **Quantization** digitizes the **amplitude**: how many grey levels (intensity resolution).
+
+| Too little | Effect |
+|---|---|
+| Spatial sampling | Blocky "checkerboard" appearance; fine detail lost; **aliasing** (moiré patterns, jagged edges) if the image contains frequencies above half the sampling rate |
+| Grey levels | **False contouring**: smooth gradients show visible bands (noticeable below about 16–32 levels) |
+
+**Storage**: an M × N image with k bits per pixel needs $M N k$ bits. A 1024 × 1024 image with 8 bits per pixel takes $2^{20}$ bytes = **1 MB**; the same in 24-bit RGB takes **3 MB**. A 512 × 512 image with 32 grey levels (5 bits) takes 512 × 512 × 5 / 8 = **163,840 bytes**.
+
+**Resolution** is usually stated as pixels per unit length (dots per inch for print). **Interpolation** (nearest neighbour, bilinear, bicubic) estimates values at new positions when zooming, shrinking or rotating; bicubic gives the smoothest results.
+
+### Relationships between pixels
+
+For a pixel p at (x, y):
+- **4-neighbours** $N_4(p)$: (x ± 1, y) and (x, y ± 1).
+- **Diagonal neighbours** $N_D(p)$: (x ± 1, y ± 1).
+- **8-neighbours** $N_8(p) = N_4(p) \cup N_D(p)$.
+
+**Adjacency** for pixels whose values are in a set V (e.g. V = 1 for binary images): 4-adjacency, 8-adjacency, and **m-adjacency** (mixed), which uses diagonal adjacency only when the two pixels share no 4-neighbour in V. m-adjacency removes the ambiguous multiple paths that 8-adjacency creates.
+
+Pixels are **connected** if a path of adjacent pixels in V joins them; a maximal connected set is a **connected component** (a region). Labelling connected components is a standard first step in counting objects.
+
+**Distance measures** between p = (x, y) and q = (s, t):
+
+| Distance | Formula | p = (0, 0), q = (3, 4) |
+|---|---|---|
+| Euclidean $D_e$ | $\sqrt{(x - s)^2 + (y - t)^2}$ | **5** |
+| City-block $D_4$ | $|x - s| + |y - t|$ | **7** |
+| Chessboard $D_8$ | $\max(|x - s|, |y - t|)$ | **4** |
+
+Pixels with $D_4 = 1$ are the 4-neighbours (a diamond); pixels with $D_8 = 1$ are the 8-neighbours (a square).
+
+### Data structures for image analysis
+
+| Structure | Idea | Use |
+|---|---|---|
+| **Matrix** (raster) | Every pixel stored | General processing |
+| **Chain code** | A boundary stored as a start point plus a sequence of directions (4 or 8 directions) | Compact shape description |
+| **Run-length code** | Each row stored as (value, run length) pairs | Binary images, fax |
+| **Quadtree** | Recursively split the image into quadrants until each is uniform | Compression, region split-and-merge |
+| **Pyramid** | A stack of images at decreasing resolution (each level half the size) | Coarse-to-fine search, multiscale analysis |
+| **Histogram** | Count of pixels at each grey level | Enhancement, thresholding |
+| Region adjacency graph | Regions as nodes, adjacency as edges | High-level segmentation |
+
+**Chain code example**: with 8 directions numbered counter-clockwise from east (0 = east, 2 = north, 4 = west, 6 = south), a square traced clockwise from its top-left corner gives 0, 6, 4, 2. The **first difference** (counter-clockwise turns between successive directions, mod 8) is 6, 6, 6, 6, which doesn't change when the shape rotates by multiples of 90°: a normalization for rotation.
+
+### Image processing operations
+
+- **Point operations**: output pixel depends only on the input pixel (contrast changes, thresholding).
+- **Local (neighbourhood) operations**: depend on a window around the pixel (filtering, edge detection).
+- **Global operations**: depend on the whole image (Fourier transform, histogram equalization).
+- **Arithmetic and logic**: subtraction for change detection, averaging several noisy frames ($K$ frames reduce noise variance by a factor of K), AND/OR masking.
+- **Geometric**: translation, rotation, scaling (with interpolation), image registration.
+
+<Callout type="interview" title="Why do digital photos show moiré patterns?">
+When a scene contains fine regular patterns (a striped shirt, a screen) at a frequency above half the sensor's sampling rate, those frequencies alias to false low-frequency patterns. Cameras add an optical anti-aliasing (low-pass) filter in front of the sensor, and image downscaling should blur before subsampling for the same reason.
+</Callout>

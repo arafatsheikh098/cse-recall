@@ -1,0 +1,75 @@
+---
+title: Intensity transformations and histogram processing
+order: 2
+---
+
+**Point (intensity) transformations** map each input level r to an output level s = T(r), independently of the neighbours. They change contrast and brightness. Levels run from 0 to L − 1 (0 to 255 for 8-bit images).
+
+### Basic transformations
+
+| Transformation | Formula | Effect |
+|---|---|---|
+| **Negative** | $s = L - 1 - r$ | Inverts; makes white or grey detail in dark regions easier to see (mammograms) |
+| **Log** | $s = c \log(1 + r)$ | Expands dark values, compresses bright ones; used to display Fourier spectra whose range is huge |
+| **Power-law (gamma)** | $s = c\,r^\gamma$ | γ below 1 brightens dark regions; γ above 1 darkens; **gamma correction** compensates for display response |
+| **Contrast stretching** | Piecewise linear | Spreads a narrow input range over the full output range |
+| **Thresholding** | s = L − 1 if r above T, else 0 | Binary image |
+| **Intensity-level slicing** | Highlight a range of levels | Show features in a band (blood vessels in angiograms) |
+| **Bit-plane slicing** | Extract bit k of each pixel | The top bit planes carry most visual information; useful for compression analysis |
+
+With intensities normalized to [0, 1]: γ = 0.4 maps 0.1, 0.5, 0.9 to **0.398, 0.758, 0.959** (brighter); γ = 2.5 maps them to **0.003, 0.177, 0.768** (darker). For 8-bit images, the log transform with c = 255 / log 256 maps 0, 10, 100, 255 to 0, 110, 212, 255: the first 10 levels already use 43 % of the output range.
+
+### The histogram
+
+The **histogram** $h(r_k) = n_k$ counts the pixels at level $r_k$; normalized, $p(r_k) = n_k / MN$ estimates the probability of each level.
+
+- Dark image: histogram bunched at low levels; bright: at high levels.
+- **Low contrast**: a narrow histogram; **high contrast**: spread over the whole range.
+
+### Histogram equalization
+
+Map each level through the scaled **cumulative distribution function**:
+
+$$s_k = T(r_k) = (L - 1)\sum_{j=0}^{k} p_r(r_j)$$
+
+then round. For continuous intensities this gives a perfectly uniform output; for discrete images it spreads the histogram toward uniform. It's automatic (no parameters).
+
+**Example** (Gonzalez and Woods): a 64 × 64 image (4,096 pixels) with 8 levels.
+
+| $r_k$ | $n_k$ | $p_r(r_k)$ | CDF | 7 × CDF | $s_k$ |
+|---|---|---|---|---|---|
+| 0 | 790 | 0.19 | 0.193 | 1.35 | **1** |
+| 1 | 1023 | 0.25 | 0.443 | 3.10 | **3** |
+| 2 | 850 | 0.21 | 0.650 | 4.55 | **5** |
+| 3 | 656 | 0.16 | 0.810 | 5.67 | **6** |
+| 4 | 329 | 0.08 | 0.891 | 6.23 | **6** |
+| 5 | 245 | 0.06 | 0.950 | 6.65 | **7** |
+| 6 | 122 | 0.03 | 0.980 | 6.86 | **7** |
+| 7 | 81 | 0.02 | 1.000 | 7.00 | **7** |
+
+The output uses levels 1, 3, 5, 6 and 7 with counts 790, 1023, 850, 985 and 448: much more spread out, but not flat, since several inputs merge into one output level.
+
+**Small example**: the 4 × 4, 3-bit image
+
+```
+2 3 3 2
+4 2 4 3
+3 2 3 5
+2 4 2 4
+```
+
+has 6 pixels at level 2, 5 at 3, 4 at 4 and 1 at 5. CDF: 6/16, 11/16, 15/16, 16/16, so levels 2, 3, 4, 5 map to round(7 × CDF) = **3, 5, 7, 7**, stretching a 4-level range across 3–7.
+
+### Histogram matching (specification)
+
+Sometimes a uniform histogram isn't wanted (equalizing an image with a huge dark background washes it out). **Histogram matching** maps the input so its histogram approximates a **specified** one: equalize the input (r → s via $T$), compute the equalization G of the target histogram, then map each s to the z with G(z) closest to s, i.e. $z = G^{-1}(T(r))$.
+
+### Local histogram processing
+
+Global equalization uses statistics of the whole image and can miss detail in small regions. **Local** (adaptive) equalization computes the mapping in a window around each pixel. **CLAHE** (contrast-limited adaptive histogram equalization) clips each local histogram before equalizing to avoid amplifying noise; it's standard in medical and underwater imaging.
+
+Local **mean and variance** can also drive enhancement: brighten only pixels in dark areas with low contrast.
+
+<Callout type="exam" title="Equalization table">
+Make columns r, n, p = n/MN, running sum of p, (L − 1) × running sum, and the rounded output s. Then add up the counts that land on each output level to give the new histogram. Always round, never truncate, unless the question says otherwise.
+</Callout>
