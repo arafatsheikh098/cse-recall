@@ -1,0 +1,92 @@
+---
+title: Software, operating systems and translators
+order: 5
+---
+
+**Software** is a set of programs (instructions) plus data and documentation that tells hardware what to do.
+
+<Mermaid code={`graph TD
+  SW[Software] --> SYS[System software]
+  SW --> APP[Application software]
+  SYS --> OS[Operating system]
+  SYS --> UT["Utilities (antivirus, backup, disk cleanup, compression)"]
+  SYS --> DD[Device drivers]
+  SYS --> TR["Language translators (compiler, interpreter, assembler)"]
+  SYS --> FW["Firmware (BIOS/UEFI)"]
+  APP --> GP["General purpose (word processor, spreadsheet, browser)"]
+  APP --> SP["Special purpose / custom (payroll, banking, ticketing)"]`} caption="Classes of software" />
+
+- **System software** manages the hardware and provides a platform for other programs. Users rarely interact with it directly.
+- **Application software** does a task for the user: word processing (MS Word), spreadsheets (Excel), presentations, databases, browsers, media players, games. **Custom (tailor-made)** software is written for one organization; **packaged** (off-the-shelf) software is sold to many.
+
+### The operating system
+
+The OS is the layer between hardware and users/applications: a **resource manager** and an **extended machine** that hides hardware details.
+
+| Function | What it does |
+|---|---|
+| **Process management** | Creates, schedules and terminates processes; shares the CPU |
+| **Memory management** | Allocates RAM to processes, protects them from each other, virtual memory |
+| **File management** | Files and folders, naming, permissions, mapping files to disk blocks |
+| **Device (I/O) management** | Controls devices through drivers, buffering, spooling (print queue) |
+| **Security and protection** | Logins, access control, isolation between users |
+| **User interface** | **CLI** (command line: Bash, CMD) or **GUI** (windows, icons, menus, pointer) |
+| Networking, error detection, accounting | |
+
+- The **kernel** is the core that stays in memory and runs with full hardware privilege; the **shell** is the program that interprets user commands.
+- **Examples**: Windows, macOS, Linux (kernel by Linus Torvalds, 1991; distributions such as Ubuntu), Unix (Bell Labs, 1969, Ken Thompson and Dennis Ritchie), Android (Linux-based), iOS. MS-DOS was a single-user, single-tasking CLI system.
+
+**Types of OS**
+
+| Type | Idea | Example |
+|---|---|---|
+| Batch | Similar jobs grouped and run without user interaction | Early mainframes, payroll runs |
+| **Multiprogramming** | Several programs in memory; when one waits for I/O, the CPU runs another | Keeps the CPU busy |
+| **Time-sharing / multitasking** | CPU switches between users/tasks in short **time slices**, so each feels it has the machine | Unix, Windows, Linux |
+| **Multiprocessing** | Two or more CPUs/cores run in parallel | Any modern OS |
+| **Real-time** (RTOS) | Must respond within a deadline. **Hard** (missing it is failure: airbag, pacemaker) vs **soft** (degrades: video streaming) | VxWorks, FreeRTOS |
+| Distributed | Many networked computers appear as one system | Cluster systems |
+| Embedded / mobile | Runs on devices with limited resources | Android, iOS, router firmware |
+
+**Booting**: power on → firmware (BIOS or UEFI) runs **POST** (power-on self-test) → finds the boot device → **bootloader** (GRUB, Windows Boot Manager) loads the **kernel** into RAM → the kernel starts system services and the login screen. **Cold boot** starts from power-off; **warm boot** is a restart without cutting power.
+
+**Processes and threads**: a **program** is a passive file on disk; a **process** is a program in execution, with its own memory space, open files and state (new, ready, running, waiting, terminated). A **thread** is a unit of execution inside a process; threads of one process **share** its memory and files but each has its own stack, registers and program counter. Threads are cheaper to create and switch than processes, but a bug in one thread can corrupt data used by the others.
+
+### Language translators
+
+The CPU understands only machine code, so programs in other languages must be translated.
+
+| Translator | Translates | How |
+|---|---|---|
+| **Assembler** | Assembly language → machine code | One-to-one mnemonics (`ADD`, `MOV`) to opcodes |
+| **Compiler** | High-level language → machine code (or another language) | **Whole program** at once, before running; produces an object/executable file; reports all errors after analysis |
+| **Interpreter** | High-level language → executes directly | **Line by line** (statement by statement) each run; stops at the first error; no object file |
+
+| | Compiler | Interpreter |
+|---|---|---|
+| Execution speed | Faster (translated once) | Slower (translated every run) |
+| Debugging | Edit-compile-run cycle | Easier, immediate feedback |
+| Output | Object/executable file | None |
+| Examples | C, C++, Go, Rust | Python, JavaScript (classically), shell, BASIC |
+
+Java is a **hybrid**: `javac` compiles to **bytecode**, which the **JVM** interprets and JIT-compiles. That is why Java is "write once, run anywhere".
+
+**From source to running program**: source code (`.c`) → **compiler** → object code (`.o`/`.obj`) → **linker** joins object files and library code and resolves calls between them → executable (`.exe`) → **loader** (part of the OS) copies it into memory and starts it.
+
+<Callout type="exam" title="Who does what">
+Assembler: assembly to machine code. Linker: combines object files and libraries. Loader: puts the program in memory for execution. A **source** program is what the programmer writes; the **object** program is the translator's output.
+</Callout>
+
+### Licensing
+
+| Model | Cost | Source code | Example |
+|---|---|---|---|
+| **Proprietary / commercial** | Paid licence | Closed | Microsoft Office, Windows, Adobe Photoshop |
+| **Freeware** | Free | Closed | Adobe Acrobat Reader, Google Chrome |
+| **Shareware** | Free trial, then pay | Closed | WinRAR, trial versions |
+| **Open source (FOSS)** | Usually free | **Open**, may be modified and shared | Linux, Firefox, LibreOffice, VLC, Python |
+| **Public domain** | Free | No copyright at all | SQLite |
+
+- **Free software** (Richard Stallman: GNU project 1983, Free Software Foundation 1985) means freedom, not price: freedom to run, study, modify and share.
+- **Copyleft** licences (**GPL**) require modified versions to be released under the same licence. **Permissive** licences (**MIT**, BSD, Apache) allow use in closed products.
+- An **EULA** (end-user licence agreement) is the contract a user accepts on installation. Copying software beyond the licence is **piracy**.

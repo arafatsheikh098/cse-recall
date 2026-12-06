@@ -1,0 +1,134 @@
+---
+title: Problem solving, algorithms and programming languages
+order: 6
+---
+
+### Steps in problem solving
+
+1. **Understand** and define the problem (inputs, outputs, constraints).
+2. **Design** a solution: an algorithm, expressed as a flowchart or pseudocode.
+3. **Code** it in a programming language.
+4. **Test and debug** with normal, boundary and invalid inputs.
+5. **Document** and **maintain**.
+
+### Algorithms
+
+An **algorithm** is a finite sequence of well-defined steps that solves a problem. The word comes from the 9th-century mathematician al-Khwarizmi. Properties (Knuth):
+
+| Property | Meaning |
+|---|---|
+| **Input** | Zero or more inputs |
+| **Output** | At least one output |
+| **Definiteness** | Every step is precise and unambiguous |
+| **Finiteness** | Terminates after a finite number of steps |
+| **Effectiveness** | Every step is basic enough to be carried out exactly |
+
+A procedure that might never stop (an OS waiting for events) is a **computational procedure**, not an algorithm.
+
+**Control structures**: every algorithm can be built from three (the Böhm–Jacopini theorem, the basis of structured programming): **sequence**, **selection** (if/else, switch) and **iteration** (while, for, repeat-until).
+
+### Flowcharts
+
+| Symbol | Shape | Meaning |
+|---|---|---|
+| Terminal | Oval (rounded rectangle) | Start / End |
+| Input/Output | **Parallelogram** | Read or print |
+| Process | **Rectangle** | Calculation, assignment |
+| Decision | **Diamond** | Yes/No (true/false) test; two exits |
+| Flow line | Arrow | Order of steps |
+| Connector | Small circle | Joins parts on the same page |
+| Off-page connector | Pentagon (home-plate shape) | Continues on another page |
+| Predefined process | Rectangle with double side lines | A subroutine/function call |
+
+<Mermaid code={`flowchart TD
+  A([Start]) --> B[/Read N/]
+  B --> C["sum = 0, i = 1"]
+  C --> D{"i ≤ N ?"}
+  D -->|Yes| E["sum = sum + i"]
+  E --> F["i = i + 1"]
+  F --> D
+  D -->|No| G[/Print sum/]
+  G --> H([End])`} caption="Flowchart to sum 1 to N (N = 5 prints 15)" />
+
+### Pseudocode and trace tables
+
+**Pseudocode** is structured English-like description of an algorithm, independent of any language. It is easier to write and change than a flowchart, but less visual.
+
+```
+Algorithm GCD(a, b)            // Euclid's algorithm
+    while b ≠ 0 do
+        r ← a mod b
+        a ← b
+        b ← r
+    return a
+```
+
+A **trace table** (dry run) records variable values after each step. For GCD(48, 18):
+
+| a | b | r = a mod b |
+|---|---|---|
+| 48 | 18 | 12 |
+| 18 | 12 | 6 |
+| 12 | 6 | 0 |
+| 6 | 0 | stop, return **6** |
+
+### Recursion and abstract data types
+
+A **recursive** procedure calls itself on a smaller input. It needs a **base case** (stops the recursion) and a **recursive case** that moves toward it. Each call gets its own frame on the call **stack**; with no base case the stack overflows.
+
+```
+factorial(n):  if n ≤ 1 return 1  else return n × factorial(n − 1)     // factorial(5) = 120
+```
+
+An **abstract data type** (ADT) defines **what** operations do, not **how**: a **stack** (LIFO: push, pop, peek), a **queue** (FIFO: enqueue, dequeue), a list, a map. A stack can be implemented with an array or a linked list; users of the ADT need not care. This is abstraction applied to data.
+
+### Correctness and efficiency
+
+- **Correct** means it gives the right output for **every** valid input and terminates. Reason with **preconditions**, **postconditions** and **loop invariants**; testing can show bugs but cannot prove their absence.
+- **Efficiency** is measured by how running time (and memory) grows with input size $n$, written in **Big-O**. Linear search is $O(n)$; binary search on a **sorted** list is $O(\log n)$: at most 20 comparisons for 1,000,000 items, because $2^{20} \approx 10^6$.
+- Common orders, slow-growing to fast: $O(1)$, $O(\log n)$, $O(n)$, $O(n \log n)$, $O(n^2)$, $O(2^n)$.
+
+**Errors**: **syntax** errors break the language's grammar (caught by the compiler); **runtime** errors happen while running (divide by zero, file not found); **logic** errors give wrong output with no message (using `+` instead of `*`). **Debugging** is finding and fixing them; the term is popularly linked to Grace Hopper's team finding a moth in the Harvard Mark II in 1947.
+
+### Patterns with regular expressions
+
+A **regular expression** describes a set of strings and is used to search, validate and replace text.
+
+| Syntax | Matches |
+|---|---|
+| `.` | Any one character |
+| `*` · `+` · `?` | 0 or more · 1 or more · 0 or 1 of the previous item |
+| `[abc]` · `[a-z]` · `[^0-9]` | One of a, b, c · a lowercase letter · anything except a digit |
+| `\d` · `\w` · `\s` | Digit · word character · whitespace |
+| `^` · `$` | Start · end of string |
+| `{n}` · `{m,n}` | Exactly n · between m and n repetitions |
+
+`colou?r` matches color and colour. `^[A-Za-z_][A-Za-z0-9_]*$` matches a C identifier (`total_1` yes, `1total` no). `^01[3-9]\d{8}$` matches an 11-digit Bangladeshi mobile number such as 01712345678.
+
+### Programming languages
+
+**Generations**
+
+| Gen. | Type | Features | Examples |
+|---|---|---|---|
+| **1GL** | Machine language | Binary opcodes; runs directly, fastest; machine-dependent, hard to write | `10110000 01100001` |
+| **2GL** | Assembly language | **Mnemonics** (`MOV`, `ADD`); needs an assembler; still machine-dependent | x86, ARM assembly |
+| **3GL** | High-level, procedural | English-like, machine-independent; needs a compiler/interpreter | FORTRAN, COBOL, C, Pascal, Java |
+| **4GL** | Very high-level, non-procedural | Say **what** you want, not how | **SQL**, report generators, MATLAB |
+| **5GL** | Constraint/logic based | Problem stated as facts and rules; used in AI | **Prolog**, Mercury |
+
+1GL and 2GL are **low-level** (close to hardware); 3GL and up are **high-level** (close to humans, **portable**).
+
+**Paradigms**
+
+| Paradigm | Idea | Languages |
+|---|---|---|
+| **Imperative / procedural** | Sequence of statements that change state, grouped into procedures | C, Pascal, FORTRAN |
+| **Object-oriented** | Objects bundle data and methods; classes, encapsulation, inheritance, polymorphism | Java, C++, C#, Python |
+| **Functional** | Programs are compositions of pure functions; avoid mutable state | Haskell, Lisp, Erlang, F# |
+| **Logic** (declarative) | Facts and rules; the system searches for answers | Prolog |
+| **Declarative** (general) | Describe the result, not the steps | SQL, HTML |
+
+Many modern languages are **multi-paradigm** (Python, JavaScript, C++, Scala).
+
+**Who created what** (commonly cited): FORTRAN, the first widely used high-level language (John Backus, IBM, 1957); LISP (John McCarthy, 1958); COBOL for business (1959, building on Grace Hopper's work); BASIC (Kemeny and Kurtz, 1964); Pascal (Niklaus Wirth, 1970); **C** (Dennis Ritchie, Bell Labs, 1972); C++ (Bjarne Stroustrup, 1985); Python (Guido van Rossum, 1991); **Java** (James Gosling, Sun Microsystems, 1995); JavaScript (Brendan Eich, 1995).
