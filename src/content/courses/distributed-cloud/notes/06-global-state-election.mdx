@@ -1,0 +1,78 @@
+---
+title: Global state and election algorithms
+order: 6
+---
+
+### Global state and snapshots
+
+The **global state** is the local state of every process plus the messages in transit. It is needed for detecting **stable properties** that, once true, stay true: deadlock, termination, garbage (unreferenced objects), and for checkpointing.
+
+A **cut** picks one point in each process's history. A cut is **consistent** if, whenever it includes the receipt of a message, it also includes its sending. (Including a send but not its receipt is fine: the message is in transit.) An inconsistent cut shows an effect without its cause.
+
+**Chandy-Lamport snapshot** (assumes FIFO, reliable channels):
+
+1. The initiator records its own state and sends a **marker** on every outgoing channel.
+2. When a process receives a marker for the **first** time, it records its state, records the incoming channel the marker came on as **empty**, sends markers on all outgoing channels, and starts recording messages arriving on its other incoming channels.
+3. When a marker later arrives on another channel, the state of that channel is the messages recorded on it since the process recorded its own state.
+4. The snapshot is complete when every process has received a marker on every incoming channel.
+
+With $N$ processes fully connected by one-way channels in each direction, one snapshot sends $N(N-1)$ markers. The result is a consistent cut, though the system may never have been in exactly that state.
+
+**Termination detection** (Dijkstra-Scholten, or a snapshot that finds every process passive and every channel empty).
+
+### Election algorithms
+
+Many algorithms need a **coordinator** (a sequencer, a lock server, a leader replica). An election picks one, usually the live process with the highest ID, and every process must agree on it.
+
+### Bully algorithm
+
+Assumes synchronous behaviour (timeouts detect crashes) and that every process knows every other's ID.
+
+1. Process $P$ notices the coordinator is down and sends **ELECTION** to every process with a higher ID.
+2. If no one answers within a timeout, $P$ wins and sends **COORDINATOR** to all lower processes.
+3. If a higher process answers **OK**, $P$ stops; the higher process holds its own election.
+4. A process that receives ELECTION from a lower one replies OK and starts its own election (if not already running one).
+5. A recovered process with the highest ID immediately bullies its way to coordinator.
+
+<Mermaid code={`sequenceDiagram
+  participant P4
+  participant P5
+  participant P6
+  participant P7
+  Note over P7: crashed
+  P4->>P5: ELECTION
+  P4->>P6: ELECTION
+  P5-->>P4: OK
+  P6-->>P4: OK
+  P5->>P6: ELECTION
+  P6-->>P5: OK
+  Note over P6: no higher reply, wins
+  P6->>P5: COORDINATOR
+  P6->>P4: COORDINATOR`} caption="Bully election among P4 to P7 (messages to the dead P7 and to P1-P3 not drawn)" />
+
+Message counts with $n$ processes when the highest ($P_n$) has crashed:
+
+| Case | ELECTION | OK | COORDINATOR | Total |
+|---|---|---|---|---|
+| Best: $P_{n-1}$ detects | 1 | 0 | $n-2$ | $n-1$ |
+| Worst: $P_1$ detects | $n(n-1)/2$ | $(n-1)(n-2)/2$ | $n-2$ | $O(n^2)$ |
+
+### Ring algorithm
+
+Processes are ordered in a logical ring; each knows its successors (so it can skip dead ones).
+
+**Tanenbaum's ring**: the initiator sends an ELECTION message holding its ID to its successor. Each live process appends its ID and passes it on. When the message returns to the initiator, it picks the highest ID and circulates a **COORDINATOR** message. With $n$ live processes: $n$ ELECTION + $n$ COORDINATOR = $2n$ messages. If two processes start at once, both messages circulate and both reach the same answer; extra traffic but no harm.
+
+**Chang-Roberts** (unidirectional, unique IDs): a process forwards an incoming ID only if it is larger than its own, replaces it with its own ID if smaller and it is not yet participating, and **swallows** it otherwise. The process that receives its own ID wins and sends an ELECTED message around.
+- One initiator: best $2n$ messages (the maximum initiates), worst $3n - 1$ (the initiator sits right after the maximum).
+- Everyone initiates, IDs decreasing around the ring: $n(n+1)/2$ election messages, so $O(n^2)$. The randomized average is $O(n \log n)$.
+
+### Other approaches
+
+- **Large-scale / wireless**: elect a node with the best capacity (battery, bandwidth) by building a spanning tree from the initiator.
+- **Superpeer selection** in P2P networks.
+- In production, leader election is delegated to a consensus service: **ZooKeeper** ephemeral sequential znodes (lowest sequence number wins), **etcd** leases, or Raft's own election (see the consensus note). Leaders hold a **lease**, and a **fencing token** (a monotonically increasing epoch) stops a deposed leader from doing damage.
+
+<Callout type="interview" title="Split brain">
+If a network partition lets two nodes both believe they are leader, both may accept writes. Requiring a **majority** quorum to become leader prevents this: two disjoint majorities cannot exist.
+</Callout>

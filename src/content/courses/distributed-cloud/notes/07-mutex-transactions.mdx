@@ -1,0 +1,82 @@
+---
+title: Mutual exclusion and distributed transactions
+order: 7
+---
+
+### Distributed mutual exclusion
+
+Goal: at most one process in a critical section, with no shared memory. Requirements: **safety** (mutual exclusion), **liveness** (no deadlock or starvation), and ideally **fairness** (requests served in happened-before order).
+
+**Centralized**: a coordinator grants permission.
+- REQUEST → GRANT (or queue the request) → RELEASE: **3 messages** per entry, delay 2 messages.
+- Fair and simple, but the coordinator is a single point of failure and a bottleneck, and a blocked requester can't tell a dead coordinator from a busy one.
+
+**Lamport's algorithm**: totally ordered timestamps.
+- Broadcast REQUEST to all; everyone queues it by timestamp and replies. Enter when your request heads your queue and you've heard a later-stamped message from everyone. Broadcast RELEASE.
+- $3(n-1)$ messages per entry.
+
+**Ricart-Agrawala**: improves Lamport by merging release and reply.
+
+1. To enter, multicast REQUEST(timestamp, id) to the other $n-1$ processes.
+2. A receiver replies OK immediately if it neither holds nor wants the CS, or if it wants it but the incoming request has a **lower** (timestamp, id). Otherwise it **defers** the reply.
+3. Enter after receiving $n-1$ OKs. On exit, send the deferred OKs.
+
+$2(n-1)$ messages per entry. Every process is now a point of failure ($n$ points instead of 1), so it is mostly of theoretical interest.
+
+**Token ring**: a token circulates around a logical ring; only the holder may enter.
+- Messages per entry: from 1 (heavy demand) to unbounded (the token keeps circulating when nobody wants it). Waiting delay 0 to $n-1$ hops.
+- Problems: a lost token must be detected and regenerated (hard to distinguish from a slow one), and a crashed process breaks the ring.
+
+**Maekawa's voting**: each process asks only a **quorum** (voting set) of about $\sqrt{n}$ processes; any two voting sets intersect. $O(\sqrt{n})$ messages per entry, but it can deadlock without extra messages.
+
+| Algorithm | Messages per entry/exit | Delay before entry (messages) | Problems |
+|---|---|---|---|
+| Centralized | 3 | 2 | Coordinator crash |
+| Lamport | $3(n-1)$ | $2(n-1)$ | Any process crash |
+| Ricart-Agrawala | $2(n-1)$ | $2(n-1)$ | Any process crash |
+| Token ring | 1 to ∞ | 0 to $n-1$ | Lost token, process crash |
+| Maekawa | $O(\sqrt{n})$ | 2 | Deadlock without fixes |
+
+In practice: a **lease-based lock** in ZooKeeper, etcd or Redis (Redlock is debated), always with a **fencing token** so a paused client whose lease expired can't corrupt data.
+
+### Distributed transactions
+
+A transaction must stay **ACID** across several servers. A **flat** transaction spans several servers directly; a **nested** transaction has sub-transactions that can commit or abort independently (but their effects become permanent only if the top-level transaction commits).
+
+Concurrency control: **two-phase locking** (growing then shrinking; **strict 2PL** holds write locks until commit), **timestamp ordering**, and **optimistic** concurrency control (validate at commit). Distributed deadlocks are found with a global wait-for graph, edge-chasing probes, or prevented with **wait-die / wound-wait** timestamps.
+
+### Two-phase commit (2PC)
+
+<Mermaid code={`sequenceDiagram
+  participant C as Coordinator
+  participant A as Participant A
+  participant B as Participant B
+  C->>A: PREPARE (vote request)
+  C->>B: PREPARE (vote request)
+  A-->>C: VOTE-COMMIT
+  B-->>C: VOTE-COMMIT
+  Note over C: all yes, log COMMIT
+  C->>A: GLOBAL-COMMIT
+  C->>B: GLOBAL-COMMIT
+  A-->>C: ACK
+  B-->>C: ACK`} caption="2PC: voting phase then decision phase" />
+
+1. **Voting phase**: the coordinator sends PREPARE. Each participant writes its updates and a "ready" record to its log (**force-write**), then votes COMMIT, or votes ABORT.
+2. **Decision phase**: if **all** vote commit, the coordinator logs and sends GLOBAL-COMMIT; if **any** votes abort or times out, GLOBAL-ABORT. Participants apply the decision and acknowledge.
+
+Messages with $n$ participants: $3n$ (prepare, vote, decision), $4n$ counting the acknowledgements.
+
+**Failure handling**:
+- A participant that times out before voting may abort unilaterally.
+- The coordinator that times out waiting for votes aborts.
+- A participant that has voted COMMIT is **uncertain** (READY state). It cannot decide alone; it must wait for the coordinator or ask the other participants. If any has the decision, or any has not yet voted (so may abort), the uncertainty resolves. If all are READY and the coordinator is down, everyone **blocks**, holding locks. This is 2PC's key weakness.
+
+### Three-phase commit (3PC)
+
+Adds a **PRE-COMMIT** phase between voting and commit so that no process can commit while another may still abort. States: INIT → READY → PRE-COMMIT → COMMIT. If the coordinator fails, surviving participants can decide among themselves: if any is in PRE-COMMIT they commit, otherwise they abort. Non-blocking for crash failures **only if** the network is synchronous with no partitions; under a partition it can produce inconsistent outcomes. It costs an extra round, so it is rarely used.
+
+### Modern practice
+
+- Distributed databases (Spanner, CockroachDB) run 2PC across **shards that are each Raft/Paxos groups**, so the coordinator itself never "disappears".
+- Microservices avoid cross-service 2PC with the **Saga** pattern: a sequence of local transactions, each with a **compensating action** to undo it if a later step fails. Orchestrated (a central coordinator) or choreographed (events). Sagas give eventual consistency, not isolation.
+- The **outbox pattern** writes the business row and an event row in one local transaction; a relay publishes the event, avoiding a dual write to the database and the broker.
