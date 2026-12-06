@@ -1,0 +1,293 @@
+cards:
+  - q: What are the four views of AI?
+    a: |-
+      Thinking humanly (cognitive modelling), thinking rationally (laws of thought), acting humanly (Turing test) and acting rationally (rational agents). Modern AI mostly follows the rational-agent view.
+    tags: [agents]
+  - q: What is the Turing test?
+    a: |-
+      A human interrogator converses by text with a machine and a person; if the interrogator can't reliably tell which is the machine, it passes. It tests behaviour, not understanding.
+    tags: [agents]
+  - q: What is a rational agent?
+    a: |-
+      One that, for each percept sequence, chooses the action expected to maximize its performance measure given its percepts and built-in knowledge. Rational is not omniscient or perfect.
+    tags: [agents]
+  - q: What does PEAS stand for?
+    a: |-
+      Performance measure, Environment, Actuators, Sensors: the description of a task environment used to design an agent.
+    tags: [agents]
+  - q: Name the dimensions used to classify environments.
+    a: |-
+      Fully vs partially observable, single vs multi-agent, deterministic vs stochastic, episodic vs sequential, static vs dynamic, discrete vs continuous, known vs unknown.
+    tags: [agents]
+  - q: List the agent types from simplest to most capable.
+    a: |-
+      Simple reflex (rules on the current percept), model-based reflex (internal state), goal-based (search and planning), utility-based (maximize expected utility), learning agent (improves from feedback).
+    tags: [agents]
+  - q: What is the physical symbol system hypothesis?
+    a: |-
+      Newell and Simon's claim that a physical symbol system has the necessary and sufficient means for general intelligent action. It underlies classical symbolic AI.
+    tags: [agents]
+  - q: What are the components of a search problem?
+    a: |-
+      States, initial state, actions, transition model, goal test and path cost. Together the states and actions form the state space.
+    tags: [problems]
+  - q: What is a production system?
+    a: |-
+      A set of condition → action rules, a database (working memory) holding the current state, and a control strategy that chooses which applicable rule to fire. The control strategy must cause motion and be systematic.
+    tags: [problems]
+  - q: Ignorable, recoverable and irrecoverable problems?
+    a: |-
+      Ignorable: wrong steps can simply be ignored (theorem proving). Recoverable: steps can be undone (8-puzzle, with backtracking). Irrecoverable: steps can't be undone (chess), so plan carefully.
+    tags: [problems]
+  - q: How many states of the 8-puzzle are reachable?
+    a: |-
+      9!/2 = 181,440: only half of all arrangements can be reached from a given start, by a parity argument.
+    tags: [problems]
+  - q: Tree search vs graph search?
+    a: |-
+      Tree search may re-expand states reached by different paths or loops. Graph search keeps an explored (closed) set and never expands a state twice.
+    tags: [search]
+  - q: BFS frontier, completeness and optimality?
+    a: |-
+      FIFO queue. Complete if b is finite; optimal only when all step costs are equal (it finds the fewest edges). Time and space $O(b^d)$.
+    tags: [search]
+  - q: Why is DFS not complete, and what is its advantage?
+    a: |-
+      It can follow an infinite branch or loop forever on cycles. Its advantage is memory: O(bm), storing only one path and its siblings.
+    tags: [search]
+  - q: What is uniform-cost search?
+    a: |-
+      Expand the frontier node with the lowest path cost g(n), using a priority queue (Dijkstra with a goal test). Optimal and complete if every step costs at least some ε above 0. Test for the goal on expansion.
+    tags: [search]
+  - q: Why use iterative deepening search?
+    a: |-
+      It combines BFS's completeness and optimality (unit costs) with DFS's O(bd) memory. The repeated work is small: b = 10, d = 5 generates 123,450 nodes vs 111,110 for BFS.
+    tags: [search]
+  - q: What does bidirectional search gain?
+    a: |-
+      Searching from both start and goal until the frontiers meet cuts time and space to $O(b^{d/2})$. It needs reversible actions and an explicit goal state.
+    tags: [search]
+  - q: Greedy best-first vs A*?
+    a: |-
+      Greedy uses f = h (estimated distance to goal): fast but not optimal. A* uses f = g + h (estimated total cost through n): optimal with an admissible (tree search) or consistent (graph search) heuristic.
+    tags: [heuristic]
+  - q: What is an admissible heuristic?
+    a: |-
+      One that never overestimates the true cost to the goal: $h(n) \le h^*(n)$ for all n. Straight-line distance for route finding is admissible.
+    tags: [heuristic]
+  - q: What is a consistent heuristic?
+    a: |-
+      For every edge n → n′ with cost c, $h(n) \le c + h(n')$, and h(goal) = 0. Then f never decreases along a path; consistent implies admissible.
+    tags: [heuristic]
+  - q: What are the two classic 8-puzzle heuristics?
+    a: |-
+      h1 = number of misplaced tiles; h2 = sum of Manhattan distances. Both admissible; h2 dominates h1, so A* with h2 expands fewer nodes.
+    tags: [heuristic]
+  - q: How can you invent admissible heuristics?
+    a: |-
+      Solve a relaxed problem exactly (fewer restrictions on actions), use pattern databases of subproblems, or take the max of several admissible heuristics.
+    tags: [heuristic]
+  - q: What is the effective branching factor?
+    a: |-
+      b* such that a uniform tree of depth d with branching b* has N + 1 nodes, where N is the number A* generated. Closer to 1 means a better heuristic.
+    tags: [heuristic]
+  - q: Why must A* stop only when the goal is expanded?
+    a: |-
+      The goal may first be generated through an expensive path; a cheaper path may still be in the frontier. Selecting it from the queue guarantees no cheaper path remains.
+    tags: [heuristic]
+  - q: What are AND-OR graphs and AO*?
+    a: |-
+      Graphs for problem reduction: OR arcs are alternatives, AND arcs mean all subproblems must be solved. AO* finds the cheapest solution graph, propagating costs upward and marking nodes SOLVED.
+    tags: [heuristic]
+  - q: What is means-ends analysis?
+    a: |-
+      Find the biggest difference between the current state and the goal, apply an operator that reduces it (from a difference table), and recursively solve subgoals to satisfy its preconditions. Used in GPS.
+    tags: [heuristic]
+  - q: When does hill climbing get stuck?
+    a: |-
+      At local maxima (all neighbours worse), plateaus (all neighbours equal) and ridges (improvement needs several moves at once). Random restarts, sideways moves or annealing help.
+    tags: [local-search]
+  - q: How does simulated annealing accept bad moves?
+    a: |-
+      A worse move is accepted with probability $e^{\Delta E / T}$; T decreases over time. With ΔE = −5 and T = 10 the probability is about 0.61.
+    tags: [local-search]
+  - q: What are the main operators of a genetic algorithm?
+    a: |-
+      Selection (fitness-proportional or tournament), crossover (swap tails of two parents at a cut point) and mutation (random bit flips), applied over generations, often with elitism.
+    tags: [local-search]
+  - q: What is local beam search?
+    a: |-
+      Keep k states; generate all their successors and keep the best k. Stochastic beam search picks successors randomly by value to keep diversity.
+    tags: [local-search]
+  - q: What defines a CSP?
+    a: |-
+      Variables, a domain for each, and constraints on allowed combinations of values. A solution is a complete, consistent assignment.
+    tags: [csp]
+  - q: MRV, degree and LCV heuristics?
+    a: |-
+      MRV: choose the variable with the fewest legal values (fail first). Degree: break ties by most constraints on unassigned variables. LCV: try the value that rules out the fewest neighbour values.
+    tags: [csp]
+  - q: Forward checking vs arc consistency?
+    a: |-
+      Forward checking removes the assigned value from neighbours' domains. Arc consistency (AC-3) also checks pairs of unassigned variables, so it detects failures earlier.
+    tags: [csp]
+  - q: What is the min-conflicts heuristic?
+    a: |-
+      Local search for CSPs: start with a complete assignment and repeatedly change a conflicted variable to the value with the fewest conflicts. Solves million-queens quickly.
+    tags: [csp]
+  - q: What is the minimax value of a node?
+    a: |-
+      Utility at terminals; max of children for MAX nodes; min of children for MIN nodes. It assumes both players play optimally.
+    tags: [games]
+  - q: What do alpha and beta represent?
+    a: |-
+      α is the best value MAX can already guarantee on the current path; β is the best value MIN can guarantee. Prune when α ≥ β.
+    tags: [games]
+  - q: How much does alpha-beta save with perfect move ordering?
+    a: |-
+      It examines about $O(b^{m/2})$ nodes instead of $O(b^m)$, so it can search twice as deep in the same time. It never changes the minimax result.
+    tags: [games]
+  - q: What is the horizon effect?
+    a: |-
+      A depth-limited search delays an unavoidable bad event beyond its search depth with useless moves, so it looks avoided. Quiescence search and singular extensions reduce it.
+    tags: [games]
+  - q: What is quiescence search?
+    a: |-
+      Continuing the search beyond the depth limit in "noisy" positions (pending captures) until they're quiet, so the evaluation function isn't applied mid-exchange.
+    tags: [games]
+  - q: What is expectiminimax?
+    a: |-
+      Minimax extended with chance nodes (dice), whose value is the probability-weighted average of their children.
+    tags: [games]
+  - q: What are the four steps of Monte Carlo tree search?
+    a: |-
+      Selection (descend by UCB1), expansion (add a node), simulation (play out to the end), back-propagation (update statistics along the path).
+    tags: [games]
+  - q: What makes a knowledge representation good?
+    a: |-
+      Representational adequacy, inferential adequacy, inferential efficiency and acquisitional efficiency.
+    tags: [knowledge]
+  - q: What are semantic networks, frames and scripts?
+    a: |-
+      Semantic nets: nodes and labelled links (isa, instance) with inheritance. Frames: objects with slots, fillers, defaults and procedures. Scripts: frames for stereotyped event sequences (restaurant script).
+    tags: [knowledge]
+  - q: Instance vs isa?
+    a: |-
+      instance links an object to its class (Tweety instance Canary); isa links a class to a superclass (Canary isa Bird). Properties inherit down both.
+    tags: [knowledge]
+  - q: Valid, satisfiable and unsatisfiable sentences?
+    a: |-
+      Valid: true in every model (P ∨ ¬P). Satisfiable: true in some model. Unsatisfiable: true in none (P ∧ ¬P).
+    tags: [logic]
+  - q: How is entailment related to unsatisfiability?
+    a: |-
+      KB ⊨ α exactly when KB ∧ ¬α is unsatisfiable. Resolution refutation uses this: add ¬α and derive the empty clause.
+    tags: [logic]
+  - q: How do you convert a propositional sentence to CNF?
+    a: |-
+      Eliminate ↔ and → (P → Q ≡ ¬P ∨ Q), move ¬ inward (De Morgan, double negation), then distribute ∨ over ∧.
+    tags: [logic]
+  - q: State the resolution rule.
+    a: |-
+      From (A ∨ B) and (¬B ∨ C) infer (A ∨ C). Resolution is sound and refutation-complete.
+    tags: [logic]
+  - q: What are Horn clauses and why do they matter?
+    a: |-
+      Clauses with at most one positive literal, e.g. P ∧ Q → R. Inference with them takes linear time by forward or backward chaining; Prolog and rule engines use them.
+    tags: [logic]
+  - q: What is Skolemization?
+    a: |-
+      Removing existential quantifiers: ∃x P(x) becomes P(A) for a new constant; an ∃ inside a ∀ becomes a Skolem function: ∀x ∃y loves(x, y) becomes loves(x, f(x)).
+    tags: [logic]
+  - q: What is unification and the most general unifier?
+    a: |-
+      Finding a substitution that makes two expressions identical. The MGU makes the fewest commitments: knows(John, x) and knows(y, Bill) unify with `{y/John, x/Bill}`.
+    tags: [logic]
+  - q: What is the occurs check?
+    a: |-
+      Unification must fail when a variable would be bound to a term containing itself, such as x with f(x); otherwise it would create an infinite term.
+    tags: [logic]
+  - q: Is first-order logic decidable?
+    a: |-
+      No, it is semi-decidable: if KB ⊨ α, resolution will eventually find a proof, but if not, the search may never terminate.
+    tags: [logic]
+  - q: Forward vs backward chaining?
+    a: |-
+      Forward: data-driven, fire rules whose conditions hold until the goal appears (monitoring, configuration). Backward: goal-driven, work back from the goal to known facts (diagnosis, Prolog).
+    tags: [rules]
+  - q: What is the Rete algorithm?
+    a: |-
+      A matching algorithm for rule engines that compiles rule conditions into a network storing partial matches, so each cycle only processes changes to working memory.
+    tags: [rules]
+  - q: What do cut and negation as failure do in Prolog?
+    a: |-
+      Cut (!) commits to choices made so far in the clause, pruning backtracking. \+ G succeeds if G can't be proved, relying on the closed world assumption.
+    tags: [rules]
+  - q: Why does a left-recursive Prolog rule loop?
+    a: |-
+      Prolog's depth-first search always expands the leftmost subgoal first, so a rule like ancestor(X, Y) :- ancestor(Z, Y), ... calls itself forever before reaching a base fact.
+    tags: [rules]
+  - q: State Bayes' rule.
+    a: |-
+      $P(H|E) = P(E|H) P(H) / P(E)$, with $P(E) = P(E|H)P(H) + P(E|\neg H)P(\neg H)$. It turns causal knowledge into diagnostic knowledge.
+    tags: [uncertainty]
+  - q: What is the base-rate fallacy?
+    a: |-
+      Ignoring the prior. A 99%-sensitive test with 5% false positives for a 1% disease gives only about 17% probability of disease after a positive result.
+    tags: [uncertainty]
+  - q: What does naive Bayes assume?
+    a: |-
+      That all features are conditionally independent given the class, so $P(C|e) \propto P(C)\prod P(e_i|C)$. Use Laplace smoothing and log-probabilities.
+    tags: [uncertainty]
+  - q: What does a Bayesian network represent?
+    a: |-
+      A DAG of random variables with a conditional probability table per node given its parents. The joint is the product of these: $\prod P(x_i | \text{parents})$, far fewer numbers than the full joint.
+    tags: [uncertainty]
+  - q: What is explaining away?
+    a: |-
+      Two independent causes become dependent once their common effect is observed: if the alarm rang and we learn there was an earthquake, a burglary becomes less likely.
+    tags: [uncertainty]
+  - q: How do MYCIN certainty factors combine?
+    a: |-
+      Two positive CFs for the same conclusion combine as CF1 + CF2(1 − CF1): 0.6 and 0.4 give 0.76.
+    tags: [uncertainty]
+  - q: Fuzzy logic AND, OR and NOT?
+    a: |-
+      AND = min, OR = max, NOT = 1 − μ, on membership degrees between 0 and 1. Fuzzy logic models vagueness, not probability.
+    tags: [uncertainty]
+  - q: What does a STRIPS operator contain?
+    a: |-
+      A precondition list, an add list and a delete list. Facts not mentioned stay unchanged, which avoids the frame problem.
+    tags: [planning]
+  - q: How does goal stack planning work?
+    a: |-
+      Push the goal and subgoals on a stack; pop the top: if true discard it, if false push an operator that achieves it and its preconditions, if it's an operator apply it and add it to the plan.
+    tags: [planning]
+  - q: What is the Sussman anomaly?
+    a: |-
+      A blocks-world problem (C on A; goal A on B on C) where solving either subgoal first undoes the other, so linear planners fail; interleaving gives the 6-action optimal plan.
+    tags: [planning]
+  - q: What does partial-order planning add?
+    a: |-
+      Actions are only partially ordered; ordering constraints and causal links are added only when needed to protect preconditions from threats. It handles interacting subgoals.
+    tags: [planning]
+  - q: What are the levels of language analysis?
+    a: |-
+      Morphological, syntactic, semantic, discourse and pragmatic. Ambiguity can occur at each level.
+    tags: [language]
+  - q: What is case grammar?
+    a: |-
+      Fillmore's representation of a sentence by the roles of its noun phrases relative to the verb: agent, object, instrument, location, time.
+    tags: [language]
+  - q: What are the main parts of an expert system?
+    a: |-
+      Knowledge base, inference engine, working memory, explanation facility (WHY and HOW), knowledge acquisition tools and user interface.
+    tags: [expert-systems]
+  - q: What is an expert system shell?
+    a: |-
+      An expert system with the domain knowledge removed: inference engine, explanation and editing tools ready for a new knowledge base (EMYCIN, CLIPS).
+    tags: [expert-systems]
+  - q: What is the knowledge acquisition bottleneck?
+    a: |-
+      The difficulty of extracting expertise from people and encoding it as rules: experts can't always articulate it, and rules interact as the base grows. It motivated machine learning.
+    tags: [expert-systems]
