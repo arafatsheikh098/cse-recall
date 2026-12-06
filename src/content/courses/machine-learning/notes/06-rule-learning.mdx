@@ -1,0 +1,84 @@
+---
+title: Rule learning, propositional and first-order
+order: 6
+---
+
+Sets of **if-then rules** are one of the most readable hypothesis representations. They can be learned propositionally (attribute tests) or in first-order logic (Horn clauses with variables), which can express relations and recursion.
+
+### From trees to rules
+
+Every root-to-leaf path of a decision tree becomes one rule; the leaf gives the conclusion. From the PlayTennis tree:
+- IF Outlook = Sunny ∧ Humidity = High THEN PlayTennis = No
+- IF Outlook = Overcast THEN PlayTennis = Yes
+- IF Outlook = Rain ∧ Wind = Strong THEN PlayTennis = No
+
+**Rule post-pruning** (C4.5) then removes any precondition whose removal doesn't hurt estimated accuracy, independently per rule (more flexible than pruning whole subtrees), and sorts rules by accuracy.
+
+### Sequential covering (separate-and-conquer)
+
+Learn one rule at a time, remove the positive examples it covers, repeat:
+
+```
+SequentialCovering(target, attributes, examples, threshold):
+    rules = []
+    rule = LearnOneRule(target, attributes, examples)
+    while Performance(rule, examples) > threshold:
+        rules.append(rule)
+        examples = examples − (examples correctly covered by rule)
+        rule = LearnOneRule(target, attributes, examples)
+    sort rules by performance
+    return rules
+```
+
+Compare decision trees, which are **divide-and-conquer**: they choose among attribute splits that partition all the data at once. Covering algorithms choose among individual attribute-value tests, each rule using only the data not yet covered, which can give more compact rule sets for some concepts but needs more search.
+
+**Learn-One-Rule** is a **general-to-specific beam search**: start from the rule with no preconditions (predicts the positive class for everything), add the test that most improves the rule's performance, keep the k best candidates, stop when the rule is accurate enough.
+
+Performance measures for a rule covering n examples, $n_c$ of them correctly:
+- **Relative frequency**: $n_c / n$.
+- **m-estimate**: $(n_c + m p)/(n + m)$, which shrinks toward the prior p when coverage is small.
+- **Entropy** of the covered examples (CN2 uses it); lower is better.
+
+Algorithms: **CN2**, **AQ**, **RIPPER** (fast, with pruning, still used for interpretable models).
+
+### First-order rules and ILP
+
+Propositional rules can't express relations like "x's daughter's daughter", or recursion. First-order Horn clauses can:
+
+$$\text{GrandDaughter}(x, y) \leftarrow \text{Daughter}(y, z) \land \text{Daughter}(z, x)$$
+
+$$\text{Ancestor}(x, y) \leftarrow \text{Parent}(x, y)$$
+$$\text{Ancestor}(x, y) \leftarrow \text{Parent}(x, z) \land \text{Ancestor}(z, y)$$
+
+Learning such clauses from examples and background knowledge is **inductive logic programming (ILP)**. The learned rules are Prolog programs.
+
+### FOIL
+
+**FOIL** (Quinlan) extends sequential covering to first-order Horn clauses (without function symbols). Learn-One-Rule specializes a clause by adding a literal: any predicate applied to existing variables (at least one must already appear in the clause) or new ones, equalities between variables, or negations.
+
+It chooses the literal L with the highest **FOIL gain**:
+
+$$\text{FoilGain}(L, R) = t\left(\log_2 \frac{p_1}{p_1 + n_1} - \log_2 \frac{p_0}{p_0 + n_0}\right)$$
+
+where $p_0, n_0$ are the positive and negative **bindings** of the rule R before adding L, $p_1, n_1$ after, and t is the number of positive bindings of R still covered after adding L.
+
+Example: a rule covers 10 positive and 10 negative bindings. Candidate L₁ leaves 6 positive and 1 negative (t = 6): gain = 6 × (log₂ 6/7 − log₂ 1/2) = **4.67**. Candidate L₂ leaves 8 positive and 4 negative (t = 8): gain = 8 × (log₂ 8/12 − log₂ 1/2) = **3.32**. FOIL picks L₁: it is purer, even though it keeps fewer positives.
+
+**Learning recursive rules**: if the target predicate itself is allowed in the body (Ancestor(z, y)), FOIL can learn recursive definitions, provided it avoids infinite recursion.
+
+### Inverse resolution
+
+Deduction uses resolution to derive consequences; **induction can be seen as inverted deduction**: find hypotheses h such that background knowledge B ∧ h ∧ the description of each example entails its classification.
+
+**Inverse resolution** runs the resolution rule backward: given the resolvent C and one parent clause C₁, construct the other parent C₂. For example, from C = GrandChild(Bob, Shannon) and C₁ = Father(Shannon, Tom), inverse resolution can propose C₂ = GrandChild(Bob, x) ← Father(x, Tom), generalizing by replacing a constant with a variable.
+
+### Golem and Progol
+
+- **Golem** (Muggleton and Feng) uses **relative least general generalization (rlgg)**: the most specific clause that generalizes two positive examples relative to the background knowledge. It builds clauses bottom-up from pairs of examples and is efficient for determinate background knowledge.
+- **Progol** (Muggleton) uses **inverse entailment**: for each positive example it builds the most specific "bottom clause" that, with the background knowledge, entails the example, then searches general-to-specific (A*-like) among clauses that subsume the bottom clause. **Mode declarations** tell it which predicates and argument types may appear.
+
+ILP produces readable, relational rules from small datasets with rich background knowledge; it was used for drug-design structure-activity rules and protein structure, but it scales poorly to large noisy data, where statistical methods dominate.
+
+<Callout type="exam" title="FOIL gain recipe">
+Count positive and negative bindings before (p₀, n₀) and after (p₁, n₁) adding the literal, and t = positive bindings still covered. Gain = t × (log₂ purity after − log₂ purity before). A literal that keeps many positives and removes most negatives wins.
+</Callout>

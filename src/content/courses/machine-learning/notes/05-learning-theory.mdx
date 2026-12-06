@@ -1,0 +1,69 @@
+---
+title: Computational learning theory (PAC and VC dimension)
+order: 5
+---
+
+Learning theory asks: how many examples are needed to learn well, how much computation, and which concept classes are learnable at all?
+
+### Models of learnability
+
+- **Learning in the limit** (Gold, 1967): after seeing enough examples, the learner's guess eventually stops changing and is correct. It promises eventual success but no bound on when; regular languages can't be learned in the limit from positive examples alone.
+- **Mistake-bound model**: count the mistakes made while learning online. Find-S learning conjunctions of n literals makes at most n + 1 mistakes. The **halving algorithm** (predict with the majority vote of the version space) makes at most $\lfloor \log_2 |H| \rfloor$ mistakes: for the 973 EnjoySport hypotheses, at most **9**. **Weighted majority** tolerates noise by down-weighting experts that err.
+- **PAC learning** (Valiant, 1984): the most widely used model.
+
+### PAC learning
+
+A concept class C is **probably approximately correct (PAC) learnable** by learner L using H if, for every target concept in C, every distribution D, every error bound ε and confidence δ (both between 0 and 1/2), L outputs with probability at least **1 − δ** a hypothesis whose true error is at most **ε**, using time and examples polynomial in 1/ε, 1/δ, the instance size n and the size of the concept.
+
+- **Approximately correct**: error at most ε (we can't expect zero error from finite samples).
+- **Probably**: with probability at least 1 − δ (an unlucky sample could be unrepresentative).
+
+### Sample complexity for finite hypothesis spaces
+
+A **consistent learner** outputs a hypothesis with zero training error. If H is finite and contains the target, the probability that some hypothesis with true error above ε is still consistent with m random examples is at most $|H| e^{-\epsilon m}$. Setting that ≤ δ gives
+
+$$m \ge \frac{1}{\epsilon}\left(\ln |H| + \ln \frac{1}{\delta}\right)$$
+
+It grows only **logarithmically** in |H| and in 1/δ, but linearly in 1/ε.
+
+**Conjunctions of n Boolean literals**: each variable appears positive, negated or not at all, so $|H| = 3^n$. For n = 10, ε = 0.1, δ = 0.05:
+
+$$m \ge 10\,(10 \ln 3 + \ln 20) = 10\,(10.99 + 3.00) \approx \mathbf{140}$$
+
+Halving ε to 0.05 doubles this to 280. Find-S needs only linear time per example, so conjunctions are **PAC learnable**.
+
+**Agnostic learning** (the target may not be in H; output the hypothesis with lowest training error): by Hoeffding's bound,
+
+$$m \ge \frac{1}{2\epsilon^2}\left(\ln |H| + \ln \frac{1}{\delta}\right)$$
+
+For the same numbers that's about **700**: the $1/\epsilon^2$ makes it much larger.
+
+### k-CNF and k-term DNF
+
+- **k-CNF**: conjunctions of clauses, each a disjunction of at most k literals. Treat each possible clause as a new variable and learn a conjunction: polynomial sample complexity and time, so **k-CNF is PAC learnable**.
+- **k-term DNF**: disjunctions of k conjunctive terms. Its sample complexity is polynomial ($|H| \le 3^{nk}$; n = 10, k = 3, ε = 0.1, δ = 0.05 gives about 360 examples), but finding a consistent k-term DNF is NP-hard, so it isn't efficiently PAC learnable **as k-term DNF** (unless RP = NP).
+- Yet every k-term DNF can be rewritten as a k-CNF, so it **is** PAC learnable using k-CNF as the hypothesis space. The choice of representation decides computational tractability.
+
+### Infinite hypothesis spaces: VC dimension
+
+Linear classifiers, intervals and rectangles form infinite hypothesis spaces, so |H| is useless. Instead measure capacity by **shattering**: H shatters a set S if for **every** way of labelling S, some h ∈ H realizes it. The **Vapnik–Chervonenkis dimension** VC(H) is the size of the largest set H can shatter.
+
+| Hypothesis space | VC dimension | Why |
+|---|---|---|
+| Intervals on the real line | 2 | Can't label three points +, −, + |
+| Lines (linear separators) in the plane | 3 | Three non-collinear points can be shattered; no four points can (XOR labelling) |
+| Linear separators in $\mathbb{R}^n$ | n + 1 | |
+| Axis-aligned rectangles in the plane | 4 | Four points in a diamond can be shattered; with five, the inner point can't be excluded |
+| Finite H | at most $\log_2 |H|$ | Shattering d points needs $2^d$ hypotheses |
+
+Sample complexity with VC dimension (Blumer et al.):
+
+$$m \ge \frac{1}{\epsilon}\left(4 \log_2 \frac{2}{\delta} + 8\,VC(H) \log_2 \frac{13}{\epsilon}\right)$$
+
+Lines in the plane (VC = 3), ε = 0.1, δ = 0.05: about **1,900** examples. This upper bound is loose in practice, but it explains why richer models need more data. A matching **lower bound** says some distributions need at least $\max\left(\frac{1}{\epsilon}\log\frac{1}{\delta}, \frac{VC(C) - 1}{32\epsilon}\right)$ examples.
+
+**Structural risk minimization** (Vapnik) chooses the model that minimizes training error plus a capacity (VC) penalty; it's the theory behind SVMs' maximum margin and behind regularization.
+
+<Callout type="interview" title="Why do bigger models need more data?">
+Learning theory says the number of examples needed grows with the capacity of the hypothesis space: log |H| for finite spaces, the VC dimension for infinite ones. A model that can fit many patterns can also fit noise, so you need more data to rule out the hypotheses that only look good by chance. (Modern deep networks generalize better than these worst-case bounds predict, thanks to implicit regularization of training, which is an active research area.)
+</Callout>
