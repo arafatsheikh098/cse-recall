@@ -1,0 +1,86 @@
+---
+title: Planning, STRIPS and goal stack planning
+order: 12
+---
+
+**Planning** finds a sequence of actions that achieves a goal. It's search, but with a **factored** representation: states are sets of logical facts and actions are described by preconditions and effects, so a planner can reason about which actions are relevant instead of trying everything.
+
+### Components of a planning system
+
+1. **Choose the best rule** (operator) to apply next, usually one that reduces the difference between the current state and the goal.
+2. **Apply** it to compute the new state.
+3. **Detect a solution** when the goal holds.
+4. **Detect dead ends** and abandon them.
+5. **Repair almost-correct solutions** (fix interacting subgoals instead of starting over).
+
+### The blocks world and STRIPS operators
+
+Blocks sit on a table or on each other; a robot arm holds at most one block. Predicates: ON(x, y), ONTABLE(x), CLEAR(x), HOLDING(x), ARMEMPTY.
+
+**STRIPS** describes each operator with a **precondition** list, an **add** list and a **delete** list. Anything not mentioned stays unchanged, which sidesteps the frame problem.
+
+| Operator | Precondition | Delete | Add |
+|---|---|---|---|
+| STACK(x, y) | CLEAR(y) ∧ HOLDING(x) | CLEAR(y), HOLDING(x) | ARMEMPTY, ON(x, y), CLEAR(x) |
+| UNSTACK(x, y) | ON(x, y) ∧ CLEAR(x) ∧ ARMEMPTY | ON(x, y), ARMEMPTY, CLEAR(x) | HOLDING(x), CLEAR(y) |
+| PICKUP(x) | CLEAR(x) ∧ ONTABLE(x) ∧ ARMEMPTY | ONTABLE(x), ARMEMPTY, CLEAR(x) | HOLDING(x) |
+| PUTDOWN(x) | HOLDING(x) | HOLDING(x) | ONTABLE(x), ARMEMPTY, CLEAR(x) |
+
+Modern planners use **PDDL**, a standardized descendant of STRIPS.
+
+### Goal stack planning
+
+A linear planner (from STRIPS) that works backward using a **stack** of goals:
+
+1. Push the compound goal and then its individual subgoals.
+2. Pop the top item:
+   - If it's a goal that is already true, discard it.
+   - If it's a goal that isn't true, push an operator that achieves it, then the operator's preconditions (as a compound goal and as individual goals).
+   - If it's an operator, apply it: update the state and record it in the plan.
+   - If it's a compound goal, check all its parts still hold; if not, push the false ones again.
+3. Stop when the stack is empty.
+
+**Example** (Rich & Knight). Start: ON(B, A), ONTABLE(A), ONTABLE(C), ONTABLE(D), ARMEMPTY. Goal: ON(C, A) ∧ ON(B, D) ∧ ONTABLE(A) ∧ ONTABLE(D).
+
+ONTABLE(A) and ONTABLE(D) already hold. Working on ON(C, A) needs CLEAR(A), achieved by UNSTACK(B, A), which leaves the arm holding B. HOLDING(B) is exactly what STACK(B, D) needs, so solving ON(B, D) next is cheap. The resulting plan:
+
+1. UNSTACK(B, A)
+2. STACK(B, D)
+3. PICKUP(C)
+4. STACK(C, A)
+
+Four actions, the shortest possible (confirmed by breadth-first search over the STRIPS operators). The order in which subgoals are attempted affects plan quality; a naive order may put B on the table first and pick it up again.
+
+### The Sussman anomaly
+
+Start: C on A, with A and B on the table. Goal: ON(A, B) ∧ ON(B, C).
+
+```
+   Start              Goal
+
+                       A
+     C                 B
+     A    B            C
+  ---------         -------
+    table            table
+```
+
+A **linear** planner that solves one subgoal completely before the next fails to find a good plan:
+- Solve ON(A, B) first: UNSTACK(C, A), PUTDOWN(C), PICKUP(A), STACK(A, B). Then ON(B, C) requires UNSTACK(A, B), undoing the first goal.
+- Solve ON(B, C) first: PICKUP(B), STACK(B, C), and now A is buried under C and B.
+
+Either order clobbers the other subgoal, so the goals **interact**. The optimal plan interleaves them: **UNSTACK(C, A), PUTDOWN(C), PICKUP(B), STACK(B, C), PICKUP(A), STACK(A, B)**, six actions.
+
+### Beyond linear planning
+
+- **Nonlinear / partial-order planning** (POP): keep actions only partially ordered and add **ordering constraints** and **causal links** only when needed to protect a precondition from a **threat** (an action that would delete it). It solves the Sussman anomaly directly.
+- **Hierarchical task network (HTN)** planning: decompose high-level tasks ("build house") into subtasks, as people do.
+- **GraphPlan**: builds a planning graph of levels of facts and actions with mutual-exclusion links; it also gives good admissible heuristics.
+- **Planning as SAT**: encode "a plan of length T exists" as a propositional formula and use a SAT solver.
+- **Forward state-space search with heuristics** (FF planner): A* or greedy search where the heuristic is the length of a plan for a **relaxed** problem that ignores delete lists.
+
+Planning techniques run logistics, spacecraft operations (NASA's Remote Agent), game AI (F.E.A.R.'s goal-oriented action planning) and robot task planning.
+
+<Callout type="exam" title="Writing a STRIPS plan">
+List the initial state facts, then for each step write the operator, check every precondition against the current state, cross out the delete list and add the add list. Showing the state after each step is what earns the marks.
+</Callout>

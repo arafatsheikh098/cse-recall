@@ -1,0 +1,79 @@
+---
+title: Expert systems and AI today
+order: 14
+---
+
+An **expert system** solves problems in a narrow domain at the level of a human expert by applying a large body of encoded **domain knowledge**, usually as rules. Expert systems were AI's first big commercial success (1970s–80s).
+
+### Architecture
+
+<Mermaid code={`graph LR
+  U[User] <--> UI[User interface]
+  UI <--> IE[Inference engine]
+  IE <--> KB["Knowledge base (rules, facts)"]
+  IE <--> WM["Working memory (case facts)"]
+  IE --> EX[Explanation facility]
+  EX --> UI
+  KE[Knowledge engineer] --> KA[Knowledge acquisition tool]
+  DE[Domain expert] --> KE
+  KA --> KB`} caption="The knowledge base is separate from the inference engine, so the same engine can serve different domains" />
+
+| Part | Role |
+|---|---|
+| **Knowledge base** | Domain rules ("IF the organism is gram-negative AND rod-shaped AND anaerobic THEN it is probably bacteroides, CF 0.6") and general facts |
+| **Working memory** | Facts about the current case (this patient's test results) |
+| **Inference engine** | Forward or backward chaining over the rules, with conflict resolution and uncertainty handling |
+| **Explanation facility** | Answers **WHY** (why are you asking this question?) and **HOW** (how did you reach this conclusion?) by showing the rule chain |
+| **Knowledge acquisition** | Tools that help get knowledge from experts into rules and check it for consistency |
+| **User interface** | Asks questions, shows conclusions |
+
+### Representing and using domain knowledge
+
+- **Rules** dominate: they are modular (each rule is a chunk of expertise), readable by experts and easy to add.
+- **Frames** and semantic networks hold descriptive knowledge about objects and their typical properties.
+- **Uncertainty** via certainty factors (MYCIN) or Bayesian probabilities (PROSPECTOR).
+- **Meta-rules** control the reasoning itself ("if the patient is a compromised host, consider rules about Pseudomonas first").
+
+### Expert system shells
+
+A **shell** is an expert system with the knowledge base removed: an inference engine, explanation facility and knowledge-editing tools ready to be filled with a new domain. **EMYCIN** was literally "empty MYCIN"; later shells include **CLIPS** (NASA, forward chaining with Rete), Jess and Drools. A shell lets a knowledge engineer build a system without writing an inference engine, but the domain still has to fit its representation.
+
+### Explanation
+
+Explanations build trust and help debug the knowledge base. MYCIN could answer WHY by showing the rule it was trying to prove and HOW by listing the rules that fired. **TEIRESIAS** used explanations to help experts find and fix wrong or missing rules interactively.
+
+### Knowledge acquisition
+
+Getting knowledge out of experts is the **knowledge acquisition bottleneck**: experts often can't articulate what they know, knowledge engineers don't know the domain, and rules interact in unexpected ways as the base grows. Techniques: interviews, protocol analysis (thinking aloud), repertory grids, case studies, and machine learning from examples (induction of decision trees, ID3), which became a main motivation for the field of machine learning.
+
+### Famous systems
+
+| System | Domain | Notes |
+|---|---|---|
+| **DENDRAL** (1965) | Inferring molecular structure from mass spectrometry | Generate-and-test with chemistry knowledge |
+| **MYCIN** (1970s) | Diagnosing blood infections, recommending antibiotics | Several hundred backward-chaining rules with certainty factors; performed as well as specialists in tests but was never used clinically |
+| **PROSPECTOR** | Mineral exploration | Bayesian reasoning; predicted a molybdenum deposit |
+| **XCON / R1** (DEC) | Configuring VAX computers | Forward chaining, thousands of rules; saved DEC millions per year |
+| **CADUCEUS / INTERNIST** | Internal medicine | Very large knowledge base |
+
+### Strengths and limits
+
+| Strengths | Limits |
+|---|---|
+| Consistent, available 24/7, preserves scarce expertise | Brittle: fail badly just outside their domain |
+| Explanations make reasoning transparent | Knowledge acquisition is slow and costly |
+| Knowledge separated from the engine | Hard to maintain as rules grow and interact |
+| Good where rules are stable and well understood | No common sense; can't learn by themselves |
+
+Their brittleness and maintenance cost, plus the collapse of specialized LISP hardware, contributed to the late-1980s **AI winter**.
+
+### Where AI went next
+
+- **Machine learning** replaced hand-written rules with models learned from data: decision trees, support vector machines, and from 2012 **deep learning** (image recognition, speech, translation).
+- **Reinforcement learning** learns behaviour from rewards (AlphaGo, robotics).
+- **Large language models** (2020s) learn broad knowledge from text and can follow instructions, but they can **hallucinate**, which has renewed interest in combining them with symbolic tools: search, planners, databases and verifiers (neuro-symbolic AI, retrieval-augmented generation, tool use).
+- Responsible AI concerns: bias in training data, transparency and explanation (the expert-system idea returns as "explainable AI"), privacy, safety and accountability.
+
+<Callout type="interview" title="Rules or machine learning?">
+Use rules when the logic is known, must be exact and auditable, and changes by policy (tax rules, eligibility, safety interlocks). Use learning when the pattern is hard to write down but examples are plentiful (spam, image recognition, recommendations). Many production systems combine both: a learned model scores a case and rules enforce hard constraints and explain decisions.
+</Callout>

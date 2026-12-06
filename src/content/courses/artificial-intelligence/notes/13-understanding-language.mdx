@@ -1,0 +1,69 @@
+---
+title: Understanding and natural language processing
+order: 13
+---
+
+This note covers the classical, knowledge-based view of language that the AI syllabus asks for. The NLP course covers statistical and neural methods in depth.
+
+### What is understanding?
+
+To **understand** an input is to transform it from the form it arrives in into a representation that is useful for some task: answering a question, carrying out a command, updating a database. A program that "understands" a story about a restaurant should be able to answer "did John pay?" even if the story never says so.
+
+What makes it hard:
+- **The complexity of the target representation**: mapping to a rich structure (plans, beliefs) is harder than to a simple command.
+- **Many-to-many mappings**: one sentence can mean several things (**ambiguity**), and one meaning can be said in many ways (**paraphrase**).
+- **Interaction among components**: the meaning of a word depends on the sentence, the sentence on the discourse, the discourse on world knowledge.
+- **Noise** and incompleteness of the input (speech, typos, fragments).
+
+Understanding can itself be cast as **constraint satisfaction**: each word, phrase or line in an image allows several interpretations, and constraints between neighbours (grammar, semantic types, junction rules in Waltz's line labelling) eliminate the inconsistent ones.
+
+### Levels of language processing
+
+| Level | Question | Example problem |
+|---|---|---|
+| **Morphological** | What are the word parts? | unhappiness = un + happy + ness |
+| **Syntactic** | How do words group into phrases? | Parse tree of the sentence |
+| **Semantic** | What does it mean literally? | Map to logic: loves(John, Mary) |
+| **Discourse** | How does it connect to previous sentences? | Who is "he"? |
+| **Pragmatic** | What does the speaker intend? | "Can you pass the salt?" is a request, not a question |
+
+### Syntactic processing
+
+A **context-free grammar (CFG)** defines sentence structure:
+
+```
+S  -> NP VP          NP -> Det N | NP PP | Pronoun
+VP -> V NP | VP PP   PP -> P NP
+```
+
+**Parsing** finds the tree(s) the grammar allows for a sentence.
+- **Top-down** parsing starts from S and expands rules to match the words (can waste effort on rules that can't match the input, and left-recursive rules make naive versions loop).
+- **Bottom-up** parsing starts from the words and combines them into phrases (can build phrases that never fit into a full sentence).
+- **Chart parsers** (Earley, CYK) store partial results to avoid repeated work and run in $O(n^3)$.
+- **Augmented transition networks (ATNs)** attach registers and tests to grammar networks to check agreement and build structures (classic in early question-answering systems).
+
+**Structural ambiguity**: "I saw the man with the telescope" has exactly **two** parses with the grammar above: the PP attaches to the verb phrase (I used the telescope) or to the noun phrase (the man had it). Number agreement ("the dogs barks") and subcategorization (sleep takes no object) are checked with feature constraints.
+
+### Semantic analysis
+
+- **Lexical semantics**: word senses. "Bank" (river or money) is resolved by **selectional restrictions** (deposit wants a financial bank) and context.
+- **Compositional semantics**: build the meaning of the whole from the meanings of parts following the parse tree, e.g. "John loves Mary" → loves(John, Mary).
+- **Semantic grammars**: grammar categories are domain concepts (FLIGHT, CITY, DATE) rather than NP and VP. Efficient for narrow domains like airline booking.
+- **Case grammar** (Fillmore): represent a sentence by the roles of its noun phrases relative to the verb: **agent** (who acts), **object/patient**, **instrument**, **location**, **time**. "John broke the window with a hammer" and "The hammer broke the window" share the instrument role.
+- **Conceptual dependency** (Schank): represents meaning with a small set of primitive acts (PTRANS = transfer location, ATRANS = transfer possession, MTRANS = transfer information) so that paraphrases get the same representation.
+
+### Discourse and pragmatic processing
+
+- **Reference resolution / anaphora**: "John bought a car. **He** loves **it**." Use recency, gender and number agreement, syntactic role and world knowledge.
+- **Focus** and **coherence**: discourse has structure; "first", "but", "then" signal relations between sentences.
+- **Using scripts and plans**: understanding "John went to a restaurant. He ordered lobster." relies on the restaurant script; inferring goals behind actions relies on plan recognition.
+- **Speech acts** (Austin, Searle): utterances are actions: informing, requesting, promising. **Indirect speech acts** ("It's cold in here" as a request to close the window) need pragmatic reasoning.
+- **Grice's maxims** of cooperative conversation: quantity, quality, relevance, manner. Violating one on purpose creates an implied meaning (**implicature**).
+
+### From rules to statistics to neural models
+
+Hand-written grammars and rules were precise but brittle. From the 1990s, **statistical NLP** learned from corpora (n-gram language models, hidden Markov model tagging, probabilistic CFGs). Since about 2018, **transformers** pre-trained on huge text collections (BERT, GPT) learn syntax and much semantics implicitly. The classical levels remain the vocabulary for describing what a system gets right or wrong.
+
+<Callout type="interview" title="Why is language hard for computers?">
+Ambiguity at every level (word senses, attachment, reference), meaning that depends on context and world knowledge, unlimited new combinations, and intentions that differ from literal meaning. "Time flies like an arrow; fruit flies like a banana" packs lexical, syntactic and semantic ambiguity into nine words.
+</Callout>
