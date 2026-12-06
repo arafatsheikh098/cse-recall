@@ -1,0 +1,213 @@
+cards:
+  - q: Name the layers of the Android platform stack, bottom to top.
+    a: |-
+      Linux kernel → hardware abstraction layer (HAL) → Android Runtime (ART) and native C/C++ libraries → Java/Kotlin API framework → system and user apps.
+    tags: [platform]
+  - q: What is the app sandbox?
+    a: |-
+      Each app runs in its own process under its own Linux user ID, so it can't read other apps' private files or memory. Apps communicate only through system-mediated IPC (Binder, intents, content providers).
+    tags: [platform]
+  - q: What is DEX and what is the 64K limit?
+    a: |-
+      DEX (Dalvik Executable) is the bytecode format ART runs; D8 converts JVM bytecode to it. One DEX file can reference at most 65,536 methods (a 16-bit index), so larger apps are split into several DEX files (multidex), supported natively from API 21.
+    tags: [platform]
+  - q: minSdk vs compileSdk vs targetSdk?
+    a: |-
+      **minSdk**: the oldest API level the app installs on. **compileSdk**: the API level you compile against (which APIs you can call). **targetSdk**: the API level whose behaviour changes you have opted into; the system applies newer restrictions only when targetSdk is high enough.
+    tags: [platform]
+  - q: What target API level does Google Play require now?
+    a: |-
+      From 31 August 2026, new apps and updates must target Android 16 (API 36). The requirement moves up roughly one level a year.
+    tags: [platform, publishing]
+  - q: Convert dp to px.
+    a: |-
+      px = dp × dpi / 160. 48 dp is 48 px at mdpi, 72 at hdpi, 96 at xhdpi, 144 at xxhdpi and 192 at xxxhdpi.
+    tags: [platform, ui]
+  - q: dp vs sp?
+    a: |-
+      Both are density-independent; sp is additionally scaled by the user's font-size setting, so use sp for text and dp for everything else. Since Android 14 large text sizes scale non-linearly.
+    tags: [platform, ui]
+  - q: What is a cold start?
+    a: |-
+      Launching when the app has no process: Zygote forks a process, the Application object is created, then the launcher activity goes through onCreate, onStart, onResume and draws its first frame. Warm and hot starts reuse an existing process or activity.
+    tags: [platform]
+  - q: Callbacks when the user presses Home (API 28+)?
+    a: |-
+      onPause → onStop → onSaveInstanceState. Returning gives onRestart → onStart → onResume on the same instance.
+    tags: [lifecycle]
+  - q: Callbacks when the screen rotates (default handling, API 28+)?
+    a: |-
+      onPause → onStop → onSaveInstanceState → onDestroy, then a new instance: onCreate(bundle) → onStart → onRestoreInstanceState → onResume.
+    tags: [lifecycle]
+  - q: Callbacks when activity A starts full-screen activity B?
+    a: |-
+      A.onPause → B.onCreate → B.onStart → B.onResume → A.onStop (then A.onSaveInstanceState on API 28+).
+    tags: [lifecycle]
+  - q: Callbacks when the user presses Back from B to A?
+    a: |-
+      B.onPause → A.onRestart → A.onStart → A.onResume → B.onStop → B.onDestroy.
+    tags: [lifecycle]
+  - q: When exactly does onRestoreInstanceState run?
+    a: |-
+      After onStart and before onResume, and only when there is saved state to restore. The same Bundle is also passed to onCreate.
+    tags: [lifecycle]
+  - q: How did the timing of onSaveInstanceState change in Android 9?
+    a: |-
+      From API 28 it is called after onStop. Before API 28 it was called before onStop (and could come before or after onPause).
+    tags: [lifecycle]
+  - q: Does showing an AlertDialog pause the activity?
+    a: |-
+      No. A dialog is a window inside the same activity, so no lifecycle callbacks run. A separate semi-transparent or dialog-themed activity on top causes onPause only.
+    tags: [lifecycle]
+  - q: Is onDestroy guaranteed to be called?
+    a: |-
+      No. When the system needs memory it kills a background process outright, with no callbacks. Save important data when it changes, or at the latest in onStop.
+    tags: [lifecycle]
+  - q: What survives rotation but not process death?
+    a: |-
+      The ViewModel. Saved instance state (`SavedStateHandle`, `rememberSaveable`, the onSaveInstanceState Bundle) survives both; plain fields and `remember` survive neither.
+    tags: [lifecycle, architecture]
+  - q: How do you test process death?
+    a: |-
+      Put the app in the background and run `adb shell am kill <package>`, then return to it from Recents. ("Don't keep activities" destroys activities but keeps the process.)
+    tags: [lifecycle]
+  - q: Fragment lifecycle order on creation?
+    a: |-
+      onAttach → onCreate → onCreateView → onViewCreated → onViewStateRestored → onStart → onResume.
+    tags: [lifecycle]
+  - q: Why observe LiveData or Flow with viewLifecycleOwner in a fragment?
+    a: |-
+      A fragment on the back stack loses its view (onDestroyView) but stays alive; when it returns a new view is created. Observing with the fragment itself would add a second observer each time and touch a destroyed view.
+    tags: [lifecycle]
+  - q: singleTop vs singleTask?
+    a: |-
+      **singleTop** reuses the activity only if it is already on top of the task (calls onNewIntent). **singleTask** keeps one instance per task; launching it clears the activities above it and calls onNewIntent.
+    tags: [lifecycle, intents]
+  - q: Name the four Android app components.
+    a: |-
+      Activity (screen), Service (work without UI), BroadcastReceiver (reacts to events), ContentProvider (shares structured data through content URIs).
+    tags: [components]
+  - q: Explicit vs implicit intent?
+    a: |-
+      An explicit intent names the target class (used within your app). An implicit intent names an action and data, and the system picks a component whose intent filter matches (share, open a URL, dial).
+    tags: [intents]
+  - q: What is a PendingIntent and what must you specify since API 31?
+    a: |-
+      A token that lets another app (notifications, AlarmManager) send your intent later with your app's identity. You must specify FLAG_IMMUTABLE (preferred) or FLAG_MUTABLE.
+    tags: [intents, security]
+  - q: What replaced startActivityForResult?
+    a: |-
+      The Activity Result API: `registerForActivityResult` (or `rememberLauncherForActivityResult` in Compose) with a contract such as RequestPermission, TakePicture or PickVisualMedia.
+    tags: [intents]
+  - q: When do you use WorkManager?
+    a: |-
+      For deferrable work that must be guaranteed to run even if the app exits or the device reboots, optionally with constraints (network, charging) and retries: syncing, uploads, backups. Periodic work runs at most every 15 minutes.
+    tags: [background]
+  - q: When do you need a foreground service?
+    a: |-
+      For ongoing work the user is aware of (music, navigation, an active call, workout tracking). It shows a notification and, targeting API 34+, declares a foregroundServiceType with the matching permission.
+    tags: [background]
+  - q: Does a Service run on a background thread?
+    a: |-
+      No. Service callbacks run on the main thread; you must start your own threads or coroutines for heavy work.
+    tags: [background]
+  - q: What is recomposition in Compose?
+    a: |-
+      Re-running composable functions whose read state has changed so the UI matches the new state. Compose skips composables whose inputs haven't changed.
+    tags: [compose]
+  - q: remember vs rememberSaveable?
+    a: |-
+      `remember` keeps a value across recompositions only. `rememberSaveable` also saves it in the instance-state Bundle, so it survives activity recreation and process death.
+    tags: [compose, lifecycle]
+  - q: What is state hoisting?
+    a: |-
+      Moving state out of a composable to its caller: pass the value down and an event lambda up. The composable becomes stateless, reusable and testable (unidirectional data flow).
+    tags: [compose]
+  - q: When does LaunchedEffect run and restart?
+    a: |-
+      It launches its suspend block when it enters composition, cancels it when it leaves, and cancels and relaunches it when any of its keys change.
+    tags: [compose]
+  - q: How should a composable collect a ViewModel's StateFlow?
+    a: |-
+      With `collectAsStateWithLifecycle()`, which collects only while the lifecycle is at least STARTED, so nothing runs in the background.
+    tags: [compose, coroutines]
+  - q: What are the roles of Adapter, ViewHolder and LayoutManager?
+    a: |-
+      The Adapter creates rows and binds data to them; the ViewHolder caches a row's child views; the LayoutManager positions rows and decides which off-screen views to recycle.
+    tags: [lists]
+  - q: areItemsTheSame vs areContentsTheSame?
+    a: |-
+      `areItemsTheSame` asks whether two entries are the same item (compare IDs). `areContentsTheSame` is called only for matching items and asks whether the displayed data is equal; if not, the row is rebound as a change.
+    tags: [lists]
+  - q: Why give LazyColumn items a key?
+    a: |-
+      Without keys, state and scroll position are tied to positions, so inserting or reordering items moves remembered state to the wrong rows. Stable IDs keep state with the item and allow move animations.
+    tags: [lists, compose]
+  - q: What exception is thrown for a network call on the main thread, and when does an ANR occur?
+    a: |-
+      `NetworkOnMainThreadException`. An ANR dialog appears when the main thread doesn't handle an input event within 5 seconds.
+    tags: [coroutines]
+  - q: Dispatchers.Main vs IO vs Default?
+    a: |-
+      Main: the UI thread. IO: a large shared pool (up to 64 threads by default) for blocking I/O. Default: one thread per CPU core for CPU-heavy work.
+    tags: [coroutines]
+  - q: When is viewModelScope cancelled?
+    a: |-
+      In ViewModel.onCleared, when its owner is finished for good (not on rotation).
+    tags: [coroutines, architecture]
+  - q: StateFlow vs SharedFlow vs cold Flow?
+    a: |-
+      A cold Flow runs its producer per collector when collected. StateFlow is hot, always has a current value and emits only distinct values (UI state). SharedFlow is hot without a required value, for broadcasting events.
+    tags: [coroutines]
+  - q: Why SharingStarted.WhileSubscribed(5_000) in stateIn?
+    a: |-
+      It keeps the upstream flow running for 5 seconds after the last collector leaves, enough to survive a rotation without restarting, but stops it when the app is really in the background.
+    tags: [coroutines]
+  - q: What does Retrofit throw for a 404 or for no connection?
+    a: |-
+      For a suspend function returning a body type: `HttpException` for non-2xx responses and `IOException` for network failures such as no connection or a timeout.
+    tags: [networking]
+  - q: SharedPreferences commit vs apply?
+    a: |-
+      `commit()` writes synchronously and returns success; `apply()` updates memory immediately and writes to disk asynchronously with no result. DataStore replaces both with suspend writes and Flow reads.
+    tags: [persistence]
+  - q: What are Room's three main parts?
+    a: |-
+      `@Entity` (a table), `@Dao` (queries as suspend functions or Flows) and `@Database` (lists entities and the schema version, provides DAOs).
+    tags: [persistence]
+  - q: What happens if you run a Room query on the main thread?
+    a: |-
+      Room throws IllegalStateException (unless allowMainThreadQueries is set). Use suspend functions or Flow return types instead.
+    tags: [persistence]
+  - q: What must you do when you change a Room entity?
+    a: |-
+      Increase the database version and provide a Migration (or AutoMigration). Without one the app crashes on open, and fallbackToDestructiveMigration would delete user data.
+    tags: [persistence]
+  - q: Define single source of truth and unidirectional data flow.
+    a: |-
+      SSOT: each piece of data has one owner allowed to change it (usually a repository backed by Room) and everyone else observes it. UDF: state flows down to the UI and events flow up to the owner.
+    tags: [architecture]
+  - q: MVP vs MVVM?
+    a: |-
+      In MVP the presenter calls methods on a view interface, so it holds a view reference and must attach and detach. In MVVM the ViewModel exposes observable state with no view reference, and the view observes it.
+    tags: [architecture]
+  - q: Normal vs dangerous permissions?
+    a: |-
+      Normal permissions (INTERNET, VIBRATE) are granted automatically at install. Dangerous (runtime) permissions (CAMERA, location, microphone, contacts) must be requested at runtime since Android 6.0.
+    tags: [permissions]
+  - q: What happens when the user denies a permission twice on Android 11+?
+    a: |-
+      The system stops showing the dialog; later requests return denied immediately. Only the app's settings page can grant it.
+    tags: [permissions]
+  - q: Where should an auth token be stored?
+    a: |-
+      Encrypted with a non-exportable Android Keystore key, saved in DataStore or a private file, and excluded from backups. Never in plain SharedPreferences and never hard-coded in the APK.
+    tags: [security]
+  - q: Upload key vs app signing key?
+    a: |-
+      With Play App Signing you sign bundles with an upload key; Google keeps the app signing key and signs the APKs delivered to users. A lost upload key can be reset.
+    tags: [publishing]
+  - q: Flutter vs React Native rendering?
+    a: |-
+      Flutter draws every pixel itself with its own engine (Impeller) using Dart widgets. React Native drives real native platform views from JavaScript.
+    tags: [cross-platform]
