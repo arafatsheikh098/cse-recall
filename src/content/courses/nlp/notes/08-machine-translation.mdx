@@ -1,0 +1,56 @@
+---
+title: Machine translation
+order: 8
+---
+
+Machine translation (MT) maps text in a source language to a target language. It's hard because languages differ in **word order** (English SVO, Bengali and Japanese SOV), **morphology** (one Turkish word can be a whole English sentence), **lexical gaps** (no single English word for some concepts), **ambiguity**, idioms and politeness levels.
+
+### Rule-based MT and the Vauquois triangle
+
+<Mermaid code={`graph BT
+  S[Source text] -->|direct| T[Target text]
+  S --> SA[Source syntax]
+  SA -->|transfer| TA[Target syntax]
+  TA --> T
+  SA --> I[Interlingua: language-independent meaning]
+  I --> TA`} caption="The Vauquois triangle: the deeper the analysis, the simpler the transfer" />
+
+- **Direct** translation: word by word with a bilingual dictionary and local reordering rules. Simple, poor quality.
+- **Transfer**: parse the source, apply transfer rules to convert its structure (move the verb to the end for SOV targets), then generate. Needs rules for every language pair: about n² sets of rules for n languages.
+- **Interlingua**: analyse into a language-independent meaning representation, then generate. Only 2n modules, but a true interlingua is very hard to design.
+
+### Statistical MT
+
+**Noisy-channel model**: to translate a foreign sentence f into English e, pick
+
+$$\hat e = \arg\max_e P(f \mid e)\,P(e)$$
+
+where P(e) is a **language model** (fluency) and P(f | e) a **translation model** (faithfulness), learned from **parallel corpora** (the same text in two languages, like parliamentary proceedings).
+
+- **IBM models** (1–5) learn **word alignments** with EM: Model 1 uses only word translation probabilities; later models add distortion (reordering) and fertility (one word translating to several).
+- **Phrase-based SMT** (Moses, the dominant approach around 2005–2015): extract aligned phrase pairs, score them, and decode with a beam search combining phrase translation probabilities, a reordering model and an n-gram LM. It handled local idioms but struggled with long-range reordering and morphology.
+
+### Neural MT
+
+**Encoder-decoder (sequence-to-sequence)** networks (2014): an RNN encoder reads the source into vectors; a decoder generates the target word by word.
+
+**Attention** (Bahdanau, 2015): at each output step, the decoder computes a weighted average of all encoder states, with weights from how relevant each source word is to the current target word: $c_t = \sum_i \alpha_{ti} h_i$, $\alpha = \text{softmax}(\text{scores})$. It removed the bottleneck of squeezing the sentence into one vector and learns soft alignments.
+
+**Transformer** (Vaswani et al., 2017, "Attention Is All You Need"): drop recurrence entirely and use **self-attention** (each word attends to all others, scaled dot-product attention $\text{softmax}(QK^\top/\sqrt{d_k})V$), multiple heads, positional encodings and feed-forward layers. It trains in parallel and models long-range dependencies, and became the basis of all modern NLP (BERT, GPT, large multilingual translation models).
+
+Decoding uses **beam search** (keep the k best partial translations) and subword vocabularies (BPE) to handle rare words; **back-translation** creates synthetic parallel data from monolingual text, essential for low-resource languages like Bengali.
+
+### Evaluation: BLEU
+
+Human judgements of **adequacy** (meaning preserved) and **fluency** are the gold standard but slow. **BLEU** compares the candidate with one or more reference translations:
+- **Modified n-gram precision** $p_n$ for n = 1…4: candidate n-grams found in a reference, each clipped to its maximum count in any reference. The candidate "the the the the the the the" against "the cat is on the mat" gets unigram precision 2/7, not 7/7.
+- **Brevity penalty**: $BP = e^{1 - r/c}$ if the candidate length c is shorter than the reference length r, else 1 (precision alone rewards short outputs).
+- $\text{BLEU} = BP \times \exp\left(\frac14 \sum_{n=1}^{4} \log p_n\right)$.
+
+**Example**: reference "the cat is on the mat" (6 words), candidate "the cat is on mat" (5 words). Precisions: unigrams 5/5, bigrams 3/4, trigrams 2/3, 4-grams 1/2; geometric mean $(1 \times 0.75 \times 0.667 \times 0.5)^{1/4} = 0.707$; BP = $e^{1 - 6/5}$ = 0.819; **BLEU ≈ 0.58**.
+
+BLEU correlates with human judgement at the corpus level but ignores meaning and paraphrase; **chrF** (character n-grams) and learned metrics (COMET, BLEURT) correlate better.
+
+<Callout type="interview" title="Why did attention transform machine translation?">
+Early sequence-to-sequence models compressed the entire source sentence into one fixed vector, so long sentences lost information. Attention lets the decoder look back at every source position and focus on the relevant ones for each output word, which works like a learned soft alignment. Transformers then used attention everywhere (self-attention), removing recurrence, which made training parallel and scaled to the models used today.
+</Callout>

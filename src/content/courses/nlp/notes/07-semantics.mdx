@@ -1,0 +1,68 @@
+---
+title: "Semantics: word meaning, distributional vectors and meaning representations"
+order: 7
+---
+
+### Lexical semantics
+
+A word form can have several **senses**: "bank" (financial institution) and "bank" (river side) are **homonyms** (unrelated); "bank" the institution and "bank" the building are related senses (**polysemy**). Relations between senses:
+- **Synonymy** (couch/sofa), **antonymy** (hot/cold),
+- **Hyponymy/hypernymy**: car is a hyponym of vehicle (an IS-A relation),
+- **Meronymy**: wheel is part of car.
+
+**WordNet** organizes English into **synsets** (sets of synonyms for one sense) linked by these relations, forming a hierarchy (dog → canine → carnivore → mammal → … → entity). Path length in the hierarchy gives a similarity measure.
+
+### Word sense disambiguation
+
+Choose the correct sense of a word in context. Uses: translation (bank → "banco" or "orilla" in Spanish), search, information extraction.
+
+**Simplified Lesk**: pick the sense whose dictionary gloss and examples share the most words with the context. For "The bank can guarantee **deposits** will eventually cover future tuition costs because it invests in adjustable-rate **mortgage** securities": the financial sense's gloss mentions "deposits" and an example mentions "mortgage" (overlap **2**); the river sense ("sloping land beside a body of water") overlaps 0. Choose financial.
+
+Supervised WSD trains classifiers on sense-tagged corpora (SemCor) using surrounding words and collocations; the "most frequent sense" baseline is strong. Modern contextual embeddings (BERT) give each occurrence its own vector, so nearest-neighbour sense matching works well.
+
+### Distributional semantics
+
+"You shall know a word by the company it keeps" (Firth). Words in similar contexts have similar meanings, so represent each word by a vector of its context counts.
+
+**Term-context matrix**: rows are words, columns are context words within a window, cells are co-occurrence counts.
+
+| | computer | data | pinch | result | sugar |
+|---|---|---|---|---|---|
+| apricot | 0 | 0 | 1 | 0 | 1 |
+| pineapple | 0 | 0 | 1 | 0 | 1 |
+| digital | 2 | 1 | 0 | 1 | 0 |
+| information | 1 | 6 | 0 | 4 | 0 |
+
+Raw counts overweight frequent context words. **Pointwise mutual information** measures how much more often two words co-occur than chance:
+
+$$\text{PMI}(w, c) = \log_2\frac{P(w, c)}{P(w)P(c)}, \qquad \text{PPMI} = \max(\text{PMI}, 0)$$
+
+With N = 19 total counts: PPMI(apricot, pinch) = log₂[(1/19) / ((2/19)(2/19))] = log₂ 4.75 = **2.25**; PPMI(digital, computer) = log₂[(2/19) / ((4/19)(3/19))] = **1.66**; PPMI(information, data) = **0.57** (a frequent pair, but both words are frequent anyway).
+
+**Cosine similarity** compares the vectors: apricot and pineapple have identical contexts (cosine **1**), digital and information are similar (**0.67** on raw counts), apricot and digital share no contexts (**0**).
+
+### Dense embeddings
+
+Sparse count vectors have tens of thousands of dimensions. **Dense** vectors (50–300 dimensions) generalize better:
+- **LSA**: truncated SVD of the term-document (or PPMI) matrix (see note 9).
+- **word2vec** (Mikolov, 2013): **skip-gram** trains a classifier to predict whether a context word really appears near the target, using **negative sampling** (random words as negatives); the learned weights are the embeddings. **CBOW** predicts the target from its context.
+- **GloVe** factorizes global co-occurrence statistics; **fastText** adds character n-grams so rare and unseen words get vectors.
+
+Embeddings capture analogies by vector arithmetic: vector(king) − vector(man) + vector(woman) ≈ vector(queen). They also absorb **biases** in the training text (gender stereotypes for occupations), which matters when they're used in hiring or search.
+
+**Contextual embeddings** (ELMo, BERT) compute a different vector for each occurrence, so "bank" in "river bank" and "bank loan" differ.
+
+### Compositional semantics and meaning representations
+
+To answer questions or follow instructions, map sentences to formal **meaning representations**, often first-order logic:
+- "Every restaurant serves vegetarian food": ∀x Restaurant(x) → ∃y VegetarianFood(y) ∧ Serves(x, y).
+- **Compositionality** (Frege): the meaning of a whole is built from the meanings of its parts and how they combine. Attach **semantic attachments** (λ-calculus expressions) to grammar rules: Serves ↦ λy.λx.Serves(x, y); applying it to "vegetarian food" then to "the restaurant" builds the formula during parsing.
+- Hard cases: quantifier scope ambiguity, negation, tense, events (neo-Davidsonian representation: ∃e Eating(e) ∧ Eater(e, John) ∧ Eaten(e, pizza)).
+
+**Semantic role labelling** finds who did what to whom: in "John broke the window with a hammer", John is the Agent (ARG0), the window the Theme (ARG1), the hammer the Instrument. **PropBank** annotates verb-specific numbered arguments; **FrameNet** defines frames (Commerce_buy: Buyer, Seller, Goods, Money) shared by related words (buy, sell, purchase, cost).
+
+**Semantic parsing** maps questions to executable queries (SQL, SPARQL): "flights from Dhaka to Chittagong tomorrow" → a database query.
+
+<Callout type="interview" title="How do word embeddings capture meaning?">
+They're trained so that words appearing in similar contexts get similar vectors (the distributional hypothesis). The geometry then encodes relations: synonyms are close, and consistent offsets capture relations like gender or country–capital. They know nothing beyond co-occurrence, so they mix senses (in static embeddings), reflect corpus biases, and don't distinguish "hot" from its antonym "cold" well, because antonyms occur in very similar contexts.
+</Callout>
