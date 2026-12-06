@@ -1,0 +1,73 @@
+---
+title: Dimensionality reduction (PCA, kernel PCA, LDA)
+order: 14
+---
+
+High-dimensional data are slow to process, hard to visualize, and suffer from the **curse of dimensionality** (distances become uninformative and models need exponentially more data). Two approaches:
+- **Feature selection**: keep a subset of the original features (filter by correlation or mutual information, wrapper search, L1 regularization). Keeps interpretability.
+- **Feature extraction**: build new features as combinations of the old ones: PCA (unsupervised), LDA (supervised).
+
+### Principal component analysis (PCA)
+
+PCA finds orthogonal directions (**principal components**) along which the data vary most, and projects onto the top few.
+
+Steps:
+1. **Centre** the data (subtract the mean of each feature); standardize if features use different units.
+2. Compute the **covariance matrix** $\Sigma = \frac{1}{n - 1} X^\top X$ (X centred).
+3. Find its **eigenvalues and eigenvectors**. Each eigenvector is a principal direction; its eigenvalue is the variance along it.
+4. Sort by eigenvalue; keep the top k eigenvectors as the columns of W.
+5. Project: $Z = X W$.
+
+The fraction of variance kept is $\sum_{i \le k} \lambda_i / \sum_i \lambda_i$. Choose k to keep, say, 95 %, or look for an elbow in the **scree plot**.
+
+**Worked example**: points (1, 2), (2, 3), (3, 3), (4, 5), (5, 5).
+- Mean = (3, 3.6).
+- Covariance $\Sigma = \begin{pmatrix} 2.5 & 2.0 \\ 2.0 & 1.8 \end{pmatrix}$.
+- Eigenvalues from $\lambda^2 - 4.3\lambda + 0.5 = 0$ (trace 4.3, determinant 0.5): **λ₁ = 4.180**, **λ₂ = 0.120**.
+- First principal component $v_1 \approx$ **(0.766, 0.643)**, explaining 4.180 / 4.300 = **97.2 %** of the variance.
+- Projecting onto it reduces the data to one number per point: −2.56, −1.15, −0.39, 1.67, 2.43.
+
+In practice PCA is computed with the **SVD** of the centred data matrix, $X = U S V^\top$: the columns of V are the principal directions and $s_i^2/(n - 1)$ are the eigenvalues. This is more numerically stable than forming the covariance matrix.
+
+Uses: compression, noise reduction, visualization (2 or 3 components), speeding up other learners, decorrelating features. **Eigenfaces** (PCA on face images) is the classic example.
+
+Limitations: linear only; maximizes variance, which isn't necessarily what separates classes; components can be hard to interpret; sensitive to scaling and outliers.
+
+### Kernel PCA
+
+Apply the kernel trick to PCA: compute the n × n **kernel matrix** $K_{ij} = k(x_i, x_j)$ (e.g. RBF), centre it in feature space, and take its top eigenvectors. This finds **nonlinear** structure: concentric circles that no straight projection separates become separable along the first kernel principal component. Cost grows with n² memory and n³ time, and there's no direct way back to input space (the pre-image problem).
+
+### Linear discriminant analysis (LDA)
+
+LDA is **supervised**: it finds the projection that best **separates classes**, not the one with most variance. Fisher's criterion for two classes maximizes
+
+$$J(\mathbf w) = \frac{(\mathbf w^\top \mathbf m_1 - \mathbf w^\top \mathbf m_2)^2}{\mathbf w^\top S_W \mathbf w}$$
+
+(between-class separation over within-class scatter). The solution is
+
+$$\mathbf w \propto S_W^{-1}(\mathbf m_2 - \mathbf m_1)$$
+
+where $S_W$ is the sum of each class's scatter matrix $\sum (x - m)(x - m)^\top$.
+
+**Worked example**: class 1: (4, 2), (2, 4), (2, 3), (3, 6), (4, 4); class 2: (9, 10), (6, 8), (9, 5), (8, 7), (10, 8).
+- Means **m₁ = (3, 3.8)**, **m₂ = (8.4, 7.6)**.
+- Scatter matrices $S_1 = \begin{pmatrix} 4 & -1 \\ -1 & 8.8 \end{pmatrix}$, $S_2 = \begin{pmatrix} 9.2 & -0.2 \\ -0.2 & 13.2 \end{pmatrix}$, so $S_W = \begin{pmatrix} 13.2 & -1.2 \\ -1.2 & 22 \end{pmatrix}$.
+- $\mathbf w = S_W^{-1}(5.4, 3.8) = (0.427, 0.196)$, normalized **(0.909, 0.417)**.
+- Projected class 1 lies between 3.07 and 5.30, class 2 between 8.79 and 12.43: completely separated on one axis.
+
+With C classes, LDA gives at most **C − 1** useful dimensions. It assumes classes are roughly Gaussian with equal covariance; as a classifier (assign to the nearest projected class mean, accounting for priors) it's equivalent to a Gaussian generative model with shared covariance.
+
+| | PCA | LDA |
+|---|---|---|
+| Uses labels | No | Yes |
+| Objective | Maximum variance | Maximum class separation |
+| Maximum dimensions | min(n − 1, d) | C − 1 |
+| Typical use | Compression, visualization, preprocessing | Preprocessing for classification, face recognition (Fisherfaces) |
+
+### Nonlinear visualization
+
+**t-SNE** and **UMAP** embed data in 2-D or 3-D so that nearby points stay nearby; they're excellent for exploring clusters in embeddings, but distances between clusters and cluster sizes in the plot are not meaningful, and they aren't meant as preprocessing for models. **Autoencoders** (neural networks trained to reconstruct their input through a narrow middle layer) learn nonlinear compressions.
+
+<Callout type="interview" title="PCA vs LDA">
+PCA ignores labels and keeps the directions of largest variance, which is ideal for compression and noise removal but can throw away the small-variance direction that separates the classes. LDA uses labels to find directions that pull class means apart while keeping each class tight, but it gives at most C − 1 dimensions and assumes Gaussian classes with shared covariance.
+</Callout>
