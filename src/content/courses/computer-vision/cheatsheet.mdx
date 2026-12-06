@@ -1,0 +1,80 @@
+---
+---
+
+## Faces
+
+- Pipeline: detect → align → embed → verify (1:1) or identify (1:N)
+- Viola-Jones: Haar features + integral image (4 lookups per rectangle) + AdaBoost + cascade; rates multiply (0.99¹⁰ = 0.904, 0.3¹⁰ = 5.9 × 10⁻⁶)
+- Eigenfaces (PCA; use N × N matrix AᵀA trick) · Fisherfaces (PCA + LDA) · LBP · deep embeddings with triplet loss
+- FAR vs FRR, equal error rate, ROC; liveness detection
+
+## Filters and pyramids
+
+- Gaussian: separable, no ringing, σ² adds under convolution; derivative of Gaussian = smooth + differentiate
+- DoG ≈ LoG · steerable filters · Gabor (texture)
+- Template matching: SSD vs NCC (invariant to brightness and contrast)
+- Gaussian pyramid (blur then subsample, total ≈ 4/3 size) · Laplacian pyramid (band-pass, blending)
+
+## Fitting
+
+- Least squares (vertical residuals) · total least squares (perpendicular; smallest-eigenvalue normal)
+- M-estimators (Huber) via iteratively reweighted least squares
+- RANSAC: minimal sample s, inliers within t, $N = \log(1-p) / \log(1 - w^s)$
+- p = 0.99, w = 0.5: line 17, homography 72, F (8-point) 1,177
+- Hough (voting, multiple models, few parameters) vs RANSAC (hypothesize and verify, transforms)
+
+## Segmentation
+
+- k-means on (L, a, b, x, y) · mean shift (density modes, no k, bandwidth) · normalized cuts (spectral)
+- Graph cuts / GrabCut (data + smoothness energy, max-flow) · Felzenszwalb · SLIC superpixels
+- Semantic vs instance vs panoptic · U-Net, Mask R-CNN, SAM · IoU, Dice
+
+## Cameras
+
+- Pinhole: x = fX/Z, y = fY/Z · homogeneous coordinates, divide by w
+- $K = [f_x\ s\ c_x;\ 0\ f_y\ c_y;\ 0\ 0\ 1]$ · $P = K[R \mid t]$, 11 DOF
+- f (pixels) = f (mm) / pixel size · FOV = 2 atan(W / 2f)
+- Vanishing point of direction d: K R d
+- Radial distortion $1 + k_1r^2 + k_2r^4$ (barrel k₁ below 0) · tangential
+- Calibration: DLT (≥ 6 points, SVD) · Zhang (checkerboard homographies + nonlinear refinement; reprojection error)
+- Homography: 8 DOF, 4 points; planes or pure rotation
+
+## Two views
+
+- Epipolar line, epipole, baseline · matching becomes a 1-D search
+- $\hat x'^\top E \hat x = 0$, $E = [t]_\times R$, 5 DOF · $x'^\top F x = 0$, $F = K'^{-\top} E K^{-1}$, rank 2, 7 DOF
+- 8-point (normalize, enforce rank 2) · 5-point for E · inside RANSAC
+- Rectification → disparity d = x − x′ · $Z = fB/d$ · $\Delta Z \approx Z^2 \Delta d / (fB)$
+- Matching: SSD/NCC windows, SGM, left-right check · triangulation · SfM + bundle adjustment · SLAM · scale ambiguity
+
+## Features
+
+- Structure tensor $M = \sum [I_x^2\ I_xI_y;\ I_xI_y\ I_y^2]$; eigenvalues: flat / edge / corner
+- Harris $R = \det M - k(\text{tr } M)^2$, k ≈ 0.04–0.06 · Shi-Tomasi min(λ₁, λ₂)
+- Scale: DoG extrema over 26 neighbours
+- SIFT: DoG keypoints, orientation histogram, 4 × 4 × 8 = 128-D descriptor
+- ORB = FAST + rotated BRIEF (256-bit), Hamming distance · SURF (box filters)
+- Matching: nearest neighbour, ratio test (0.7–0.8), cross-check, RANSAC verification
+
+## Motion and tracking
+
+- Brightness constancy → $I_x u + I_y v + I_t = 0$ · aperture problem
+- Lucas-Kanade: $\begin{pmatrix} \sum I_x^2 & \sum I_xI_y \\ \sum I_xI_y & \sum I_y^2 \end{pmatrix}\begin{pmatrix} u \\ v \end{pmatrix} = -\begin{pmatrix} \sum I_xI_t \\ \sum I_yI_t \end{pmatrix}$; pyramids for large motion
+- Horn-Schunck (dense + smoothness) · KLT tracker
+- Kalman: $P^- = FPF^\top + Q$, $K = P^-H^\top(HP^-H^\top + R)^{-1}$, $x = x^- + K(z - Hx^-)$, $P = (I - KH)P^-$
+- EKF / UKF (nonlinear) · particle filter (multi-modal) · mean-shift (colour histograms) · SORT (Kalman + Hungarian on IoU)
+
+## Recognition
+
+- Bag of visual words: k-means vocabulary, histograms (TF-IDF), SVM or inverted index · spatial pyramid
+- Generative (naive Bayes, pLSA) vs discriminative (SVM, boosting, CNN)
+- HOG (8 × 8 cells, 9 bins, block normalization; 3,780-D for 64 × 128) + linear SVM · sliding windows + NMS
+- IoU = intersection / union · TP if IoU ≥ 0.5 (VOC) · AP = area under PR curve · mAP over classes (COCO: IoU 0.5:0.95)
+- CNNs: AlexNet, ResNet, ViT · Faster R-CNN (two-stage) vs YOLO/SSD (one-stage) · DETR · transfer learning · CLIP
+
+## Human motion
+
+- Gesture → action → interaction → activity
+- MEI / MHI (Bobick-Davis) · space-time interest points · dense trajectories (HOG, HOF, MBH)
+- Pose: pictorial structures, OpenPose (heatmaps + part affinity fields), Kinect (random forests)
+- Two-stream (RGB + flow), 3-D CNNs (C3D, I3D), video transformers · Kinetics
