@@ -1,0 +1,92 @@
+---
+title: Number systems and data representation
+order: 4
+---
+
+Computers store everything (numbers, text, images, sound, programs) as patterns of bits. This note covers the intro-level essentials; Digital Logic goes deeper.
+
+### Number systems
+
+| System | Base | Digits | Example |
+|---|---|---|---|
+| Binary | 2 | 0, 1 | $10011100_2$ |
+| Octal | 8 | 0–7 | $234_8$ |
+| Decimal | 10 | 0–9 | $156_{10}$ |
+| Hexadecimal | 16 | 0–9, A–F (A = 10 … F = 15) | $9C_{16}$ |
+
+All four numbers above are the same value.
+
+- **Any base → decimal**: multiply each digit by its place value and add. $2F7_{16} = 2 \cdot 256 + 15 \cdot 16 + 7 = 759$.
+- **Decimal → any base**: repeatedly divide by the base and read the remainders **bottom-up**. For a fraction, repeatedly multiply by the base and read the integer parts **top-down**.
+- **Binary ↔ octal**: group bits in **3s** from the binary point. **Binary ↔ hex**: group in **4s**. $1011110111_2$ = 10 1111 0111 = $2F7_{16}$ = 1 011 110 111 = $1367_8$.
+- Some fractions never terminate in binary: $0.1_{10} = 0.000110011\ldots_2$ (repeating). That is why `0.1 + 0.2` prints `0.30000000000000004` in most languages.
+
+### Integers
+
+With $n$ bits, **unsigned** integers range from $0$ to $2^n - 1$ (8 bits: 0 to 255).
+
+Signed representations, using −45 in 8 bits ($45 = 00101101_2$):
+
+| Method | Rule | −45 | 8-bit range |
+|---|---|---|---|
+| **Sign-magnitude** | MSB is the sign (1 = negative), rest is magnitude | `10101101` | −127 to +127 (two zeros) |
+| **1's complement** | Invert every bit | `11010010` | −127 to +127 (two zeros) |
+| **2's complement** | Invert every bit, then add 1 | `11010011` | **−128 to +127** (one zero) |
+
+**2's complement** is what every modern computer uses: one zero, and the same adder circuit handles addition and subtraction ($a - b = a + (-b)$). Its range with $n$ bits is $-2^{n-1}$ to $2^{n-1} - 1$ (16 bits: −32,768 to 32,767).
+
+**Overflow** happens when the true result doesn't fit. In 2's complement it occurs only when two numbers of the **same sign** are added and the result has the **opposite** sign: $100 + 50$ in 8 bits gives `10010110` = −106.
+
+### Floating point
+
+Real numbers are stored in scientific notation in binary: sign × mantissa × $2^{\text{exponent}}$. The **IEEE 754** standard:
+
+| Format | Sign | Exponent (bias) | Fraction (mantissa) |
+|---|---|---|---|
+| Single precision (32-bit, `float`) | 1 | 8 bits (127) | 23 bits |
+| Double precision (64-bit, `double`) | 1 | 11 bits (1023) | 52 bits |
+
+Example: $-6.75 = -110.11_2 = -1.1011_2 \times 2^2$. Sign 1, exponent $2 + 127 = 129$ = `10000001`, fraction `1011000…`, giving `C0D80000` in hex. The leading 1 before the binary point is implied, not stored.
+
+### Bitwise logic and shifts
+
+| Operation | Effect | Use |
+|---|---|---|
+| AND with a mask | Keeps bits where the mask is 1 | Extract bits: `10110110 AND 00001111` = `00000110` |
+| OR | Sets bits | Turn flags on |
+| XOR | Flips bits where the mask is 1; `x XOR x = 0` | Toggle, simple checksums, parity |
+| NOT | Inverts every bit | 1's complement |
+| **Logical left shift** by k | Shifts in 0s on the right; multiplies by $2^k$ (if no overflow) | 13 shifted left by 1 = 26 |
+| **Logical right shift** | Shifts in 0s on the left; unsigned divide by 2 | |
+| **Arithmetic right shift** | Copies the sign bit in from the left; signed divide by 2 | −12 (`11110100`) → −6 (`11111010`) |
+
+### Codes for text
+
+- **ASCII**: 7-bit code, **128** characters (0–31 and 127 are control characters). Key values: space = 32, `'0'` = 48, `'A'` = 65, `'a'` = 97. Upper and lower case differ by 32 (one bit), so `'a' - 'A'` = 32.
+- **Extended ASCII**: 8-bit, 256 characters; the upper 128 differ between code pages.
+- **EBCDIC**: IBM's 8-bit code for mainframes. **BCD**: each decimal digit in 4 bits (59 = `0101 1001`).
+- **Unicode**: one code point for every character of every script, written U+XXXX, from U+0000 to **U+10FFFF** (1,114,112 code points). Bengali uses the block U+0980–U+09FF (অ = U+0985).
+
+Unicode is a character set; **encodings** turn code points into bytes:
+
+| Encoding | Bytes per character | Notes |
+|---|---|---|
+| **UTF-8** | **1 to 4** | ASCII characters take 1 byte and are unchanged (backward compatible); dominant on the web |
+| UTF-16 | 2 or 4 | Used inside Windows, Java and JavaScript strings |
+| UTF-32 | Always 4 | Fixed width, wasteful |
+
+UTF-8 byte counts: U+0000–U+007F → 1 byte; U+0080–U+07FF → 2; U+0800–U+FFFF → 3 (Bengali, most CJK, €); U+10000 and above → 4 (emoji). অ is `E0 A6 85`; € is `E2 82 AC`; 😀 (U+1F600) is `F0 9F 98 80`.
+
+### Images and sound
+
+| | **Raster (bitmap)** | **Vector** |
+|---|---|---|
+| Stored as | Grid of pixels, each with a colour value | Shapes: lines, curves, fills described mathematically |
+| Scaling | Pixelates when enlarged | Scales without loss |
+| Best for | Photographs | Logos, icons, fonts, diagrams |
+| Formats | BMP, JPEG, PNG, GIF | SVG, EPS, AI |
+
+- **Colour depth**: bits per pixel. 1 bit → 2 colours, 8 bits → 256, **24 bits** (8 each for R, G, B) → 16,777,216 colours ("true colour").
+- Uncompressed image size = width × height × bits per pixel ÷ 8 bytes. 1920 × 1080 at 24-bit = 6,220,800 bytes (about 5.93 MiB).
+- **Sound** is digitized by **sampling**: size = sample rate × bit depth × channels × seconds ÷ 8. CD audio is 44.1 kHz, 16-bit, stereo = 1,411,200 bits/s.
+- **Compression**: **lossless** (ZIP, PNG, FLAC) restores the exact original; **lossy** (JPEG, MP3, MP4/H.264) discards detail people barely notice for much smaller files.

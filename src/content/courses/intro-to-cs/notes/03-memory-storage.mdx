@@ -1,0 +1,92 @@
+---
+title: Memory, storage and units
+order: 3
+---
+
+### The memory hierarchy
+
+<Mermaid code={`graph TD
+  R[Registers] --> C["Cache (L1, L2, L3)"]
+  C --> M["Main memory (RAM)"]
+  M --> S["Secondary storage (SSD, HDD)"]
+  S --> T["Tertiary / offline (tape, optical, cloud archive)"]`} caption="Going down: larger, cheaper per byte, slower" />
+
+Going down the hierarchy, capacity grows and cost per bit falls, but access time grows. Fast storage near the top holds what the CPU needs **now**; this works because programs show **locality of reference** (they reuse recent data and nearby addresses).
+
+| | Primary (main) memory | Secondary storage |
+|---|---|---|
+| Examples | RAM, ROM, cache | HDD, SSD, USB flash drive, optical discs, tape |
+| CPU access | **Directly** | Through I/O; data is loaded into RAM first |
+| Speed | Nanoseconds | Microseconds (SSD) to milliseconds (HDD) |
+| Volatile? | RAM yes, ROM no | No (non-volatile) |
+| Cost per GB | High | Low |
+
+**Volatile** memory loses its contents when power is off (RAM, cache, registers). **Non-volatile** keeps them (ROM, flash, disks).
+
+### RAM
+
+**Random access memory**: any location can be read or written in the same time, regardless of position (unlike tape, which is **sequential access**). It holds the OS, running programs and their data.
+
+| | SRAM (static) | DRAM (dynamic) |
+|---|---|---|
+| Cell | Flip-flop (about 6 transistors) | 1 transistor + 1 capacitor |
+| Refresh | Not needed while powered | **Must be refreshed** thousands of times a second (capacitors leak) |
+| Speed | Faster | Slower |
+| Density, cost | Low density, expensive | High density, cheap |
+| Used for | **Cache** | **Main memory** (DDR4, DDR5 SDRAM) |
+
+SDRAM is DRAM synchronized with the system clock; **DDR** (double data rate) transfers on both clock edges.
+
+### ROM family
+
+**Read-only memory** is non-volatile and stores firmware such as the BIOS/UEFI and the bootstrap loader.
+
+| Type | Written by | Erased by |
+|---|---|---|
+| **Mask ROM** | Manufacturer, during fabrication | Cannot be changed |
+| **PROM** | User, **once** (fuses blown with a programmer) | Cannot be erased |
+| **EPROM** | User | **Ultraviolet light** through a quartz window (whole chip) |
+| **EEPROM** | User | **Electrically**, byte by byte, in the circuit |
+| **Flash memory** | User | Electrically, in **blocks**; fast. Used in SSDs, USB drives, memory cards, phone storage |
+
+### Cache memory
+
+A small, fast SRAM between the CPU and RAM that keeps copies of recently used data. **L1** (smallest, fastest, per core, split into instruction and data caches), **L2** (per core), **L3** (larger, shared by all cores). A **cache hit** finds the data in the cache; a **miss** goes to the next level. Hit ratio = hits / total accesses.
+
+**Virtual memory** uses part of the disk as an extension of RAM, so programs larger than physical memory can run; the OS moves fixed-size **pages** between RAM and disk.
+
+### Units of storage
+
+- **Bit** (binary digit, 0 or 1) · **nibble** = 4 bits · **byte** = 8 bits · **word** = the CPU's natural unit (32 or 64 bits on modern CPUs).
+- Two conventions exist and exams use both, so read the question.
+
+| Decimal (SI) | Value | Binary (IEC) | Value |
+|---|---|---|---|
+| kilobyte (KB) | $10^3$ = 1,000 bytes | kibibyte (KiB) | $2^{10}$ = 1,024 bytes |
+| megabyte (MB) | $10^6$ | mebibyte (MiB) | $2^{20}$ = 1,048,576 |
+| gigabyte (GB) | $10^9$ | gibibyte (GiB) | $2^{30}$ = 1,073,741,824 |
+| terabyte (TB) | $10^{12}$ | tebibyte (TiB) | $2^{40}$ |
+| petabyte (PB) | $10^{15}$ | pebibyte (PiB) | $2^{50}$ |
+
+Order: bit, byte, KB, MB, GB, TB, PB, **EB** (exa), **ZB** (zetta), **YB** (yotta).
+
+<Callout type="warn" title="KB vs KiB">
+Traditional textbooks and many job exams say 1 KB = 1024 bytes; use that unless the question says otherwise. Disk makers use decimal (a "1 TB" disk holds $10^{12}$ bytes), while Windows reports binary units, so the disk appears as about **931 GB** (really GiB). Network speeds are always decimal and in **bits**: 100 Mbps = $10^8$ bits per second = 12.5 MB/s.
+</Callout>
+
+### Secondary storage
+
+**Hard disk drive (HDD)**: magnetic coating on spinning **platters**; a read/write head on an actuator arm floats above each surface.
+
+- Surface → concentric **tracks** → **sectors** (512 bytes or 4 KiB). The same track on all platters forms a **cylinder**.
+- Access time = **seek time** (move the head to the track) + **rotational latency** (wait for the sector; on average half a rotation) + **transfer time**.
+- At 7200 RPM one rotation takes 60/7200 s = 8.33 ms, so average rotational latency is 4.17 ms.
+- Cheap per GB, but mechanical: slow random access, sensitive to shock.
+
+**Solid-state drive (SSD)**: NAND **flash**, no moving parts. Much faster random access (no seek or rotation), silent, shock resistant, lower power; costs more per GB; flash cells endure a limited number of write/erase cycles. Interfaces: SATA (older, slower) and **NVMe** over PCIe (much faster).
+
+**Optical discs** (read by laser): CD about 700 MB, DVD 4.7 GB (single layer), Blu-ray 25 GB per layer (uses a blue-violet laser with a shorter wavelength, so pits are smaller). ROM = factory-pressed, R = write once, RW = rewritable.
+
+**Magnetic tape**: sequential access, very cheap, long-lived; still used for backups and archives.
+
+**Cloud storage**: data stored on a provider's servers and accessed over the Internet (Google Drive, OneDrive, S3).
