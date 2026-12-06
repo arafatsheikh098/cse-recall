@@ -1,0 +1,57 @@
+---
+summary: How programs improve with experience. Concept learning and inductive bias, decision trees, model evaluation, learning theory (PAC, VC dimension), rule learning, linear and logistic regression, neural networks and backpropagation, support vector machines and kernels, Bayesian learning, nearest neighbours, text classification, clustering (k-means, hierarchical, EM) and dimensionality reduction (PCA, LDA). Exams love entropy and information gain, candidate elimination, naive Bayes, perceptron and backpropagation steps, k-means traces, confusion-matrix metrics and PCA.
+prereqs:
+  - Linear Algebra (vectors, matrices, eigenvalues)
+  - Probability & Statistics (Bayes' rule, distributions, hypothesis tests)
+  - Calculus (derivatives, chain rule, gradients)
+  - Artificial Intelligence (search, hypothesis spaces) is helpful
+focus:
+  - Supervised vs unsupervised learning; the train/validation/test workflow
+  - Find-S, version spaces, candidate elimination and inductive bias
+  - ID3 with entropy and information gain; overfitting and pruning; random forests and boosting
+  - Accuracy, precision, recall, F1, ROC; cross-validation, bootstrap, confidence intervals, paired tests
+  - Bias-variance trade-off and regularization
+  - PAC sample complexity and VC dimension
+  - Linear and logistic regression, gradient descent
+  - Perceptron, multilayer networks and backpropagation
+  - SVMs, margins, support vectors and kernels
+  - Naive Bayes, generative vs discriminative models
+  - k-NN, TF-IDF and cosine similarity, Rocchio
+  - k-means, hierarchical clustering, EM; PCA and LDA
+pitfalls:
+  - mistake: Evaluating on the training data (or tuning hyperparameters on the test set).
+    fix: |-
+      Training accuracy measures memorization. Hold out a test set you touch **once**; tune on a separate validation set or with cross-validation inside the training data.
+  - mistake: Reporting accuracy on imbalanced data.
+    fix: With 1 % fraud, predicting "never fraud" is 99 % accurate and useless. Report precision, recall, F1, PR or ROC curves, and the confusion matrix.
+  - mistake: Leaking information from the test set into preprocessing.
+    fix: Fit scalers, imputers, feature selection and PCA on the training folds only, then apply them to validation and test data (use a pipeline).
+  - mistake: Thinking a deeper tree or bigger network is always better.
+    fix: More capacity lowers bias but raises variance. Watch validation error, and use pruning, regularization, dropout, early stopping or more data.
+  - mistake: Using k-means without scaling features or with a single random start.
+    fix: K-means uses Euclidean distance, so a feature in thousands swamps one in units. Standardize first and run several initializations (k-means++), keeping the lowest within-cluster sum of squares.
+  - mistake: Forgetting that a single perceptron can't learn XOR.
+    fix: A perceptron draws one straight line (hyperplane); XOR isn't linearly separable. A hidden layer (multilayer network) or a nonlinear kernel is needed.
+  - mistake: Choosing the attribute with the most values because it has the highest information gain.
+    fix: Gain favours many-valued attributes (a unique ID splits perfectly and generalizes not at all). Use gain ratio (C4.5) or Gini with care, and drop identifier-like features.
+  - mistake: Applying PCA without centring (and usually scaling) the data.
+    fix: PCA finds directions of maximum variance around the mean; uncentred data gives a first component pointing at the mean, and unscaled data lets large-unit features dominate.
+---
+
+## Why this course matters
+
+Machine learning is now how most software handles perception, ranking, recommendation, fraud detection and language. Even when a team uses pre-trained models, someone must frame the problem, choose features and metrics, avoid leakage, and tell whether a model is actually better. Interviews ask you to explain bias and variance, overfitting, precision vs recall, how a decision tree chooses splits, how backpropagation works, why naive Bayes is naive, and how k-means and PCA behave. Job exams ask entropy, Bayes, k-means and confusion-matrix numericals.
+
+<Mermaid code={`graph LR
+  D[Data] --> F[Features and representation]
+  F --> M{Learning task}
+  M -->|labelled| S["Supervised: trees, linear models, NNs, SVMs, Bayes, k-NN"]
+  M -->|unlabelled| U["Unsupervised: clustering, PCA"]
+  S --> E["Evaluation: CV, metrics, tests"]
+  U --> E
+  E -->|tune, iterate| F
+  T["Theory: PAC, VC, bias-variance"] -.-> S`} caption="The learning workflow and where each topic fits" />
+
+The Artificial Intelligence course covers search and logic; the NLP and Computer Vision courses apply these methods to text and images.
+
+Every number in this course (entropies and gains, version-space boundaries, naive Bayes scores, metrics and intervals, PAC bounds, regression fits, perceptron and backpropagation steps, SVM margins, k-NN votes, TF-IDF and cosine values, k-means and clustering traces, PCA and LDA results) was computed by script, mostly with NumPy, SciPy and scikit-learn.
