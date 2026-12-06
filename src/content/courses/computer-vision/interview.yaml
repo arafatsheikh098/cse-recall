@@ -1,0 +1,153 @@
+questions:
+  - q: How would you build a panorama stitcher?
+    a: |-
+      1. **Detect and describe** features in each image (SIFT, or ORB for speed).
+      2. **Match** descriptors between overlapping images with nearest-neighbour search and Lowe's ratio test.
+      3. **Estimate a homography** with RANSAC (4-point samples, count matches that map within a few pixels, refine on inliers). A homography is right because a camera rotating about its centre (or a distant scene) relates images projectively.
+      4. For many images, choose a reference, chain or jointly optimize homographies (**bundle adjustment** on rotations and focal lengths), and project onto a cylinder or sphere for wide panoramas.
+      5. **Warp** images into the panorama and **blend**: exposure compensation, then seam finding and multi-band (Laplacian pyramid) blending so seams and brightness differences disappear.
+
+      Failure modes: translation with nearby objects (parallax breaks the homography assumption, causing ghosting), moving people, textureless sky.
+    followUp: |-
+      Why does RANSAC matter here? (Feature matching produces many wrong matches; least squares on all of them would give a badly wrong homography, while RANSAC finds the consistent majority.)
+    tags: [features, fitting]
+
+  - q: Explain the pinhole camera model and the intrinsic and extrinsic parameters.
+    a: |-
+      A pinhole camera projects a 3-D point through a single centre onto the image plane: x = fX/Z, y = fY/Z, so far objects look smaller and depth is lost. In homogeneous coordinates the whole mapping is linear: $\tilde x = K[R \mid t]\tilde X$, followed by dividing by the third coordinate.
+      - **Extrinsics** (R, t): where the camera is and where it points in the world, 6 degrees of freedom; they change whenever the camera moves.
+      - **Intrinsics** K: focal length in pixels ($f_x$, $f_y$), principal point ($c_x$, $c_y$), skew; plus lens distortion coefficients. Properties of the camera itself.
+
+      Calibration (Zhang's checkerboard method) estimates K and distortion by minimizing reprojection error; pose estimation (PnP) recovers R and t from known 3-D points.
+    followUp: |-
+      How would you get the 3-D ray for a pixel? (Undistort it, then compute $K^{-1}(u, v, 1)^\top$ in camera coordinates and rotate it into the world with $R^\top$; the ray starts at the camera centre $-R^\top t$.)
+    tags: [camera]
+
+  - q: How does stereo vision estimate depth, and what limits its accuracy?
+    a: |-
+      Two calibrated cameras a known baseline B apart see a point at slightly different horizontal positions. After **rectification** (epipolar lines made horizontal), matching is a 1-D search along each row; the shift is the **disparity** d, and depth is $Z = fB/d$.
+
+      Limits:
+      - **Range**: depth error grows with the square of distance, $\Delta Z \approx Z^2\Delta d/(fB)$; distant objects have tiny disparities.
+      - **Matching failures**: textureless surfaces, repetitive patterns, reflections, and occlusions (regions visible in only one camera).
+      - **Calibration errors** shift every depth.
+
+      Improvements: wider baseline or longer focal length (but more occlusion and harder matching), sub-pixel disparity, semi-global matching or learned stereo networks, and active sensing (projected texture, structured light, time of flight, LiDAR).
+    followUp: |-
+      Why do stereo cameras on cars use wide baselines? (To keep depth error acceptable at tens of metres: error scales as 1/B for a given distance.)
+    tags: [stereo]
+
+  - q: What is epipolar geometry, and what are the essential and fundamental matrices?
+    a: |-
+      For two views, a point in image 1 and the two camera centres define a plane; the match in image 2 must lie on that plane's intersection with image 2, the **epipolar line**. So correspondence search is 1-D.
+
+      Algebraically, corresponding points satisfy $x'^\top F x = 0$. The **fundamental matrix** F (3 × 3, rank 2, 7 DOF) works directly in pixel coordinates and can be estimated from 8 (or 7) matches without calibration. The **essential matrix** $E = [t]_\times R$ (5 DOF) works in normalized coordinates of calibrated cameras, $F = K'^{-\top}EK^{-1}$, and decomposes into the relative rotation and the translation direction (four solutions; the right one puts points in front of both cameras).
+
+      They're estimated with RANSAC on feature matches, and they're the first step of structure from motion and visual odometry.
+    followUp: |-
+      Why can't the translation's length be recovered from E? (Scaling the whole scene and the baseline together gives identical images; E is defined only up to scale.)
+    tags: [stereo]
+
+  - q: Explain RANSAC and how you'd choose its parameters.
+    a: |-
+      RANSAC fits a model despite outliers: repeatedly pick the minimum number of points needed (s), fit the model, count inliers within a distance threshold t, keep the best hypothesis, then refit on its inliers with least squares.
+
+      Parameters:
+      - **s**: the model's minimal sample (2 for a line, 4 for a homography, 5–8 for E or F). Smaller is much better.
+      - **t**: from the expected noise, e.g. 2–3 pixels (or a chi-square bound for Gaussian noise).
+      - **N iterations**: $N = \log(1 - p)/\log(1 - w^s)$ for confidence p and inlier ratio w. With p = 0.99 and w = 0.5: 17 for a line, 72 for a homography, 1,177 for the 8-point F. Since w is unknown, update N adaptively from the best inlier ratio found so far.
+
+      Variants improve speed (PROSAC orders matches by quality), accuracy (MSAC, LO-RANSAC) and degeneracy handling.
+    followUp: |-
+      What happens when the inlier ratio drops to 10 % for a homography? (w⁴ = 10⁻⁴, so about 46,000 iterations for 99 % confidence; you'd need better matches or a smaller minimal model.)
+    tags: [fitting]
+
+  - q: Harris corners vs SIFT vs ORB. Which would you use and why?
+    a: |-
+      - **Harris** (or Shi-Tomasi) finds corners from the structure tensor: precise and fast, rotation invariant but **not scale invariant**, and it has no descriptor. Good for tracking between consecutive frames (KLT).
+      - **SIFT** detects DoG extrema across scale, assigns an orientation and builds a 128-D gradient-histogram descriptor. Invariant to scale and rotation, robust to lighting and moderate viewpoint change. Accurate but slower; the standard for structure from motion and panoramas.
+      - **ORB** combines FAST corners across a pyramid with an orientation and a 256-bit rotated BRIEF descriptor, matched by Hamming distance. Roughly two orders of magnitude faster than SIFT; good for real-time SLAM and mobile AR, less robust to large viewpoint changes.
+
+      Choose by the task: tracking small motions → Shi-Tomasi + KLT; real-time on a device → ORB; offline accuracy → SIFT (or learned features like SuperPoint for hard cases).
+    followUp: |-
+      Why are binary descriptors fast to match? (Distance is XOR plus a popcount instruction, and they're compact in memory.)
+    tags: [features]
+
+  - q: What is optical flow, and how does Lucas-Kanade compute it?
+    a: |-
+      Optical flow is the apparent 2-D motion of each pixel between frames. Assuming a point keeps its brightness and moves a small amount gives one equation per pixel, $I_x u + I_y v + I_t = 0$, but two unknowns: only motion along the gradient is observable (the **aperture problem**).
+
+      **Lucas-Kanade** assumes the flow is constant within a small window, giving one equation per pixel in the window, and solves the least-squares system whose matrix is the structure tensor $\sum[\nabla I \nabla I^\top]$. It's solvable only where gradients vary in two directions (corners), which is why it's applied at good features. For large motions use an image pyramid (coarse to fine).
+
+      Dense alternatives: Horn-Schunck (global smoothness), and deep networks (RAFT) that handle large displacements and occlusions.
+    followUp: |-
+      Where is optical flow used? (Video stabilization, frame interpolation, action recognition, visual odometry, tracking and motion segmentation.)
+    tags: [motion]
+
+  - q: How would you track multiple people in a video?
+    a: |-
+      **Tracking by detection**:
+      1. Run a person detector on every frame (YOLO, Faster R-CNN).
+      2. Keep a **track** per person with a **Kalman filter** (state: box position, size and velocity) to predict where each will be.
+      3. **Associate** detections with predicted tracks by solving an assignment problem with the **Hungarian algorithm**, using IoU and, for robustness, appearance embeddings from a re-identification network (DeepSORT); add motion gating.
+      4. Update matched tracks; start tentative tracks for unmatched detections and confirm them after a few frames; delete tracks unmatched for too long.
+
+      Challenges: occlusions and crossings (identity switches), missed detections, crowded scenes, camera motion. Metrics: MOTA, IDF1, HOTA.
+    followUp: |-
+      Why use a Kalman filter rather than just the last detection? (It smooths noisy boxes, estimates velocity to predict through short occlusions, and narrows where to look, which reduces wrong associations.)
+    tags: [motion]
+
+  - q: Explain the Kalman filter intuitively.
+    a: |-
+      It tracks a quantity (like position and velocity) when both your motion model and your sensor are noisy. Each step:
+      - **Predict**: move the estimate forward with the motion model; its uncertainty grows (add process noise Q).
+      - **Update**: compare the prediction with the new measurement. The **Kalman gain** decides how far to move toward the measurement: near 1 if the prediction is very uncertain relative to the sensor noise R, near 0 if the sensor is noisy. Uncertainty then shrinks.
+
+      With linear models and Gaussian noise it's the optimal estimator, and it only keeps a mean and covariance, so it's cheap. For nonlinear models use the extended or unscented Kalman filter; for multi-modal beliefs, a particle filter.
+    followUp: |-
+      What happens if you set R too small? (The filter trusts measurements too much, so estimates jump with every noisy detection; too large and it lags behind real motion.)
+    tags: [motion]
+
+  - q: How did object detection evolve from Viola-Jones to YOLO?
+    a: |-
+      - **Viola-Jones** (2001): Haar features, integral images, AdaBoost and a cascade over sliding windows: real-time faces, limited to rigid frontal objects.
+      - **HOG + SVM** (2005) and **deformable part models** (2008): gradient-histogram features with parts, sliding windows across scales; strong for pedestrians and general objects.
+      - **R-CNN** (2014): CNN features on ~2,000 region proposals → **Fast R-CNN** (shared convolutional features, RoI pooling) → **Faster R-CNN** (learned region proposal network), all two-stage.
+      - **One-stage** detectors (YOLO, SSD, RetinaNet with focal loss): predict boxes and classes densely in one pass, real-time.
+      - **Anchor-free** and **transformer** detectors (FCOS, CenterNet, DETR) simplify further; open-vocabulary detectors take text prompts.
+
+      Throughout: non-maximum suppression (except DETR), IoU-based matching and mAP for evaluation.
+    followUp: |-
+      Why did sliding windows become impractical with CNNs? (Running a deep network on tens of thousands of windows is far too slow; sharing computation over a feature map and predicting boxes directly solved it.)
+    tags: [recognition]
+
+  - q: What is IoU, and how is mAP computed for an object detector?
+    a: |-
+      **IoU** = area of overlap / area of union of a predicted and a ground-truth box. A prediction is a **true positive** if its IoU with an unmatched ground-truth box of the same class exceeds a threshold (0.5 for PASCAL VOC); otherwise it's a false positive; unmatched ground truths are false negatives.
+
+      For each class: sort detections by confidence, compute precision and recall as you go down the list, make precision monotonically decreasing (interpolation), and take the area under the precision-recall curve: **average precision**. **mAP** averages AP over classes; COCO additionally averages over IoU thresholds from 0.5 to 0.95, rewarding precise localization.
+    followUp: |-
+      Detections TP, TP, FP, TP, FP with 3 ground-truth objects: what's AP? (Precision is 1.0 up to recall 0.67 and 0.75 at recall 1.0, so AP ≈ 0.667 + 0.333 × 0.75 = 0.917.)
+    tags: [recognition]
+
+  - q: What is the bag-of-visual-words model, and what replaced it?
+    a: |-
+      Inspired by text retrieval: extract many local descriptors (SIFT) from training images, cluster them with k-means into a **visual vocabulary**, and represent each image by the histogram of its features' nearest words. Classify with an SVM (histogram-intersection or χ² kernels) or retrieve images with TF-IDF weighting and an inverted index. **Spatial pyramids** add rough layout; VLAD and Fisher vectors encode residuals to the centres for more accuracy.
+
+      It's robust to clutter and occlusion but throws away geometry and depends on hand-designed descriptors. **CNNs** replaced it from 2012: they learn hierarchical features end to end and are far more accurate. The idea survives in image retrieval with learned descriptors and in visual-word tokenization for some generative models.
+    followUp: |-
+      How does an inverted index speed up retrieval? (It lists, for each visual word, the images containing it, so a query only touches images sharing its words instead of scanning the whole database.)
+    tags: [recognition]
+
+  - q: How would you recognize human actions in video?
+    a: |-
+      Options, roughly in historical order:
+      - **Motion templates**: motion energy and motion history images classified by shape moments: fast but view-dependent.
+      - **Local space-time features**: dense trajectories described by HOG, HOF and MBH, encoded with bag of words or Fisher vectors, classified by an SVM.
+      - **Pose-based**: estimate skeletons (OpenPose) per frame and classify joint trajectories with RNNs or graph convolutional networks; robust to clothing and background, good for fitness and gesture apps.
+      - **Deep video models**: two-stream networks (RGB + optical flow), 3-D CNNs (I3D, pre-trained on Kinetics), or video transformers.
+
+      In practice I'd fine-tune a pre-trained video model on the target actions, or use a pose-based model when data are scarce or privacy matters, and evaluate on clips from the deployment cameras.
+    followUp: |-
+      Why include optical flow when the network already sees RGB frames? (Appearance often reveals the scene rather than the motion; flow captures movement explicitly, and two-stream fusion substantially improves accuracy.)
+    tags: [human-motion]
