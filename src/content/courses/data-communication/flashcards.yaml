@@ -1,0 +1,229 @@
+cards:
+  - q: What are the five components of a data communication system?
+    a: |-
+      Message, sender, receiver, transmission medium and protocol.
+    tags: [fundamentals]
+  - q: What three things does a protocol define?
+    a: |-
+      Syntax (the format of the data), semantics (the meaning of each field and the action it triggers) and timing (when to send and how fast).
+    tags: [fundamentals]
+  - q: Simplex vs half duplex vs full duplex?
+    a: |-
+      Simplex is one direction only (keyboard, broadcast TV). Half duplex is both directions but one at a time (walkie-talkie). Full duplex is both directions at once (telephone, switched Ethernet).
+    tags: [fundamentals]
+  - q: Asynchronous vs synchronous serial transmission?
+    a: |-
+      Asynchronous sends one byte at a time framed by a start bit (0) and stop bit (1), with random gaps between bytes; high overhead. Synchronous sends a continuous stream of frames with the receiver's clock locked to the sender's; low overhead.
+    tags: [fundamentals]
+  - q: What is the efficiency of 8N1 asynchronous framing?
+    a: |-
+      8 data bits out of 10 transmitted (1 start, 8 data, 1 stop) = 80 %.
+    tags: [fundamentals]
+  - q: DTE vs DCE?
+    a: |-
+      DTE (data terminal equipment) produces or consumes data, such as a computer. DCE (data circuit-terminating equipment) converts it into signals for the network, such as a modem.
+    tags: [fundamentals]
+  - q: What are the three parameters of a sine wave?
+    a: |-
+      Peak amplitude, frequency (cycles per second, the inverse of the period) and phase (position relative to time 0).
+    tags: [signals]
+  - q: What is the bandwidth of a composite signal?
+    a: |-
+      The difference between its highest and lowest frequency components. A signal with components from 100 Hz to 900 Hz has bandwidth 800 Hz.
+    tags: [signals]
+  - q: Periodic vs nonperiodic composite signal in the frequency domain?
+    a: |-
+      A periodic composite signal has discrete frequencies (fundamental and harmonics); a nonperiodic one has a continuous range of frequencies.
+    tags: [signals]
+  - q: Why does a digital signal have infinite bandwidth?
+    a: |-
+      Its instant level changes need infinitely many harmonics to represent exactly. A real channel passes only some of them, which rounds the edges.
+    tags: [signals]
+  - q: Bit rate vs baud rate?
+    a: |-
+      Bit rate is bits per second; baud rate is signal elements per second. Bit rate = baud × bits per element. Bandwidth depends on the baud rate.
+    tags: [signals]
+  - q: Baseband vs broadband transmission?
+    a: |-
+      Baseband sends the digital signal directly and needs a low-pass channel. Broadband modulates it onto a carrier to fit a band-pass channel.
+    tags: [signals]
+  - q: What causes attenuation, distortion and noise?
+    a: |-
+      Attenuation is energy loss in the medium. Distortion is a change of shape because frequency components travel at different speeds. Noise is unwanted energy added by thermal motion, induction, crosstalk or impulses.
+    tags: [impairments]
+  - q: What is −3 dB and why do engineers use decibels?
+    a: |-
+      −3 dB means the power has halved. Decibels turn multiplication of gains and losses into addition, so a path's total is just the sum of each stage in dB.
+    tags: [impairments]
+  - q: Convert SNR_dB = 30 to a ratio.
+    a: |-
+      $10^{30/10} = 1000$.
+    tags: [impairments]
+  - q: State Nyquist's bit-rate formula and when it applies.
+    a: |-
+      $\text{BitRate} = 2B\log_2 L$ for a noiseless channel of bandwidth B with L signal levels.
+    tags: [capacity]
+  - q: State Shannon's capacity formula.
+    a: |-
+      $C = B\log_2(1 + \text{SNR})$, the maximum error-free rate of a noisy channel, with SNR as a power ratio (not dB).
+    tags: [capacity]
+  - q: Capacity of a 3 kHz phone line with SNR 3162 (35 dB)?
+    a: |-
+      $3000\log_2 3163 \approx 34.9$ kbps.
+    tags: [capacity]
+  - q: What are the desirable properties of a line code?
+    a: |-
+      No DC component, no baseline wandering, self-synchronization (enough transitions), low bandwidth, and ideally some built-in error detection.
+    tags: [line-coding]
+  - q: How does NRZ-I encode bits?
+    a: |-
+      A 1 inverts the level at the start of the bit; a 0 leaves it unchanged. Long runs of 1s are fine, long runs of 0s lose sync.
+    tags: [line-coding]
+  - q: How does Manchester encoding work (IEEE 802.3 convention)?
+    a: |-
+      Every bit has a mid-bit transition: 0 is high-to-low, 1 is low-to-high. The transition gives the clock, so it's self-synchronizing with no DC, but it needs about twice the bandwidth of NRZ.
+    tags: [line-coding]
+  - q: How does differential Manchester differ from Manchester?
+    a: |-
+      It always has a mid-bit transition for clocking, and encodes the bit by the presence (0) or absence (1) of a transition at the start of the bit. It's polarity-independent.
+    tags: [line-coding]
+  - q: How does AMI encode bits, and what is its weakness?
+    a: |-
+      0 is zero volts; each 1 alternates between +V and −V, so there's no DC. Long runs of 0s give no transitions and lose synchronization (fixed by B8ZS or HDB3).
+    tags: [line-coding]
+  - q: What does 4B/5B guarantee and what does it cost?
+    a: |-
+      No 5-bit code has more than one leading 0 or two trailing 0s, so the output never has more than three 0s in a row (safe for NRZ-I). It costs 25 % extra bit rate (100 Mbps → 125 Mbps).
+    tags: [line-coding]
+  - q: B8ZS substitution rule?
+    a: |-
+      Eight consecutive zeros become 000VB0VB, where V repeats the polarity of the previous pulse (a bipolar violation) and B follows normal alternation.
+    tags: [line-coding]
+  - q: HDB3 substitution rule?
+    a: |-
+      Four consecutive zeros become 000V if the number of nonzero pulses since the last substitution is odd, or B00V if it's even, so successive violations alternate in polarity.
+    tags: [line-coding]
+  - q: What are the three steps of PCM?
+    a: |-
+      Sampling (PAM), quantization (round to one of L levels) and encoding (each level becomes $n = \log_2 L$ bits).
+    tags: [pcm]
+  - q: State the Nyquist sampling theorem.
+    a: |-
+      A signal with no frequencies above $f_{max}$ can be reconstructed if sampled at $f_s \ge 2f_{max}$. Sampling slower causes aliasing.
+    tags: [pcm]
+  - q: Formula for SNQR in PCM?
+    a: |-
+      $\text{SNQR}_{dB} = 6.02n + 1.76$ for n bits per sample: about 6 dB per extra bit.
+    tags: [pcm]
+  - q: Why is digital telephone voice 64 kbps?
+    a: |-
+      Voice is limited to 4 kHz, so it's sampled at 8000 samples/s, with 8 bits per sample: 8000 × 8 = 64 kbps.
+    tags: [pcm]
+  - q: What is companding?
+    a: |-
+      Nonuniform quantization: compress the signal before uniform quantizing and expand after, so quiet signals get finer steps. μ-law in North America and Japan, A-law in Europe.
+    tags: [pcm]
+  - q: Slope overload vs granular noise in delta modulation?
+    a: |-
+      Slope overload: the signal changes faster than one step δ per sample, so the staircase lags (δ too small). Granular noise: on a flat signal the staircase oscillates by δ (δ too large). Adaptive DM varies δ.
+    tags: [pcm]
+  - q: ASK vs FSK vs PSK?
+    a: |-
+      They vary the carrier's amplitude, frequency or phase respectively. ASK is noise-sensitive; FSK is robust but uses more bandwidth; PSK has ASK's bandwidth with much better noise immunity.
+    tags: [modulation]
+  - q: What is QAM?
+    a: |-
+      Quadrature amplitude modulation varies both amplitude and phase (two carriers 90° apart). M-QAM carries $\log_2 M$ bits per symbol; 16-QAM carries 4.
+    tags: [modulation]
+  - q: What does a constellation diagram show?
+    a: |-
+      Each signal element as a point: distance from the origin is amplitude, angle is phase; axes are the in-phase and quadrature components.
+    tags: [modulation]
+  - q: Bandwidth of AM and FM?
+    a: |-
+      AM: $2B$ (twice the audio bandwidth). FM: $2(1 + \beta)B$ by Carson's rule, where β is the modulation index.
+    tags: [modulation]
+  - q: FDM vs TDM?
+    a: |-
+      FDM gives each channel its own frequency band all the time (analog, guard bands). TDM gives each channel the whole bandwidth in turn, in time slots (digital).
+    tags: [multiplexing]
+  - q: Synchronous vs statistical TDM?
+    a: |-
+      Synchronous TDM gives every input a fixed slot in every frame, wasting slots when idle. Statistical TDM assigns slots dynamically to inputs with data, so each slot carries an address.
+    tags: [multiplexing]
+  - q: How is the T-1 rate of 1.544 Mbps derived?
+    a: |-
+      24 channels × 8 bits + 1 framing bit = 193 bits per frame, × 8000 frames/s = 1.544 Mbps.
+    tags: [multiplexing]
+  - q: What is WDM?
+    a: |-
+      Wavelength-division multiplexing: FDM for light, sending several wavelengths on one fibre. DWDM packs dozens to over a hundred.
+    tags: [multiplexing]
+  - q: FHSS vs DSSS?
+    a: |-
+      FHSS hops the carrier among many frequencies in a pseudorandom pattern. DSSS replaces each bit with n chips of a spreading code, widening the bandwidth n times.
+    tags: [spread-spectrum]
+  - q: How does a CDMA receiver extract one station's data?
+    a: |-
+      It takes the inner product of the combined signal with that station's code and divides by the code length. Orthogonal codes make the other stations' contributions sum to 0.
+    tags: [spread-spectrum]
+  - q: Why is fibre better than copper for long distances?
+    a: |-
+      Much higher bandwidth, much lower attenuation (about 0.2 dB/km at 1550 nm), immunity to electromagnetic interference, and it's light and hard to tap.
+    tags: [media]
+  - q: Single-mode vs multimode fibre?
+    a: |-
+      Single-mode has a tiny core (about 9 µm) carrying one path, so almost no modal dispersion and long reach. Multimode has a wide core with many paths, so dispersion limits distance; graded-index reduces it.
+    tags: [media]
+  - q: Why are the wires in twisted pair twisted?
+    a: |-
+      Both wires pick up nearly the same interference, which cancels when the receiver reads the difference; twisting also reduces crosstalk between pairs.
+    tags: [media]
+  - q: GEO satellite altitude and delay?
+    a: |-
+      About 35,786 km above the equator, orbiting once per 24 h. Ground to satellite to ground takes about 240 ms.
+    tags: [media]
+  - q: Circuit switching vs packet switching?
+    a: |-
+      Circuit switching reserves a dedicated path for the whole session (setup, transfer, teardown): constant delay but wasted capacity when idle. Packet switching shares links per packet: efficient for bursty data, with variable delay.
+    tags: [switching]
+  - q: Datagram vs virtual circuit?
+    a: |-
+      Datagram: no setup, full address in each packet, independent routes, possible reordering (IP). Virtual circuit: setup phase, short VCI per packet, fixed route, in-order delivery (ATM, Frame Relay, MPLS).
+    tags: [switching]
+  - q: Crossbar crosspoints and the Clos nonblocking condition?
+    a: |-
+      An n × m crossbar needs n × m crosspoints. A three-stage Clos switch is nonblocking if the number of middle-stage switches $k \ge 2n - 1$.
+    tags: [switching]
+  - q: What is an ATM cell?
+    a: |-
+      A fixed 53-byte unit: 5-byte header and 48-byte payload. Fixed small cells allow fast hardware switching and low voice delay.
+    tags: [switching]
+  - q: Relation between minimum Hamming distance and error detection/correction?
+    a: |-
+      To detect s errors, $d_{min} \ge s + 1$. To correct t errors, $d_{min} \ge 2t + 1$.
+    tags: [error-control]
+  - q: How do you compute a CRC?
+    a: |-
+      Append r zeros (r = degree of the generator) to the data, divide by the generator with XOR (mod-2) division, and append the r-bit remainder. The receiver accepts if dividing the frame leaves remainder 0.
+    tags: [error-control]
+  - q: Which errors does a CRC with an r-degree generator always detect?
+    a: |-
+      All single-bit errors, all bursts of length ≤ r, and all odd numbers of errors if the generator has the factor (x + 1).
+    tags: [error-control]
+  - q: How is the Internet checksum computed?
+    a: |-
+      Add the 16-bit words with one's-complement arithmetic (wrap carries back in) and complement the result. The receiver sums everything including the checksum; the complement must be 0.
+    tags: [error-control]
+  - q: How many parity bits does a Hamming code need for m data bits?
+    a: |-
+      The smallest r with $2^r \ge m + r + 1$. 4 data bits need 3; 7 or 8 need 4.
+    tags: [error-control]
+  - q: How does a Hamming code locate the error?
+    a: |-
+      The failing parity checks form the syndrome, which is the binary position of the flipped bit. Syndrome 0 means no error.
+    tags: [error-control]
+  - q: Stop-and-wait efficiency formula?
+    a: |-
+      $1/(1 + 2a)$ where $a = T_p/T_t$. A window of $1 + 2a$ frames is needed to keep the link fully busy.
+    tags: [error-control]
