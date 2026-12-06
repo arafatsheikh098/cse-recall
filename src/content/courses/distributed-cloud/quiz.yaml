@@ -1,0 +1,448 @@
+questions:
+  - q: Which transparency hides that a resource may move to another location while it is in use?
+    options: ['Migration', 'Relocation', 'Replication', 'Location']
+    answer: 1
+    explanation: |-
+      Relocation transparency covers movement **during use** (a mobile device keeps its connections). Migration transparency only hides that a resource may have moved; location transparency hides where it is at all.
+    difficulty: easy
+    tags: [basics]
+
+  - q: Which RPC semantics is safe only if the remote operation is idempotent?
+    options: ['At-least-once', 'Exactly-once with deduplication', 'Maybe (best effort)', 'At-most-once']
+    answer: 0
+    explanation: |-
+      At-least-once keeps retrying, so the operation may execute several times. That's harmless only if repeating it has the same effect as doing it once.
+    difficulty: easy
+    tags: [communication]
+
+  - q: Email and message queues are examples of which kind of communication?
+    options: ['Persistent and asynchronous', 'Transient and synchronous', 'Transient and asynchronous', 'Persistent and synchronous at delivery']
+    answer: 0
+    explanation: |-
+      The middleware stores the message until the receiver fetches it (persistent), and the sender carries on immediately (asynchronous).
+    difficulty: easy
+    tags: [communication]
+
+  - q: Migrating code together with its execution state so it resumes where it stopped is called
+    options: ['Strong mobility', 'Weak mobility', 'Receiver-initiated migration', 'Remote cloning']
+    answer: 0
+    explanation: |-
+      Strong mobility moves code and execution state (D'Agents). Weak mobility moves only the code, which restarts from the beginning.
+    difficulty: easy
+    tags: [processes]
+
+  - q: In a Chord ring with $m = 5$, finger 4 of node 1 points to
+    options: ['succ(8)', 'succ(9)', 'succ(5)', 'succ(17)']
+    answer: 1
+    explanation: |-
+      Finger $i$ = succ$(n + 2^{i-1})$ = succ$(1 + 2^3)$ = succ(9).
+    difficulty: medium
+    tags: [naming]
+
+  - q: A client sends a request at 200 ms and receives the reply at 260 ms; the server's time in the reply is 1000 ms. Using Cristian's algorithm, the client sets its clock to
+    options: ['1015 ms', '1030 ms', '1060 ms', '1000 ms']
+    answer: 1
+    explanation: |-
+      Half the round trip, $(260 - 200)/2 = 30$ ms, is added to the server's time: $1000 + 30 = 1030$ ms.
+    difficulty: easy
+    tags: [time]
+
+  - q: Berkeley algorithm, the daemon reads 10:00, A reads 10:10 and B reads 9:56. What adjustment does A receive?
+    options: ['−2 minutes', '−8 minutes', '+8 minutes', '−10 minutes']
+    answer: 1
+    explanation: |-
+      Offsets 0, +10, −4 average to +2, so the agreed time is 10:02. A must go from 10:10 to 10:02: −8 minutes (applied by slowing its clock).
+    difficulty: medium
+    tags: [time]
+
+  - q: NTP timestamps are T1 = 0, T2 = 50, T3 = 52, T4 = 10 (ms). What is the estimated offset of the server?
+    options: ['8 ms', '42 ms', '46 ms', '50 ms']
+    answer: 2
+    explanation: |-
+      $\theta = ((50 - 0) + (52 - 10))/2 = (50 + 42)/2 = 46$ ms. The round-trip delay is $(10 - 0) - (52 - 50) = 8$ ms.
+    difficulty: medium
+    tags: [time]
+
+  - q: Process P has Lamport clock 7 and receives a message stamped 12. What is P's clock after the receive event?
+    options: ['12', '13', '8', '20']
+    answer: 1
+    explanation: |-
+      $L = \max(7, 12) + 1 = 13$.
+    difficulty: easy
+    tags: [time]
+
+  - q: If $L(a) \lt L(b)$ for Lamport timestamps, what can you conclude?
+    options: ['Nothing definite: b did not happen before a, but they may be concurrent', 'a happened before b', 'a and b are concurrent', 'a and b are on the same process']
+    answer: 0
+    explanation: |-
+      Lamport clocks guarantee only $a \to b \Rightarrow L(a) \lt L(b)$. The converse fails. You can conclude $b \not\to a$ (otherwise $L(b) \lt L(a)$), but a and b may be concurrent.
+    difficulty: medium
+    tags: [time]
+
+  - q: Two events have vector timestamps (2,1,0) and (1,2,0). They are
+    options: ['Ordered, the first happened before the second', 'Identical events', 'Concurrent', 'Ordered, the second happened before the first']
+    answer: 2
+    explanation: |-
+      Neither vector is ≤ the other component-wise (2 > 1 in the first entry, 1 is less than 2 in the second), so neither event happened before the other.
+    difficulty: easy
+    tags: [time]
+
+  - q: P2's vector clock is (1,3,0). It receives a message stamped (4,2,1). What is its clock afterwards (three processes, P2 is the second entry)?
+    options: ['(4,3,1)', '(4,4,1)', '(5,4,1)', '(4,5,1)']
+    answer: 1
+    explanation: |-
+      Element-wise max gives (4,3,1); then P2 increments its own entry: (4,4,1).
+    difficulty: medium
+    tags: [time]
+
+  - q: The Chandy-Lamport snapshot algorithm requires channels that are
+    options: ['Synchronous with bounded delay', 'Reliable and FIFO', 'Totally ordered across all processes', 'Encrypted']
+    answer: 1
+    explanation: |-
+      FIFO order guarantees every message sent before a marker on a channel arrives before that marker, which is what makes the recorded channel states correct.
+    difficulty: medium
+    tags: [coordination]
+
+  - q: Eight processes P1 to P8; P8 crashes and P7 detects it first. How many messages does the bully election take?
+    options: ['14', '1', '22', '7']
+    answer: 3
+    explanation: |-
+      P7 sends one ELECTION to P8, gets no answer, and sends COORDINATOR to P1 to P6: $1 + 6 = 7$, the best case $n - 1$.
+    difficulty: medium
+    tags: [election]
+
+  - q: The worst-case message complexity of the bully algorithm is
+    options: ['O(log n)', 'O(n²)', 'O(n)', 'O(n log n)']
+    answer: 1
+    explanation: |-
+      When the lowest process starts, every process sends ELECTION to all higher ones: $n(n-1)/2$ messages plus a similar number of OK replies.
+    difficulty: easy
+    tags: [election]
+
+  - q: In Tanenbaum's ring election with 10 live processes, how many messages are sent in total?
+    options: ['10', '100', '20', '19']
+    answer: 2
+    explanation: |-
+      The ELECTION message makes one full circuit (10), then the COORDINATOR message makes another (10): $2n = 20$.
+    difficulty: easy
+    tags: [election]
+
+  - q: How many messages does Ricart-Agrawala need per critical-section entry with 8 processes?
+    options: ['3', '14', '16', '21']
+    answer: 1
+    explanation: |-
+      $2(n - 1) = 14$: seven REQUESTs and seven OK replies. Lamport's algorithm would need $3(n-1) = 21$.
+    difficulty: easy
+    tags: [mutex]
+
+  - q: In Ricart-Agrawala, P1 wants the CS with timestamp 5 and receives a request from P3 with timestamp 9. P1 should
+    options: ['Forward the request to the coordinator', 'Abort its own request', 'Defer its reply until it leaves the CS', 'Reply OK immediately']
+    answer: 2
+    explanation: |-
+      P1's own request has the lower timestamp, so it has priority. It queues P3's request and replies after exiting.
+    difficulty: medium
+    tags: [mutex]
+
+  - q: The main practical problem with token-ring mutual exclusion is
+    options: ['It needs 2(n−1) messages per entry', 'It needs synchronized clocks', 'Detecting and regenerating a lost token', 'It is unfair and starves processes']
+    answer: 2
+    explanation: |-
+      A lost token stops everyone, and it is hard to tell a lost token from one held for a long time. The ring is fair: each process gets the token in turn.
+    difficulty: medium
+    tags: [mutex]
+
+  - q: A 2PC participant has voted COMMIT and the coordinator has crashed. No other participant knows the decision, and all voted commit. The participant must
+    options: ['Abort unilaterally', 'Block until the coordinator recovers', 'Commit unilaterally', 'Elect itself coordinator and commit']
+    answer: 1
+    explanation: |-
+      In READY it promised to follow the coordinator's decision, which might be either. With no one able to tell it, it must wait: this is 2PC's blocking problem.
+    difficulty: medium
+    tags: [transactions]
+
+  - q: Counting acknowledgements, how many messages does 2PC send with 5 participants when everyone votes commit?
+    options: ['10', '15', '25', '20']
+    answer: 3
+    explanation: |-
+      PREPARE, VOTE, GLOBAL-COMMIT and ACK per participant: $4n = 20$. Without ACKs, $3n = 15$.
+    difficulty: medium
+    tags: [transactions]
+
+  - q: Which assumption does 3PC need to be non-blocking?
+    options: ['An odd number of participants', 'Loosely synchronized clocks only', 'Byzantine-tolerant participants', 'A synchronous network with no partitions']
+    answer: 3
+    explanation: |-
+      3PC's termination rule relies on timeouts accurately detecting crashes. Under a partition, each side may decide differently.
+    difficulty: hard
+    tags: [transactions]
+
+  - q: In microservices, a long transaction across services is usually implemented as
+    options: ['A distributed lock held for the whole transaction', 'Optimistic locking on one shared database', 'A single 2PC across all databases', 'A saga of local transactions with compensating actions']
+    answer: 3
+    explanation: |-
+      Sagas avoid holding locks across services: each step commits locally, and on failure the completed steps are undone by compensations. The trade-off is no isolation.
+    difficulty: medium
+    tags: [transactions, cloud]
+
+  - q: A write completes at 10:00; a read that starts at 10:01 returns the old value. The system can still be
+    options: ['Sequentially consistent', 'Linearizable', 'Strictly consistent', 'None of these models']
+    answer: 0
+    explanation: |-
+      Sequential consistency only needs one total order respecting program order, so placing the read before the write is allowed. Linearizability forbids it because it respects real-time order.
+    difficulty: hard
+    tags: [consistency]
+
+  - q: After posting a comment, a user refreshes and doesn't see it because the read hit a lagging replica. Which guarantee is missing?
+    options: ['Writes follow reads', 'Sequential consistency of other clients', 'Monotonic writes', 'Read your writes']
+    answer: 3
+    explanation: |-
+      Read-your-writes promises a client always sees its own earlier writes. Fixes: read from the leader for a while after writing, or route the user to an up-to-date replica.
+    difficulty: medium
+    tags: [consistency]
+
+  - q: Causal consistency requires that
+    options: ['All writes are seen in the same order by all processes', 'Reads return the latest write in real time', 'Causally related writes are seen in the same order by all processes', 'Writes from one process are seen in order, nothing else']
+    answer: 2
+    explanation: |-
+      Only causally related writes need a common order; concurrent writes may appear in different orders at different processes. "All writes in the same order" describes sequential consistency, and "writes from one process in order" describes FIFO/PRAM.
+    difficulty: medium
+    tags: [consistency]
+
+  - q: With N = 5 replicas, which (R, W) setting guarantees that reads see the latest write and conflicting writes can't both succeed?
+    options: ['R = 2, W = 3', 'R = 4, W = 2', 'R = 2, W = 4', 'R = 1, W = 3']
+    answer: 2
+    explanation: |-
+      Need $R + W > 5$ and $W > 2.5$. (2, 4): 6 > 5 and 4 ≥ 3. (2, 3) and (1, 3) sum to only 5 or 4; (4, 2) has W too small.
+    difficulty: medium
+    tags: [replication]
+
+  - q: Which is true of asynchronous leader-follower replication?
+    options: ['It requires a consensus round per write', 'A leader crash can lose writes already acknowledged to clients', 'Writes wait for every follower', 'Followers are never stale']
+    answer: 1
+    explanation: |-
+      The leader acknowledges before followers have the data, so if it dies the newest writes may be missing on the promoted follower.
+    difficulty: medium
+    tags: [replication]
+
+  - q: According to CAP, during a network partition a system must choose between
+    options: ['Consistency and availability', 'Consistency and partition tolerance', 'Latency and throughput', 'Availability and partition tolerance']
+    answer: 0
+    explanation: |-
+      The partition has already happened; the remaining choice is to refuse some requests (stay consistent) or answer them with possibly stale data (stay available).
+    difficulty: easy
+    tags: [consistency]
+
+  - q: In PACELC, Cassandra and Dynamo are classified as
+    options: ['PC/EC', 'PA/EC', 'PA/EL', 'PC/EL']
+    answer: 2
+    explanation: |-
+      They stay available during partitions and favour low latency over consistency otherwise (tunable quorums, eventual consistency).
+    difficulty: medium
+    tags: [consistency]
+
+  - q: A system's MTTF is 499 hours and its MTTR is 1 hour. Its availability is
+    options: ['99.0%', '98%', '99.9%', '99.8%']
+    answer: 3
+    explanation: |-
+      $A = 499 / (499 + 1) = 0.998$.
+    difficulty: easy
+    tags: [fault-tolerance]
+
+  - q: Two independent replicas, each 99% available, where either one suffices. Combined availability?
+    options: ['99%', '99.9%', '99.99%', '98.01%']
+    answer: 2
+    explanation: |-
+      Both must fail: $1 - 0.01^2 = 0.9999$. (98.01% would be the series case where both are needed.)
+    difficulty: easy
+    tags: [fault-tolerance]
+
+  - q: Roughly how much downtime per year does 99.99% availability allow?
+    options: ['About 3.7 days', 'About 5 minutes', 'About 8.8 hours', 'About 53 minutes']
+    answer: 3
+    explanation: |-
+      $0.0001 \times 525{,}600$ minutes ≈ 52.6 minutes. Three nines is 8.76 hours; five nines 5.26 minutes.
+    difficulty: easy
+    tags: [fault-tolerance]
+
+  - q: To reach agreement despite f Byzantine (arbitrarily faulty) nodes without signatures, you need at least
+    options: ['2f + 1 nodes', 'f + 1 nodes', '4f nodes', '3f + 1 nodes']
+    answer: 3
+    explanation: |-
+      The Byzantine generals result: with oral messages, agreement is impossible with $n \le 3f$. Crash faults need only $2f + 1$.
+    difficulty: medium
+    tags: [fault-tolerance]
+
+  - q: Uncoordinated checkpointing can cause
+    options: ['The domino effect during rollback', 'Clock drift', 'Split brain', 'Byzantine failures']
+    answer: 0
+    explanation: |-
+      Rolling one process back can invalidate messages others received, forcing them back too, possibly all the way to the start. Coordinated checkpoints form a consistent recovery line.
+    difficulty: medium
+    tags: [fault-tolerance]
+
+  - q: The FLP impossibility result says that in an asynchronous system
+    options: ['Consensus needs 3f + 1 nodes', 'Clocks cannot be synchronized', 'No deterministic algorithm guarantees consensus if even one process may crash', 'Consistency and availability cannot coexist']
+    answer: 2
+    explanation: |-
+      You can't distinguish a crashed process from a slow one, so a deterministic protocol can be kept undecided forever. Paxos and Raft stay safe and rely on timeouts for progress.
+    difficulty: medium
+    tags: [consensus]
+
+  - q: In Raft, a log entry is committed when
+    options: ['The leader has stored it on a majority of servers', 'The leader writes it to its own disk', 'Every server has stored it', 'The client acknowledges it']
+    answer: 0
+    explanation: |-
+      A majority guarantees the entry survives any future election, because a new leader needs votes from a majority, which overlaps it, and voters reject candidates with less up-to-date logs.
+    difficulty: medium
+    tags: [consensus]
+
+  - q: How many server failures can a 6-node Raft cluster tolerate?
+    options: ['5', '1', '3', '2']
+    answer: 3
+    explanation: |-
+      A majority of 6 is 4, so 2 can fail. That's no better than 5 nodes, which is why clusters are odd-sized.
+    difficulty: medium
+    tags: [consensus]
+
+  - q: In Paxos phase 1, an acceptor that promises a proposal number n also returns
+    options: ['The value it would like chosen', 'The highest-numbered proposal it has already accepted, if any', 'Its current Lamport timestamp', 'A list of all other acceptors']
+    answer: 1
+    explanation: |-
+      The proposer must then propose that value instead of its own, which is how a possibly chosen value is preserved.
+    difficulty: hard
+    tags: [consensus]
+
+  - q: In Kerberos, what does the client present to the Ticket Granting Service?
+    options: ['Its ticket-granting ticket and an authenticator', 'Its public-key certificate only', 'The service ticket', 'Its password in plain text']
+    answer: 0
+    explanation: |-
+      The TGT (from the Authentication Server) plus a timestamped authenticator proves identity; the TGS returns a service ticket. Passwords never cross the network.
+    difficulty: medium
+    tags: [security]
+
+  - q: In CORBA, ORBs from different vendors interoperate over TCP/IP using
+    options: ['SOAP', '9P', 'IIOP', 'DCE RPC']
+    answer: 2
+    explanation: |-
+      GIOP is the general inter-ORB protocol and IIOP is its TCP/IP mapping. DCOM uses DCE RPC; Plan 9 uses 9P.
+    difficulty: easy
+    tags: [case-studies]
+
+  - q: Every DCOM interface derives from
+    options: ['IDispatch', 'ISerializable', 'IObject', 'IUnknown']
+    answer: 3
+    explanation: |-
+      IUnknown provides `QueryInterface` and the reference-counting methods `AddRef` and `Release` that all COM objects need.
+    difficulty: medium
+    tags: [case-studies]
+
+  - q: In Plan 9, what gives each process its own view of resources?
+    options: ['A global DNS-like naming service', 'Per-process name spaces built by mounting and binding file servers', 'Virtual machines', 'Separate disks per process']
+    answer: 1
+    explanation: |-
+      Every resource is a 9P file server, and each process assembles its own name space, so the same path can mean different things to different processes.
+    difficulty: medium
+    tags: [case-studies]
+
+  - q: Which cloud service model gives you virtual machines where you manage the OS?
+    options: ['FaaS', 'SaaS', 'IaaS', 'PaaS']
+    answer: 2
+    explanation: |-
+      IaaS (EC2, Compute Engine) provides virtualized hardware; you install and patch the OS and everything above it.
+    difficulty: easy
+    tags: [cloud]
+
+  - q: Which is a typical drawback of serverless functions?
+    options: ['Cold-start latency', 'You pay for idle servers', 'You must patch the OS', 'They cannot scale out']
+    answer: 0
+    explanation: |-
+      When no warm instance exists, the platform must start one before serving the request. Serverless scales to zero and needs no OS patching, which are its advantages.
+    difficulty: easy
+    tags: [cloud]
+
+  - q: What do containers share that virtual machines do not?
+    options: ['The host OS kernel', 'The hypervisor', 'The physical network card', 'The hardware CPU']
+    answer: 0
+    explanation: |-
+      Containers are isolated process groups on one kernel (namespaces + cgroups). Each VM boots its own kernel on a hypervisor, which is why VMs isolate more strongly but are heavier.
+    difficulty: easy
+    tags: [cloud]
+
+  - q: Which Linux feature limits a container's CPU and memory usage?
+    options: ['cgroups', 'iptables', 'chroot', 'Namespaces']
+    answer: 0
+    explanation: |-
+      Control groups limit and account for resource use. Namespaces control what a process can **see**, not how much it can use.
+    difficulty: easy
+    tags: [cloud]
+
+  - q: Which Kubernetes component stores the cluster state?
+    options: ['kube-proxy', 'etcd', 'kube-scheduler', 'kubelet']
+    answer: 1
+    explanation: |-
+      etcd is a Raft-replicated key-value store; only the API server talks to it. The kubelet runs pods on a node and kube-proxy implements Service networking.
+    difficulty: easy
+    tags: [cloud]
+
+  - q: A pod fails its readiness probe but passes its liveness probe. Kubernetes will
+    options: ['Remove it from Service endpoints without restarting it', 'Move the pod to another node', 'Delete the Deployment', 'Restart the container']
+    answer: 0
+    explanation: |-
+      Readiness controls whether the pod receives traffic; liveness controls restarts. A warming-up pod should be unready, not killed.
+    difficulty: medium
+    tags: [cloud]
+
+  - q: Which load balancer can route /api and /images to different server pools?
+    options: ['A network switch', 'A DNS round-robin record', 'A layer 4 load balancer', 'A layer 7 load balancer']
+    answer: 3
+    explanation: |-
+      Only an application-layer balancer reads the HTTP request (path, host, headers). Layer 4 sees only IP addresses and ports.
+    difficulty: easy
+    tags: [scale]
+
+  - q: Data on 4 servers is placed by hash(key) mod 4. A fifth server is added. Roughly what fraction of keys move?
+    options: ['50%', '80%', '25%', '20%']
+    answer: 1
+    explanation: |-
+      A key stays only if key mod 4 = key mod 5, which holds for 4 of every 20 residues: 20% stay, 80% move. Consistent hashing would move about 1/5.
+    difficulty: hard
+    tags: [scale]
+
+  - q: In consistent hashing, a new node joins the ring. Which keys move?
+    options: ['All keys are rehashed', 'Only keys between its predecessor and itself, taken from its successor', 'Half of every node''s keys', 'None until the next restart']
+    answer: 1
+    explanation: |-
+      The newcomer takes over the arc it now covers, which previously belonged to its clockwise successor. All other nodes are untouched.
+    difficulty: medium
+    tags: [scale]
+
+  - q: If 95% of a program parallelizes, what is the maximum speedup on unlimited processors?
+    options: ['95', '20', '19', '100']
+    answer: 1
+    explanation: |-
+      Amdahl's limit is $1/(1 - p) = 1/0.05 = 20$. The serial 5% dominates no matter how many processors are added.
+    difficulty: easy
+    tags: [scale]
+
+  - q: In MapReduce, what happens between the map and reduce phases?
+    options: ['Shuffle and sort: pairs are partitioned by key and grouped for reducers', 'Input is split into blocks', 'Mappers vote on the output', 'Results are written to the client']
+    answer: 0
+    explanation: |-
+      Each mapper's output is partitioned (usually hash(key) mod R), transferred to the owning reducer, and sorted so each reduce call sees one key with all its values.
+    difficulty: easy
+    tags: [bigdata]
+
+  - q: Why does HDFS use large blocks such as 128 MB?
+    options: ['Because disks only support large blocks', 'To keep NameNode metadata small and favour long sequential reads', 'To speed up random small writes', 'To reduce replication factor']
+    answer: 1
+    explanation: |-
+      The NameNode keeps all block locations in memory, so fewer, larger blocks keep it small, and big blocks amortize seek time over long streaming reads. Many small files are a known weakness.
+    difficulty: medium
+    tags: [bigdata]
+
+  - q: Where does HDFS place the three replicas of a block by default?
+    options: ['Three different data centres', 'Writer''s node, then two nodes on one different rack', 'Three nodes on the same rack', 'Three random nodes anywhere']
+    answer: 1
+    explanation: |-
+      Rack-aware placement survives a whole-rack failure while sending only one copy across racks during the write pipeline.
+    difficulty: hard
+    tags: [bigdata]
