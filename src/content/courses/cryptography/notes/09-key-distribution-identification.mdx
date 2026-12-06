@@ -1,0 +1,80 @@
+---
+title: Key distribution, Kerberos, Diffie-Hellman and identification
+order: 9
+---
+
+Symmetric cryptography is fast but needs shared keys. There are three ways to get them:
+- **Key predistribution**: a trusted authority installs keys in advance.
+- **Online key distribution**: a trusted server hands out session keys on request (**key transport**).
+- **Key agreement**: the parties compute a shared key together over a public channel (Diffie-Hellman).
+
+Long-term keys should only be used to set up short-lived **session keys**, which limits how much ciphertext an attacker gets under one key and how much a single compromise exposes.
+
+### Key predistribution
+
+Giving every pair of n users its own key needs $\binom{n}{2} = n(n-1)/2$ keys, and each user stores n − 1 of them: 499,500 keys for 1000 users.
+
+**Blom's scheme** cuts storage by using a symmetric polynomial over $\mathbb{Z}_p$. For collusion resistance k = 1: the authority picks secret a, b, c and $f(x, y) = a + b(x + y) + cxy \bmod p$; each user U has a public value $r_U$ and gets the secret line $g_U(x) = f(x, r_U)$. Then $K_{UV} = g_U(r_V) = g_V(r_U)$.
+
+Example: p = 17, a = 8, b = 7, c = 2; $r_U = 12$, $r_V = 7$, $r_W = 1$. Then $g_U(x) = 7 + 14x$, $g_V(x) = 6 + 4x$, $g_W(x) = 15 + 9x$, and $K_{UV} = 3$, $K_{UW} = 4$, $K_{VW} = 10$. Any single outsider learns nothing about $K_{UV}$, but two colluding users (k + 1) can recover f.
+
+### Online key distribution: Needham-Schroeder
+
+Each user shares a long-term key with a trusted server T. The symmetric Needham-Schroeder protocol (1978):
+1. A → T: A, B, $N_A$
+2. T → A: $E_{K_A}(N_A, B, K, E_{K_B}(K, A))$
+3. A → B: $E_{K_B}(K, A)$ (the "ticket")
+4. B → A: $E_K(N_B)$
+5. A → B: $E_K(N_B - 1)$
+
+The nonce $N_A$ assures A the reply is fresh, but B has no freshness guarantee for message 3: an attacker who once learned an old session key K can **replay** the old ticket and impersonate A (the **Denning-Sacco** attack). Fix: timestamps or B's nonce in the ticket.
+
+### Kerberos
+
+Kerberos (MIT, v5 is RFC 4120; the authentication protocol of Windows Active Directory) adds timestamps and a two-stage server so users type their password once per day.
+
+<Mermaid code={`graph LR
+  C["Client"] -->|"1. request TGT"| AS["Authentication server"]
+  AS -->|"2. TGT + session key, encrypted with the user's key"| C
+  C -->|"3. TGT + authenticator, ask for service"| TGS["Ticket-granting server"]
+  TGS -->|"4. service ticket + session key"| C
+  C -->|"5. service ticket + authenticator"| S["Service"]
+  S -->|"6. optional mutual authentication"| C`} caption="Kerberos: one login (AS), then tickets for each service (TGS)" />
+
+- The **ticket-granting ticket (TGT)** is encrypted under the TGS's key and contains the client's name, a session key and a validity period. The client can't read or forge it.
+- An **authenticator** (client name and timestamp, encrypted with the session key) proves the client knows the session key now; servers reject timestamps outside a clock skew window (default 5 minutes) and cache recent ones against replay.
+- Weaknesses: needs synchronized clocks; the KDC is a single point of failure and a high-value target (holding everyone's keys); password-derived keys allow offline guessing (AS-REP roasting, Kerberoasting); a stolen KRBTGT key forges any ticket (the "golden ticket").
+
+### Diffie-Hellman key exchange
+
+Public: prime p and generator g. Alice picks secret a and sends $A = g^a \bmod p$; Bob picks b and sends $B = g^b \bmod p$. Both compute $K = B^a = A^b = g^{ab} \bmod p$.
+
+Example: p = 23, g = 5, a = 6, b = 15: A = $5^6 \bmod 23$ = 8, B = $5^{15} \bmod 23$ = 19, and $K = 19^6 \bmod 23 = 8^{15} \bmod 23$ = **2**.
+
+An eavesdropper sees p, g, A, B and must solve the CDH problem. But an **active attacker in the middle** replaces A and B with her own values and shares one key with each side, relaying and reading everything. Plain DH gives no authentication.
+
+**Authenticated key agreement**:
+- **Station-to-station (STS)**: each party signs the pair $(g^a, g^b)$ with a certified signing key (the pattern behind TLS 1.3 and IKE).
+- **MTI** protocols combine long-term and ephemeral DH values for implicit authentication.
+- Fresh (**ephemeral**) DH values per session give **forward secrecy**: stealing a long-term key later doesn't decrypt recorded sessions.
+- Validate received values (in the right prime-order subgroup, not 0, 1 or p − 1) to stop small-subgroup attacks.
+
+Public keys themselves are authenticated by **certificates**: a certification authority (CA) signs (name, public key, validity) in X.509 format; browsers trust a set of root CAs and verify chains; revocation uses CRLs, OCSP, or short-lived certificates.
+
+### Identification schemes
+
+Identification (entity authentication) proves **who is present now**. Passwords sent in the clear can be replayed; better schemes use a **challenge-response**: the verifier sends a fresh random challenge and the prover answers with a MAC or signature over it. Attacks to design against: replay, impersonation, interleaving (running two sessions at once), and reflection.
+
+**Zero-knowledge** identification proves knowledge of a secret without revealing anything about it: **completeness** (an honest prover is accepted), **soundness** (a cheater is caught with high probability) and **zero knowledge** (the transcript could be simulated without the secret).
+
+**Schnorr identification** (discrete-log based): parameters p, q | p − 1, α of order q; Alice's secret a, public $v = \alpha^{-a} \bmod p$.
+1. Alice picks random k and sends the commitment $\gamma = \alpha^k \bmod p$.
+2. Bob sends a random challenge r.
+3. Alice replies $y = k + ar \bmod q$.
+4. Bob accepts iff $\gamma \equiv \alpha^y v^r \pmod p$.
+
+Example (p = 88667, q = 1031, α = 70322, a = 755, so v = 13136): k = 543 gives γ = 84109; challenge r = 1000; y = 543 + 755 · 1000 mod 1031 = **851**, and $70322^{851} \cdot 13136^{1000} \bmod 88667 = 84109$ ✓. Reusing k for two challenges reveals a, exactly as with signatures.
+
+**Fiat-Shamir** (square roots mod n = pq): secret s, public $v = s^2 \bmod n$. Commit $x = r^2$, challenge $e \in \{0, 1\}$, response $y = rs^e$, check $y^2 \equiv xv^e$. A cheater survives each round with probability 1/2, so t rounds give $2^{-t}$. Others: **Guillou-Quisquater** (RSA-based, one round), **Okamoto** (Schnorr variant with a security proof).
+
+The **Fiat-Shamir transform** replaces the verifier's challenge with a hash of the commitment and message, turning an identification scheme into a signature scheme: Schnorr identification becomes Schnorr signatures (and EdDSA).

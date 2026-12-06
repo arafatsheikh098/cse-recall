@@ -1,0 +1,77 @@
+---
+title: Hash functions, the birthday attack and MACs
+order: 8
+---
+
+A **cryptographic hash function** maps a message of any length to a fixed-size digest, $h: \{0,1\}^* \to \{0,1\}^n$, quickly and deterministically. Uses: hash-then-sign, message integrity, MACs, password storage, commitments, key derivation, blockchains, file and software fingerprints.
+
+### Security properties
+
+| Property | Hard to … | Generic attack cost |
+|---|---|---|
+| **Preimage resistance** (one-way) | Given y, find x with h(x) = y | $2^n$ |
+| **Second-preimage resistance** | Given x, find x′ ≠ x with h(x′) = h(x) | $2^n$ |
+| **Collision resistance** | Find any x ≠ x′ with h(x) = h(x′) | $2^{n/2}$ (birthday) |
+
+Collision resistance implies second-preimage resistance (and, for hashes that compress a lot, preimage resistance). Collisions always **exist** (infinitely many inputs, finitely many outputs); the requirement is that nobody can **find** one.
+
+### The birthday paradox
+
+Drawing k values uniformly from N possibilities, the chance that two coincide is
+
+$$P(\text{collision}) = 1 - \prod_{i=1}^{k-1}\left(1 - \frac{i}{N}\right) \approx 1 - e^{-k^2/2N}$$
+
+It reaches 1/2 at $k \approx \sqrt{2N\ln 2} \approx 1.1774\sqrt N$.
+- 23 people (N = 365): P = 0.507.
+- An n-bit hash: about $1.1774 \cdot 2^{n/2}$ hashes. For n = 64 that's about $5.1 \times 10^9 \approx 2^{32.2}$, an afternoon on a laptop.
+- WEP's 24-bit IV repeats with probability 1/2 after only about **4,800** frames.
+
+So an n-bit hash gives **n/2 bits** of collision security: 128-bit security needs a 256-bit hash.
+
+**Yuval's birthday attack on signatures**: prepare $2^{n/2}$ harmless-looking variants of a fair contract (tiny spacing and wording changes) and $2^{n/2}$ variants of a fraudulent one, find a pair with equal hashes, get the victim to sign the fair one, and attach the signature to the fraudulent one.
+
+### Building hash functions
+
+**Merkle-Damgård** (MD5, SHA-1, SHA-2): pad the message (append a 1 bit, zeros, and the message **length**), split into blocks, and iterate a compression function: $H_i = f(H_{i-1}, M_i)$ from a fixed IV; the digest is the last chaining value. If f is collision resistant, so is the hash.
+
+<Mermaid code={`graph LR
+  IV["IV"] --> F1["f"]
+  M1["block 1"] --> F1
+  F1 --> F2["f"]
+  M2["block 2"] --> F2
+  F2 --> F3["f"]
+  M3["block 3 with padding and length"] --> F3
+  F3 --> D["digest"]`} caption="Merkle-Damgård iteration: the digest is the final chaining value" />
+
+The weakness is **length extension**: the digest is the full internal state, so from h(m) and the length of m anyone can compute h(m ‖ padding ‖ m′) without knowing m. That's why hash(key ‖ message) isn't a secure MAC.
+
+**Sponge** construction (SHA-3/Keccak, 2015): absorb blocks into a large state with a permutation, then squeeze out the digest. Part of the state (the capacity) is never output, so there's no length extension.
+
+**Provably collision-free hash** (Chaum, van Heijst, Pfitzmann): $h(x_1, x_2) = \alpha^{x_1}\beta^{x_2} \bmod p$. A collision gives $\log_\alpha \beta$, so finding one is as hard as a discrete log. Elegant but far too slow for practice.
+
+### Standard hash functions
+
+| Hash | Digest | Status |
+|---|---|---|
+| MD5 | 128 bits | Broken: collisions in seconds since Wang et al. (2004); forged CA certificate (2008), Flame malware (2012) |
+| SHA-1 | 160 bits | Broken: first public collision (SHAttered, 2017, about $2^{63}$ work); chosen-prefix collisions (2020) |
+| SHA-2 (SHA-256, SHA-512) | 224 to 512 bits | Secure; the default |
+| SHA-3 | 224 to 512 bits | Secure; different design, a backup for SHA-2 |
+| BLAKE2, BLAKE3 | Variable | Secure and very fast |
+
+### Message authentication codes
+
+A MAC is a keyed checksum: $t = \text{MAC}_k(m)$ proves the message came from someone with k and wasn't changed.
+- **HMAC**: $\text{HMAC}_k(m) = H\big((k \oplus \text{opad}) \Vert H((k \oplus \text{ipad}) \Vert m)\big)$. The outer hash blocks length extension; it's secure even with MD5 or SHA-1 because it doesn't rely on collision resistance.
+- **CBC-MAC**: the last CBC block with a zero IV. Secure only for fixed-length messages (use CMAC).
+- **GMAC/Poly1305**: polynomial MACs inside AES-GCM and ChaCha20-Poly1305.
+
+Combine encryption and MAC as **encrypt-then-MAC** (MAC the ciphertext, verify before decrypting), or simply use an AEAD mode.
+
+### Password hashing
+
+Store $H(\text{salt} \Vert \text{password})$ with a unique random **salt** per user (defeats precomputed rainbow tables and hides equal passwords), and use a deliberately **slow, memory-hard** function: bcrypt, scrypt, Argon2 or PBKDF2 with many iterations. Fast hashes like SHA-256 let GPUs test billions of guesses a second.
+
+<Callout type="interview" title="How big should a hash be?">
+For collision resistance, twice the security level: 256 bits for 128-bit security. For preimage resistance alone (password hashing, HMAC), the full output length counts. Truncating a hash to n bits leaves n/2 bits of collision security.
+</Callout>

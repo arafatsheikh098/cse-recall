@@ -1,0 +1,68 @@
+---
+title: Digital signatures (RSA, ElGamal, DSA, fail-stop)
+order: 7
+---
+
+A **digital signature** binds a message to a signer: only the private key can sign, anyone with the public key can verify. Unlike a handwritten signature it depends on the message, so it can't be cut and pasted onto another document.
+
+| | MAC | Digital signature |
+|---|---|---|
+| Keys | One shared secret | Private signing key, public verification key |
+| Who can verify | Only key holders | Anyone |
+| Non-repudiation | No (either party could have made it) | Yes |
+| Speed | Very fast | Slower |
+
+### Security goals
+
+Attacks, from weakest goal: **total break** (recover the key), **selective forgery** (sign a message the attacker chose in advance), **existential forgery** (sign at least one new message, possibly meaningless). Modern schemes must resist existential forgery under an **adaptive chosen-message attack** (EUF-CMA).
+
+### RSA signatures and hash-then-sign
+
+Sign $s = m^d \bmod n$, verify $s^e \equiv m$. Textbook RSA signing is forgeable:
+- **Existential forgery**: pick any s and publish $(m, s)$ with $m = s^e \bmod n$. With the n = 3233, e = 17 key, s = 100 is a valid signature on m = 1773.
+- **Multiplicativity**: $s_1s_2$ is a valid signature on $m_1m_2$.
+
+Fix: sign $H(m)$ with padding (**RSA-PSS**, or the older PKCS#1 v1.5 signatures). Hashing also lets you sign long messages with one exponentiation. The hash must be **collision resistant**: a collision H(m) = H(m′) means a signature on m is also one on m′.
+
+### ElGamal signatures
+
+Keys as in ElGamal encryption: p, generator α, private a, public $\beta = \alpha^a$. To sign x, pick a random k with $\gcd(k, p - 1) = 1$:
+
+$$\gamma = \alpha^k \bmod p, \qquad \delta = (x - a\gamma)k^{-1} \bmod (p - 1)$$
+
+**Verify**: $\beta^\gamma \gamma^\delta \equiv \alpha^x \pmod p$, because $\alpha^{a\gamma} \alpha^{k\delta} = \alpha^{a\gamma + x - a\gamma} = \alpha^x$.
+
+Example: p = 23, α = 5, a = 6, β = 8. Sign x = 7 with k = 5: γ = $5^5 \bmod 23$ = 20; $k^{-1} \bmod 22 = 9$; δ = (7 − 6 · 20) · 9 mod 22 = **17**. Signature (20, 17). Verify: $8^{20} \cdot 20^{17} \equiv 9 \cdot 7 = 63 \equiv 17$, and $5^7 \equiv 17$. ✓
+
+Note the exponent arithmetic is mod p − 1 (orders divide p − 1), while the group arithmetic is mod p.
+
+### The Digital Signature Standard (DSA)
+
+DSA (NIST, 1994) is an ElGamal variant that works in a subgroup of prime order q, so signatures are short (two numbers mod q):
+
+- **Parameters**: primes p (2048 or 3072 bits) and q (224 or 256 bits) with $q \mid p - 1$; α of order q (α = $h^{(p-1)/q} \bmod p$).
+- **Keys**: private a in [1, q − 1], public $\beta = \alpha^a \bmod p$.
+- **Sign** with fresh k: $\gamma = (\alpha^k \bmod p) \bmod q$, $\delta = (H(x) + a\gamma)k^{-1} \bmod q$.
+- **Verify**: $w = \delta^{-1} \bmod q$, $e_1 = H(x)w$, $e_2 = \gamma w$ (mod q); accept iff $(\alpha^{e_1}\beta^{e_2} \bmod p) \bmod q = \gamma$.
+
+Toy example: q = 101, p = 7879 = 78 · 101 + 1, α = $3^{78} \bmod 7879$ = 170, a = 75, β = 4567. Sign H(x) = 22 with k = 50: $\alpha^k \bmod p = 2518$, γ = 2518 mod 101 = **94**, $k^{-1} = 99$, δ = (22 + 75 · 94) · 99 mod 101 = **97**. Verify: w = 25, $e_1 = 45$, $e_2 = 27$, $(170^{45} \cdot 4567^{27} \bmod 7879) \bmod 101 = 94$ ✓.
+
+**ECDSA** is the same algorithm on an elliptic curve (γ is the x-coordinate of kG mod n), with 256-bit keys and 64-byte signatures. **Ed25519** (a Schnorr signature on an Edwards curve) derives k deterministically and is simpler to implement safely.
+
+### The nonce is a second private key
+
+If k is reused for two messages, $\delta_1 - \delta_2 = (H_1 - H_2)k^{-1}$, so
+
+$$k = (H_1 - H_2)(\delta_1 - \delta_2)^{-1} \bmod q, \qquad a = (\delta_1 k - H_1)\gamma^{-1} \bmod q$$
+
+In the toy DSA, signing H = 22 and H = 37 with k = 50 gives δ = 97 and 67; then k = (−15) · 30⁻¹ mod 101 = 50 and a = 75. Sony's PlayStation 3 used a constant ECDSA k and lost its signing key (2010); biased or partly leaked k is also fatal (lattice attacks). Use a CSPRNG or deterministic k (RFC 6979).
+
+### Fail-stop and other special signatures
+
+- **Fail-stop signatures** (van Heyst and Pedersen): many private keys match each public key, so even a forger with unlimited computing power can only produce a signature that, with high probability, differs from the one the real signer would make. Presented with a forgery, the signer combines it with their own signature to compute a discrete log that was assumed hard, a **proof of forgery**. The scheme then stops being used. Keys are one-time.
+- **Undeniable signatures** (Chaum and van Antwerpen): verification needs the signer's cooperation in an interactive protocol, and a disavowal protocol lets the signer prove a forgery isn't theirs, but can't deny a genuine signature.
+- **Blind signatures** (Chaum): the signer signs without seeing the message (e-cash, anonymous credentials). **Group and ring signatures** prove that some member of a group signed.
+
+<Callout type="exam" title="Signature arithmetic">
+ElGamal: γ and verification are mod p, δ and $k^{-1}$ are mod p − 1 (and k must be coprime to p − 1). DSA: everything except $\alpha^k \bmod p$ is mod q, and γ is reduced mod q after the mod p power.
+</Callout>
