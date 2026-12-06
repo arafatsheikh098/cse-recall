@@ -1,0 +1,45 @@
+---
+summary: How a processor runs a program at the lowest level, taught through the Intel 8086. Architecture (BIU/EU, registers, flags, segmentation), addressing modes, the instruction set and its effect on flags, assembly programs, the stack and procedures, interrupts, and interfacing memory and peripherals (8255, 8253/8254, 8259, 8237). Exams love physical-address arithmetic, flag results and short programs.
+prereqs:
+  - Digital logic (binary and hex arithmetic, two's complement, decoders, latches)
+  - Structured Programming (loops, functions, the call stack)
+focus:
+  - Microprocessor vs microcontroller; the Intel family from 8085 to x86-64
+  - "8086 internals: BIU and EU, the 6-byte instruction queue, registers and the 9 flags"
+  - Physical address = segment × 10h + offset, and the default segment for each register
+  - Addressing modes and effective-address calculation
+  - Flag results after ADD, SUB, CMP, INC, logic, shift and rotate instructions
+  - Signed vs unsigned conditional jumps; LOOP and string instructions with REP
+  - Classic programs (sum, largest, reverse, BCD/ASCII conversion) and the stack
+  - Interrupt vector table, INT 21h, NMI vs INTR, and the 8259 PIC
+  - Address decoding, 8255 control words and 8253 count values
+pitfalls:
+  - mistake: Computing a physical address as segment + offset.
+    fix: Shift the segment left by 4 bits (multiply by 10h) first. 2000h:1234h is 20000h + 1234h = 21234h, not 3234h.
+  - mistake: Assuming INC and DEC update the carry flag.
+    fix: INC and DEC change OF, SF, ZF, AF and PF but leave CF alone, which is why loops can use them between ADC instructions.
+  - mistake: Using JG/JL after comparing unsigned values (or JA/JB for signed ones).
+    fix: Unsigned comparisons use JA/JAE/JB/JBE (they test CF and ZF). Signed comparisons use JG/JGE/JL/JLE (they test SF, OF and ZF). For FAh vs 63h, unsigned says FAh is bigger; signed says 63h is, because FAh is −6.
+  - mistake: Thinking CF and OF mean the same thing.
+    fix: CF is unsigned overflow (carry out of or borrow into the MSB). OF is signed overflow (two same-sign operands give a result of the other sign). 7Fh + 01h sets OF but not CF; FFh + 01h sets CF but not OF.
+  - mistake: Forgetting that BP-based addresses use SS, not DS.
+    fix: "[BP], [BP+SI], [BP+DI+disp] default to the stack segment. Every other memory operand defaults to DS (except string destinations, which use ES:DI)."
+  - mistake: Writing MOV DS, 2000h or MOV [SI], [DI].
+    fix: Segment registers can't take an immediate (load AX first, then MOV DS, AX), and the 8086 has no memory-to-memory MOV (use a register or MOVSB).
+  - mistake: Forgetting the mode bit when writing 8255 control words.
+    fix: D7 = 1 selects I/O mode; D7 = 0 makes the byte a bit set/reset command for port C. 91h and 0Bh mean completely different things.
+---
+
+## Why this course matters
+
+This is the course where software meets hardware. Knowing how a CPU fetches, decodes and executes instructions, how memory is addressed and how interrupts and I/O work makes you better at debugging, performance work, embedded systems and reading compiler output. Bangladeshi job exams and GATE ask short, precise questions: compute a physical address, give the flags after an instruction, trace a few instructions, write an 8255 control word or an 8253 count.
+
+<Mermaid code={`graph LR
+  CPU["8086 CPU"] <-->|"data bus D0-D15"| MEM["Memory (ROM, RAM)"]
+  CPU -->|"address bus A0-A19"| MEM
+  CPU <-->|"data bus"| IO["I/O: 8255, 8253, 8259, 8237"]
+  CPU -->|"address bus"| IO
+  CPU -->|"control bus: RD, WR, M/IO, ALE"| MEM & IO
+  IO -->|"INTR"| CPU`} caption="A microcomputer: CPU, memory and I/O joined by address, data and control buses" />
+
+The course uses the 8086 because it is small enough to learn completely and is the ancestor of every x86 PC. Flag results, register contents and program outputs here were checked by running the code on an x86 emulator in 16-bit mode; physical addresses, timer counts, control words and decoding ranges were computed by script.
