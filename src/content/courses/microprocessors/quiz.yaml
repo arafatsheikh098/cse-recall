@@ -1,0 +1,358 @@
+questions:
+  - q: Which device integrates CPU, RAM, flash, timers and I/O ports on a single chip?
+    options: ["A bus controller", "A microprocessor such as the 8086", "A microcontroller such as the 8051", "A DMA controller"]
+    answer: 2
+    explanation: |-
+      A microcontroller is a complete small computer for a dedicated task. A microprocessor needs external memory and peripheral chips.
+    difficulty: easy
+    tags: [basics]
+  - q: The 8086 has 20 address lines. How much memory can it address?
+    options: ["4 GB", "16 MB", "1 MB", "64 KB"]
+    answer: 2
+    explanation: |-
+      2²⁰ = 1,048,576 bytes. 64 KB is the 8085's 16-bit space; 16 MB came with the 80286's 24 lines.
+    difficulty: easy
+    tags: [basics]
+  - q: An 8086 bus cycle takes 4 T-states. At 10 MHz, one bus cycle lasts
+    options: ["100 ns", "800 ns", "40 ns", "400 ns"]
+    answer: 3
+    explanation: |-
+      One T-state = 1/10 MHz = 100 ns, so 4 T-states = 400 ns (without wait states).
+    difficulty: easy
+    tags: [basics]
+  - q: How does the 8088 differ from the 8086?
+    options: ["It has no segment registers", "It addresses only 64 KB", "It has an 8-bit external data bus and a 4-byte queue", "It has no multiply instruction"]
+    answer: 2
+    explanation: |-
+      Internally the 8088 is the same 16-bit processor with 1 MB addressing; only the external bus is narrower, which made cheaper systems like the IBM PC possible.
+    difficulty: medium
+    tags: [basics]
+  - q: Which unit of the 8086 fetches instructions into the queue?
+    options: ["Execution Unit", "Control unit of the EU", "ALU", "Bus Interface Unit"]
+    answer: 3
+    explanation: |-
+      The BIU handles all bus activity, including prefetching up to 6 bytes. The EU decodes and executes from the queue.
+    difficulty: easy
+    tags: [architecture]
+  - q: The 8086 instruction queue is flushed when
+    options: ["A MOV instruction executes", "The EU needs a register operand", "A jump, call or interrupt changes the flow of control", "The queue becomes full"]
+    answer: 2
+    explanation: |-
+      The prefetched bytes follow the old sequential path, so they are discarded and fetching restarts at the new address.
+    difficulty: easy
+    tags: [architecture]
+  - q: Which register holds the port address in "OUT DX, AL"?
+    options: ["CX", "AX", "DX", "BX"]
+    answer: 2
+    explanation: |-
+      Variable port addresses (0000h–FFFFh) must be in DX. Fixed 8-bit ports can be written directly in the instruction.
+    difficulty: easy
+    tags: [architecture]
+  - q: Which flag is set when the low byte of a result has an even number of 1s?
+    options: ["ZF", "PF", "AF", "CF"]
+    answer: 1
+    explanation: |-
+      PF reflects even parity of the low 8 bits only. 3Ah = 0011 1010 has four 1s, so PF = 1.
+    difficulty: easy
+    tags: [architecture]
+  - q: Which flag makes string instructions auto-decrement SI and DI?
+    options: ["DF = 1", "IF = 1", "DF = 0", "TF = 1"]
+    answer: 0
+    explanation: |-
+      STD sets DF so SI/DI decrease; CLD clears it so they increase. IF controls maskable interrupts and TF single-stepping.
+    difficulty: easy
+    tags: [architecture]
+  - q: The physical address for 1000h:2345h is
+    options: ["12345h", "10000h", "23450h", "3345h"]
+    answer: 0
+    explanation: |-
+      Segment × 10h + offset = 10000h + 2345h = 12345h. 3345h is the classic mistake of adding without shifting.
+    difficulty: easy
+    tags: [architecture]
+  - q: DS = A000h. The last byte of the data segment is at
+    options: ["BFFFFh", "AFFFFh", "A0FFFh", "AFFF0h"]
+    answer: 1
+    explanation: |-
+      The segment starts at A0000h and the largest offset is FFFFh, so it ends at AFFFFh (64 KB).
+    difficulty: medium
+    tags: [architecture]
+  - q: Which default segment does "MOV AX, [BP+SI]" use?
+    options: ["ES", "CS", "DS", "SS"]
+    answer: 3
+    explanation: |-
+      Any address with BP as the base defaults to the stack segment. [BX+SI] would use DS.
+    difficulty: medium
+    tags: [addressing]
+  - q: SS = 4000h, BP = 0100h, DI = 0020h. The physical address of [BP+DI] is
+    options: ["40100h", "04120h", "40120h", "40020h"]
+    answer: 2
+    explanation: |-
+      EA = 0100h + 0020h = 0120h; with SS: 40000h + 0120h = 40120h.
+    difficulty: medium
+    tags: [addressing]
+  - q: Which instruction is illegal on the 8086?
+    options: ["MOV [SI], [DI]", "MOV AX, [BX+SI]", "MOV AL, ES:[DI]", "MOV DS, AX"]
+    answer: 0
+    explanation: |-
+      The 8086 has no memory-to-memory MOV; go through a register or use MOVSB. The others are all valid.
+    difficulty: easy
+    tags: [addressing]
+  - q: Which register combination is NOT allowed inside brackets?
+    options: ["[BX+SI]", "[BX+BP]", "[BP+DI]", "[SI+10h]"]
+    answer: 1
+    explanation: |-
+      At most one base register (BX or BP) and one index register (SI or DI) may be used.
+    difficulty: medium
+    tags: [addressing]
+  - q: In "MOV AX, 1234h" the source operand uses
+    options: ["Immediate addressing", "Indexed addressing", "Register indirect addressing", "Direct addressing"]
+    answer: 0
+    explanation: |-
+      The value 1234h is part of the instruction. MOV AX, [1234h] would be direct addressing (read memory at offset 1234h).
+    difficulty: easy
+    tags: [addressing]
+  - q: "LEA BX, [SI+8] does what?"
+    options: ["Loads a far pointer into BX and DS", "Puts the value SI + 8 in BX without reading memory", "Adds 8 to the word at SI", "Loads the word at SI + 8 into BX"]
+    answer: 1
+    explanation: |-
+      LEA computes an effective address only. It doesn't access memory and doesn't change flags.
+    difficulty: easy
+    tags: [addressing]
+  - q: After "ADD AL, BL" with AL = 80h and BL = 80h, which flags are set?
+    options: ["OF and SF only", "CF, ZF, PF and OF", "ZF only", "CF and SF only"]
+    answer: 1
+    explanation: |-
+      80h + 80h = 100h, so AL = 00h: CF = 1 (carry out), ZF = 1, PF = 1 (zero 1s is even), OF = 1 (−128 + −128 overflows), SF = 0.
+    difficulty: hard
+    tags: [arithmetic]
+  - q: After "ADD AL, 3Bh" with AL = 45h, the result and OF are
+    options: ["80h, OF = 0", "80h, OF = 1", "7Fh, OF = 0", "00h, OF = 1"]
+    answer: 1
+    explanation: |-
+      69 + 59 = 128, which doesn't fit in signed 8 bits (max 127), so the result 80h reads as −128 and OF = 1. CF = 0 since 128 fits unsigned.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: After "CMP AL, 20h" with AL = 10h, CF and SF are
+    options: ["CF = 0, SF = 1", "CF = 0, SF = 0", "CF = 1, SF = 1", "CF = 1, SF = 0"]
+    answer: 2
+    explanation: |-
+      10h − 20h = F0h: a borrow (16 is below 32 unsigned) sets CF, and the result's MSB is 1, so SF = 1. AL stays 10h.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: "INC AL with AL = FFh and CF = 0 leaves"
+    options: ["AL = 00h, ZF = 0, CF = 1", "AL = 100h", "AL = 00h, ZF = 1, CF = 1", "AL = 00h, ZF = 1, CF = 0"]
+    answer: 3
+    explanation: |-
+      INC updates ZF, SF, PF, AF and OF but never CF, so CF keeps its old value 0.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: AL = 12h and BL = 10h. After "MUL BL", AX is
+    options: ["0022h", "1200h", "0120h", "0012h"]
+    answer: 2
+    explanation: |-
+      18 × 16 = 288 = 0120h. The product of two bytes goes to the whole of AX.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: AX = 0064h (100) and BL = 08h. After "DIV BL", AL and AH are
+    options: ["AL = 0Ch, AH = 00h", "AX = 000Ch", "AL = 04h, AH = 0Ch", "AL = 0Ch, AH = 04h"]
+    answer: 3
+    explanation: |-
+      100 ÷ 8 = 12 remainder 4: the quotient goes to AL, the remainder to AH.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: What happens if a DIV produces a quotient too large for the destination?
+    options: ["The CPU halts", "The quotient is truncated silently", "A type 0 (divide error) interrupt", "CF is set and execution continues"]
+    answer: 2
+    explanation: |-
+      Division by zero and quotient overflow both raise interrupt type 0. That's why DX must be cleared before a word DIV of a 16-bit value.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: In packed BCD, 29h + 18h gives 41h with AF = 1. After DAA, AL is
+    options: ["A7h", "47h", "59h", "41h"]
+    answer: 1
+    explanation: |-
+      AF = 1 means the low digit overflowed, so DAA adds 06h: 41h + 06h = 47h, the BCD for 29 + 18 = 47.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: Before IDIV with a signed byte in AL as the dividend, which instruction prepares AX?
+    options: ["DAA", "CWD", "AAD", "CBW"]
+    answer: 3
+    explanation: |-
+      CBW sign-extends AL into AH. CWD sign-extends AX into DX for a word division.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: To add two 32-bit numbers held in DX:AX and CX:BX, you use
+    options: ["ADD DX, CX then ADD AX, BX", "ADD AX, BX then ADD DX, CX", "ADC AX, BX then ADD DX, CX", "ADD AX, BX then ADC DX, CX"]
+    answer: 3
+    explanation: |-
+      The low words go first so their carry can be added into the high words with ADC.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: "AL = 9Ch. After SAR AL, 1, AL is"
+    options: ["38h", "CEh", "39h", "4Eh"]
+    answer: 1
+    explanation: |-
+      1001 1100 shifted right with the sign bit copied gives 1100 1110 = CEh (−100 ÷ 2 = −50). SHR would give 4Eh.
+    difficulty: medium
+    tags: [logic]
+  - q: "AL = 81h. After ROL AL, 1, AL and CF are"
+    options: ["03h, CF = 0", "02h, CF = 1", "C0h, CF = 1", "03h, CF = 1"]
+    answer: 3
+    explanation: |-
+      1000 0001 rotated left: the MSB 1 moves to bit 0 and into CF, giving 0000 0011.
+    difficulty: medium
+    tags: [logic]
+  - q: Which instruction clears AX and also clears CF?
+    options: ["MOV AX, 0", "INC AX", "NOT AX", "XOR AX, AX"]
+    answer: 3
+    explanation: |-
+      XOR clears CF and OF and sets ZF. MOV doesn't touch any flags, and NOT changes no flags.
+    difficulty: easy
+    tags: [logic]
+  - q: Which instruction sets the flags from AL AND 01h without changing AL?
+    options: ["AND AL, 01h", "TEST AL, 01h", "OR AL, 01h", "CMP AL, 01h"]
+    answer: 1
+    explanation: |-
+      TEST performs AND but discards the result; JZ afterwards means bit 0 was clear (an even number). CMP subtracts instead.
+    difficulty: easy
+    tags: [logic]
+  - q: After CMP on unsigned values, which jump means "jump if above"?
+    options: ["JS", "JG", "JL", "JA"]
+    answer: 3
+    explanation: |-
+      Above/below are the unsigned jumps (CF and ZF); greater/less are signed (SF, OF, ZF).
+    difficulty: easy
+    tags: [logic]
+  - q: After "CMP AL, 5" with AL = FDh, which jump is taken?
+    options: ["JB", "JG", "JA", "JE"]
+    answer: 2
+    explanation: |-
+      Unsigned, FDh = 253 is above 5 (CF = 0, ZF = 0), so JA jumps. Signed, FDh = −3 is less than 5, so JG doesn't.
+    difficulty: medium
+    tags: [logic]
+  - q: What range can an 8086 conditional jump reach?
+    options: ["Anywhere in the segment", "Anywhere in memory", "−128 to +127 bytes", "0 to 255 bytes forward"]
+    answer: 2
+    explanation: |-
+      All 8086 conditional jumps use an 8-bit signed displacement. Longer branches invert the condition and jump over a near JMP.
+    difficulty: easy
+    tags: [logic]
+  - q: If CX = 0 when a LOOP instruction is first reached, the loop body runs
+    options: ["65,536 times", "0 times", "255 times", "1 time"]
+    answer: 0
+    explanation: |-
+      LOOP decrements CX before testing it, so 0 becomes FFFFh and the loop runs 65,536 times. JCXZ guards against this.
+    difficulty: medium
+    tags: [logic]
+  - q: Which prefix repeats CMPSB while the bytes are equal?
+    options: ["REPNE", "REPE", "REP", "LOCK"]
+    answer: 1
+    explanation: |-
+      REPE/REPZ continues while CX ≠ 0 and ZF = 1, stopping at the first mismatch. REPNE searches until a match.
+    difficulty: easy
+    tags: [logic]
+  - q: SP = 0300h. After "PUSH AX", SP is
+    options: ["02FEh", "0302h", "02FFh", "0300h"]
+    answer: 0
+    explanation: |-
+      The stack grows downward and PUSH stores a word, so SP decreases by 2 before the store.
+    difficulty: easy
+    tags: [programs]
+  - q: A far CALL pushes
+    options: ["IP only", "CS and then IP", "CS only", "FLAGS, CS and IP"]
+    answer: 1
+    explanation: |-
+      A far call saves both CS and IP so RETF can return to another segment. A near call pushes only IP; an interrupt also pushes FLAGS.
+    difficulty: medium
+    tags: [programs]
+  - q: Compared with a procedure, a macro
+    options: ["Must be stored in a separate segment", "Is expanded inline at every use", "Is reached with CALL and RET", "Always produces smaller code"]
+    answer: 1
+    explanation: |-
+      The assembler copies the macro body at each use: faster (no call) but larger code. A procedure has one copy reached by CALL.
+    difficulty: easy
+    tags: [programs]
+  - q: Which DOS call prints a $-terminated string at DS:DX?
+    options: ["INT 10h with AH = 09h", "INT 21h with AH = 02h", "INT 21h with AH = 4Ch", "INT 21h with AH = 09h"]
+    answer: 3
+    explanation: |-
+      AH = 02h prints one character in DL; 4Ch exits to DOS.
+    difficulty: easy
+    tags: [programs]
+  - q: The vector for interrupt type 10h is stored at physical address
+    options: ["00010h", "00040h", "00020h", "00100h"]
+    answer: 1
+    explanation: |-
+      Each vector is 4 bytes, so type n is at 4n = 4 × 10h = 40h.
+    difficulty: medium
+    tags: [interrupts]
+  - q: When the 8086 accepts an interrupt, how many bytes are pushed on the stack?
+    options: ["8", "4", "6", "2"]
+    answer: 2
+    explanation: |-
+      FLAGS, CS and IP, two bytes each. IRET pops all three.
+    difficulty: easy
+    tags: [interrupts]
+  - q: Which statement about NMI is true?
+    options: ["It is level-triggered like INTR", "It is disabled by CLI", "It cannot be masked by clearing IF and is always type 2", "Its type number comes from the 8259"]
+    answer: 2
+    explanation: |-
+      NMI is edge-triggered, unmaskable and fixed at type 2, for events like power failure. INTR is the maskable, level-triggered input.
+    difficulty: easy
+    tags: [interrupts]
+  - q: How many interrupt inputs does a master 8259A with eight cascaded slaves handle?
+    options: ["15", "8", "64", "256"]
+    answer: 2
+    explanation: |-
+      Each of the master's 8 inputs connects to a slave with 8 inputs: 8 × 8 = 64.
+    difficulty: medium
+    tags: [interrupts]
+  - q: An 8 KB memory chip needs how many address lines of its own?
+    options: ["16", "20", "13", "8"]
+    answer: 2
+    explanation: |-
+      8 KB = 2¹³ locations, so A0–A12. The remaining lines go to the decoder.
+    difficulty: easy
+    tags: [interfacing]
+  - q: An 8 KB chip is enabled when A19–A13 are all 1. Its address range is
+    options: ["E0000h–FFFFFh", "FF000h–FFFFFh", "F8000h–FFFFFh", "FE000h–FFFFFh"]
+    answer: 3
+    explanation: |-
+      Seven 1s in A19–A13 followed by 13 zeros is FE000h; the chip spans 8 KB up to FFFFFh. F8000h would be a 32 KB block.
+    difficulty: medium
+    tags: [interfacing]
+  - q: Which 8255 control word makes port A output, port B input and port C output, all in mode 0?
+    options: ["8Bh", "82h", "80h", "92h"]
+    answer: 1
+    explanation: |-
+      1 00 0 0 0 1 0: D7 = 1 (I/O mode), PA out (D4 = 0), PCU out, mode 0, PB in (D1 = 1), PCL out = 1000 0010 = 82h. 80h makes all ports outputs.
+    difficulty: medium
+    tags: [interfacing]
+  - q: The 8255 BSR word to clear PC3 is
+    options: ["0Eh", "07h", "06h", "86h"]
+    answer: 2
+    explanation: |-
+      D7 = 0 (BSR), bit number 3 in D3–D1 (011), D0 = 0 to clear: 0000 0110 = 06h. 07h would set it.
+    difficulty: medium
+    tags: [interfacing]
+  - q: An 8253 clocked at 1 MHz must produce a 500 Hz square wave. The count is
+    options: ["5000", "200", "2000", "500"]
+    answer: 2
+    explanation: |-
+      Count = 1,000,000 ÷ 500 = 2000 (07D0h), with the counter in mode 3.
+    difficulty: easy
+    tags: [interfacing]
+  - q: The 8253 control word for counter 2, LSB then MSB, mode 3, binary is
+    options: ["76h", "B4h", "B6h", "36h"]
+    answer: 2
+    explanation: |-
+      SC = 10, RW = 11, mode = 011, BCD = 0 → 1011 0110 = B6h. 36h and 76h select counters 0 and 1; B4h is mode 2.
+    difficulty: medium
+    tags: [interfacing]
+  - q: In a DMA transfer, the 8086 gives up the buses after
+    options: ["The 8237 asserts EOP", "Receiving HOLD and answering HLDA", "Executing a HLT instruction", "Receiving INTR"]
+    answer: 1
+    explanation: |-
+      The 8237 raises HOLD; the CPU finishes its current bus cycle, floats its buses and replies with HLDA. EOP marks the end of the transfer.
+    difficulty: easy
+    tags: [interfacing]
