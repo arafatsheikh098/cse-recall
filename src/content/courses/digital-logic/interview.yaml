@@ -1,0 +1,116 @@
+questions:
+  - q: Why do computers use 2's complement for signed integers?
+    a: |-
+      Three reasons:
+      - **One adder for everything**: signed and unsigned addition are the same bit operation, and subtraction is A + B' + 1, so the ALU needs only an adder and some XOR gates.
+      - **One zero**: sign-magnitude and 1's complement have +0 and −0, which complicates comparisons and needs end-around carry.
+      - **Natural wrap-around**: n-bit arithmetic is arithmetic mod $2^n$, so carries out are simply discarded.
+
+      The cost is an asymmetric range, $-2^{n-1}$ to $2^{n-1} - 1$: negating the most negative value (INT_MIN) overflows back to itself, which is a classic bug (e.g. `abs(INT_MIN)` in C is undefined behaviour). Overflow is detected when two same-sign operands give a different-sign result, $V = C_n \oplus C_{n-1}$.
+    followUp: |-
+      How does the CPU know whether a byte is signed or unsigned? (It doesn't. The bits are the same; the instruction chooses the interpretation: signed vs unsigned comparisons and branches use different flags, overflow V vs carry C.)
+    tags: [numbers]
+
+  - q: What's the difference between a latch and a flip-flop, and why do synchronous designs use flip-flops?
+    a: |-
+      A **latch** is level-sensitive: while its enable is active it's transparent and the output follows the input. A **flip-flop** is edge-triggered: it samples the input only at the clock edge and holds it for the whole cycle.
+
+      In synchronous logic, registers feed combinational logic that feeds back into registers. With latches, a value could race through the loop several times during one enable pulse; with flip-flops each register updates exactly once per clock, so the whole design advances one step per cycle and timing reduces to one inequality per path. Latches are still used deliberately in some high-performance designs (time borrowing) and for clock gating, but they make timing analysis harder.
+    followUp: |-
+      How is a D flip-flop built from latches? (Two D latches in master-slave arrangement on opposite clock phases: the master is transparent while the clock is low, the slave while it's high, so the output changes only at the rising edge.)
+    tags: [flip-flops]
+
+  - q: Explain setup time, hold time and the critical path. How do you fix a timing violation?
+    a: |-
+      **Setup time** is how long data must be stable before the capturing clock edge; **hold time** is how long it must stay stable after. For a path from one flip-flop through logic to the next:
+
+      - Setup: $T_{clk} \ge t_{cq} + t_{logic,max} + t_{su}$ (+ skew). The longest such path is the **critical path** and sets $f_{max}$. With 3 + 7 + 2 = 12 ns, $f_{max} \approx 83$ MHz.
+      - Hold: $t_{cq} + t_{logic,min} \ge t_h$ (+ skew).
+
+      Fixing **setup** violations: reduce logic depth (better logic, faster adders), **pipeline** (insert registers to split the path), retime registers, use faster cells, or lower the clock. Fixing **hold** violations: add delay buffers on the short path. Slowing the clock doesn't help hold, because both edges are the same edge.
+    followUp: |-
+      Pipelining raises the clock frequency. What does it cost? (More latency in cycles, extra registers and power, and for a CPU, hazards between dependent instructions that need forwarding or stalls.)
+    tags: [flip-flops, timing]
+
+  - q: What is metastability, and how do you safely pass a signal between clock domains?
+    a: |-
+      If a flip-flop's input changes inside its setup/hold window, it can hang at an intermediate voltage for an unpredictable time before settling to 0 or 1. You can't eliminate this for asynchronous inputs (buttons, other clock domains), only make failure astronomically rare.
+
+      - **Single bit**: a **two-flip-flop synchronizer**. The first FF may go metastable, but it has a whole clock period to resolve before the second samples it. Mean time between failures grows exponentially with the settling time.
+      - **Multi-bit values**: synchronizing each bit separately can capture a mix of old and new bits. Use a handshake (req/ack, data held stable), or an **asynchronous FIFO** whose read and write pointers cross domains in **Gray code**, so only one bit changes per increment and a sampled pointer is off by at most one.
+      - **Pulses** from a fast to a slow domain must be stretched or converted to toggles so they aren't missed.
+    followUp: |-
+      Why not just use one synchronizer flip-flop? (Its output may still be metastable when the logic samples it; the second stage gives the first a full cycle to resolve, cutting the failure rate by orders of magnitude.)
+    tags: [flip-flops, timing]
+
+  - q: Design a circuit that outputs 1 whenever the input stream ends with 101 (overlaps allowed). Mealy or Moore?
+    a: |-
+      Each state remembers the longest suffix of the input that is a prefix of 101:
+
+      - **Mealy** (3 states): S0 = nothing, S1 = "1", S2 = "10". S0 –1→ S1, S0 –0→ S0; S1 –1→ S1, S1 –0→ S2; S2 –0→ S0; S2 –1/**1**→ S1 (the last 1 starts a new match). Input 0101101 gives 0001001.
+      - **Moore** (4 states): add S3 = "101" with output 1; S3 –1→ S1, S3 –0→ S2.
+
+      With D flip-flops and S0 = 00, S1 = 01, S2 = 10, the Mealy version is $D_A = Bx'$, $D_B = x$, $z = Ax$: two flip-flops and three gates.
+
+      Mealy reacts in the same cycle and uses fewer states but its output can glitch with the input; Moore outputs are registered and glitch-free but one cycle later. In hardware I'd usually pick Moore (or register the Mealy output) for clean timing.
+    followUp: |-
+      What changes for a non-overlapping detector? (After a detection go back to S0 instead of S1, so 10101 outputs 00100 instead of 00101.)
+    tags: [fsm]
+
+  - q: How does a CPU add 64-bit numbers in one cycle if carries ripple?
+    a: |-
+      A **ripple-carry** adder waits for each carry in turn: about 2 gate delays per bit, roughly 128 for 64 bits, far too slow.
+
+      **Carry lookahead** computes carries directly. Each bit has a generate $G_i = A_iB_i$ and propagate $P_i = A_i \oplus B_i$, and $C_{i+1} = G_i + P_iC_i$ expands into a two-level formula for every carry. Fan-in grows with width, so real designs use hierarchical lookahead (group generate/propagate for 4-bit blocks, then blocks of blocks), giving **O(log n)** delay. Parallel-prefix adders (Kogge–Stone, Brent–Kung) are the modern form; carry-select and carry-skip adders are cheaper alternatives. Multipliers add many partial products with **carry-save** adders and do one fast carry-propagate addition at the end.
+    followUp: |-
+      What's the trade-off between Kogge–Stone and ripple carry? (Kogge–Stone has log₂ n levels but lots of wiring and area and more power; ripple carry is tiny and low-power but O(n) delay. Low-power microcontrollers may use slower adders.)
+    tags: [arithmetic]
+
+  - q: Why are multiplexers and lookup tables called universal, and how do FPGAs use this?
+    a: |-
+      A $2^n$-to-1 mux whose data inputs are tied to 0s and 1s outputs any n-input truth table: the select lines are the inputs and the data lines store the function. With one variable fed into the data inputs (as 0, 1, X or X'), a $2^{n-1}$-to-1 mux suffices.
+
+      An FPGA's basic cell is exactly this: a **k-input lookup table** (typically 4–6 inputs), a tiny RAM holding the $2^k$-entry truth table, plus a flip-flop and programmable routing. Synthesis tools map your logic into LUTs, so any combination of k inputs costs the same, unlike gate-level design where an XOR may cost more than an AND. Reconfiguring the FPGA just rewrites the LUT contents and routing.
+    followUp: |-
+      Why do FPGA designs favour one-hot state encoding? (FPGAs have plenty of flip-flops but each LUT has limited inputs; one-hot makes next-state logic small and shallow, so it fits in fewer LUT levels and runs faster.)
+    tags: [msi, memory]
+
+  - q: What is a glitch (hazard), and why doesn't it usually break synchronous designs?
+    a: |-
+      Unequal path delays can make a combinational output briefly take a wrong value. In F = AB + A'C with B = C = 1, when A falls, AB may switch off before A'C switches on (the inverter adds delay), so F dips to 0 for a moment: a **static-1 hazard**. Adding the consensus term BC removes it.
+
+      In a synchronous design, flip-flops sample only at clock edges, after the logic has settled (that's what the setup constraint guarantees), so glitches in between are harmless. They do matter when a combinational signal is used as a **clock, asynchronous reset or chip-enable**, in asynchronous circuits, and as wasted dynamic power. Rule: never drive clocks or resets from combinational logic without registering or using a proper clock-gating cell.
+    followUp: |-
+      Why do ripple counters cause glitches when decoded? (Outputs change one after another, so going from 0111 to 1000 passes through 0110, 0100 and 0000; a decoder watching for 0 or 4 fires falsely. Synchronous counters change all bits on the same edge.)
+    tags: [memory, counters]
+
+  - q: How would you build a clock divider, say a 1 Hz tick from a 50 MHz clock?
+    a: |-
+      Use a synchronous counter that counts 0 to N − 1 and wraps. Here N = 50,000,000 needs $\lceil \log_2 5 \times 10^7 \rceil$ = 26 bits. Each time it wraps, emit a one-cycle **enable pulse** that the rest of the logic uses as a clock enable.
+
+      Better not to use the counter's output as a new clock: derived clocks add skew and timing headaches and should only come from PLLs or dedicated clock resources. If a real square wave is needed, toggle a flip-flop each time the counter reaches N/2 − 1 (25,000,000 counts per half period), giving 50 % duty cycle.
+
+      Cascading also works: mod-a then mod-b divides by a × b.
+    followUp: |-
+      Why not use a ripple counter? (Its delay grows with the width and its outputs change at different times, so decoded values glitch; at 26 bits the accumulated delay could exceed the 20 ns clock period.)
+    tags: [counters]
+
+  - q: SRAM vs DRAM. Why do caches use one and main memory the other?
+    a: |-
+      **SRAM** stores each bit in a cross-coupled latch (6 transistors). It's fast (sub-nanosecond to a few ns), needs no refresh, and is built in the same process as logic, but it's large per bit and expensive. Caches and register files use it.
+
+      **DRAM** stores each bit as charge on a capacitor with one access transistor (1T1C). It's about 4–6× denser and much cheaper per bit, but the charge leaks, so every row must be **refreshed** every few tens of ms, reads are destructive (the row is written back), and access takes tens of ns. Main memory uses it.
+
+      The memory hierarchy exists because no technology is both large and fast: small fast SRAM caches hide the latency of big cheap DRAM, relying on locality.
+    followUp: |-
+      Why does DRAM use multiplexed row and column addresses? (To halve the address pins: the row address is sent first (RAS) to open a row into the sense amplifiers, then the column address (CAS) selects within it; consecutive accesses to the open row are fast.)
+    tags: [memory]
+
+  - q: Where does power go in a CMOS chip, and why does lowering the voltage help so much?
+    a: |-
+      **Dynamic power** comes from charging and discharging load capacitance on every switch: $P = \alpha C V^2 f$ (α = activity factor). For 50 pF at 5 V and 10 MHz with α = 1: 12.5 mW. **Static (leakage) power** flows even when idle, and became significant as transistors shrank.
+
+      Voltage enters squared, so dropping from 1.2 V to 0.9 V cuts dynamic power by about 44 %. But lower voltage makes transistors slower, so frequency must drop too; scaling both gives roughly cubic savings. That's **DVFS** (dynamic voltage and frequency scaling), which phones and laptops do constantly. Other techniques: **clock gating** (stop the clock to idle blocks, so α ≈ 0) and **power gating** (cut supply to idle blocks to stop leakage).
+    followUp: |-
+      Why did single-core clock speeds stop rising around 2005? (Dennard scaling ended: voltage couldn't keep dropping because of leakage and threshold limits, so higher frequency meant unmanageable power density. Designers turned to multiple cores at moderate clocks.)
+    tags: [memory]
