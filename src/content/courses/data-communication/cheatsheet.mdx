@@ -1,0 +1,90 @@
+---
+---
+
+## Basics
+
+- Components: message, sender, receiver, medium, protocol (syntax, semantics, timing)
+- Simplex · half duplex (one at a time) · full duplex (both at once)
+- Async: start bit 0 + stop bit 1 per byte, idle = 1; 8N1 efficiency 80 % · sync: frames, low overhead
+- Full mesh: $n(n-1)/2$ links · DTE (computer) ↔ DCE (modem); RS-232: 1 = −3 to −15 V
+
+## Signals
+
+- $f = 1/T$ · $\lambda = c/f$ · 360° = 2π rad · bandwidth = $f_{max} - f_{min}$
+- Periodic composite → discrete spectrum; nonperiodic → continuous; square wave = odd harmonics, amplitude ∝ 1/n
+- Digital signal: infinite bandwidth; baseband needs ≈ N/2 Hz (first harmonic)
+- $N = S \times r$, $r = \log_2 L$ · line codes: $S_{avg} = c \cdot N / r$ (c ≈ ½)
+
+## Decibels and noise
+
+- $\text{dB} = 10\log_{10}(P_2/P_1)$ · voltage: $20\log_{10}(V_2/V_1)$ · dB add along a path
+- ½ power = −3 dB · ×10 = +10 dB · ×100 = +20 dB · ½ voltage = −6 dB
+- dBm: 0 dBm = 1 mW, 30 dBm = 1 W
+- $\text{SNR}_{dB} = 10\log_{10}\text{SNR}$ · 30 dB → 1000 · 40 dB → 10⁴
+- Impairments: attenuation, distortion (different component delays), noise (thermal, induced, crosstalk, impulse)
+
+## Capacity
+
+- Nyquist (noiseless): $2B\log_2 L$ · Shannon (noisy): $B\log_2(1 + \text{SNR})$, SNR as a ratio
+- High SNR: $C \approx B \cdot \text{SNR}_{dB}/3$
+- Shannon = ceiling; Nyquist picks L for a rate below it · 3 kHz, 35 dB → 34.9 kbps
+
+## Line coding
+
+| Code | Rule | Baud (N bps) | DC | Sync |
+|---|---|---|---|---|
+| NRZ-L | level = bit | N/2 avg | yes | no |
+| NRZ-I | 1 = invert | N/2 avg | yes | long 0s fail |
+| Manchester | mid-bit: 0 = H→L, 1 = L→H (802.3) | 2N worst | no | yes |
+| Diff. Manchester | 0 = transition at start, 1 = none; always mid | 2N worst | no | yes |
+| AMI | 0 = 0 V, 1 = alternate ± | N/2 avg | no | long 0s fail |
+| Pseudoternary | 1 = 0 V, 0 = alternate ± | N/2 avg | no | long 1s fail |
+| 2B1Q | 2 bits, 4 levels | N/4 | yes | no |
+
+- 4B/5B: ≤ 1 leading 0, ≤ 2 trailing 0s; 100 → 125 Mbps · 8B/10B: running disparity, 25 % overhead
+- B8ZS: 8 zeros → 000VB0VB · HDB3: 4 zeros → 000V (odd pulses since last) or B00V (even)
+
+## PCM and DM
+
+- $f_s \ge 2f_{max}$ (Nyquist sampling); undersampling → aliasing
+- $\Delta = (V_{max} - V_{min})/L$ · error within ±Δ/2 · $n = \log_2 L$
+- $\text{SNQR}_{dB} = 6.02n + 1.76$ (≈ 6 dB per bit) · μ-law (US), A-law (Europe)
+- Bit rate = $f_s \times n$ · voice 8000 × 8 = 64 kbps · $B_{min} = n \times B_{analog}$
+- DM: 1 bit/sample, step δ · slope overload (δ too small) vs granular noise (δ too big)
+
+## Modulation
+
+- ASK, PSK, QAM: $B = (1 + d)S$ · BFSK: $B = (1 + d)S + 2\Delta f$
+- Bits/symbol: BPSK 1 · QPSK 2 · 8-PSK 3 · 16-QAM 4 · 64-QAM 6 · 256-QAM 8
+- AM: $2B$ · FM: $2(1 + \beta)B$ (Carson) · AM channel 10 kHz, FM 200 kHz
+
+## Multiplexing and spread spectrum
+
+- FDM: sum of bands + guard bands · WDM/DWDM: wavelengths on fibre
+- Sync TDM: output = n × input rate (+ framing); fixed slots wasted when idle · stat TDM: slots carry addresses
+- T-1 = (24 × 8 + 1) × 8000 = 1.544 Mbps · E-1 = 32 × 64k = 2.048 Mbps · STS-1 = 51.84 Mbps, STS-n = n × 51.84
+- FHSS: hop among M frequencies · DSSS: n chips per bit (Barker 11) · CDMA: orthogonal Walsh codes, decode = inner product / length
+- FDMA (bands) · TDMA (slots; GSM 8 per 200 kHz) · CDMA (codes; reuse factor 1)
+
+## Media and wireless
+
+- Twisted pair (twist cancels noise; Cat 5e 1 Gbps, Cat 6a 10 Gbps, 100 m) · coax (cable TV 75 Ω) · fibre (TIR, $\theta_c = \sin^{-1}(n_2/n_1)$)
+- Fibre: multimode step/graded, single-mode; windows 850, 1310, 1550 nm
+- Radio (omni) · microwave (line of sight) · infrared (no walls)
+- GEO 35,786 km, ≈ 239 ms one way · LEO few ms · bands C (4/6), Ku (12/14), Ka (20/30 GHz)
+
+## Switching
+
+- Circuit: setup + M/R + k·$t_p$ · message: k·M/R + k·$t_p$ · packet: (n + k − 1)·P/R + k·$t_p$
+- Crossbar n × m crosspoints · Clos: $2kN + k(N/n)^2$, nonblocking if $k \ge 2n - 1$ · TSI = time-division
+- Datagram (no setup, own route, out of order, IP) vs VC (setup, VCI, in order, ATM/Frame Relay/MPLS)
+- ISDN BRI 2B+D = 144 kbps, PRI 23B+D = 1.536 Mbps · ATM cell 53 = 5 + 48 · SS7 = out-of-band signalling
+
+## Error control
+
+- Detect s: $d_{min} \ge s + 1$ · correct t: $d_{min} \ge 2t + 1$ · linear code: $d_{min}$ = min nonzero weight
+- Parity: odd errors only · 2D parity: all 1–3 bit errors, corrects 1
+- CRC: append r zeros, XOR-divide, append remainder · detects all bursts ≤ r; odd errors if $(x+1)$ | G
+- Checksum: one's-complement sum (wrap carries), complement; receiver gets 0
+- Hamming: $2^r \ge m + r + 1$ · parity at 1, 2, 4, 8 · syndrome = error position · (7,4): 1001 → 0011001
+- Stop-and-wait: $1/(1 + 2a)$ · window to fill pipe: $1 + 2a$
