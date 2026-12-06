@@ -1,0 +1,51 @@
+---
+title: Image structure, linear filters and pyramids
+order: 2
+---
+
+Vision starts by turning raw pixels into more useful signals: smoothed versions that suppress noise, derivatives that respond to edges, and responses to oriented or scaled patterns. Almost all of this is done with **linear, shift-invariant filters**, i.e. convolution.
+
+### Linear filtering recap
+
+$g = f * h$: each output pixel is a weighted sum of input pixels under the kernel h. Linearity means filtering a sum is the sum of filterings; shift invariance means the same kernel applies everywhere. Convolution is associative, so a chain of filters equals one combined filter.
+
+**Separable** kernels factor into a column and a row filter, $h = h_v h_h^\top$, cutting the cost per pixel from $k^2$ to $2k$ multiplications. The Gaussian and the box filter are separable.
+
+### The Gaussian
+
+$$G_\sigma(x, y) = \frac{1}{2\pi\sigma^2} e^{-(x^2 + y^2)/2\sigma^2}$$
+
+The workhorse smoothing filter: separable, rotationally symmetric, no ringing, and a Gaussian convolved with a Gaussian is another Gaussian ($\sigma^2$ adds). Sampled at −2…2 with σ = 1 and normalized: **0.054, 0.244, 0.403, 0.244, 0.054**. A kernel half-width of about 3σ captures nearly all its weight.
+
+### Derivatives and edges
+
+Image derivatives are approximated by finite differences, but differentiation amplifies noise, so smooth first. By associativity, $\frac{\partial}{\partial x}(G * f) = (\frac{\partial G}{\partial x}) * f$: one **derivative-of-Gaussian** filter does both. Sobel is a small approximation of it. Second derivatives give the Laplacian of Gaussian (LoG), approximated by a **difference of Gaussians (DoG)**, which reappears in SIFT.
+
+### Oriented filters and textures
+
+- **Steerable filters**: the derivative of Gaussian in any direction θ is a linear combination of the x and y derivatives, $\cos\theta\,G_x + \sin\theta\,G_y$, so orientation responses are cheap.
+- **Gabor filters**: a sinusoid times a Gaussian, tuned to a particular frequency and orientation; banks of them describe **texture** and resemble receptive fields in the visual cortex (and the first-layer filters CNNs learn).
+
+### Template matching
+
+Find a small pattern T in an image by sliding it and scoring each position:
+- **Sum of squared differences** (SSD): low is good; sensitive to brightness changes.
+- **Normalized cross-correlation** (NCC): subtract each window's mean and divide by the standard deviations, giving a score in [−1, 1] that's invariant to brightness and contrast changes. The template 1, 2, 3, 4 scores **1.0** against the window 2, 4, 6, 8 (same pattern, double contrast, though its SSD is 30) and **−1.0** against 4, 3, 2, 1 (inverted).
+
+Template matching fails under rotation, scale change and viewpoint change, which motivates invariant features (note 7).
+
+### Image pyramids and scale space
+
+Objects appear at many sizes. A **Gaussian pyramid** repeatedly blurs and subsamples by 2: 512 → 256 → 128 → 64 … The whole pyramid costs only about **4/3** of the original image's storage (1 + 1/4 + 1/16 + …). Blurring before subsampling prevents aliasing.
+
+- Search coarse-to-fine: find a match cheaply at low resolution, refine at higher levels (used in optical flow and stereo).
+- A **Laplacian pyramid** stores the difference between each level and the upsampled next level: band-pass detail images from which the original can be rebuilt exactly; used for blending (seamless image mosaics) and compression.
+- **Scale space**: a continuous family of images blurred with increasing σ; detecting features across scale space gives scale invariance.
+
+### Integral images and box filters
+
+An integral image lets any rectangle sum be computed in 4 lookups, so box filters of any size cost the same. Viola-Jones (Haar features) and SURF (box-filter approximations of Gaussian derivatives) rely on it.
+
+<Callout type="interview" title="Why blur before downsampling?">
+Downsampling halves the maximum frequency the image can represent. Detail finer than that aliases into false patterns (moiré, jaggies). A Gaussian blur first removes frequencies above the new limit, so the smaller image is a faithful low-resolution version.
+</Callout>
