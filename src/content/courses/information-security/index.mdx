@@ -1,0 +1,60 @@
+---
+summary: Security as risk management. The CIA triad, Saltzer and Schroeder's design principles, risk analysis (ALE), threat modeling, misuse cases and fault trees, law and forensics, access control models (DAC, MAC, RBAC, Bell-LaPadula, Biba), software vulnerabilities and how they are found and fixed, practitioner cryptography (symmetric, public-key, hashes, block modes, MACs, the birthday bound), password storage and MFA, TLS and certificates, firewalls, and web security (cookies, sessions, XSS, SQL injection, CSRF). Asked in every security, backend and DevOps interview.
+prereqs:
+  - Computer Networks (TCP/IP, HTTP, DNS)
+  - Operating Systems (processes, users, file permissions, memory layout)
+  - Database Systems (SQL queries)
+  - Discrete Mathematics and Probability (logarithms, the birthday problem)
+focus:
+  - CIA triad, authentication vs authorization, threat vs vulnerability vs risk
+  - Saltzer and Schroeder principles (least privilege, fail-safe defaults, complete mediation, separation of privilege, psychological acceptability) and defence in depth
+  - Risk numbers (SLE, ARO, ALE), STRIDE, misuse cases and fault tree probabilities
+  - DAC vs MAC vs RBAC, the access control matrix, ACLs vs capabilities, Bell-LaPadula and Biba
+  - Buffer overflows and their mitigations; fuzzing, code review, patching and responsible disclosure
+  - Symmetric vs public-key vs hash; key lengths and brute force; ECB, CBC, CFB, CTR and GCM; attack models (COA, KPA, CPA)
+  - Hash properties, the birthday bound, HMAC, encrypt-then-MAC and AEAD
+  - Password hashing (salt, bcrypt, Argon2id), MFA, sessions and cookies
+  - TLS 1.3 handshake, certificates and chains of trust, perfect forward secrecy
+  - Firewalls and DMZ topologies; XSS, SQL injection, CSRF and the OWASP Top 10
+pitfalls:
+  - mistake: Storing passwords encrypted, or hashed with plain SHA-256.
+    fix: Store a **slow, salted password hash** (Argon2id, scrypt or bcrypt). Encryption is reversible, and a fast hash lets a GPU try billions of guesses per second.
+  - mistake: Thinking encryption alone protects integrity.
+    fix: Unauthenticated CBC or CTR ciphertext can be modified predictably (bit flipping). Use an **AEAD** mode (AES-GCM, ChaCha20-Poly1305) or encrypt-then-MAC.
+  - mistake: Using ECB mode, or reusing a nonce with CTR or GCM.
+    fix: ECB leaks repeated blocks. A reused CTR/GCM nonce gives $C_1 \oplus C_2 = P_1 \oplus P_2$ and, for GCM, lets the attacker forge tags. Use a fresh random IV for CBC and a never-repeating nonce for CTR/GCM.
+  - mistake: Escaping or blacklisting characters to stop SQL injection.
+    fix: Use **parameterized queries** (prepared statements) so data can never become SQL code. Add least-privilege database accounts and allowlist validation as extra layers.
+  - mistake: Mixing up Bell-LaPadula and Biba.
+    fix: |-
+      BLP protects **confidentiality**: no read up, no write down. Biba protects **integrity**: no read down, no write up. They are mirror images.
+  - mistake: Believing a firewall (or HTTPS) makes a system secure.
+    fix: A firewall can't stop attacks over allowed ports, insiders or phishing, and HTTPS protects data only in transit. Security needs defence in depth.
+  - mistake: Assuming a 128-bit hash gives 128-bit collision resistance.
+    fix: By the birthday bound a collision takes about $2^{n/2}$ work, so a 128-bit hash gives only 64-bit collision security. That is why hashes are twice as long as keys (SHA-256 with AES-128).
+  - mistake: Relying on secrecy of the algorithm ("security through obscurity").
+    fix: Kerckhoffs's principle and open design. Put all secrecy in the **key**; a published, reviewed algorithm is safer than a secret home-made one.
+---
+
+## Why this course matters
+
+Every system that stores data or talks over a network is attacked. Security engineering is the discipline of deciding **what to protect, from whom, at what cost**, then building mechanisms that fail safely. Interviewers ask you to explain the CIA triad, store passwords correctly, defend against XSS, SQL injection and CSRF, design access control, describe the TLS handshake, choose a block mode, and reason about risk. Job exams ask Bell-LaPadula rules, ALE and fault-tree numericals, key-space and brute-force calculations, the birthday bound and firewall topologies.
+
+<Mermaid code={`graph LR
+  R["Risk management: assets, threats, ALE"] --> P[Design principles]
+  P --> AC["Access control: DAC, MAC, RBAC, BLP"]
+  P --> C["Cryptography: ciphers, hashes, MACs"]
+  C --> T["Protocols: TLS, PKI"]
+  AC --> S["Systems: OS, network, web"]
+  T --> S
+  S --> V["Vulnerabilities: find, fix, disclose"]
+  V -.feedback.-> R
+  L["Law, ethics, forensics"] -.-> R`} caption="How the topics fit: risk drives design, mechanisms protect systems, vulnerabilities feed back into risk" />
+
+## Security is a trade-off
+
+There is no "secure" system, only one whose remaining risk is acceptable for its cost, usability and performance. A bank vault and a garden shed both have locks; they differ because the assets differ. Every chapter here comes back to this: pick controls whose cost is below the loss they prevent, make the secure path the easy path, and assume every layer can fail.
+
+The Cryptography course covers classical ciphers, DES and AES internals, RSA and ElGamal mathematics, signatures, Kerberos, Diffie-Hellman and IPsec in depth. Here cryptography is treated at the practitioner level: which primitive to use, how to combine them, and how they fail.
+
+Every number in this course (key spaces and brute-force times, password entropy, birthday bounds, ALE and fault-tree probabilities, hash lengths and digests, HTTP digest responses) was computed by script, and the block-mode behaviours and SQL injection examples were run with Python's `cryptography` package and SQLite.
