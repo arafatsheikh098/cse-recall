@@ -1,0 +1,74 @@
+---
+title: What AI is, and intelligent agents
+order: 1
+---
+
+### Four views of AI
+
+| | Human-like | Rational (ideal) |
+|---|---|---|
+| **Thinking** | Cognitive modelling: think like people | "Laws of thought": correct logical inference |
+| **Acting** | **Turing test**: behave indistinguishably from a person | **Rational agent**: act to achieve the best expected outcome |
+
+Modern AI mostly takes the **rational agent** view: it is measurable, and it doesn't require copying human mistakes.
+
+**Turing test** (1950): a human interrogator chats by text with a machine and a person; if the interrogator can't reliably tell which is which, the machine passes. Passing needs natural language processing, knowledge representation, automated reasoning and learning. The **Chinese room** argument (Searle) objects that manipulating symbols by rules isn't understanding.
+
+**Strong vs weak AI**: weak AI claims machines can *act* intelligently; strong AI claims they can actually *think* (have minds). **Narrow AI** solves one task (chess, translation); **general AI** would handle any intellectual task.
+
+### The AI problems and the underlying assumption
+
+Early AI problems (Rich & Knight's list): **mundane tasks** (perception, natural language, common-sense reasoning, robot control), **formal tasks** (games, mathematics, proving theorems) and **expert tasks** (medical diagnosis, engineering design, financial analysis). Surprisingly, the "mundane" tasks a child does easily turned out hardest (Moravec's paradox).
+
+The **physical symbol system hypothesis** (Newell and Simon): a system that manipulates symbols has the necessary and sufficient means for general intelligent action. Classical (symbolic) AI rests on this; neural networks take a sub-symbolic route.
+
+An **AI technique** exploits knowledge that is represented so that it captures generalizations, can be understood by the people who supply it, is easy to modify and works even when incomplete. Rich & Knight's tic-tac-toe programs show the trade-off: a pure lookup table is fast but huge and inflexible, while a program that searches a few moves ahead with an evaluation function is smaller and generalizes.
+
+### Agents
+
+An **agent** perceives its environment through **sensors** and acts on it through **actuators**. Its behaviour is the **agent function**: a mapping from the **percept sequence** (everything perceived so far) to an action. The **agent program** implements it on a physical **architecture**.
+
+A **rational agent** chooses, for each percept sequence, the action expected to maximize its **performance measure**, given its percepts and built-in knowledge. Rational is not omniscient (it can't know outcomes in advance) and not perfect; it can gather information and learn.
+
+### PEAS: specifying a task environment
+
+| Agent | Performance measure | Environment | Actuators | Sensors |
+|---|---|---|---|---|
+| Self-driving taxi | Safety, speed, legality, comfort, profit | Roads, traffic, pedestrians, weather | Steering, accelerator, brake, horn, display | Cameras, lidar, GPS, speedometer, odometer |
+| Medical diagnosis system | Patient health, cost | Patient, hospital, staff | Questions, tests, diagnoses, treatments | Symptoms, test results, patient answers |
+| Spam filter | Correctly classified mail | Incoming mail, users | Mark spam / not spam | Message text and headers |
+| Vacuum robot | Clean floor, battery used, time | Rooms, dirt, furniture | Wheels, suction | Dirt sensor, bump sensor, camera |
+
+### Properties of environments
+
+| Property | One end | Other end |
+|---|---|---|
+| Observability | **Fully observable** (chess) | **Partially observable** (poker, driving) |
+| Agents | **Single agent** (crossword) | **Multi-agent**, competitive (chess) or cooperative (team robots) |
+| Determinism | **Deterministic**: next state fixed by state and action (8-puzzle) | **Stochastic** (dice games, driving) |
+| Episodes | **Episodic**: each decision independent (classifying parts on a line) | **Sequential**: actions affect the future (chess) |
+| Change | **Static** (crossword) | **Dynamic**: world changes while deciding (driving); **semi-dynamic** if only the score changes (timed chess) |
+| States and time | **Discrete** (chess) | **Continuous** (driving) |
+| Knowledge of rules | **Known** | **Unknown** (must learn how the world works) |
+
+The hardest case, taxi driving, is partially observable, multi-agent, stochastic, sequential, dynamic, continuous.
+
+### Agent architectures
+
+<Mermaid code={`graph LR
+  R[Simple reflex] --> M[Model-based reflex]
+  M --> G[Goal-based]
+  G --> U[Utility-based]
+  U --> L[Learning agent]`} caption="Each type adds a capability to the one before it" />
+
+| Type | Chooses actions by | Limitation |
+|---|---|---|
+| **Simple reflex** | Condition-action rules on the *current* percept (if dirty then suck) | Fails when the environment is partially observable; can loop forever |
+| **Model-based reflex** | Keeps an internal **state** updated by a model of how the world evolves | Still just rules, no explicit goals |
+| **Goal-based** | Searching or planning for action sequences that reach a **goal** | Goals are binary: reached or not |
+| **Utility-based** | Maximizing expected **utility**, a numeric measure of how good a state is | Needs a utility function and probabilities |
+| **Learning** | A learning element improves the performance element using feedback from a **critic**; a **problem generator** suggests exploratory actions | Needs data and time |
+
+<Callout type="interview" title="Is a thermostat an agent?">
+Yes, a simple reflex agent: it senses temperature and switches heating on or off by a rule. It has no model, goals or learning, which is exactly what makes it a useful example of the bottom of the hierarchy.
+</Callout>

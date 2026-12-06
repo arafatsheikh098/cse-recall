@@ -1,0 +1,75 @@
+---
+title: Problems, state spaces and production systems
+order: 2
+---
+
+A goal-based agent solves a problem by **search**: it looks for a sequence of actions that leads from the current state to a goal. First the problem must be stated precisely.
+
+### Defining a problem as a state-space search
+
+| Component | Meaning | 8-puzzle |
+|---|---|---|
+| **States** | All configurations the world can be in | Arrangement of 8 tiles and the blank on a 3×3 board |
+| **Initial state** | Where the agent starts | A given scrambled board |
+| **Actions** (operators) | What can be done in a state | Move the blank up, down, left or right |
+| **Transition model** | Result of an action | The board with blank and tile swapped |
+| **Goal test** | Is this a goal? | Tiles in order |
+| **Path cost** | Sum of step costs | 1 per move |
+
+The states and actions form a **state space**, a directed graph. A **solution** is a path from the initial state to a goal; an **optimal solution** has the lowest path cost.
+
+State-space size matters. The 8-puzzle has 9!/2 = **181,440** reachable states (only half of all arrangements are reachable, by a parity argument); the 15-puzzle has about $1.05 \times 10^{13}$. Formulation choices change the size enormously: placing 8 queens anywhere one at a time gives $64 \times 63 \times \dots \times 57 \approx 1.8 \times 10^{14}$ sequences, while placing one queen per column, left to right, never attacking an earlier one, gives only **2,057** states.
+
+**Abstraction** removes irrelevant detail (a route planner's states are cities, not the exact position of the car).
+
+### Classic formulations
+
+**Water jug.** A 4-litre and a 3-litre jug, no markings, unlimited water. Get exactly 2 litres in the 4-litre jug. State (x, y) = litres in each jug; start (0, 0); goal (2, any).
+
+| Rule | Condition | Result |
+|---|---|---|
+| Fill 4 | x below 4 | (4, y) |
+| Fill 3 | y below 3 | (x, 3) |
+| Empty 4 / empty 3 | | (0, y) / (x, 0) |
+| Pour 4 into 3 | until 3 is full or 4 is empty | (x − t, y + t), t = min(x, 3 − y) |
+| Pour 3 into 4 | until 4 is full or 3 is empty | (x + t, y − t), t = min(y, 4 − x) |
+
+A shortest solution (6 steps, found by BFS): (0,0) → (4,0) → (1,3) → (1,0) → (0,1) → (4,1) → (2,3).
+
+**Missionaries and cannibals.** Three of each and a two-person boat; cannibals may never outnumber missionaries on either bank (when missionaries are present). State (m, c, b) = missionaries, cannibals and boat on the starting bank. The shortest solution takes **11 crossings**.
+
+**Real-world**: route finding (states = locations), VLSI layout, robot navigation (continuous states), scheduling, protein design, the travelling salesperson problem.
+
+### Production systems
+
+A **production system** is the classic AI architecture for search:
+
+1. A set of **rules** (productions) of the form *condition → action*. The condition (left side) says when the rule applies; the action (right side) says what it does.
+2. A **knowledge base / working memory** (global database) holding the current state.
+3. A **control strategy** that picks which applicable rule to fire, and resolves conflicts when several apply.
+4. A **rule applier**.
+
+The water-jug table above *is* a production system. A good control strategy must **cause motion** (not loop forever on the same rule) and be **systematic** (not revisit states pointlessly), which leads to BFS, DFS and the heuristic methods of the next notes. Expert systems (CLIPS, OPS5) and Prolog are production systems.
+
+Classes of production systems:
+- **Monotonic**: applying a rule never prevents applying another rule that was applicable earlier.
+- **Partially commutative**: if a set of rules transforms state x into y, any allowable permutation of them also does (theorem proving, blocks world).
+- **Commutative**: both monotonic and partially commutative.
+
+### Problem characteristics
+
+Before choosing a method, ask (Rich & Knight):
+
+| Question | Example answers |
+|---|---|
+| Is the problem **decomposable** into independent subproblems? | Symbolic integration yes (problem reduction, AND-OR graphs); blocks world no |
+| Can solution steps be **ignored or undone**? | Theorem proving: ignorable. 8-puzzle: recoverable (backtrack). Chess: irrecoverable (plan carefully) |
+| Is the universe **predictable**? | 8-puzzle yes; bridge no (hidden cards) |
+| Is a good solution **absolute or relative**? | Any path vs the best path (travelling salesperson needs the best) |
+| Is the solution a **state or a path**? | Consistent interpretation of a sentence (state) vs water jug (path) |
+| What is the role of **knowledge**? | Chess needs little to check legality but much to play well |
+| Does it need **interaction** with a person? | Solitary vs conversational (explanations, advice) |
+
+<Callout type="exam" title="Formulate it">
+Typical question: "Represent the water jug problem as a state-space search and give a solution." Write the state description, initial and goal states, the production rules in a table, and one solution path with the rule used at each step.
+</Callout>
