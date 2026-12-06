@@ -1,0 +1,386 @@
+questions:
+  - q: The sentence "the cat and the hat" has how many tokens and types?
+    options: ["4 tokens and 5 types", "5 tokens and 4 types", "4 tokens and 4 types", "5 tokens and 5 types"]
+    answer: 1
+    explanation: |-
+      "the" appears twice, so 5 running words but only 4 distinct ones.
+    difficulty: easy
+    tags: [basics]
+  - q: The Porter stemmer reduces "ponies" to
+    options: ["poni", "pon", "ponies", "pony"]
+    answer: 0
+    explanation: |-
+      The rule IES → I gives "poni", which isn't a word; lemmatization would give "pony".
+    difficulty: easy
+    tags: [basics]
+  - q: The Levenshtein distance (all operations cost 1) between "kitten" and "sitting" is
+    options: ["3", "2", "4", "5"]
+    answer: 0
+    explanation: |-
+      Substitute k → s, substitute e → i, insert g.
+    difficulty: easy
+    tags: [basics]
+  - q: With substitution cost 2, the edit distance from "intention" to "execution" is
+    options: ["8", "5", "9", "4"]
+    answer: 0
+    explanation: |-
+      The version in Jurafsky and Martin; with substitution cost 1 it's 5.
+    difficulty: medium
+    tags: [basics]
+  - q: Byte-pair encoding builds its vocabulary by
+    options: ["Splitting words at vowels", "Repeatedly merging the most frequent adjacent symbol pair", "Choosing the most frequent whole words", "Using a dictionary of morphemes"]
+    answer: 1
+    explanation: |-
+      Frequent words end up as single tokens and rare words split into subword pieces, so nothing is out of vocabulary.
+    difficulty: easy
+    tags: [basics]
+  - q: Finite-state automata recognize exactly the
+    options: ["Recursively enumerable languages", "Regular languages", "Context-sensitive languages", "Context-free languages"]
+    answer: 1
+    explanation: |-
+      They're equivalent to regular expressions; nested structures need context-free grammars.
+    difficulty: easy
+    tags: [morphology]
+  - q: Turning "happy" into "happiness" is an example of
+    options: ["Compounding", "Derivational morphology", "Inflectional morphology", "Cliticization"]
+    answer: 1
+    explanation: |-
+      It creates a new word of a different class (adjective → noun). Inflection (cat → cats) keeps the class.
+    difficulty: easy
+    tags: [morphology]
+  - q: The e-insertion rule in morphological FSTs explains
+    options: ["goose → geese", "cat + s → cats", "fox + s → foxes", "try → tries"]
+    answer: 2
+    explanation: |-
+      An e is inserted between a sibilant and the plural -s. "try → tries" is y-replacement; "geese" is irregular and stored in the lexicon.
+    difficulty: medium
+    tags: [morphology]
+  - q: In the corpus `<s> I am Sam </s>`, `<s> Sam I am </s>`, `<s> I do not like green eggs and ham </s>`, P(am | I) is
+    options: ["1/3", "2/3", "1/2", "1"]
+    answer: 1
+    explanation: |-
+      "I" occurs 3 times and is followed by "am" twice.
+    difficulty: easy
+    tags: [lm]
+  - q: A sentence of 4 predicted tokens has probability 1/16 under a model. Its perplexity is
+    options: ["2", "4", "16", "0.5"]
+    answer: 0
+    explanation: |-
+      (1/16)^(−1/4) = 16^(1/4) = 2.
+    difficulty: medium
+    tags: [lm]
+  - q: Lower perplexity on a test set means the model
+    options: ["Is smaller", "Has a larger vocabulary", "Assigns higher probability to the test text", "Uses more smoothing"]
+    answer: 2
+    explanation: |-
+      Perplexity is the inverse probability normalized by length, so better prediction means lower perplexity.
+    difficulty: easy
+    tags: [lm]
+  - q: Without smoothing, an n-gram model gives a test sentence containing an unseen bigram a probability of
+    options: ["1", "0", "1/V", "Undefined"]
+    answer: 1
+    explanation: |-
+      The MLE of an unseen bigram is 0, and the product is 0, making perplexity infinite.
+    difficulty: easy
+    tags: [lm]
+  - q: With add-one smoothing, C(I) = 3, C(I am) = 2 and vocabulary size 11, P(am | I) becomes
+    options: ["2/3", "3/14", "3/4", "2/14"]
+    answer: 1
+    explanation: |-
+      (2 + 1)/(3 + 11) = 3/14 ≈ 0.214, a large drop from 2/3, showing how much mass add-one steals.
+    difficulty: medium
+    tags: [lm]
+  - q: Kneser-Ney smoothing's lower-order distribution is based on
+    options: ["Word length", "Raw word frequency", "Alphabetical order", "How many different contexts a word follows"]
+    answer: 3
+    explanation: |-
+      This continuation probability keeps words like "Francisco", frequent but almost only after "San", from getting much backoff mass.
+    difficulty: medium
+    tags: [lm]
+  - q: In linear interpolation of n-gram models, the λ weights are usually set by
+    options: ["Choosing them randomly", "Maximizing likelihood on held-out data", "Making them equal", "Using the training data counts"]
+    answer: 1
+    explanation: |-
+      Tuning on held-out data prevents choosing weights that overfit the training set.
+    difficulty: easy
+    tags: [lm]
+  - q: Tagging every word with its most frequent tag reaches about what accuracy on English?
+    options: ["50 %", "99 %", "92 %", "75 %"]
+    answer: 2
+    explanation: |-
+      A strong baseline; good taggers reach about 97 %.
+    difficulty: medium
+    tags: [tagging]
+  - q: An HMM tagger assumes that each word depends only on
+    options: ["The previous word", "Its own tag", "The next tag", "All previous tags"]
+    answer: 1
+    explanation: |-
+      Output independence: P(wᵢ | tᵢ). Tags follow a Markov chain P(tᵢ | tᵢ₋₁).
+    difficulty: easy
+    tags: [tagging]
+  - q: Which algorithm finds the most likely tag sequence for a sentence under an HMM?
+    options: ["CKY", "Baum-Welch", "Viterbi", "Forward"]
+    answer: 2
+    explanation: |-
+      Forward computes the total probability of the words; Baum-Welch trains the HMM; CKY parses with a CFG.
+    difficulty: easy
+    tags: [tagging]
+  - q: The forward algorithm differs from Viterbi in that it
+    options: ["Runs right to left", "Is exponential in sentence length", "Sums over previous states instead of taking the maximum", "Needs no transition probabilities"]
+    answer: 2
+    explanation: |-
+      Both fill the same trellis in O(N²T); summing gives the observation likelihood, maximizing gives the best path.
+    difficulty: easy
+    tags: [tagging]
+  - q: The time complexity of Viterbi for N states and T observations is
+    options: ["O(NT)", "O(N²T)", "O(Nᵀ)", "O(T²N)"]
+    answer: 1
+    explanation: |-
+      For each of T steps and N states, maximize over N predecessors. Enumerating paths would be Nᵀ.
+    difficulty: medium
+    tags: [tagging]
+  - q: In the ice-cream HMM, the Viterbi path for observations 3, 1, 3 is
+    options: ["COLD, COLD, COLD", "HOT, HOT, HOT", "COLD, HOT, COLD", "HOT, COLD, HOT"]
+    answer: 3
+    explanation: |-
+      Its probability is 0.0128: the single ice cream on day 2 is best explained by a cold day.
+    difficulty: medium
+    tags: [tagging]
+  - q: Baum-Welch training of an HMM is an instance of
+    options: ["Beam search", "Dynamic time warping", "Gradient boosting", "Expectation maximization"]
+    answer: 3
+    explanation: |-
+      E-step: expected transition and emission counts via forward-backward; M-step: re-estimate probabilities.
+    difficulty: easy
+    tags: [tagging]
+  - q: In named entity recognition with BIO tags, "B-PER" marks
+    options: ["A word outside any entity", "A boundary between sentences", "Any word inside a person name", "The beginning of a person name"]
+    answer: 3
+    explanation: |-
+      B = begin, I = inside, O = outside.
+    difficulty: easy
+    tags: [tagging]
+  - q: The verb "give" in "give her a book" illustrates
+    options: ["Subcategorization for two objects", "Agreement", "Coordination", "A long-distance dependency"]
+    answer: 0
+    explanation: |-
+      Different verbs require different complements; "give" takes NP NP or NP PP.
+    difficulty: easy
+    tags: [syntax]
+  - q: CKY requires the grammar to be in
+    options: ["Dependency form", "Regular form", "Greibach normal form", "Chomsky normal form"]
+    answer: 3
+    explanation: |-
+      Rules must be A → B C or A → word so each cell combines exactly two adjacent spans.
+    difficulty: easy
+    tags: [syntax]
+  - q: The CKY algorithm runs in
+    options: ["O(n) time", "O(2ⁿ) time", "O(n³) time in sentence length", "O(n log n) time"]
+    answer: 2
+    explanation: |-
+      O(n³|G|): spans × split points, each checking the grammar rules.
+    difficulty: easy
+    tags: [syntax]
+  - q: How many parses does "astronomers saw stars with ears" have with the standard toy grammar (VP → VP PP and NP → NP PP)?
+    options: ["1", "3", "2", "4"]
+    answer: 2
+    explanation: |-
+      The PP attaches either to "stars" (NP) or to "saw" (VP).
+    difficulty: easy
+    tags: [syntax]
+  - q: Earley's algorithm, unlike CKY, can
+    options: ["Avoid using a chart", "Parse with any CFG, including left-recursive rules, without converting to CNF", "Parse in linear time for every grammar", "Parse context-sensitive languages"]
+    answer: 1
+    explanation: |-
+      It uses dotted rules with predict, scan and complete; still O(n³) in general.
+    difficulty: medium
+    tags: [syntax]
+  - q: Unifying the feature structures [NUM sg] and [NUM pl]
+    options: ["Fails", "Gives [NUM sg]", "Gives an empty structure", "Gives [NUM pl]"]
+    answer: 0
+    explanation: |-
+      Conflicting values can't be merged, which is how feature grammars block "the dog bark".
+    difficulty: easy
+    tags: [syntax]
+  - q: In a PCFG, the probabilities of all rules with the same left-hand side
+    options: ["Multiply to 1", "Are all equal", "Sum to 1", "Sum to the number of rules"]
+    answer: 2
+    explanation: |-
+      Each left-hand side defines a probability distribution over its expansions.
+    difficulty: easy
+    tags: [pcfg]
+  - q: The probability of a PCFG parse tree is
+    options: ["The number of rules divided by the sentence length", "The probability of its root rule", "The sum of the probabilities of its rules", "The product of the probabilities of its rules"]
+    answer: 3
+    explanation: |-
+      Rules are applied independently, so their probabilities multiply.
+    difficulty: easy
+    tags: [pcfg]
+  - q: A treebank has NP → Det N 60 times, NP → NP PP 25 times and NP → Pronoun 15 times. P(NP → NP PP) is
+    options: ["0.6", "25", "0.25", "0.4"]
+    answer: 2
+    explanation: |-
+      25 / (60 + 25 + 15) = 0.25.
+    difficulty: easy
+    tags: [pcfg]
+  - q: In Manning and Schütze's example, "astronomers saw stars with ears" is parsed with the PP attached to
+    options: ["Both equally", "Neither", "The verb \"saw\" (probability 0.0006804)", "The noun \"stars\" (probability 0.0009072)"]
+    answer: 3
+    explanation: |-
+      NP attachment beats VP attachment under the grammar's rule probabilities.
+    difficulty: medium
+    tags: [pcfg]
+  - q: Lexicalized PCFGs improve on plain PCFGs by
+    options: ["Removing all probabilities", "Using only part-of-speech tags", "Parsing left to right", "Conditioning rules on head words"]
+    answer: 3
+    explanation: |-
+      Heads let the parser learn word-specific preferences, such as "ate … with fork" attaching to the verb.
+    difficulty: easy
+    tags: [pcfg]
+  - q: A parser outputs 7 constituents, of which 6 match the gold tree's 8 constituents. Labelled recall is
+    options: ["0.75", "0.875", "6", "0.857"]
+    answer: 0
+    explanation: |-
+      Recall = correct / gold = 6/8 = 0.75; precision = 6/7 = 0.857.
+    difficulty: medium
+    tags: [pcfg]
+  - q: The relation between "car" and "vehicle" in WordNet is
+    options: ["Meronymy", "Antonymy", "Hyponymy (car is a kind of vehicle)", "Synonymy"]
+    answer: 2
+    explanation: |-
+      Car is a hyponym of vehicle; vehicle is a hypernym of car. Meronymy is part-whole (wheel of a car).
+    difficulty: easy
+    tags: [semantics]
+  - q: Simplified Lesk chooses the sense whose gloss
+    options: ["Shares the most words with the context", "Appears first in the dictionary", "Is the shortest", "Contains the target word"]
+    answer: 0
+    explanation: |-
+      Gloss–context overlap is the whole algorithm.
+    difficulty: easy
+    tags: [semantics]
+  - q: PPMI replaces negative PMI values with
+    options: ["Their square", "Their absolute value", "1", "0"]
+    answer: 3
+    explanation: |-
+      Negative PMI (co-occurring less than chance) is unreliable with limited data, so it's clipped to 0.
+    difficulty: easy
+    tags: [semantics]
+  - q: If P(w, c) = P(w) × P(c), then PMI(w, c) is
+    options: ["1", "0", "Infinite", "Negative"]
+    answer: 1
+    explanation: |-
+      log₂ 1 = 0: the words co-occur exactly as often as chance predicts.
+    difficulty: medium
+    tags: [semantics]
+  - q: The skip-gram model learns embeddings by
+    options: ["Predicting context words from the target word", "Counting n-grams", "Factorizing the term-document matrix with SVD", "Predicting the target from all context words"]
+    answer: 0
+    explanation: |-
+      CBOW does the reverse; SVD is LSA; GloVe factorizes global co-occurrence counts.
+    difficulty: easy
+    tags: [semantics]
+  - q: Which embeddings give different vectors for "bank" in "river bank" and "bank loan"?
+    options: ["One-hot vectors", "GloVe", "Contextual embeddings such as BERT", "word2vec"]
+    answer: 2
+    explanation: |-
+      Static embeddings have one vector per word type; contextual models compute one per occurrence.
+    difficulty: easy
+    tags: [semantics]
+  - q: In "John broke the window with a hammer", the window's semantic role is
+    options: ["Agent (ARG0)", "Location", "Instrument", "Theme (ARG1)"]
+    answer: 3
+    explanation: |-
+      The window undergoes the action. John is the agent; the hammer the instrument.
+    difficulty: easy
+    tags: [semantics]
+  - q: The interlingua approach to MT needs how many analysis and generation modules for n languages?
+    options: ["About n²", "About 2n", "About n", "About 2ⁿ"]
+    answer: 1
+    explanation: |-
+      One analyser and one generator per language, versus transfer systems needing rules for every pair.
+    difficulty: medium
+    tags: [mt]
+  - q: In the noisy-channel model of MT, P(e) is the
+    options: ["Reordering model", "Alignment model", "Language model", "Translation model"]
+    answer: 2
+    explanation: |-
+      ê = argmax P(f | e) P(e): P(e) rewards fluent target sentences, P(f | e) rewards faithfulness.
+    difficulty: easy
+    tags: [mt]
+  - q: The transformer's scaled dot-product attention computes
+    options: ["softmax(QKᵀ/√dₖ) V", "QKV", "softmax(V) QK", "tanh(QK) + V"]
+    answer: 0
+    explanation: |-
+      Scaling by √dₖ keeps dot products from growing large and saturating the softmax.
+    difficulty: medium
+    tags: [mt]
+  - q: The candidate "the the the the the the the" against the reference "the cat is on the mat" has modified unigram precision
+    options: ["2/7", "6/7", "1/7", "7/7"]
+    answer: 0
+    explanation: |-
+      Each candidate word's count is clipped to its maximum count in the reference: "the" occurs twice there.
+    difficulty: medium
+    tags: [mt]
+  - q: BLEU's brevity penalty is needed because
+    options: ["n-gram precision alone rewards very short translations", "It measures recall directly", "References differ in length", "Long translations are always wrong"]
+    answer: 0
+    explanation: |-
+      A one-word output matching the reference would have perfect precision; BP = e^(1 − r/c) penalizes candidates shorter than the reference.
+    difficulty: easy
+    tags: [mt]
+  - q: LSA represents words and documents using
+    options: ["A probabilistic grammar", "A truncated singular value decomposition", "Edit distance", "A hidden Markov model"]
+    answer: 1
+    explanation: |-
+      The SVD of the (TF-IDF) term-document matrix, keeping the top k singular values.
+    difficulty: easy
+    tags: [topics]
+  - q: In LDA, each document is modelled as
+    options: ["A mixture of topics", "A parse tree", "A sequence of states", "Exactly one topic"]
+    answer: 0
+    explanation: |-
+      θ_d gives the document's topic proportions; each word comes from one of those topics.
+    difficulty: easy
+    tags: [topics]
+  - q: A small Dirichlet parameter α in LDA encourages documents to
+    options: ["Share no words", "Contain fewer words", "Use all topics equally", "Use only a few topics"]
+    answer: 3
+    explanation: |-
+      Small α makes θ sparse; small β similarly makes each topic concentrate on few words.
+    difficulty: medium
+    tags: [topics]
+  - q: Mixing Bangla and English in one message is called
+    options: ["Back-translation", "Code-switching", "Stemming", "Homophily"]
+    answer: 1
+    explanation: |-
+      Common on social media and hard for monolingual tools, especially in romanized script.
+    difficulty: easy
+    tags: [social]
+  - q: Gold's theorem concerns learning languages from
+    options: ["Labelled parse trees", "Positive examples only", "Negative examples only", "Parallel corpora"]
+    answer: 1
+    explanation: |-
+      It shows that broad classes such as the regular languages can't be identified in the limit from positive data alone.
+    difficulty: easy
+    tags: [evolution]
+  - q: Saffran et al. showed infants can find word boundaries using
+    options: ["Explicit corrections", "Transitional probabilities between syllables", "Written text", "Pauses between every word"]
+    answer: 1
+    explanation: |-
+      Within-word transitions were fully predictable (1.0); across boundaries they were about 0.33.
+    difficulty: easy
+    tags: [evolution]
+  - q: In iterated learning models, the transmission bottleneck causes languages to become
+    options: ["More compositional and regular", "More irregular", "Identical to the first generation", "Smaller in vocabulary only"]
+    answer: 0
+    explanation: |-
+      Only forms that can be generalized from partial data survive each generation.
+    difficulty: easy
+    tags: [evolution]
+  - q: In simulations of the naming game, a population of agents
+    options: ["Needs a leader to agree", "Converges to a single shared word without central control", "Always keeps one word per agent", "Never agrees"]
+    answer: 1
+    explanation: |-
+      Successful games prune vocabularies until one name dominates; convergence time grows faster than the population size.
+    difficulty: easy
+    tags: [evolution]
