@@ -1,0 +1,81 @@
+---
+title: Spatial filtering, noise and nonlinear filters
+order: 3
+---
+
+A **spatial filter** computes each output pixel from a neighbourhood of the input, using a small **kernel** (mask) moved across the image.
+
+### Correlation and convolution
+
+For an m × n kernel w (m = 2a + 1, n = 2b + 1):
+
+$$g(x, y) = \sum_{s=-a}^{a}\sum_{t=-b}^{b} w(s, t)\,f(x + s, y + t)$$
+
+That's **correlation**. **Convolution** is the same with the kernel rotated by 180°: $\sum w(s, t)\,f(x - s, y - t)$. For symmetric kernels (most smoothing filters) they're identical. Convolution is associative and commutative, so several filters can be combined into one kernel, and it's the operation in convolutional neural networks (which, despite the name, usually compute correlation).
+
+At the image border, **pad** with zeros, replicate the edge, or mirror.
+
+### Smoothing (low-pass) filters
+
+| Filter | Kernel | Effect |
+|---|---|---|
+| **Box (mean)** | All weights 1/9 (3 × 3) | Reduces random noise; blurs edges |
+| **Weighted average** | 1 2 1 / 2 4 2 / 1 2 1, divided by 16 | Centre counts more; less blurring |
+| **Gaussian** | $e^{-(s^2 + t^2)/2\sigma^2}$, normalized | Smooth, isotropic, no ringing; separable (two 1-D passes) |
+
+A single bright pixel of 90 in a field of 10s becomes (8 × 10 + 90)/9 = **18.9** under a 3 × 3 box filter: the noise spike is spread over its neighbours instead of removed.
+
+### Order-statistic (nonlinear) filters
+
+Sort the neighbourhood values and pick one:
+- **Median**: excellent against **salt-and-pepper (impulse)** noise and preserves edges. The same spike (90 among 10s) gives median **10**: removed completely.
+- **Max**: finds bright points, removes pepper noise; **min**: finds dark points, removes salt noise.
+- **Midpoint**: (max + min)/2, good for Gaussian or uniform noise.
+- **Alpha-trimmed mean**: drop the d/2 lowest and highest values, average the rest: a compromise for mixed noise.
+- **Adaptive median**: grows the window when the median itself looks like an impulse, so it handles denser noise while preserving detail.
+
+For the neighbourhood 3 5 7 / 2 10 6 / 1 8 4, the sorted values are 1, 2, 3, 4, **5**, 6, 7, 8, 10: median 5, mean 5.11, max 10, min 1.
+
+Nonlinear filters (Pitas and Venetsanopoulos) can't be written as convolutions; they trade the clean frequency analysis of linear filters for much better edge preservation and robustness to outliers. **Bilateral filters** weight neighbours by both distance and intensity similarity, smoothing within regions but not across edges.
+
+### Noise models
+
+| Noise | Source | Best simple remedy |
+|---|---|---|
+| **Gaussian** | Sensor electronics, heat | Averaging, Gaussian or Wiener filter |
+| **Salt-and-pepper (impulse)** | Faulty pixels, transmission errors | Median filter |
+| Uniform | Quantization | Mean or midpoint filter |
+| Rayleigh, Gamma (Erlang), exponential | Range imaging, laser imaging | Order-statistic filters |
+| Periodic | Electrical interference | Notch filter in the frequency domain |
+
+Averaging K independent noisy frames of a static scene divides the noise variance by K.
+
+### Sharpening (high-pass) filters
+
+Sharpening highlights intensity changes using **derivatives**.
+
+**Second derivative: the Laplacian** $\nabla^2 f = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}$, with kernel
+
+```
+0  1  0
+1 -4  1
+0  1  0
+```
+
+(or with −8 in the centre and 1s around to include diagonals). It responds to fine detail and is zero in flat or linearly varying regions. Sharpen with $g = f - \nabla^2 f$ (subtract, since the centre coefficient is negative). A pixel of 50 surrounded by 10s gives a Laplacian of 40 − 200 = **−160**, so the sharpened value is 50 + 160 = **210**: the detail is strongly boosted.
+
+**Unsharp masking**: subtract a blurred copy to get a mask, add it back: $g = f + k\,(f - \bar f)$. k = 1 is unsharp masking; k above 1 is **high-boost filtering**. For the same pixel, the 3 × 3 mean is 14.4, the mask 35.6, and with k = 1 the result is 85.6.
+
+**First derivative: the gradient** $\nabla f = (g_x, g_y)$, magnitude $M = \sqrt{g_x^2 + g_y^2}$ (often approximated by $|g_x| + |g_y|$), direction $\alpha = \tan^{-1}(g_y / g_x)$.
+
+| Operator | $g_x$ kernel (responds to vertical edges) |
+|---|---|
+| Roberts (2 × 2) | Diagonal differences 1 0 / 0 −1 |
+| Prewitt | −1 0 1 in each row |
+| **Sobel** | −1 0 1 / −2 0 2 / −1 0 1 (smooths along the edge while differentiating across it) |
+
+$g_y$ uses the transposed kernel. On a vertical step from 10 to 80 (columns 10, 10, 80 in every row), Sobel gives $g_x$ = (70 + 140 + 70) = **280**, $g_y$ = 0, magnitude 280, direction 0° (gradient pointing across the edge, from dark to bright). On a horizontal step from 50 (top two rows) to 200 (bottom row), $g_x$ = 0 and $g_y$ = **600**.
+
+<Callout type="interview" title="Mean vs median filter">
+Both smooth, but a mean filter is linear and averages outliers into their neighbours, blurring edges. A median filter is nonlinear: an isolated extreme value never becomes the median, so salt-and-pepper noise disappears and step edges stay sharp. The cost is more computation (sorting) and loss of thin lines and corners with large windows.
+</Callout>

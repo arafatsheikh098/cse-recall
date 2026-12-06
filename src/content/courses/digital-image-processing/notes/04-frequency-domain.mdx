@@ -1,0 +1,75 @@
+---
+title: The Fourier transform, frequency filtering and the Z-transform
+order: 4
+---
+
+Any image can be written as a sum of 2-D sinusoids of different frequencies and orientations. Low frequencies carry the slowly varying content (overall shading); high frequencies carry edges, fine detail and noise. Working in the frequency domain makes some filters easy to design and fast to apply.
+
+### The 2-D discrete Fourier transform
+
+For an M × N image f(x, y):
+
+$$F(u, v) = \sum_{x=0}^{M-1}\sum_{y=0}^{N-1} f(x, y)\,e^{-j2\pi(ux/M + vy/N)}$$
+
+$$f(x, y) = \frac{1}{MN}\sum_{u=0}^{M-1}\sum_{v=0}^{N-1} F(u, v)\,e^{j2\pi(ux/M + vy/N)}$$
+
+- F(u, v) is complex: **magnitude** |F| (the spectrum) and **phase** ∠F. The phase carries most of the structural information: swapping the phase of two images swaps what you recognize.
+- **F(0, 0)** = the sum of all pixels, the **DC component** (MN times the average intensity).
+- The **power spectrum** $|F|^2$ is usually shown as $\log(1 + |F|)$ because its range is enormous.
+
+**1-D example**: x = [1, 2, 4, 4] gives F = [**11**, −3 + 2j, −1, −3 − 2j]; magnitudes 11, 3.61, 1, 3.61. F(0) = 11 is the sum; F(3) is the complex conjugate of F(1) because the input is real.
+
+**2-D example**: f = [1 2; 3 4] gives F = [10 −2; −4 0]: F(0, 0) = 10 (sum), F(0, 1) = (1 + 3) − (2 + 4) = −2 (column difference), F(1, 0) = (1 + 2) − (3 + 4) = −4 (row difference).
+
+### Properties
+
+| Property | Statement | Use |
+|---|---|---|
+| **Separability** | 2-D DFT = 1-D DFTs along rows, then along columns | Fast computation |
+| **Periodicity** | F(u, v) repeats every M and N | Wraparound effects; pad before filtering |
+| **Conjugate symmetry** | For real f, $F(-u, -v) = F^*(u, v)$ | Spectrum is symmetric |
+| **Translation** | Shifting f only changes F's phase; multiplying f by $(-1)^{x + y}$ moves F(0, 0) to the centre (M/2, N/2) | Centred display |
+| **Rotation** | Rotating f rotates F by the same angle | |
+| **Convolution theorem** | $f * h \Leftrightarrow F \cdot H$ and $f \cdot h \Leftrightarrow F * H$ | Filtering by multiplication |
+| **Parseval** | Energy is the same in both domains | |
+
+**Computation**: the direct 2-D DFT of an N × N image costs $O(N^4)$; separability gives $O(N^3)$; the **FFT** gives $O(N^2 \log_2 N)$. For N = 512 that's roughly 7 × 10¹⁰ versus 2.4 × 10⁶ operations.
+
+### Filtering in the frequency domain
+
+1. Multiply the image by $(-1)^{x + y}$ (to centre the transform) and pad to avoid wraparound.
+2. Compute F(u, v).
+3. Multiply by a filter H(u, v): G = H F.
+4. Inverse transform, take the real part, undo the centring and cropping.
+
+With D(u, v) the distance from the centre of the frequency rectangle and $D_0$ the cutoff:
+
+| Low-pass filter | H(u, v) | Behaviour |
+|---|---|---|
+| **Ideal** | 1 if $D \le D_0$, else 0 | Sharp cutoff → strong **ringing** (its spatial form is a sinc) |
+| **Butterworth** (order n) | $1 / [1 + (D/D_0)^{2n}]$ | Smooth; little ringing for n = 2; approaches ideal as n grows |
+| **Gaussian** | $e^{-D^2 / 2D_0^2}$ | No ringing (the Gaussian's transform is Gaussian) |
+
+**High-pass** filters are $H_{HP} = 1 - H_{LP}$: they keep edges and detail. Other designs:
+- **High-frequency emphasis**: $a + b\,H_{HP}$, sharpening while keeping the background.
+- **Homomorphic filtering**: take the log so illumination × reflectance becomes a sum, then attenuate low frequencies (illumination) and boost high ones (reflectance), then exponentiate: evens out lighting and enhances contrast.
+- **Band-reject and notch filters**: remove specific frequencies, e.g. **periodic noise** that appears as bright spots in the spectrum.
+
+Small kernels (3 × 3) are faster in the spatial domain; large filters and design work are easier in the frequency domain.
+
+### The Z-transform
+
+The Z-transform generalizes the discrete-time Fourier transform; it's the standard tool for analysing digital filters, including the 1-D filters applied along image rows and columns.
+
+$$X(z) = \sum_{n=-\infty}^{\infty} x[n]\,z^{-n}$$
+
+- The DTFT is the Z-transform on the unit circle, $z = e^{j\omega}$.
+- **Example**: the finite sequence 1, 2, 3 (n = 0, 1, 2) has $X(z) = 1 + 2z^{-1} + 3z^{-2}$.
+- **Example**: $x[n] = (0.5)^n$ for n ≥ 0 gives the geometric series $X(z) = \frac{1}{1 - 0.5z^{-1}}$, converging for $|z| \gt 0.5$ (the **region of convergence**).
+- Properties: linearity, **time shift** $x[n - k] \leftrightarrow z^{-k}X(z)$ (a delay), and **convolution becomes multiplication**: $y = x * h \Leftrightarrow Y(z) = X(z)H(z)$.
+- A filter's **transfer function** $H(z) = Y(z)/X(z)$; its **poles** (roots of the denominator) must lie inside the unit circle for a causal filter to be stable.
+- The **2-D Z-transform** $X(z_1, z_2) = \sum\sum x[m, n] z_1^{-m} z_2^{-n}$ analyses 2-D filters, though 2-D stability is harder to check because 2-D polynomials don't factor.
+
+<Callout type="interview" title="Why use the frequency domain at all?">
+Three reasons: filters like "remove everything above this frequency" or "notch out this interference" are easy to state and design there; convolution becomes multiplication, so large filters are fast with the FFT; and the spectrum reveals structure (periodic noise, dominant orientations, blur) that is hard to see in the pixels. Compression (DCT in JPEG) relies on the same idea that most energy sits in a few low frequencies.
+</Callout>
