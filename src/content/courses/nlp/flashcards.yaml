@@ -1,0 +1,225 @@
+cards:
+  - q: Give an example of each kind of ambiguity in language.
+    a: |-
+      Lexical: "bank". Syntactic: "I saw the man with the telescope". Semantic (scope): "Every student read a book". Pragmatic: "Can you pass the salt?". Referential: "John told Bill he was late".
+    tags: [basics]
+  - q: Types vs tokens?
+    a: |-
+      Tokens are running words; types are distinct words. "the cat and the hat" has 5 tokens and 4 types.
+    tags: [basics]
+  - q: What is byte-pair encoding?
+    a: |-
+      Subword tokenization: start with characters and repeatedly merge the most frequent adjacent pair. Common words become single tokens and rare words split into pieces, so there are no unknown words.
+    tags: [basics]
+  - q: Stemming vs lemmatization?
+    a: |-
+      Stemming strips suffixes by rule (Porter: studies → studi), producing possibly non-words. Lemmatization returns the dictionary form using morphology and part of speech (studies → study, better → good).
+    tags: [basics]
+  - q: Minimum edit distance recurrence?
+    a: |-
+      D[i][j] = min(D[i−1][j] + 1, D[i][j−1] + 1, D[i−1][j−1] + sub), sub = 0 if characters match. Levenshtein uses substitution cost 1; J&M's version uses 2 (intention → execution: 5 vs 8).
+    tags: [basics]
+  - q: What do finite-state automata recognize?
+    a: |-
+      Regular languages, the same class as regular expressions. DFAs and NFAs have equal power; DFA recognition is linear time.
+    tags: [morphology]
+  - q: Inflectional vs derivational morphology?
+    a: |-
+      Inflection adds grammatical features without changing the word class (cat → cats, walk → walked). Derivation creates a new word, often of another class (happy → happiness).
+    tags: [morphology]
+  - q: What is a finite-state transducer used for in morphology?
+    a: |-
+      It maps between surface and lexical forms (foxes ↔ fox +N +PL), combining a lexicon, morphotactics and spelling-rule transducers (e-insertion), and works in both directions (parsing and generation).
+    tags: [morphology]
+  - q: What is the Markov assumption in n-gram models?
+    a: |-
+      The probability of a word depends only on the previous n − 1 words: a bigram model uses $P(w_i \mid w_{i-1})$.
+    tags: [lm]
+  - q: MLE bigram estimate?
+    a: |-
+      $P(w_i \mid w_{i-1}) = C(w_{i-1}w_i) / C(w_{i-1})$. In the "I am Sam" corpus, P(am | I) = 2/3.
+    tags: [lm]
+  - q: Define perplexity.
+    a: |-
+      $PP(W) = P(w_1 \dots w_N)^{-1/N}$, the inverse probability normalized by length; lower is better. It equals $2^H$ and acts as an average branching factor.
+    tags: [lm]
+  - q: Why do n-gram models need smoothing?
+    a: |-
+      Unseen n-grams get MLE probability 0, so any test sentence containing one gets probability 0 and infinite perplexity. Smoothing reserves mass for unseen events.
+    tags: [lm]
+  - q: Add-one smoothing formula and its weakness?
+    a: |-
+      $(C(w_{i-1}w_i) + 1) / (C(w_{i-1}) + V)$. It moves far too much probability to unseen events when V is large.
+    tags: [lm]
+  - q: Interpolation vs backoff?
+    a: |-
+      Interpolation always mixes all orders with weights λ (summing to 1, tuned on held-out data). Backoff uses the highest order with evidence and falls back to lower orders only when it's missing.
+    tags: [lm]
+  - q: What makes Kneser-Ney smoothing special?
+    a: |-
+      Absolute discounting plus a continuation probability for the lower-order model: how many different contexts a word follows, so words like "Francisco" (only after "San") get little backoff mass.
+    tags: [lm]
+  - q: Why is POS tagging hard?
+    a: |-
+      Many frequent words are ambiguous ("back" can be four parts of speech): only about 15 % of word types, but most running tokens.
+    tags: [tagging]
+  - q: What are the components of an HMM?
+    a: |-
+      Hidden states, an initial distribution π, transition probabilities $a_{ij}$, emission probabilities $b_j(o)$, with Markov and output-independence assumptions.
+    tags: [tagging]
+  - q: The three HMM problems and their algorithms?
+    a: |-
+      Likelihood: forward algorithm. Decoding: Viterbi. Learning from unlabelled data: Baum-Welch (forward-backward EM).
+    tags: [tagging]
+  - q: Viterbi recurrence?
+    a: |-
+      $v_t(j) = \max_i v_{t-1}(i)\,a_{ij}\,b_j(o_t)$ with a backpointer to the best i; trace back from the best final state. $O(N^2T)$ time.
+    tags: [tagging]
+  - q: Forward vs Viterbi?
+    a: |-
+      Same trellis: forward sums over incoming paths (total probability of the observations); Viterbi takes the max (best single state sequence).
+    tags: [tagging]
+  - q: In the ice-cream HMM, what does Viterbi give for observations 3, 1, 3?
+    a: |-
+      HOT, COLD, HOT with probability 0.0128. The forward algorithm gives P(3, 1, 3) = 0.0286.
+    tags: [tagging]
+  - q: Why are CRFs often better than HMMs for tagging?
+    a: |-
+      They're discriminative and condition on rich, overlapping features of the whole input (suffixes, capitalization, neighbouring words) without HMM independence assumptions, and avoid MEMMs' label bias.
+    tags: [tagging]
+  - q: What is subcategorization?
+    a: |-
+      The complements a verb (or other head) requires: sleep takes none, find takes an NP, give takes NP NP or NP PP, think takes a clause.
+    tags: [syntax]
+  - q: Constituency vs dependency structure?
+    a: |-
+      Constituency groups words into nested phrases (NP, VP). Dependency links each word to its head with labelled relations (nsubj, obj); flatter and better suited to free word order.
+    tags: [syntax]
+  - q: What is Chomsky normal form and why does CKY need it?
+    a: |-
+      Every rule is A → B C or A → word. CKY combines exactly two adjacent spans per step, so rules must be binary (long rules binarized, unit rules removed).
+    tags: [syntax]
+  - q: CKY complexity and acceptance test?
+    a: |-
+      $O(n^3|G|)$ for n words; the sentence is grammatical if S is in the cell spanning the whole sentence.
+    tags: [syntax]
+  - q: How does Earley parsing differ from CKY?
+    a: |-
+      It works with any CFG (no CNF), using dotted rules with predict, scan and complete operations; it's top-down guided and handles left recursion; also $O(n^3)$.
+    tags: [syntax]
+  - q: What does unification do in feature-based grammars?
+    a: |-
+      Merges compatible feature structures and fails on conflicts, e.g. [NUM sg] with [NUM pl], enforcing agreement and subcategorization without multiplying rules.
+    tags: [syntax]
+  - q: How is the probability of a parse tree computed in a PCFG?
+    a: |-
+      The product of the probabilities of all rules used in the tree; the sentence's probability is the sum over its trees.
+    tags: [pcfg]
+  - q: How are PCFG rule probabilities estimated from a treebank?
+    a: |-
+      $P(A \to \beta \mid A) = C(A \to \beta) / C(A)$, counting rule uses in the treebank trees.
+    tags: [pcfg]
+  - q: Two weaknesses of plain PCFGs?
+    a: |-
+      Rule probabilities ignore context (subject vs object NPs) and ignore words (can't learn that "ate … with fork" attaches to the verb). Parent annotation and lexicalization address them.
+    tags: [pcfg]
+  - q: What is PARSEVAL?
+    a: |-
+      Evaluation by labelled precision and recall of constituents (label, start, end) against a gold tree, plus F1 and crossing brackets.
+    tags: [pcfg]
+  - q: What is WordNet?
+    a: |-
+      A lexical database grouping words into synsets (one per sense) linked by relations such as hypernymy, hyponymy and meronymy.
+    tags: [semantics]
+  - q: How does simplified Lesk disambiguate a word?
+    a: |-
+      Choose the sense whose dictionary gloss and examples share the most words with the context.
+    tags: [semantics]
+  - q: What is the distributional hypothesis?
+    a: |-
+      Words that occur in similar contexts have similar meanings ("you shall know a word by the company it keeps").
+    tags: [semantics]
+  - q: Why use PPMI instead of raw co-occurrence counts?
+    a: |-
+      Raw counts are dominated by frequent words. PMI measures how much more often two words co-occur than chance; PPMI clips negative values, which are unreliable.
+    tags: [semantics]
+  - q: How does skip-gram with negative sampling learn embeddings?
+    a: |-
+      It trains a classifier to tell real (word, context) pairs from random ones; the learned word weights become dense vectors in which similar words are close.
+    tags: [semantics]
+  - q: Static vs contextual embeddings?
+    a: |-
+      Static (word2vec, GloVe) give one vector per word type, mixing senses. Contextual (ELMo, BERT) compute a vector per occurrence, so "bank" differs in "river bank" and "bank loan".
+    tags: [semantics]
+  - q: What is semantic role labelling?
+    a: |-
+      Identifying who did what to whom: Agent (ARG0), Theme (ARG1), Instrument and so on for each predicate, using PropBank or FrameNet.
+    tags: [semantics]
+  - q: What does the Vauquois triangle show?
+    a: |-
+      MT strategies by depth of analysis: direct (word-level), transfer (syntactic, n² rule sets), interlingua (language-independent meaning, 2n modules).
+    tags: [mt]
+  - q: The noisy-channel model of statistical MT?
+    a: |-
+      $\hat e = \arg\max_e P(f \mid e)P(e)$: a translation model for faithfulness times a language model for fluency.
+    tags: [mt]
+  - q: What do the IBM models learn?
+    a: |-
+      Word alignments and translation probabilities from parallel text with EM; higher models add distortion (reordering) and fertility.
+    tags: [mt]
+  - q: What problem did attention solve in neural MT?
+    a: |-
+      Encoder-decoder models squeezed the whole source into one vector. Attention lets each decoding step weight all encoder states, acting as a learned soft alignment.
+    tags: [mt]
+  - q: Scaled dot-product attention formula?
+    a: |-
+      $\text{softmax}(QK^\top / \sqrt{d_k})\,V$. Transformers use multi-head self-attention plus positional encodings instead of recurrence.
+    tags: [mt]
+  - q: How is BLEU computed?
+    a: |-
+      Clipped n-gram precisions for n = 1–4, combined by geometric mean, times a brevity penalty $e^{1 - r/c}$ when the candidate is shorter than the reference.
+    tags: [mt]
+  - q: Limitations of BLEU?
+    a: |-
+      It ignores meaning, synonyms and paraphrase, is noisy per sentence, and can disagree with human judgement; chrF and learned metrics (COMET) do better.
+    tags: [mt]
+  - q: What is LSA?
+    a: |-
+      Latent semantic analysis: truncated SVD of a (TF-IDF) term-document matrix, putting words and documents in a low-dimensional concept space.
+    tags: [topics]
+  - q: LDA's generative story?
+    a: |-
+      For each topic draw a word distribution φ ~ Dir(β); for each document draw topic proportions θ ~ Dir(α); for each word draw a topic z ~ θ, then a word w ~ φ_z.
+    tags: [topics]
+  - q: What does collapsed Gibbs sampling for LDA compute for each word?
+    a: |-
+      A new topic with probability ∝ (document's count of that topic + α) × (topic's count of that word + β) / (topic size + Vβ), with the current word removed from the counts.
+    tags: [topics]
+  - q: What makes social media text hard for NLP?
+    a: |-
+      Informal spelling and lengthening, abbreviations, emoji, hashtags, code-switching between languages and scripts, and rapidly changing slang.
+    tags: [social]
+  - q: What is homophily in social networks, and why does it matter for NLP?
+    a: |-
+      Connected people tend to be similar and talk alike, so network links help predict users' language, opinions and communities.
+    tags: [social]
+  - q: What does Gold's theorem say?
+    a: |-
+      In the learning-in-the-limit model, classes such as the regular or context-free languages can't be identified from positive examples alone.
+    tags: [evolution]
+  - q: What did Saffran et al. (1996) show?
+    a: |-
+      Eight-month-old infants segment speech using transitional probabilities between syllables (1.0 within words, about 0.33 across boundaries) after two minutes of exposure.
+    tags: [evolution]
+  - q: What is iterated learning?
+    a: |-
+      A model where each generation learns from a limited sample of the previous generation's language; the transmission bottleneck makes languages become compositional and regular over generations.
+    tags: [evolution]
+  - q: How does the naming game work, and what does it show?
+    a: |-
+      A speaker names an object; on success both keep only that word, on failure the hearer adds it. Populations converge to a shared word with no central control.
+    tags: [evolution]
+  - q: What is the coherence threshold in language evolution models?
+    a: |-
+      If children learn their parents' grammar too inaccurately (too little input or too large a space of grammars), no shared grammar persists in the population.
+    tags: [evolution]
