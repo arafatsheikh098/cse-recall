@@ -1,0 +1,90 @@
+---
+title: Local search, simulated annealing and genetic algorithms
+order: 5
+---
+
+When only the **final state** matters (8-queens, timetabling, circuit layout), we don't need to remember paths. **Local search** keeps one (or a few) current states and moves to neighbours. It uses constant memory and works on huge or continuous spaces, but it isn't systematic, so it may miss solutions.
+
+Picture the **state-space landscape**: each state has an "elevation" given by an objective function (maximize) or a cost (minimize).
+
+### Hill climbing
+
+Move to the best neighbour as long as it improves the objective; stop when no neighbour is better.
+
+```
+current = initial state
+loop:
+    neighbour = best successor of current
+    if value(neighbour) <= value(current): return current
+    current = neighbour
+```
+
+Variants:
+- **Simple hill climbing**: take the **first** neighbour that is better.
+- **Steepest-ascent**: examine **all** neighbours and take the best (above).
+- **Stochastic**: choose randomly among uphill moves, weighted by steepness.
+- **First-choice**: generate random neighbours until one is better (good when there are thousands of neighbours).
+- **Random-restart**: run from random starting points until a goal is found. If each run succeeds with probability p, about 1/p runs are needed.
+
+Where it gets stuck:
+
+| Problem | What it looks like | Remedy |
+|---|---|---|
+| **Local maximum** | A peak lower than the global one; every neighbour is worse | Random restart, annealing |
+| **Plateau** (or shoulder) | A flat area; no neighbour is better | Allow a limited number of **sideways moves**, big jumps |
+| **Ridge** | A sequence of local maxima that rises diagonally; single moves all go down | Apply several operators at once, move in more directions |
+
+**8-queens experiment** (8 queens on a board, one per column, h = number of attacking pairs, 8⁸ ≈ 16.8 million states; simulated over 3,000 random starts): steepest-ascent hill climbing solves about **14%** of instances in about 4 steps and gets stuck after about 3 steps otherwise. Allowing up to 100 sideways moves raises success to about **94%**, at the cost of about 19 steps per success.
+
+### Simulated annealing
+
+Borrowed from metallurgy: heat metal, then cool it slowly so atoms settle into a low-energy crystal. The algorithm picks a **random** neighbour. Improving moves are always accepted; a worsening move (ΔE below 0 when maximizing) is accepted with probability
+
+$$P = e^{\Delta E / T}$$
+
+where the **temperature T** decreases over time according to a **schedule**.
+
+| ΔE | T | Acceptance probability |
+|---|---|---|
+| −5 | 100 | $e^{-0.05}$ ≈ 0.95 |
+| −5 | 10 | $e^{-0.5}$ ≈ **0.61** |
+| −5 | 1 | $e^{-5}$ ≈ 0.0067 |
+
+High T: almost random walk, escapes local maxima. Low T: nearly pure hill climbing. If T falls slowly enough, the probability of reaching the global optimum approaches 1. Used for VLSI layout, scheduling and the travelling salesperson problem.
+
+### Local beam search
+
+Keep **k** states instead of one. At each step generate all successors of all k states and keep the best k. Unlike k independent restarts, good states attract more of the search. **Stochastic beam search** chooses the k successors randomly, weighted by value, to keep diversity.
+
+### Genetic algorithms
+
+A GA is a stochastic beam search where successors come from combining **two** parents:
+
+1. **Population** of k individuals encoded as strings (chromosomes).
+2. **Fitness function** scores each one.
+3. **Selection**: pick parents with probability proportional to fitness (roulette wheel) or by tournaments.
+4. **Crossover**: cut both parents at a random point and swap tails.
+5. **Mutation**: flip each bit with a small probability.
+6. Repeat for many generations; **elitism** copies the best individuals unchanged.
+
+**Worked example** (Goldberg): maximize $f(x) = x^2$ for 5-bit x.
+
+| String | x | Fitness x² | Selection probability |
+|---|---|---|---|
+| 01101 | 13 | 169 | 0.144 |
+| 11000 | 24 | 576 | 0.492 |
+| 01000 | 8 | 64 | 0.055 |
+| 10011 | 19 | 361 | 0.309 |
+| | | Total 1170 | |
+
+Crossing 0110**1** with 1100**0** after bit 4 gives 01100 (12) and 11001 (25); crossing 11**000** with 10**011** after bit 2 gives 11011 (27) and 10000 (16). The best individual improved from 24 to 27 in one generation.
+
+The **schema theorem** explains why it works: short, low-order patterns with above-average fitness ("building blocks") grow exponentially in the population. Crossover helps only when such blocks correspond to meaningful parts of the solution. GAs are used for design optimization, scheduling and evolving neural network architectures.
+
+### Continuous spaces
+
+With continuous variables use **gradient ascent**: $x \leftarrow x + \alpha \nabla f(x)$, with step size α. Too large overshoots, too small is slow. This is the same idea that trains neural networks (gradient descent on the loss), covered in the Machine Learning course.
+
+<Callout type="interview" title="When would you use local search instead of A*?">
+When the path doesn't matter and the space is too big to search systematically: scheduling, layout, configuration, the travelling salesperson problem with thousands of cities. Local search uses constant memory and finds good (not guaranteed optimal) solutions fast. A* is for when you need the optimal path and can afford the memory.
+</Callout>

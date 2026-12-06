@@ -1,0 +1,84 @@
+---
+title: Constraint satisfaction problems
+order: 6
+---
+
+A **constraint satisfaction problem (CSP)** has:
+- **Variables** $X_1, \dots, X_n$,
+- a **domain** $D_i$ of possible values for each,
+- **constraints** saying which combinations of values are allowed.
+
+A **solution** is a complete, consistent assignment. Unlike general search, the state has a standard structure, so general-purpose heuristics work for every CSP: you describe the problem, the solver does the rest.
+
+### Examples
+
+**Map colouring** (Australia): variables WA, NT, SA, Q, NSW, V, T; domain red, green, blue; adjacent regions differ.
+
+<Mermaid code={`graph LR
+  WA --- NT
+  WA --- SA
+  NT --- SA
+  NT --- Q
+  SA --- Q
+  SA --- NSW
+  SA --- V
+  Q --- NSW
+  NSW --- V
+  T`} caption="Constraint graph: an edge joins two variables in a binary constraint. Tasmania (T) is independent." />
+
+It has **18** solutions: 6 colourings of the mainland times 3 colours for Tasmania.
+
+**Cryptarithmetic** SEND + MORE = MONEY: letters are variables with digits 0–9, all different, leading letters non-zero, plus the column-addition constraints with carries. The unique solution is **9567 + 1085 = 10652** (M = 1 is forced because a sum of two 4-digit numbers is below 20,000).
+
+Others: **8-queens**, **Sudoku** (81 variables, 27 all-different constraints), exam and class **timetabling**, job-shop scheduling, register allocation in compilers (graph colouring).
+
+**Constraint types**: unary (SA ≠ green), binary (SA ≠ WA), higher-order (all-different), and soft preferences (constraint optimization).
+
+### Backtracking search
+
+Assign one variable at a time; after each assignment check the constraints; if a variable has no legal value, **backtrack** to the previous variable. It's depth-first search with the observation that assignment order doesn't matter (so only one variable per level).
+
+Plain backtracking is exponential. Three kinds of heuristics make it practical:
+
+**Which variable next?**
+- **Minimum remaining values (MRV)**, "fail first": choose the variable with the fewest legal values left. It catches dead ends early.
+- **Degree heuristic** (tie-breaker): choose the variable involved in the most constraints with unassigned variables. In the map, SA has degree **5**, so start there.
+
+**Which value?**
+- **Least constraining value (LCV)**: try the value that rules out the fewest options for neighbours ("fail last" for values, since we want one solution).
+
+**Inference after each assignment:**
+- **Forward checking**: delete the assigned value from the domains of the variable's neighbours; backtrack immediately if any domain becomes empty.
+
+| After assigning | WA | NT | SA | Q | NSW | V | T |
+|---|---|---|---|---|---|---|---|
+| (start) | RGB | RGB | RGB | RGB | RGB | RGB | RGB |
+| WA = red | R | GB | GB | RGB | RGB | RGB | RGB |
+| Q = green | R | B | B | G | RB | RGB | RGB |
+| V = blue | R | B | **empty** | G | R | B | RGB |
+
+After V = blue, SA has no value left, so forward checking detects the failure without assigning SA. (It even missed an earlier problem: once Q = green, NT and SA are both forced to blue but are adjacent. Forward checking doesn't check NT against SA; arc consistency does.)
+
+### Arc consistency (AC-3)
+
+An arc X → Y is **consistent** if for every value of X there is some allowed value of Y. **AC-3** keeps a queue of arcs; for each arc it removes unsupported values from X's domain, and if X's domain changed it re-queues every arc Z → X. It runs in $O(c\,d^3)$ for c binary constraints and domain size d.
+
+In the example after WA = red and Q = green: NT = `{B}` and SA = `{B}`, so the arc SA → NT removes blue from SA, leaving it empty: failure detected one step earlier than forward checking. Running AC-3 alone solves many easy puzzles (most newspaper Sudokus) without any search.
+
+**Maintaining arc consistency (MAC)** runs AC-3 after every assignment in backtracking search.
+
+Stronger notions: **path consistency** (triples), **k-consistency**. Global constraints have special propagators (all-different: if m variables share fewer than m values, fail).
+
+### Other techniques
+
+- **Conflict-directed backjumping**: on failure, jump back to the variable that caused the conflict, not just the previous one.
+- **Local search** with the **min-conflicts** heuristic: start with a complete (inconsistent) assignment and repeatedly change a conflicted variable to the value with the fewest conflicts. It solves million-queens problems in a few dozen steps on average and handles schedules that change online.
+- **Structure**: a tree-structured constraint graph is solvable in $O(n d^2)$; independent components (like Tasmania) can be solved separately. Cutset conditioning and tree decomposition reduce general graphs to trees.
+
+### Constraint satisfaction as understanding
+
+Rich & Knight also present **understanding** (of images and sentences) as constraint satisfaction. **Waltz's algorithm** labels the lines in a drawing of polyhedra as convex, concave or boundary edges: each junction type allows only certain label combinations, and propagating these constraints from junction to junction usually leaves a single consistent interpretation. The same idea of propagating local constraints underlies parsing with feature constraints and resolving word senses.
+
+<Callout type="interview" title="How would you build an exam timetable?">
+Model it as a CSP: each exam is a variable, the domain is (time slot, room) pairs, and constraints say that exams sharing a student can't share a slot, a room's capacity must fit the class, and so on. Solve with backtracking using MRV (schedule the most constrained exams first), forward checking or arc consistency, and then improve soft constraints (spread a student's exams out) with min-conflicts local search or simulated annealing. Off-the-shelf solvers (OR-Tools CP-SAT) do this well.
+</Callout>
