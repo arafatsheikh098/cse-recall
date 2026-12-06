@@ -1,0 +1,115 @@
+questions:
+  - q: What is the difference between a microprocessor and a microcontroller? Which would you pick for a washing machine?
+    a: |-
+      A **microprocessor** is just the CPU; it needs external RAM, ROM and peripheral chips, and it's built for general-purpose computing with large memory and operating systems (x86, Apple M-series, the application cores in phones). A **microcontroller** integrates CPU, flash, RAM, timers, GPIO, ADCs and serial interfaces (UART, SPI, I²C) on one chip, with low power and low cost, for a dedicated control task (8051, AVR, PIC, ARM Cortex-M).
+
+      A washing machine needs to read buttons and sensors, drive motors and valves on a schedule, and use almost no power when idle, so a **microcontroller** is the natural choice: one cheap chip, real-time behaviour, no OS needed (or a small RTOS).
+    followUp: |-
+      Why do microcontrollers often use a Harvard architecture? (Program code in flash and data in RAM sit on separate buses, so an instruction fetch and a data access can happen in the same cycle, and code can execute directly from flash.)
+    tags: [basics]
+
+  - q: Explain the 8086's segmented memory. Why did Intel design it that way?
+    a: |-
+      The 8086 has 16-bit registers but a 20-bit address bus (1 MB). It forms each address as **segment × 16 + offset**: the segment register picks a 64 KB window starting on a 16-byte boundary, and a 16-bit offset selects a byte within it. 2000h:1234h is 21234h. Each kind of access has a default segment: code CS:IP, stack SS:SP (and BP-based addresses), data DS, string destinations ES:DI.
+
+      Reasons: reaching 1 MB with 16-bit registers while staying close to the 8080 programming model, **relocatable** programs (load anywhere, change only the segment registers) and natural separation of code, data and stack. The drawbacks were painful: no object above 64 KB without juggling segments, many aliases for the same address, and memory models (small, large, huge) and near/far pointers in C. Protected mode, then flat 32/64-bit addressing with paging, replaced it; x86-64 keeps only FS/GS for thread-local storage.
+    followUp: |-
+      How many segment:offset pairs refer to the same physical address? (Up to 4096, because the segment can shift by one paragraph (16 bytes) while the offset compensates, as long as the offset stays within 0000h–FFFFh.)
+    tags: [architecture]
+
+  - q: How did the 8086 overlap fetch and execute, and how does that relate to modern pipelines?
+    a: |-
+      The 8086 splits into a **Bus Interface Unit** and an **Execution Unit**. While the EU decodes and executes an instruction, the BIU uses idle bus time to prefetch the next bytes into a 6-byte queue, so the EU usually finds its next instruction waiting instead of stalling on memory. A jump, call or interrupt flushes the queue because the prefetched bytes are on the wrong path.
+
+      This is a two-stage pipeline with a very simple form of branch penalty. Modern CPUs extend the same idea to 10–20 stages, fetch many instructions per cycle, **predict** branches instead of simply flushing on them, and execute out of order, but the core problem (keeping the execution units fed despite slow memory and changes of control flow) is the same.
+    followUp: |-
+      Why did the 8088 have a 4-byte queue instead of 6? (Its 8-bit bus fetches one byte per bus cycle, so it refills the queue when one byte is free, and a smaller queue was enough to keep up.)
+    tags: [architecture]
+
+  - q: CF vs OF. How does the CPU know whether numbers are signed?
+    a: |-
+      It doesn't. ADD and SUB produce the same bits for signed and unsigned operands, and the CPU sets **both** flags every time:
+      - **CF** (carry) means the **unsigned** result didn't fit: a carry out of, or borrow into, the MSB. FFh + 01h = 00h sets CF.
+      - **OF** (overflow) means the **signed** result didn't fit: two same-sign operands gave the opposite sign. 7Fh + 01h = 80h sets OF (127 + 1 isn't −128).
+
+      The **program** decides which interpretation it means by the instructions that follow: JA/JB/JC and ADC use carry (unsigned); JG/JL/JO use sign and overflow (signed). MUL vs IMUL and DIV vs IDIV, and SHR vs SAR, are the other places where signedness is chosen explicitly.
+    followUp: |-
+      After CMP AL, BL with AL = E0h and BL = 30h, which of JA and JG jump? (JA jumps because 224 is above 48 unsigned; JG doesn't because E0h is −32 as signed, which is less than 48.)
+    tags: [architecture]
+
+  - q: What happens step by step when an interrupt occurs on the 8086?
+    a: |-
+      1. The CPU finishes the current instruction.
+      2. It identifies the type n: fixed for exceptions and NMI (type 2), from the `INT n` instruction, or read from the 8259 PIC on the data bus during two INTA̅ cycles for INTR (only if IF = 1).
+      3. It pushes FLAGS, clears IF and TF (so the handler isn't interrupted by maskable interrupts or single-stepped), then pushes CS and IP: 6 bytes.
+      4. It loads IP and CS from the **interrupt vector table** at address 4n.
+      5. The ISR saves the registers it uses, services the device, sends an **EOI** to the 8259, restores registers and executes **IRET**, which pops IP, CS and FLAGS (restoring IF).
+
+      Modern x86 is the same in spirit: an IDT instead of the fixed IVT, more state pushed, privilege changes, and APICs instead of the 8259.
+    followUp: |-
+      What happens if an ISR forgets to send the EOI? (The 8259 still thinks that interrupt level is in service, so it blocks that level and all lower-priority ones; the system appears to freeze for those devices.)
+    tags: [interrupts]
+
+  - q: Polling vs interrupts for a keyboard. When would you still use polling?
+    a: |-
+      With **polling** the CPU repeatedly reads the device's status register; it's simple and deterministic but wastes CPU time while nothing happens, and events can be missed if the loop is busy elsewhere. With **interrupts** the device signals the CPU only when it has data, so the CPU does useful work in between and reacts quickly. For a keyboard (rare, unpredictable events), interrupts are clearly better.
+
+      Polling is still the right choice when:
+      - The system is tiny and does only one thing (a simple microcontroller loop).
+      - Events are so frequent that per-interrupt overhead dominates (high-speed networking: Linux NAPI, DPDK).
+      - Timing must be fully predictable, or in early boot code before interrupts are set up.
+    followUp: |-
+      Why must an ISR be short? (While it runs, other interrupts of equal or lower priority are blocked and the main program is paused; long work should be deferred to the main loop or a lower-priority task, with the ISR just recording the event.)
+    tags: [interrupts]
+
+  - q: Why are some instructions like "MOV DS, 1234h" or "MOV [SI], [DI]" illegal on the 8086?
+    a: |-
+      They're limits of the **instruction encoding** and the datapath, not logic:
+      - Moving an immediate into a segment register has no opcode. Segment registers were meant to change rarely, so Intel didn't spend encodings on it; you load a general register first (`MOV AX, 1234h` / `MOV DS, AX`).
+      - **Memory-to-memory** MOV would need two memory operands in one MOD-REG-R/M byte, which only encodes one. The EU would also need two address calculations and two bus transfers per instruction. String instructions (MOVSB) are the special-purpose exception, using implicit SI and DI.
+      - Only BX, BP, SI and DI can form addresses because the R/M field encodes just those eight combinations.
+
+      These quirks are why the 80386 added more general addressing ([EAX+ECX*4]) and why RISC designs went to load-store architectures with uniform register use.
+    followUp: |-
+      How would you copy a 100-byte buffer efficiently on the 8086? (Set DS:SI and ES:DI, CX = 100 (or 50 with MOVSW), CLD, then REP MOVSB/MOVSW: one instruction repeated in hardware without fetching a loop body each time.)
+    tags: [addressing]
+
+  - q: How does the stack support procedure calls, and what is a stack frame?
+    a: |-
+      `CALL` pushes the return address (IP, plus CS for a far call) and jumps; `RET` pops it. The stack grows downward in SS, with SP pointing to the last word pushed, so nested and recursive calls naturally return in reverse order.
+
+      A **stack frame** holds one call's data. The caller pushes parameters and calls; the callee does `PUSH BP` / `MOV BP, SP`, so parameters are at [BP+4], [BP+6], … (near call) and locals can be allocated below BP with `SUB SP, n`. On exit, `MOV SP, BP` / `POP BP` / `RET` (or `RET n` to discard parameters). BP gives fixed offsets even while SP moves.
+
+      The same structure survives in x86-64 (RBP/RSP, though register arguments are now standard), and stack buffer overflows overwrite the saved return address in exactly this layout, which is why canaries and non-executable stacks exist.
+    followUp: |-
+      Who cleans up the parameters: caller or callee? (It depends on the calling convention. C (cdecl) has the caller do ADD SP, n, which supports variable arguments; Pascal/stdcall has the callee use RET n, giving slightly smaller code.)
+    tags: [programs]
+
+  - q: How does the CPU talk to an I/O device? Explain address decoding and memory-mapped vs port-mapped I/O.
+    a: |-
+      Each device or memory chip should respond only to its own addresses. A chip uses the low address lines internally (a 16 KB chip uses A0–A13); the high lines go to a **decoder** (a 74LS138, or logic in an FPGA) that asserts the chip's select line only for its range. **Full decoding** checks every high line, so each location has one address; **partial decoding** ignores some, making the device appear at several aliases but saving logic.
+
+      **Port-mapped (isolated) I/O** (x86): devices live in a separate 64K port space selected by M/IO̅, reached only by IN/OUT. **Memory-mapped I/O** (ARM, RISC-V, and modern PCIe devices on x86): device registers occupy physical memory addresses and are accessed with ordinary loads and stores, which must be uncacheable and not reordered.
+    followUp: |-
+      Why must memory-mapped device registers be uncacheable? (Their values change on their own and reads or writes have side effects, such as clearing a status flag or starting a transfer; a cached copy would return stale data or delay the write.)
+    tags: [interfacing]
+
+  - q: How would you generate a precise 1 kHz square wave on an 8086 system?
+    a: |-
+      A software delay loop works but is imprecise: timing depends on the clock, wait states, the instruction queue and interrupts, and it ties up the CPU. A hardware timer is better.
+
+      With an **8253/8254** clocked at 2 MHz: count = 2,000,000 ÷ 1000 = **2000 (07D0h)**. Program counter 0 in **mode 3** (square-wave generator), binary, LSB then MSB: control word **36h** to the control port, then D0h and 07h to counter 0. OUT0 now toggles every 1000 clocks forever with no CPU involvement. For frequencies below about 30 Hz at 2 MHz (the 16-bit count limit), cascade two counters. The PC used exactly this chip at 1.193182 MHz with count 0 for its 18.2 Hz system tick.
+    followUp: |-
+      How would you measure the frequency of an external signal instead? (Gate a counter with a known time window and count input edges, or use the signal to trigger a capture of a free-running timer and compute the period between edges.)
+    tags: [interfacing]
+
+  - q: What is DMA and why do systems need it?
+    a: |-
+      Without DMA, the CPU moves every byte between a device and memory: read the device register, write memory, update counters, loop. For a disk or network card that would consume most of the CPU.
+
+      With **DMA**, the CPU programs a DMA controller (8237 in the original PC; today, bus-master DMA engines inside each device) with a memory address, a byte count and the direction, then continues working. The controller requests the bus (HOLD/HLDA on the 8086), moves the data directly between device and memory, and raises an interrupt **once** when the whole block is done. Modes: single (one byte per bus grant), block, demand.
+
+      Issues to handle: **cache coherence** (the OS flushes or invalidates buffers, or hardware snoops), memory must stay put (pinned pages), and an **IOMMU** restricts which memory a device may write, for security and virtualization.
+    followUp: |-
+      What is cycle stealing? (The DMA controller takes the bus for one cycle at a time between CPU cycles, slowing the CPU slightly instead of locking it out for the whole block as burst mode does.)
+    tags: [interfacing]
