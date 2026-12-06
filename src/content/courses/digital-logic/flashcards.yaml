@@ -1,0 +1,229 @@
+cards:
+  - q: How do you convert a decimal fraction to binary?
+    a: |-
+      Multiply the fraction by 2 repeatedly; the integer parts, read top-down, are the bits. 0.625 → 1.25 (1), 0.5 (0), 1.0 (1) → .101. Some fractions never terminate (0.1 = 0.000110011…).
+    tags: [numbers]
+  - q: How do you convert between binary, octal and hex?
+    a: |-
+      Group bits outward from the binary point: 3 per octal digit, 4 per hex digit, padding with zeros. Octal ↔ hex goes through binary: $(725)_8$ = 1 1101 0101 = $(1D5)_{16}$.
+    tags: [numbers]
+  - q: (r−1)'s complement vs r's complement?
+    a: |-
+      (r−1)'s: $(r^n - 1) - N$; in binary, flip every bit (1's complement). r's: $r^n - N$ = (r−1)'s + 1; in binary, the 2's complement. Shortcut: copy bits from the right through the first 1, flip the rest.
+    tags: [numbers]
+  - q: Ranges of n-bit sign-magnitude, 1's complement and 2's complement?
+    a: |-
+      Sign-magnitude and 1's complement: $-(2^{n-1} - 1)$ to $2^{n-1} - 1$, with two zeros. 2's complement: $-2^{n-1}$ to $2^{n-1} - 1$, one zero (8-bit: −128 to 127).
+    tags: [numbers]
+  - q: How do you detect signed overflow in 2's complement addition?
+    a: |-
+      Overflow occurs only when both operands have the same sign and the result's sign differs. In hardware, $V = C_n \oplus C_{n-1}$ (carry out of the MSB XOR carry into it). The carry out alone signals unsigned overflow.
+    tags: [numbers]
+  - q: How do you sign-extend a 2's complement number?
+    a: |-
+      Copy the sign bit into the new high-order bits: 1101 (−3) → 1111 1101 (still −3).
+    tags: [numbers]
+  - q: BCD vs excess-3?
+    a: |-
+      BCD writes each decimal digit in 4 bits (1010–1111 unused). Excess-3 adds 0011 to each BCD digit; it's self-complementing, so flipping the bits gives the 9's complement.
+    tags: [codes]
+  - q: Binary ↔ Gray code conversion?
+    a: |-
+      Binary → Gray: $G = B \oplus (B \gg 1)$ (keep the MSB, XOR neighbouring bits): 1011 → 1110. Gray → binary: keep the MSB, then $b_i = b_{i+1} \oplus g_i$ running from the left: 1101 → 1001.
+    tags: [codes]
+  - q: Why is Gray code used in shaft encoders and async FIFO pointers?
+    a: |-
+      Consecutive values differ in exactly one bit, so a value sampled mid-transition is off by at most one step instead of being an arbitrary wrong number.
+    tags: [codes]
+  - q: How many Hamming parity bits for m data bits, and where do they go?
+    a: |-
+      The smallest p with $2^p \ge m + p + 1$ (4 → 3, 8 → 4, 16 → 5). Parity bits sit at positions 1, 2, 4, 8, …; $P_k$ checks positions whose index has bit k set. The syndrome gives the error position.
+    tags: [codes]
+  - q: State the redundant-literal and absorption laws.
+    a: |-
+      Absorption: A + AB = A and A(A + B) = A. Redundant literal: A + A'B = A + B and A(A' + B) = AB.
+    tags: [boolean]
+  - q: State De Morgan's theorems.
+    a: |-
+      (A + B)' = A'B' and (AB)' = A' + B'. To complement a whole expression, swap + and · and complement every literal.
+    tags: [boolean]
+  - q: State the consensus theorem.
+    a: |-
+      AB + A'C + BC = AB + A'C. The term BC is redundant because whenever B = C = 1, AB or A'C is already 1. Dual: (A + B)(A' + C)(B + C) = (A + B)(A' + C).
+    tags: [boolean]
+  - q: What is the dual of a Boolean expression?
+    a: |-
+      Swap + and ·, and 0 and 1, leaving variables and complements unchanged. The dual of A + BC is A(B + C). The dual of any theorem is also a theorem.
+    tags: [boolean]
+  - q: How many Boolean functions of n variables are there?
+    a: |-
+      $2^{2^n}$: 16 for n = 2, 256 for n = 3. Of these, $2^{2^{n-1}}$ are self-dual.
+    tags: [boolean]
+  - q: Why are NAND and NOR universal gates?
+    a: |-
+      Each alone can build NOT, AND and OR, which can build any function. Minimum 2-input NAND counts: NOT 1, AND 2, OR 3, XOR 4. NOR: NOT 1, OR 2, AND 3, XNOR 4.
+    tags: [boolean]
+  - q: Key XOR identities?
+    a: |-
+      A ⊕ 0 = A, A ⊕ 1 = A', A ⊕ A = 0, A ⊕ A' = 1; commutative and associative. A multi-input XOR is 1 when an odd number of inputs are 1 (odd parity).
+    tags: [boolean]
+  - q: How do you turn an SOP circuit into NAND gates only?
+    a: |-
+      Replace every AND and OR gate with NAND (two-level NAND-NAND); the double inversions cancel by De Morgan. Single literals feeding the second level must be inverted. POS becomes NOR-NOR the same way.
+    tags: [boolean]
+  - q: Minterm vs maxterm?
+    a: |-
+      Minterm $m_i$: AND of all variables, 1 only on row i. Maxterm $M_i$: OR of all variables, 0 only on row i. $M_i = m_i'$, and $F = \Sigma m(\text{1-rows}) = \Pi M(\text{0-rows})$.
+    tags: [kmaps]
+  - q: Why are K-map rows and columns in the order 00, 01, 11, 10?
+    a: |-
+      Gray order makes neighbouring cells differ in one variable, so grouping adjacent 1s eliminates that variable. The map also wraps: left/right and top/bottom edges are adjacent.
+    tags: [kmaps]
+  - q: Prime implicant vs essential prime implicant?
+    a: |-
+      A prime implicant is a group that can't be enlarged. It's essential if it covers some minterm no other PI covers. Every minimal SOP contains all EPIs; take them first, then cover the rest.
+    tags: [kmaps]
+  - q: How are don't-care conditions used in a K-map?
+    a: |-
+      Treat an x as 1 when it makes a group bigger, otherwise ignore it. Don't-cares never have to be covered and never make a PI essential.
+    tags: [kmaps]
+  - q: How do you get a minimal POS from a K-map?
+    a: |-
+      Group the 0s to get a minimal SOP for F', then apply De Morgan to get F as a product of sums.
+    tags: [kmaps]
+  - q: How does a five-variable K-map work?
+    a: |-
+      Two 4-variable maps, one for A = 0 and one for A = 1. A cell is also adjacent to the same position in the other map; a group spanning both maps drops A.
+    tags: [kmaps]
+  - q: Outline the Quine–McCluskey method.
+    a: |-
+      Group minterms by number of 1s; combine terms differing in one bit (dashes must align) and tick them; repeat. Unticked terms are prime implicants. Build a PI chart, take EPIs, then cover the rest (dominance or Petrick's method).
+    tags: [qm]
+  - q: How are don't-cares handled in Quine–McCluskey?
+    a: |-
+      Include them when combining terms (they help form larger groups) but leave them out of the prime implicant chart, since they need not be covered.
+    tags: [qm]
+  - q: Half adder and full adder equations?
+    a: |-
+      Half adder: S = A ⊕ B, C = AB. Full adder: S = A ⊕ B ⊕ Cin, Cout = AB + Cin(A ⊕ B). A full adder is two half adders plus an OR gate.
+    tags: [arithmetic]
+  - q: Ripple-carry vs carry-lookahead adder?
+    a: |-
+      Ripple carry chains n full adders; the carry passes through every stage, so delay is O(n). Carry lookahead computes each carry directly from $G_i = A_iB_i$ and $P_i = A_i \oplus B_i$ ($C_{i+1} = G_i + P_iC_i$, expanded), giving constant delay per block at the cost of wide gates.
+    tags: [arithmetic]
+  - q: How does a 4-bit adder-subtractor work?
+    a: |-
+      Each $B_i$ goes through an XOR with the mode bit M, and M feeds the carry in. M = 0 adds; M = 1 computes A + B' + 1 = A − B. Overflow is $C_4 \oplus C_3$.
+    tags: [arithmetic]
+  - q: When does a BCD adder add 6, and why?
+    a: |-
+      When the binary sum exceeds 9: $C = K + Z_8Z_4 + Z_8Z_2$. Adding 0110 skips the six unused codes 1010–1111 and produces the decimal carry. 8 + 7 = 1111 → 1 0101 = 15.
+    tags: [arithmetic]
+  - q: How does a magnitude comparator decide A > B?
+    a: |-
+      Compare from the MSB down using $x_i = A_i \odot B_i$ (equality): $A > B = A_3B_3' + x_3A_2B_2' + x_3x_2A_1B_1' + x_3x_2x_1A_0B_0'$. A = B is $x_3x_2x_1x_0$.
+    tags: [arithmetic]
+  - q: Why is a decoder called a minterm generator?
+    a: |-
+      An n-to-$2^n$ decoder sets exactly output $D_i = m_i$ for input i. Any function is a decoder plus an OR gate collecting its minterms (or a NAND gate with active-low outputs).
+    tags: [msi]
+  - q: What does a priority encoder add over a plain encoder?
+    a: |-
+      If several inputs are active, the highest-priority one wins, and a valid output V shows whether any input is active (so "input 0 active" differs from "none active").
+    tags: [msi]
+  - q: How do you implement an n-variable function with a $2^{n-1}$-to-1 mux?
+    a: |-
+      Put n − 1 variables on the selects. For each select value, compare the two rows that differ in the last variable X: the data input is 0, 1, X or X'.
+    tags: [msi]
+  - q: How many 2-to-1 muxes make an N-to-1 mux? How many 4-to-1 for 64-to-1?
+    a: |-
+      N − 1 two-to-one muxes in a tree. 64-to-1 from 4-to-1: 16 + 4 + 1 = 21.
+    tags: [msi]
+  - q: How is a demultiplexer related to a decoder?
+    a: |-
+      A decoder with an enable is a demux: the enable becomes the data input and the decoder inputs are the selects.
+    tags: [msi]
+  - q: SR latch forbidden input (NOR and NAND versions)?
+    a: |-
+      NOR latch: S = R = 1 (both outputs 0, unpredictable when released). NAND (S'R') latch: both inputs 0. Characteristic: $Q^+ = S + R'Q$ with SR = 0.
+    tags: [flip-flops]
+  - q: Latch vs flip-flop?
+    a: |-
+      A latch is level-sensitive: transparent while enabled. A flip-flop is edge-triggered: it samples only at the clock edge, so in a feedback loop it updates exactly once per cycle.
+    tags: [flip-flops]
+  - q: Characteristic equations of D, JK and T flip-flops?
+    a: |-
+      D: $Q^+ = D$. JK: $Q^+ = JQ' + K'Q$ (11 toggles). T: $Q^+ = T \oplus Q$.
+    tags: [flip-flops]
+  - q: JK excitation table?
+    a: |-
+      0→0: 0x · 0→1: 1x · 1→0: x1 · 1→1: x0. The many don't-cares often give the simplest input logic.
+    tags: [flip-flops]
+  - q: What is the race-around condition and how is it removed?
+    a: |-
+      In a level-triggered JK with J = K = 1, the output keeps toggling while the clock is high if the pulse is wider than the propagation delay. Master-slave or edge-triggered flip-flops fix it.
+    tags: [flip-flops]
+  - q: Common flip-flop conversions?
+    a: |-
+      JK from D: $D = JQ' + K'Q$. T from D: $D = T \oplus Q$. T from JK: J = K = T. D from JK: J = D, K = D'. JK from T: $T = JQ' + KQ$.
+    tags: [flip-flops]
+  - q: Setup time, hold time and maximum clock frequency?
+    a: |-
+      Setup: input stable before the edge. Hold: stable after it. $T_{clk} \ge t_{cq} + t_{logic} + t_{su}$ (plus skew). Hold needs $t_{cq} + t_{logic,min} \ge t_h$, which a slower clock can't fix.
+    tags: [flip-flops]
+  - q: What is metastability and how do you handle it?
+    a: |-
+      If an input changes inside the setup/hold window, the flip-flop may hover between 0 and 1 for an unbounded time. Pass asynchronous inputs through a two-flip-flop synchronizer so the first has a full cycle to settle.
+    tags: [flip-flops]
+  - q: Mealy vs Moore machine?
+    a: |-
+      Moore: outputs depend only on the state (glitch-free, one cycle later). Mealy: outputs depend on state and input (responds immediately, often fewer states). An overlapping 101 detector needs 3 Mealy or 4 Moore states.
+    tags: [fsm]
+  - q: How many flip-flops does an s-state machine need?
+    a: |-
+      $\lceil \log_2 s \rceil$ with binary encoding, or s with one-hot encoding (more flip-flops, simpler next-state logic; common on FPGAs).
+    tags: [fsm]
+  - q: How does the partition method minimize states?
+    a: |-
+      Start by grouping states with identical outputs. Repeatedly split a group if two members go, on some input, to states in different groups. When nothing splits, each group is one state.
+    tags: [fsm]
+  - q: What does self-starting mean for a counter?
+    a: |-
+      Every unused state leads back into the main cycle within a few clocks. If unused states loop among themselves, the counter can lock out after a power-on or glitch.
+    tags: [counters]
+  - q: Ripple vs synchronous counter?
+    a: |-
+      Ripple: each FF clocked by the previous output; delay accumulates ($T \ge n\,t_{pd}$) and decoded outputs glitch. Synchronous: one shared clock, toggle when all lower bits are 1 ($T_i = Q_{i-1}\cdots Q_0$); speed independent of width.
+    tags: [counters]
+  - q: How do you build a mod-N ripple counter?
+    a: |-
+      Use $\lceil \log_2 N \rceil$ flip-flops and NAND the outputs that are 1 in N into the active-low clears. Mod-10: NAND $Q_3$ and $Q_1$ (1010).
+    tags: [counters]
+  - q: Ring vs Johnson counter state counts?
+    a: |-
+      n flip-flops: ring has n states ($2^n - n$ unused); Johnson (twisted ring, Q' fed back) has 2n states ($2^n - 2n$ unused). Neither is self-starting without extra logic.
+    tags: [counters]
+  - q: Four kinds of shift register?
+    a: |-
+      SISO (delay line), SIPO (serial-to-parallel, UART receive), PISO (parallel-to-serial, UART transmit), PIPO (storage). Loading n bits serially takes n clocks.
+    tags: [counters]
+  - q: Address and data lines for a $2^k \times m$ memory?
+    a: |-
+      k address lines and m data lines. 64K × 8 needs 16 address and 8 data lines.
+    tags: [memory]
+  - q: ROM vs PLA vs PAL?
+    a: |-
+      ROM: fixed AND (full decoder), programmable OR. PLA: both programmable, terms shared. PAL: programmable AND, fixed OR (faster, cheaper, no term sharing).
+    tags: [memory]
+  - q: What is a static-1 hazard and how do you remove it?
+    a: |-
+      A momentary 0 glitch when the output should stay 1, caused when an input change moves between adjacent 1s not in a common group. Add the consensus term covering them (AB + A'C → add BC).
+    tags: [memory]
+  - q: Noise margin and fan-out?
+    a: |-
+      $NM_H = V_{OH} - V_{IH}$ and $NM_L = V_{IL} - V_{OL}$. Fan-out = $\min(I_{OL}/I_{IL}, I_{OH}/I_{IH})$; standard TTL gives 0.4 V margins and fan-out 10.
+    tags: [memory]
+  - q: Open-collector vs tri-state outputs?
+    a: |-
+      Open-collector/open-drain outputs need a pull-up and can be tied together as a wired-AND (interrupt lines, I²C). Tri-state outputs add a high-impedance state so many drivers can share a bus, one at a time.
+    tags: [memory]
