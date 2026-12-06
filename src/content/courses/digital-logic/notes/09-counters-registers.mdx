@@ -1,0 +1,68 @@
+---
+title: Counters and shift registers
+order: 9
+---
+
+### Asynchronous (ripple) counters
+
+Each flip-flop toggles (T = 1 or J = K = 1) and is clocked by the **previous flip-flop's output** instead of the common clock. With negative-edge FFs clocked by Q, an n-bit ripple counter counts **up** from 0 to $2^n - 1$; clocking each stage from Q' (or using positive-edge FFs clocked from Q) makes it count **down**.
+
+- Each stage divides the frequency by 2, so stage $Q_i$ runs at $f/2^{i+1}$, and an n-bit counter is a divide-by-$2^n$.
+- **Delay accumulates**: the last FF settles $n \cdot t_{pd}$ after the clock edge. For the count to be readable before the next edge, $T_{clk} \ge n \cdot t_{pd}$ (plus any decoding delay). A 4-bit ripple counter with 10 ns FFs: $f_{max} = 1/40\text{ ns} = 25$ MHz.
+- While the change ripples, the outputs pass through **transient wrong states** (0111 → 0110 → 0100 → 0000 → 1000 on the way from 7 to 8), which can cause glitches in any logic that decodes the count.
+
+**Mod-N ripple counter**: use $\lceil \log_2 N \rceil$ FFs and clear them all as soon as the count reaches N. A **decade (mod-10)** counter NANDs $Q_3$ and $Q_1$ (1010) into the active-low clears, giving 0, 1, …, 9, 0. State 1010 exists for a few nanoseconds, a short glitch. Only the 1-bits of N need to go to the NAND gate, because no smaller count has all of them set.
+
+### Synchronous counters
+
+All FFs share the clock, so all outputs change together, with no ripple delay. In a binary up counter, a bit toggles when all lower bits are 1:
+
+$$T_0 = 1, \quad T_1 = Q_0, \quad T_2 = Q_1Q_0, \quad T_3 = Q_2Q_1Q_0$$
+
+The AND chain can be built in series (ripple carry, slower) or in parallel (one AND per stage, faster, more fan-in). Clock period: $T_{clk} \ge t_{cq} + t_{AND} + t_{su}$, independent of the number of bits with parallel gating. For example $10 + 5 + 5 = 20$ ns gives 50 MHz.
+
+- **Up/down counter**: with mode M (1 = up), $T_1 = MQ_0 + M'Q_0'$, $T_2 = MQ_1Q_0 + M'Q_1'Q_0'$: counting down, a bit toggles when all lower bits are 0.
+- **Parallel-load** counters (74161/74163) can load a starting value, giving mod-N counting by loading on a decoded terminal count. The 74163 has a **synchronous** clear, which avoids the glitch state of asynchronous clearing: clear on N − 1 instead of N.
+- **Cascading**: the terminal-count (ripple-carry) output of one counter enables the next. A mod-5 followed by a mod-8 counter is mod-40 overall; a 1 MHz clock into a mod-10 counter gives 100 kHz.
+
+### Designing a synchronous counter for any sequence
+
+Treat it as an FSM with no input: list present → next states, take FF inputs from the excitation table, put unused states in K-maps as don't-cares, minimize, then check unused states.
+
+**Mod-5 counter with JK flip-flops** (ABC: 000 → 001 → 010 → 011 → 100 → 000; 101, 110, 111 unused):
+
+| Present ABC | Next | $J_A K_A$ | $J_B K_B$ | $J_C K_C$ |
+|---|---|---|---|---|
+| 000 | 001 | 0 x | 0 x | 1 x |
+| 001 | 010 | 0 x | 1 x | x 1 |
+| 010 | 011 | 0 x | x 0 | 1 x |
+| 011 | 100 | 1 x | x 1 | x 1 |
+| 100 | 000 | x 1 | 0 x | 0 x |
+
+Minimized: $J_A = BC$, $K_A = 1$, $J_B = K_B = C$, $J_C = A'$, $K_C = 1$. Unused states: 101 → 010, 110 → 010, 111 → 000, all back in the cycle within one clock, so the counter is **self-starting**.
+
+### Shift registers
+
+n D flip-flops in a chain sharing a clock; each clock moves the data one place.
+
+| Type | Load | Read | Use |
+|---|---|---|---|
+| SISO | serial | serial | delay line (n clocks) |
+| SIPO | serial | parallel | serial-to-parallel (UART receiver) |
+| PISO | parallel | serial | parallel-to-serial (UART transmitter) |
+| PIPO | parallel | parallel | plain storage register |
+
+Loading n bits serially takes n clocks. A **universal shift register** (74194) has mode inputs for hold, shift left, shift right and parallel load (a 4-to-1 mux in front of each FF). Shifting left multiplies an unsigned number by 2; shifting right divides by 2 (an **arithmetic** right shift copies the sign bit for 2's complement).
+
+### Ring and Johnson counters
+
+| Counter | Feedback | States with n FFs | Unused states | Decoding |
+|---|---|---|---|---|
+| **Ring** | last Q → first D | n | $2^n - n$ | no gates needed (one-hot) |
+| **Johnson** (twisted ring) | last Q' → first D | 2n | $2^n - 2n$ | one 2-input gate per state |
+
+4-bit ring from 1000: 1000, 0100, 0010, 0001, 1000. 4-bit Johnson from 0000: 0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001, back to 0000 (8 states).
+
+Neither is self-starting: if a 4-bit Johnson counter lands in an unused state such as 0100, it cycles through the other 8 unused states (0100, 1010, 1101, 0110, 1011, 0101, 0010, 1001) forever, a **lock-out**. Fix with extra feedback logic or a reset at power-on.
+
+A **linear feedback shift register (LFSR)** feeds back the XOR of some taps; with the right taps an n-bit LFSR cycles through all $2^n - 1$ non-zero states (used for pseudo-random numbers, CRC and built-in self-test).

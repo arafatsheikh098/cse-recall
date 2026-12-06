@@ -1,0 +1,69 @@
+---
+title: Memory, programmable logic, hazards and logic families
+order: 10
+---
+
+### Memory organisation
+
+A memory of $2^k$ words × m bits has **k address lines** and **m data lines**, and holds $2^k \cdot m$ bits. 64K × 8 = $2^{16}$ × 8: 16 address lines, 8 data lines, 512 Kbit.
+
+- **RAM** (read/write, volatile): **SRAM** stores each bit in a latch (6 transistors, fast, no refresh; caches). **DRAM** stores each bit as charge on a capacitor (1 transistor + 1 capacitor, dense, needs **refresh** every few ms; main memory).
+- **ROM** (non-volatile): mask ROM (fixed at manufacture), PROM (one-time programmable fuses), EPROM (UV erasable), EEPROM and flash (electrically erasable).
+- Internally a memory uses a decoder to select a word. A 2D (row/column) organisation splits the address between a row decoder and a column mux, so a 1M-word chip needs two 10-to-1024 decoders instead of one 20-to-$2^{20}$ decoder.
+
+**Expanding memory**:
+- **Wider words**: chips side by side sharing address lines (two 16K × 8 make 16K × 16).
+- **More words**: extra high-order address bits drive a decoder whose outputs are the chip selects.
+- Building 64K × 16 from 16K × 8 chips: $(64/16) \times (16/8) = 8$ chips, a 2-to-4 decoder on address bits $A_{15}A_{14}$, and 14 address lines to every chip.
+
+### ROM as combinational logic
+
+A $2^k \times m$ ROM is a k-to-$2^k$ decoder (fixed AND array: all minterms) followed by a programmable OR array. It implements **any** m functions of k variables, just by storing their truth tables, with no minimization.
+
+Example: squaring a 4-bit number needs up to 8 output bits ($15^2 = 225$ = 1110 0001). But bit 1 of a square is always 0 and bit 0 equals the input's bit 0, so a **16 × 6** ROM plus two wires suffices.
+
+### Programmable logic devices
+
+| Device | AND array | OR array | Notes |
+|---|---|---|---|
+| **PROM** | fixed (full decoder) | programmable | every minterm available; size doubles per input |
+| **PLA** | programmable | programmable | product terms can be shared between outputs; slowest, most flexible |
+| **PAL** | programmable | **fixed** | each output gets a fixed number of product terms; faster and cheaper |
+| **CPLD / FPGA** | many PAL-like blocks / lookup tables (LUTs) plus flip-flops and routing | | FPGAs implement logic in small RAMs (a k-input LUT holds any k-input function) |
+
+A PLA's size is given as inputs × product terms × outputs. Because it only needs the **distinct product terms** across all outputs, implement each function in whichever form (F or F', SOP) shares the most terms; PLAs often have an XOR on each output so either polarity is available. In a PAL a product term can't be shared between outputs, so a function needing more terms than an output provides has to be fed back and split.
+
+A PLA with n inputs, k product terms and m outputs has $2n \cdot k$ programmable points in the AND array and $k \cdot m$ in the OR array (plus m output-polarity points if present).
+
+### Hazards
+
+A **hazard** is a momentary wrong output (glitch) caused by unequal path delays, even though the steady-state logic is correct.
+
+- **Static-1 hazard**: output should stay 1 but dips to 0. Occurs in SOP circuits when a single input change moves between two **adjacent 1s not covered by a common group**.
+- **Static-0 hazard**: output should stay 0 but pulses to 1 (the POS counterpart).
+- **Dynamic hazard**: output should change once but changes 3 or more times (multi-level circuits).
+
+$F = AB + A'C$: with B = C = 1, F should stay 1 as A changes, but when A falls, AB may turn off before A'C turns on (the inverter adds delay). Fix: add the **consensus term BC**, a redundant group covering the adjacent pair, so $F = AB + A'C + BC$ has no static-1 hazard. In synchronous circuits hazards in the next-state logic usually don't matter because outputs are sampled after they settle; they matter for asynchronous circuits, clock gating and reset lines.
+
+### Logic families and electrical parameters
+
+| Parameter | Meaning |
+|---|---|
+| $V_{OH(min)}, V_{OL(max)}$ | Worst-case output levels |
+| $V_{IH(min)}, V_{IL(max)}$ | Input levels guaranteed to read as 1 / 0 |
+| **Noise margin** | $NM_H = V_{OH} - V_{IH}$, $NM_L = V_{IL} - V_{OL}$ |
+| **Fan-out** | Gate inputs one output can drive: $\min(I_{OL}/I_{IL},\ I_{OH}/I_{IH})$ |
+| **Propagation delay** | $t_{pd} = (t_{PLH} + t_{PHL})/2$ |
+| **Power-delay product** | Power × delay (energy per switching event); figure of merit |
+
+Standard TTL: $V_{OH} = 2.4$, $V_{IH} = 2.0$, $V_{IL} = 0.8$, $V_{OL} = 0.4$ V, so both noise margins are 0.4 V. Fan-out = min(16 mA / 1.6 mA, 400 µA / 40 µA) = 10.
+
+| Family | Basis | Strengths |
+|---|---|---|
+| **TTL** (74xx, 74LS) | bipolar transistors | robust, historical standard; totem-pole outputs |
+| **CMOS** (74HC, 4000) | complementary MOSFETs | near-zero static power, high noise margin, huge fan-out (DC); dominates VLSI |
+| **ECL** | non-saturating bipolar | fastest of the classic families, high power, negative supply |
+
+CMOS power is mostly **dynamic**: $P = C V_{DD}^2 f$ (times an activity factor), e.g. 50 pF at 5 V and 10 MHz gives 12.5 mW. That is why lowering the supply voltage is the most effective power saving, and why CMOS fan-out is limited by speed (load capacitance), not by DC current.
+
+**Output types**: **totem-pole** outputs must never be tied together. **Open-collector / open-drain** outputs need a pull-up resistor and can be tied together to form a **wired-AND** (used for shared interrupt lines and I²C). **Tri-state** outputs have a high-impedance (Z) state so many devices can share a bus, with exactly one enabled at a time.
