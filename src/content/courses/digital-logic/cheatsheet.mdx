@@ -1,0 +1,87 @@
+---
+---
+
+## Numbers
+
+- Base → decimal: $\sum d_i r^i$ · decimal → base: divide (integer, remainders bottom-up), multiply (fraction, integer parts top-down)
+- Hex digit = 4 bits, octal digit = 3 bits; group outward from the point
+- (r−1)'s complement = $(r^n - 1) - N$ (flip bits) · r's complement = $r^n - N$ = (r−1)'s + 1
+- n-bit ranges: unsigned 0 to $2^n - 1$ · SM and 1's ±$(2^{n-1} - 1)$, two zeros · 2's $-2^{n-1}$ to $2^{n-1} - 1$
+- Signed overflow: same-sign operands, different-sign result; $V = C_n \oplus C_{n-1}$ · unsigned overflow = carry out
+- Sign-extend 2's complement by copying the sign bit
+
+## Codes
+
+- BCD: 4 bits per digit, 1010 to 1111 invalid · excess-3 = BCD + 0011, self-complementing
+- Gray: $G = B \oplus (B \gg 1)$ · Gray → binary: $b_i = b_{i+1} \oplus g_i$ from the MSB
+- Hamming: $2^p \ge m + p + 1$ (4→3, 8→4, 16→5, 32→6) · parity bits at 1, 2, 4, 8 · syndrome = error position
+- Distance 3: correct 1 or detect 2 · add overall parity (SEC-DED): correct 1 and detect 2
+
+## Boolean algebra
+
+- A + A'B = A + B · A + AB = A · A + BC = (A + B)(A + C)
+- De Morgan: (A + B)' = A'B', (AB)' = A' + B' · dual: swap + ↔ ·, 0 ↔ 1
+- Consensus: AB + A'C + BC = AB + A'C
+- XOR: A ⊕ 0 = A, A ⊕ 1 = A', A ⊕ A = 0; multi-input XOR = odd parity
+- $2^{2^n}$ functions of n variables · $2^{2^{n-1}}$ self-dual
+- Min 2-input gates: NAND: NOT 1, AND 2, OR 3, XOR 4, XNOR 5 · NOR: NOT 1, OR 2, AND 3, XNOR 4, XOR 5
+- SOP → NAND-NAND · POS → NOR-NOR
+
+## Minimization
+
+- Minterm $m_i$ = 1 only on row i; maxterm $M_i = m_i'$ · $F = \Sigma m(\text{ones}) = \Pi M(\text{zeros})$
+- K-map order 00 01 11 10; edges wrap; groups of $2^k$ drop k variables
+- PI = can't grow · EPI = only PI covering some minterm · take EPIs first, then minimal cover
+- Don't-cares: use only if they help; never need covering
+- POS: group 0s → F' (SOP) → De Morgan
+- QM: group by count of 1s, merge pairs differing in one bit (dashes aligned), unticked = PIs, PI chart, Petrick
+
+## Combinational circuits
+
+- HA: S = A ⊕ B, C = AB · FA: S = A ⊕ B ⊕ Cin, Cout = AB + Cin(A ⊕ B)
+- CLA: $G_i = A_iB_i$, $P_i = A_i \oplus B_i$, $C_{i+1} = G_i + P_iC_i$ · RCA O(n) delay, CLA ~4 gate delays per 4-bit block
+- Subtract: A + B' + 1; adder-subtractor XORs B with M, $C_0 = M$
+- BCD adder: add 0110 if $K + Z_8Z_4 + Z_8Z_2$
+- Comparator: $x_i$ = XNOR; A > B = $A_3B_3' + x_3A_2B_2' + \dots$
+- n-bit × m-bit multiplier: nm ANDs, product n + m bits
+
+## MSI blocks
+
+- n-to-$2^n$ decoder = minterm generator; F = OR of its minterms
+- Priority encoder (4-to-2, $D_3$ high): $x = D_2 + D_3$, $y = D_3 + D_1D_2'$, V = OR of all
+- $2^n$-to-1 mux: n selects · n-variable F on a $2^{n-1}$-to-1 mux: inputs ∈ 0, 1, X, X'
+- N-to-1 mux from 2-to-1: N − 1 · 64-to-1 from 4-to-1: 21 · 4-to-16 decoder from 2-to-4: 5
+- Demux = decoder with enable as data input
+
+## Flip-flops
+
+- SR: $Q^+ = S + R'Q$ (SR = 0) · D: $Q^+ = D$ · JK: $Q^+ = JQ' + K'Q$ · T: $Q^+ = T \oplus Q$
+- NOR SR latch: S = R = 1 forbidden · NAND latch: 00 forbidden
+- Excitation (0→0, 0→1, 1→0, 1→1): JK: 0x, 1x, x1, x0 · T: 0, 1, 1, 0 · D: 0, 1, 0, 1 · SR: 0x, 10, 01, x0
+- Conversions: JK from D: $D = JQ' + K'Q$ · T from D: $D = T \oplus Q$ · T from JK: J = K = T
+- Race-around: level-triggered JK, J = K = 1, $t_w > t_{pd}$ · fix: master-slave or edge trigger
+- $T_{clk} \ge t_{cq} + t_{logic} + t_{su}$ · hold: $t_{cq} + t_{logic,min} \ge t_h$
+- Metastability → two-FF synchronizer
+
+## FSMs
+
+- Moore: output = f(state) · Mealy: output = f(state, input), often fewer states
+- s states → $\lceil \log_2 s \rceil$ FFs (binary) or s FFs (one-hot)
+- "101" overlapping detector: Mealy 3 states, Moore 4
+- Minimize: partition by outputs, split by next-state blocks, repeat
+
+## Counters and registers
+
+- Ripple: $T \ge n \cdot t_{pd}$, glitchy intermediate states · synchronous: $T_i = Q_{i-1}\cdots Q_0$
+- Mod-N: $\lceil \log_2 N \rceil$ FFs; async clear at N (glitch) or sync clear at N − 1
+- Cascaded mod-a and mod-b = mod-ab · mod-N divides frequency by N
+- Ring: n states · Johnson: 2n states · unused: $2^n - n$, $2^n - 2n$ (lock-out risk)
+- Serial load of n bits = n clocks · LFSR max period $2^n - 1$
+
+## Memory and PLDs
+
+- $2^k \times m$ memory: k address, m data lines · chips needed = (total words / chip words) × (total width / chip width)
+- ROM: fixed AND (decoder) + programmable OR · PLA: both programmable · PAL: programmable AND, fixed OR
+- Static-1 hazard in SOP: adjacent 1s not in a common group → add the consensus term
+- Noise margin $V_{OH} - V_{IH}$, $V_{IL} - V_{OL}$ · fan-out = min of $I_{OL}/I_{IL}$ and $I_{OH}/I_{IH}$ · CMOS $P = CV^2f$
+- Open-collector → wired-AND · tri-state → shared bus
