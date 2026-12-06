@@ -1,0 +1,53 @@
+---
+summary: How computers compute with 0s and 1s. Number systems and codes, Boolean algebra and gates, K-map and Quine–McCluskey minimization, adders and MSI blocks (decoders, multiplexers), flip-flops, state machines, counters and registers, memory and programmable logic. Exam favourites are 2's complement and overflow, K-maps with don't-cares, mux-based function implementation, flip-flop excitation tables and counter design.
+prereqs:
+  - Discrete Mathematics (propositional logic, sets)
+  - Basic arithmetic in different bases
+focus:
+  - Base conversions, 1's and 2's complement, ranges and overflow detection
+  - BCD, excess-3, Gray code and Hamming code (parity bits and syndrome)
+  - Boolean theorems, De Morgan, consensus, duality; NAND/NOR as universal gates
+  - SOP/POS, minterms/maxterms, K-maps up to 5 variables, prime and essential prime implicants, don't-cares
+  - Full adder, ripple-carry vs carry-lookahead, adder-subtractor, BCD adder
+  - Implementing functions with decoders and multiplexers; priority encoders
+  - SR, D, JK, T flip-flops, characteristic and excitation tables, race-around, master-slave
+  - Mealy vs Moore, sequence detectors, state minimization
+  - Ripple vs synchronous counters, mod-N counters, ring and Johnson counters, shift registers
+  - ROM, PLA and PAL; hazards; setup/hold time and maximum clock frequency
+pitfalls:
+  - mistake: Detecting signed overflow from the carry out of the MSB.
+    fix: The carry out signals unsigned overflow. Signed (2's complement) overflow is $V = C_n \oplus C_{n-1}$, or "both operands have the same sign and the result's sign differs".
+  - mistake: Giving the 2's complement range as symmetric.
+    fix: n-bit 2's complement covers $-2^{n-1}$ to $2^{n-1} - 1$ (8-bit is −128 to 127). Sign-magnitude and 1's complement are symmetric and have two zeros.
+  - mistake: Ordering K-map rows and columns 00, 01, 10, 11.
+    fix: Use Gray order 00, 01, 11, 10 so neighbours differ in one bit, and remember that edges wrap around (the four corners are adjacent).
+  - mistake: Starting with the largest K-map group and keeping every prime implicant.
+    fix: Take essential prime implicants first, then cover the rest minimally. A prime implicant can be redundant (all its cells covered by EPIs).
+  - mistake: Requiring don't-care cells to be covered.
+    fix: Use an x only when it enlarges a group. Don't-cares are never required, and they never make a prime implicant essential.
+  - mistake: Confusing characteristic and excitation tables.
+    fix: The characteristic table gives the next state from the inputs (analysis). The excitation table gives the inputs needed for a desired transition (design).
+  - mistake: Thinking a master-slave or edge-triggered JK still suffers race-around.
+    fix: Race-around (repeated toggling while J = K = 1) happens only in a level-triggered JK whose clock pulse outlasts its propagation delay. Master-slave and edge triggering both remove it.
+  - mistake: Using the ripple-counter frequency formula for a synchronous counter.
+    fix: A ripple counter's delay adds up, $T \ge n \cdot t_{pd}$. A synchronous counter needs only $T \ge t_{cq} + t_{logic} + t_{su}$, whatever its width.
+  - mistake: Saying a Johnson counter has 2^n states.
+    fix: An n-bit Johnson counter has 2n states and a ring counter n; the remaining codes are unused and can lock out.
+---
+
+## Why this course matters
+
+Digital logic is the layer between transistors and the processor: every adder, register, cache and state machine in a CPU is built from the blocks in this course. Software interviews use it less than OS or networks, but job exams and GATE ask it every year, usually as short numerical problems: conversions and complements, K-map minimization, mux and decoder implementations, flip-flop conversions, counter sequences and timing.
+
+<Mermaid code={`graph LR
+  N[Number systems and codes] --> B[Boolean algebra and gates]
+  B --> K["Minimization (K-map, QM)"]
+  K --> C[Combinational circuits]
+  C --> M["MSI blocks (decoder, mux)"]
+  B --> F[Latches and flip-flops]
+  F --> S["FSMs (Mealy, Moore)"]
+  S --> R[Counters and registers]
+  M --> P["Memory and PLDs (ROM, PLA, PAL)"]
+  R --> P`} caption="Combinational logic first, then storage, then state machines built from both" />
+
+Conversions, complements, K-map minimizations (checked against truth tables), counter sequences and state reductions in this course were verified by script.
