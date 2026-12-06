@@ -1,0 +1,85 @@
+---
+title: RSA, its attacks and factoring
+order: 5
+---
+
+### Public-key cryptography
+
+Diffie and Hellman (1976) proposed separate keys: a **public key** anyone can use to encrypt (or verify), and a **private key** only the owner can use to decrypt (or sign). This removes the need for a pre-shared secret, but public-key operations are about 1000× slower than symmetric ones, so real systems are **hybrid**: public-key methods exchange or wrap a random symmetric key, which encrypts the data.
+
+A public key must still be **authentic** (an attacker who substitutes their own key reads everything), which is the job of certificates and PKI.
+
+### RSA (Rivest, Shamir, Adleman, 1977)
+
+**Key generation**
+1. Choose large random primes p and q; n = pq.
+2. φ(n) = (p − 1)(q − 1).
+3. Choose e with $\gcd(e, \varphi(n)) = 1$ (usually 65537 = $2^{16} + 1$, which has only two 1 bits).
+4. $d = e^{-1} \bmod \varphi(n)$ by extended Euclid.
+5. Public key (n, e); private key d (and p, q, φ(n), kept secret).
+
+**Encrypt** $c = m^e \bmod n$; **decrypt** $m = c^d \bmod n$. Correctness: $ed = 1 + k\varphi(n)$, so $c^d = m^{1 + k\varphi(n)} \equiv m$ by Euler's theorem (and by CRT even when m shares a factor with n).
+
+**Example**: p = 61, q = 53, n = 3233, φ = 3120, e = 17, d = 2753 (17 · 2753 = 15 · 3120 + 1). Encrypt m = 65: $65^{17} \bmod 3233$ = **2790**; $2790^{2753} \bmod 3233$ = 65.
+
+**Signing** reverses the roles: $s = m^d \bmod n$, verify $s^e \equiv m$. Signing m = 123 gives s = 2746, and $2746^{17} \bmod 3233 = 123$.
+
+### Decryption with the CRT
+
+Compute modulo p and q separately with exponents reduced mod p − 1 and q − 1, then combine (Garner's formula):
+
+| Step | Example (c = 2790) |
+|---|---|
+| $d_p = d \bmod (p-1)$, $d_q = d \bmod (q-1)$ | 53, 49 |
+| $m_p = c^{d_p} \bmod p$, $m_q = c^{d_q} \bmod q$ | 4, 12 |
+| $h = q^{-1}(m_p - m_q) \bmod p$ | $q^{-1} \bmod p = 38$, h = 1 |
+| $m = m_q + hq$ | 12 + 53 = **65** |
+
+Half-size exponents on half-size moduli make decryption about 4× faster. Without care it enables **fault attacks**: one faulty CRT signature s′ reveals $\gcd(s'^e - m, n) = p$ or q.
+
+### What's hard, and what's equivalent
+
+- Knowing φ(n) is equivalent to factoring n: $p + q = n - \varphi(n) + 1$, then p, q are roots of $x^2 - (p+q)x + n$. With n = 3233, φ = 3120: p + q = 114, roots **61 and 53**.
+- Knowing d also lets you factor n (a randomized algorithm), so a leaked private key means a new modulus, not just a new exponent.
+- Breaking RSA encryption (the RSA problem) is at most as hard as factoring; whether it's equally hard is open.
+
+### Attacks on textbook RSA
+
+| Attack | Cause | Fix |
+|---|---|---|
+| Small message, small e | With e = 3 and $m^3 \lt n$, $c = m^3$ over the integers: take the cube root | Padding |
+| **Håstad broadcast** | Same m sent with e = 3 to three moduli: CRT gives $m^3 \bmod n_1n_2n_3 = m^3$ exactly | Randomized padding |
+| **Common modulus** | Same m encrypted under $(n, e_1)$ and $(n, e_2)$ with $\gcd(e_1, e_2) = 1$: $m = c_1^{s}c_2^{t}$ where $se_1 + te_2 = 1$ | Never share n between users |
+| **Malleability** | $c_1c_2 = (m_1m_2)^e$: multiply ciphertexts to multiply plaintexts; chosen-ciphertext "blinding" with $r^ec$ | OAEP padding |
+| Determinism | Equal plaintexts give equal ciphertexts; guess small message spaces ("yes"/"no") and compare | Randomized padding |
+| **Wiener** | Small private exponent $d \lt \frac13 n^{1/4}$: d appears in the continued fraction of e/n | Use large d (normal e = 65537 gives large d) |
+| Bleichenbacher (1998) | Server reveals whether PKCS#1 v1.5 padding is valid: an oracle that decrypts with about a million queries | OAEP, uniform errors, or avoid RSA key transport (TLS 1.3 removed it) |
+| Shared primes | Bad randomness gives two keys a common factor: $\gcd(n_1, n_2) = p$ | Good entropy at key generation |
+| Timing, power | Exponentiation leaks d's bits | Constant-time code, blinding |
+
+Example of Håstad: m = 42, e = 3, moduli 55, 391, 1189 give ciphertexts 3, 189, 370. CRT combines them to 74088 mod 25569445, and $\sqrt[3]{74088} = 42$.
+
+**OAEP** (optimal asymmetric encryption padding) mixes the message with random bytes through two hash-based mask functions before exponentiation, making RSA randomized and CCA-secure. **PSS** does the same job for signatures.
+
+### Factoring algorithms
+
+| Algorithm | Idea | Cost |
+|---|---|---|
+| Trial division | Divide by primes up to $\sqrt n$ | $O(\sqrt n)$ |
+| **Fermat** | Find $n = a^2 - b^2 = (a - b)(a + b)$, starting at $a = \lceil \sqrt n \rceil$ | Fast only if p and q are close |
+| **Pollard p − 1** | If p − 1 is B-smooth, $p \mid a^{B!} - 1$; take $\gcd(a^{B!} - 1, n)$ | Fast if p − 1 has only small factors |
+| **Pollard rho** | Iterate $x \mapsto x^2 + 1 \bmod n$; sequences mod p cycle after about $\sqrt p$ steps (birthday); Floyd's cycle detection and gcd | $O(n^{1/4})$ |
+| Dixon, **quadratic sieve** | Find $x^2 \equiv y^2 \pmod n$ with $x \not\equiv \pm y$ by combining smooth relations; $\gcd(x - y, n)$ | Subexponential |
+| **Number field sieve** | Same congruence of squares in number fields | $L_n[1/3, 1.923]$, the fastest classical method |
+| Shor (quantum) | Period finding | Polynomial on a large quantum computer |
+
+Small examples (all from the problems):
+- Fermat on 8051: $\lceil\sqrt{8051}\rceil = 90$, $90^2 - 8051 = 49 = 7^2$, so 8051 = 83 · 97.
+- Pollard rho on 8051 from x = 2: (x, y) = (5, 26), (26, 7474), (677, 871); gcd(871 − 677, 8051) = gcd(194, 8051) = **97**.
+- Pollard p − 1 on 1403 with a = 2: B = 5 gives $\gcd(2^{120} - 1, 1403) = 61$, because 61 − 1 = 60 divides 5! = 120 (while 23 − 1 = 22 needs 11).
+
+Records: RSA-250 (829 bits) was factored with the number field sieve in 2020. NIST recommends at least **2048-bit** moduli (about 112-bit security) and 3072 bits for 128-bit security.
+
+<Callout type="exam" title="RSA key generation">
+Compute n and φ(n), check gcd(e, φ) = 1, find d by extended Euclid (show the table), then check $ed \bmod \varphi = 1$. Encrypt and decrypt with square-and-multiply, reducing mod n at every step.
+</Callout>

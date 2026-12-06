@@ -1,0 +1,69 @@
+---
+title: Discrete logarithms, ElGamal and the knapsack system
+order: 6
+---
+
+### The discrete logarithm problem
+
+Let p be prime and α a generator of $\mathbb{Z}_p^*$ (or of a large subgroup of prime order q). Given β, find a with
+
+$$\alpha^a \equiv \beta \pmod p$$
+
+Computing $\alpha^a$ takes $O(\log a)$ multiplications; going back is believed hard when the group order has a large prime factor. Related assumptions:
+- **CDH** (computational Diffie-Hellman): from $\alpha^a$ and $\alpha^b$ you can't compute $\alpha^{ab}$.
+- **DDH** (decisional): you can't even tell $\alpha^{ab}$ from a random group element.
+
+### Algorithms for discrete logs
+
+| Algorithm | Cost | Notes |
+|---|---|---|
+| Exhaustive search | O(n) | n = group order |
+| **Baby-step giant-step** (Shanks) | $O(\sqrt n)$ time and memory | Write $a = im + j$, $m = \lceil \sqrt n \rceil$ |
+| Pollard rho for logs | $O(\sqrt n)$ time, tiny memory | Random walk plus cycle detection |
+| **Pohlig-Hellman** | Reduces to the prime factors of n | Easy if p − 1 is smooth; use a prime-order subgroup |
+| **Index calculus** | Subexponential | Works in $\mathbb{Z}_p^*$, not on general elliptic curves |
+
+**Baby-step giant-step** example: solve $2^x \equiv 21 \pmod{29}$ (2 generates $\mathbb{Z}_{29}^*$, order 28, so m = 6).
+- Baby steps $2^j$ for j = 0..5: 1, 2, 4, 8, 16, 3.
+- Giant steps $21 \cdot (2^{-6})^i$ with $2^{-6} \equiv 5$: i = 0 → 21, i = 1 → 18, i = 2 → **3** = $2^5$.
+- So x = 2 · 6 + 5 = **17**. Check: $2^{17} \bmod 29 = 21$.
+
+Because index calculus doesn't apply to well-chosen **elliptic curve** groups (only generic $O(\sqrt n)$ attacks do), ECC gets the same security with much smaller keys: a 256-bit curve ≈ 3072-bit RSA or DH ≈ 128-bit security.
+
+### ElGamal encryption
+
+**Keys**: prime p, generator α, private a, public $\beta = \alpha^a \bmod p$.
+
+**Encrypt** x with a fresh random k:
+
+$$y_1 = \alpha^k \bmod p, \qquad y_2 = x\beta^k \bmod p$$
+
+**Decrypt**: $x = y_2 (y_1^a)^{-1} \bmod p$, since $y_1^a = \alpha^{ak} = \beta^k$.
+
+Example: p = 23, α = 5, a = 6, so β = $5^6 \bmod 23$ = 8. Encrypt x = 10 with k = 4: $y_1 = 5^4 \bmod 23 = 4$, $\beta^k = 8^4 \bmod 23 = 2$, $y_2 = 10 \cdot 2 = 20$. Ciphertext **(4, 20)**. Decrypt: $4^6 \bmod 23 = 2$, $2^{-1} \bmod 23 = 12$, $20 \cdot 12 \bmod 23$ = **10**.
+
+Properties:
+- **Randomized**: the same message encrypts differently each time (semantically secure under DDH in a prime-order subgroup).
+- **Ciphertext expansion 2×**: two group elements per message.
+- **Multiplicatively homomorphic** (malleable): $(y_1, 2y_2)$ decrypts to 2x.
+- **Never reuse k**: with the same k, $y_2 / y_2' = x / x'$, so one known plaintext reveals the other. (With k = 4 above, x′ = 7 encrypts to $y_2' = 14$, and $14 \cdot 20^{-1} \cdot 10 \equiv 7$.)
+
+The same scheme works in any group where discrete logs are hard, notably elliptic curves.
+
+### Elliptic curves in one paragraph
+
+Points (x, y) satisfying $y^2 = x^3 + ax + b$ over $\mathbb{F}_p$, plus a point at infinity, form a group under the chord-and-tangent rule. Scalar multiplication kP (double-and-add) is easy; recovering k from kP (the **ECDLP**) is hard. ECDH, ECDSA and Ed25519 are the elliptic-curve versions of DH, DSA and Schnorr signatures, and they're what TLS, SSH and messaging apps use today.
+
+### The Merkle-Hellman knapsack system
+
+An early (1978) public-key system based on **subset sum**: given $t_1, \dots, t_n$ and a target c, find a subset summing to c. Subset sum is NP-complete in general, but easy for a **superincreasing** sequence (each element exceeds the sum of all previous ones): take the largest element that fits, greedily.
+
+**Keys**
+1. Private superincreasing $s = (s_1, \dots, s_n)$, a modulus $M \gt \sum s_i$, and a multiplier W with $\gcd(W, M) = 1$.
+2. Public $t_i = W s_i \bmod M$ (optionally permuted), which looks like a random knapsack.
+
+**Encrypt** bits $x_1 \dots x_n$: $c = \sum x_i t_i$. **Decrypt**: $c' = W^{-1}c \bmod M = \sum x_i s_i$, then solve greedily.
+
+Example: s = (2, 3, 7, 14, 30, 57, 120, 251) (sum 484), M = 491, W = 41. Public t = (82, 123, 287, 83, 248, 373, 10, 471). Encrypt 01101001: c = 123 + 287 + 248 + 471 = **1129**. Decrypt: $41^{-1} \bmod 491 = 12$, $1129 \cdot 12 \bmod 491 = 291$; greedy: 291 − 251 = 40, − 30 = 10, − 7 = 3, − 3 = 0, giving bits 0 1 1 0 1 0 0 1.
+
+**Broken**: Shamir (1982) recovered an equivalent trapdoor in polynomial time, and lattice reduction (LLL) solves low-density knapsacks generally. The lesson: an NP-complete problem is hard in the worst case, but the instances a trapdoor produces can be easy. Security needs average-case hardness for the instances actually used.

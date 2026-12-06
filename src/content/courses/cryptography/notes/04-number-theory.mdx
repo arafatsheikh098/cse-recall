@@ -1,0 +1,86 @@
+---
+title: Number theory for public-key cryptography
+order: 4
+---
+
+Public-key cryptography lives in $\mathbb{Z}_n = \{0, 1, \dots, n-1\}$ with arithmetic mod n. Reduce after every operation: $(ab) \bmod n = ((a \bmod n)(b \bmod n)) \bmod n$.
+
+### Groups you need
+
+- $\mathbb{Z}_n^*$ = the elements of $\mathbb{Z}_n$ coprime to n, a group under multiplication with **φ(n)** elements.
+- **Euler's totient**: $\varphi(p) = p - 1$, $\varphi(pq) = (p-1)(q-1)$ for distinct primes, $\varphi(p^k) = p^k - p^{k-1}$, and in general $\varphi(n) = n \prod_{p \mid n}(1 - 1/p)$. φ(36) = 12, φ(3233) = 60 · 52 = 3120.
+- **Lagrange**: the order of any element divides the group order. In $\mathbb{Z}_p^*$ every order divides p − 1.
+- A **generator** (primitive root) α has order p − 1, so its powers give all of $\mathbb{Z}_p^*$. $\mathbb{Z}_p^*$ is always cyclic; mod 11 the generators are 2, 6, 7, 8 (φ(10) = 4 of them).
+
+### Euclid and modular inverses
+
+$\gcd(a, b) = \gcd(b, a \bmod b)$, in $O(\log \min(a, b))$ steps. The **extended Euclidean algorithm** also finds s, t with $sa + tb = \gcd(a, b)$ (Bézout). If $\gcd(a, n) = 1$, then $ta \equiv 1 \pmod n$, so t is $a^{-1} \bmod n$.
+
+Inverse of 17 mod 3120 (the RSA private exponent below). Track $r_i = s_i \cdot 3120 + t_i \cdot 17$:
+
+| r | q | s | t |
+|---|---|---|---|
+| 3120 | | 1 | 0 |
+| 17 | | 0 | 1 |
+| 9 | 183 | 1 | −183 |
+| 8 | 1 | −1 | 184 |
+| 1 | 1 | 2 | −367 |
+
+So $2 \cdot 3120 - 367 \cdot 17 = 1$ and $17^{-1} \equiv -367 \equiv$ **2753** (mod 3120). Check: 17 · 2753 = 46801 = 15 · 3120 + 1.
+
+An inverse exists iff $\gcd(a, n) = 1$; modulo a prime every nonzero element is invertible.
+
+### Fermat, Euler and exponent reduction
+
+- **Fermat's little theorem**: p prime, $p \nmid a$ ⇒ $a^{p-1} \equiv 1 \pmod p$. So $7^{222} \bmod 11 = 7^{222 \bmod 10} = 7^2 \bmod 11 = 5$.
+- **Euler's theorem**: $\gcd(a, n) = 1$ ⇒ $a^{\varphi(n)} \equiv 1 \pmod n$. This is why RSA works: $ed \equiv 1 \pmod{\varphi(n)}$ gives $m^{ed} = m^{1 + k\varphi(n)} \equiv m$.
+- Inverses by exponent: $a^{-1} \equiv a^{p-2} \pmod p$.
+
+### Chinese remainder theorem (CRT)
+
+For pairwise coprime moduli $m_1, \dots, m_k$ with product M, the system $x \equiv a_i \pmod{m_i}$ has exactly one solution mod M:
+
+$$x = \sum_i a_i M_i y_i \bmod M, \qquad M_i = M/m_i, \quad y_i = M_i^{-1} \bmod m_i$$
+
+$x \equiv 1 \pmod 5$, $x \equiv 3 \pmod 7$: $M = 35$, $M_1 = 7$, $y_1 = 7^{-1} \bmod 5 = 3$; $M_2 = 5$, $y_2 = 5^{-1} \bmod 7 = 3$. $x = 1 \cdot 7 \cdot 3 + 3 \cdot 5 \cdot 3 = 66 \equiv$ **31** (mod 35).
+
+CRT is used to speed up RSA decryption (about 4× faster) and in Håstad's broadcast attack.
+
+### Fast modular exponentiation (square and multiply)
+
+Scan the exponent's bits from the left: square every step, and also multiply by the base when the bit is 1. That's at most $2\log_2 e$ multiplications instead of e − 1.
+
+$7^{45} \bmod 101$, with 45 = 101101₂:
+
+| Bit | Square | Multiply by 7? | Result |
+|---|---|---|---|
+| 1 | 1 | yes | 7 |
+| 0 | 49 | no | 49 |
+| 1 | 78 | yes | 41 |
+| 1 | 65 | yes | 51 |
+| 0 | 76 | no | 76 |
+| 1 | 19 | yes | **32** |
+
+The pattern of squares and multiplies follows the secret exponent bits, which is exactly what timing and power **side-channel** attacks read; constant-time code (Montgomery ladder) avoids that.
+
+### Finding large primes
+
+By the prime number theorem a random number near N is prime with probability about $1/\ln N$: about 1 in 710 for 1024-bit numbers (1 in 355 if you only try odd ones). So generate random odd numbers and test them.
+
+- **Fermat test**: n is composite if $a^{n-1} \not\equiv 1 \pmod n$. But 341 = 11 · 31 passes for a = 2, and **Carmichael numbers** like 561 = 3 · 11 · 17 pass for every a coprime to n.
+- **Miller-Rabin**: write $n - 1 = 2^s d$ with d odd. n passes for base a if $a^d \equiv 1$ or $a^{2^r d} \equiv -1$ for some r below s. A composite passes for at most 1/4 of bases, so t random rounds give error at most $4^{-t}$.
+
+Miller-Rabin on 561 with a = 2: 560 = 2⁴ · 35, and the sequence $2^{35}, 2^{70}, 2^{140}, 2^{280}$ mod 561 is 263, 166, 67, 1. It reaches 1 without passing through −1 = 560, so **561 is composite**; 67 is a nontrivial square root of 1, and gcd(67 − 1, 561) = 33 even gives a factor.
+
+- **AKS** (2002) proved primality testing is in deterministic polynomial time, but Miller-Rabin is what's used.
+
+### Hard problems
+
+| Problem | Easy direction | Hard direction |
+|---|---|---|
+| Factoring | Multiply p · q | Find p, q from n |
+| RSA problem | $m^e \bmod n$ | Find m from $m^e \bmod n$ without d |
+| Discrete log | $\alpha^a \bmod p$ | Find a from $\alpha^a \bmod p$ |
+| Subset sum | Add a subset | Find the subset from the sum |
+
+These **one-way functions** (with a **trapdoor** for RSA: knowing φ(n) makes inversion easy) are the foundation of public-key cryptography.
