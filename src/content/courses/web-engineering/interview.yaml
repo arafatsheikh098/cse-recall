@@ -1,0 +1,176 @@
+questions:
+  - q: What happens when you type a URL into the browser and press Enter?
+    a: |-
+      1. **Parse and check caches**: the browser parses the URL, checks HSTS (to force HTTPS), and may answer from its HTTP cache or a service worker.
+      2. **DNS**: resolve the host name to an IP (browser cache, OS cache, resolver, then root → TLD → authoritative servers).
+      3. **Connect**: TCP three-way handshake plus a TLS 1.3 handshake (certificate check, key agreement), or a single QUIC handshake for HTTP/3.
+      4. **Request**: send `GET /path` with headers (Host, cookies, Accept, Accept-Encoding). A CDN or reverse proxy may answer from cache; otherwise a load balancer forwards it to an app server, which runs code, queries a database and builds the response.
+      5. **Response**: status, headers (Content-Type, Cache-Control, Set-Cookie), compressed body.
+      6. **Render**: parse HTML into the DOM, fetch CSS (render-blocking) into the CSSOM, run scripts (parser-blocking unless `defer`/`async`), build the render tree, layout, paint, composite. Images and other subresources load in parallel; `DOMContentLoaded`, then `load`.
+    followUp: |-
+      Where would you look first if this took 5 seconds? (DevTools network waterfall: DNS/connect time, TTFB for server slowness, large or render-blocking resources, then a performance trace for long JS tasks.)
+    tags: [http, rendering]
+
+  - q: Explain HTTP caching. How would you set cache headers for a single-page app's HTML, its JS bundles and its API?
+    a: |-
+      Caches reuse a response while it's **fresh** (`max-age`, or `s-maxage` for shared caches like CDNs). When it's stale they **revalidate** with a conditional request (`If-None-Match` with the ETag, or `If-Modified-Since`); if nothing changed the server sends 304 with no body. `no-cache` means always revalidate; `no-store` means never store; `private` keeps it out of shared caches.
+
+      For an SPA:
+      - **JS/CSS bundles** with content hashes in their names: `Cache-Control: public, max-age=31536000, immutable`. A new build produces new names.
+      - **index.html**: `no-cache` (with an ETag), so users always get the latest references after a deploy but usually only pay for a 304.
+      - **API**: per endpoint. Personal data: `private, no-cache` or `no-store`. Public, slow-changing data: a short `max-age` plus `s-maxage` and `stale-while-revalidate` on the CDN.
+    followUp: |-
+      What does the Vary header do? (It tells caches which request headers change the response, e.g. `Vary: Accept-Encoding`, so they store separate copies. `Vary: Cookie` effectively disables shared caching.)
+    tags: [caching, http]
+
+  - q: Compare HTTP/1.1, HTTP/2 and HTTP/3.
+    a: |-
+      **HTTP/1.1** is text-based with persistent connections, but each connection handles one request at a time, so browsers open about six per host and a slow response blocks those behind it (head-of-line blocking).
+
+      **HTTP/2** uses binary frames and **multiplexes** many streams over one TCP connection, compresses headers with HPACK, and supports prioritization. But TCP delivers bytes in order, so one lost packet stalls every stream (TCP head-of-line blocking).
+
+      **HTTP/3** runs over **QUIC** on UDP: streams are independent at the transport layer, TLS 1.3 is built into the handshake (fewer round trips, 0-RTT resumption), and connections survive IP changes (Wi-Fi to mobile). Headers use QPACK.
+    followUp: |-
+      Which HTTP/1.1 optimizations become counterproductive with HTTP/2? (Domain sharding, which defeats a single multiplexed connection, and giant concatenated bundles or sprites, which hurt caching granularity.)
+    tags: [http]
+
+  - q: Explain the JavaScript event loop. Why does a resolved promise's callback run before setTimeout with 0 ms?
+    a: |-
+      JavaScript runs on one thread with a call stack. Async work (timers, network, I/O) is handled by the browser or libuv, and its callbacks are queued. The event loop runs one **macrotask** (the script itself, a timer callback, an event handler), then drains the entire **microtask** queue (promise reactions, code after `await`, `queueMicrotask`), then lets the browser render if needed, and repeats.
+
+      A `setTimeout(fn, 0)` callback is a macrotask, so it waits for the next turn. A promise `.then` callback is a microtask, so it runs as soon as the current script finishes, before any timer. That's why `log(1); setTimeout(() => log(2)); Promise.resolve().then(() => log(3)); log(4)` prints 1 4 3 2.
+    followUp: |-
+      What happens if a microtask keeps queueing microtasks, or a loop runs for two seconds? (Both starve the event loop: no rendering, no input handling, timers delayed. Break long work into chunks or move it to a Web Worker.)
+    tags: [event-loop, javascript]
+
+  - q: What is a closure? Give a practical use and a common bug.
+    a: |-
+      A closure is a function together with the variables from the scope where it was defined. The function keeps those variables alive even after the outer function returns.
+
+      Uses: private state (a counter factory, the module pattern), function factories and partial application (`makeMultiplier(3)`), memoization caches, and event handlers or callbacks that need context from when they were created.
+
+      Common bug: creating callbacks in a loop with `var`. All of them close over the same variable, so they all see its final value (3 3 3). Using `let` gives each iteration its own binding.
+    followUp: |-
+      Can closures cause memory leaks? (Yes, if a long-lived closure such as an event listener or timer references large objects or detached DOM nodes. Remove listeners and clear timers when done.)
+    tags: [javascript]
+
+  - q: How does `this` work in JavaScript?
+    a: |-
+      `this` is set by how a function is called. A method call `obj.f()` gives `obj`. A plain call `f()` gives `undefined` in strict mode (the global object in sloppy mode). `new F()` gives the new object. `call`, `apply` and `bind` set it explicitly, and a bound function ignores later `call`s. Arrow functions don't have their own `this`; they take it from the enclosing scope. In a DOM listener declared with `function`, `this` is the element.
+
+      The classic bug is passing a method as a callback (`setTimeout(obj.save, 100)`): it's then called plainly and loses `this`. Fix it with `obj.save.bind(obj)` or `() => obj.save()`.
+    followUp: |-
+      Why not write object methods as arrow functions? (They'd capture the outer `this`, not the object, so `this.name` wouldn't refer to the object.)
+    tags: [javascript]
+
+  - q: Explain CSS specificity and the cascade. How do you keep a large stylesheet maintainable?
+    a: |-
+      When several declarations target the same property, the browser picks by: origin and importance (author over user over defaults, reversed for `!important`), then cascade layers, then **specificity**, then source order.
+
+      Specificity is a triple (IDs, classes/attributes/pseudo-classes, types/pseudo-elements), compared column by column, so one ID beats any number of classes. `:where()` counts zero; `:is()` and `:not()` count their most specific argument; inline styles beat selectors.
+
+      To stay maintainable: style with single classes (BEM or utility classes), avoid IDs and deep nesting in selectors, avoid `!important` except for utilities, use `@layer` to order resets, components and utilities explicitly, or scope styles with CSS modules or components.
+    followUp: |-
+      What's the specificity of `ul#nav li.active a`? ((1, 1, 3): one ID, one class, three type selectors.)
+    tags: [css]
+
+  - q: Flexbox vs grid. How would you centre an element both horizontally and vertically?
+    a: |-
+      Flexbox is one-dimensional: it lays items out along a row or a column and lets content size drive the layout (navigation bars, toolbars, aligning items in a card). Grid is two-dimensional: you define rows and columns and place items into them (page layouts, galleries, dashboards). They're often combined: grid for the page, flex inside components.
+
+      To centre: on the parent, `display: grid; place-items: center;`, or `display: flex; justify-content: center; align-items: center;`. For an absolutely positioned child: `top: 50%; left: 50%; transform: translate(-50%, -50%)`.
+    followUp: |-
+      What does `flex: 1` mean? (flex-grow 1, flex-shrink 1, flex-basis 0%: the item grows to share the free space equally with other `flex: 1` items.)
+    tags: [css]
+
+  - q: Walk me through the browser rendering pipeline. What makes a page janky, and how do you fix it?
+    a: |-
+      HTML is parsed into the DOM and CSS into the CSSOM; together they form the render tree of visible nodes. **Layout** computes geometry, **paint** fills pixels into layers, and **compositing** combines layers on the GPU. Scripts can block parsing, and CSS blocks rendering.
+
+      Jank comes from frames taking longer than ~16 ms: long JavaScript tasks, layout thrashing (interleaving DOM writes with reads like `offsetHeight`, forcing synchronous reflows), animating layout properties (`top`, `width`), and huge DOMs.
+
+      Fixes: animate only `transform` and `opacity`; batch DOM reads then writes, or schedule work with `requestAnimationFrame`; break up long tasks or use Web Workers; debounce or throttle scroll and resize handlers; virtualize long lists.
+    followUp: |-
+      What's the difference between `async` and `defer`? (Both download in parallel; async executes as soon as it arrives, in any order; defer executes after parsing, in document order.)
+    tags: [rendering, performance]
+
+  - q: Design a REST API for a simple blog with posts and comments.
+    a: |-
+      Resources and endpoints:
+      - `GET /posts?author=7&page=2&sort=-createdAt` → 200 with a page of posts and paging links.
+      - `POST /posts` → **201 Created** with `Location: /posts/123`; 400/422 on validation errors.
+      - `GET /posts/123` → 200, or 404.
+      - `PATCH /posts/123` (partial) or `PUT` (full replace) → 200 or 204; 403 if not the author; 409 on an edit conflict (with `If-Match` and an ETag for optimistic locking).
+      - `DELETE /posts/123` → 204.
+      - `GET /posts/123/comments`, `POST /posts/123/comments` → nested collection for comments that belong to a post; `DELETE /comments/456` for a single comment.
+
+      Cross-cutting: JSON with consistent error bodies, authentication with a bearer token (401 if missing), versioning (`/v1`), rate limiting (429), cursor pagination for large collections, caching headers on GETs, and an OpenAPI spec.
+    followUp: |-
+      How do you make POST safe to retry, for example when creating a payment? (Accept an Idempotency-Key header; the server stores the key with the result and returns the same result for repeats instead of creating a duplicate.)
+    tags: [rest, http]
+
+  - q: REST or GraphQL? When would you choose each?
+    a: |-
+      **REST** maps resources to URLs and uses HTTP semantics, so it's simple, cacheable by browsers and CDNs, easy to secure per endpoint and to monitor. It suits public APIs and CRUD-heavy services. Its weakness is over-fetching (fields you don't need) and under-fetching (several round trips to assemble a screen).
+
+      **GraphQL** exposes one endpoint and a typed schema; each client asks for exactly the fields and nested relations it needs in one request. It suits products with many clients (web, mobile) and screens that combine lots of related data, and the schema doubles as documentation. Costs: HTTP caching is harder, resolvers can cause N+1 database queries (fix with batching such as DataLoader), and you need limits on query depth and complexity to prevent abuse.
+    followUp: |-
+      What is the N+1 problem? (Fetching a list of N items with one query, then running one more query per item for a related field: N+1 queries instead of 2. Batch or join.)
+    tags: [rest]
+
+  - q: Sessions vs JWT. How would you implement login for a web app?
+    a: |-
+      With **server-side sessions**, the server stores session data (in Redis or a database) and gives the browser a random session ID in a cookie marked `HttpOnly; Secure; SameSite=Lax`. Each request carries the cookie automatically, and logging out or revoking access just deletes the session. With several servers they all need the shared store.
+
+      A **JWT** is a signed token containing claims (user ID, roles, expiry). Any server with the key can verify it without a lookup, which suits APIs, mobile clients and microservices. But it can't easily be revoked before it expires, and its payload is readable. The usual pattern is a short-lived access token (minutes) plus a refresh token that's stored securely and can be revoked.
+
+      For a classic browser-based web app I'd use session cookies; they're simpler and easier to revoke. For a public API or mobile app, OAuth 2.0 / OpenID Connect tokens. Either way: hash passwords with bcrypt or Argon2, rate-limit login, and offer MFA.
+    followUp: |-
+      Where should a SPA store its token? (Preferably not in localStorage, which any XSS can read. Use an HttpOnly cookie, with CSRF protection, or keep the access token in memory and the refresh token in an HttpOnly cookie.)
+    tags: [state, security]
+
+  - q: What is CORS and why does it exist? A developer says "I got a CORS error, so I added Access-Control-Allow-Origin with a wildcard". What do you say?
+    a: |-
+      Browsers enforce the **same-origin policy**: a page's scripts can't read responses from another origin (scheme, host, port), so a malicious site can't read your bank's API using your cookies. **CORS** lets a server relax this for chosen origins with `Access-Control-Allow-*` headers. Non-simple requests (PUT, DELETE, JSON bodies, an Authorization header) are checked first with an OPTIONS **preflight**.
+
+      A wildcard lets any website read the response. That's fine for truly public, unauthenticated data, but it doesn't work with credentials anyway, and the dangerous "fix" is reflecting any Origin back with `Allow-Credentials: true`, which lets any site read users' private data. The right fix is an explicit allow-list of the app's origins, or serving the front end and API from the same origin through a reverse proxy. Also remember CORS isn't access control: curl and servers ignore it, so the API still needs authentication and authorization.
+    followUp: |-
+      Does CORS stop CSRF? (No. Simple cross-site requests such as a form POST are still sent with cookies; CORS only controls whether the response can be read. Use SameSite cookies and CSRF tokens.)
+    tags: [cors, security]
+
+  - q: A page is slow. How would you find and fix the problem?
+    a: |-
+      **Measure first**: field data (Core Web Vitals at the 75th percentile from real users) to see which metric is bad, then lab tools (Lighthouse, a DevTools performance trace, a network waterfall) to see why.
+
+      - **Slow TTFB**: server work (profile slow queries, add indexes, cache in Redis), distance (CDN), or no caching of HTML.
+      - **Slow LCP**: render-blocking CSS and JS (inline critical CSS, `defer` scripts), a large hero image (compress to WebP or AVIF, right size, `fetchpriority="high"`, don't lazy-load it, preload it), slow fonts.
+      - **Poor INP**: long JavaScript tasks (split code, ship less JS, break up work, move it to workers, debounce handlers).
+      - **High CLS**: images and ads without reserved space, late-loading fonts or banners.
+      - **Too many bytes**: Brotli compression, code splitting, tree shaking, HTTP caching with hashed assets, lazy-loading below-the-fold images.
+
+      Then set a performance budget in CI so it doesn't regress.
+    followUp: |-
+      Why report the 75th or 95th percentile rather than the average? (Averages hide the slow tail; a fast median can coexist with many users on slow phones and networks having a terrible experience.)
+    tags: [performance]
+
+  - q: Explain XSS, CSRF and SQL injection and how you'd prevent each.
+    a: |-
+      **SQL injection**: untrusted input is concatenated into SQL and changes the query's structure. Prevent with prepared statements or an ORM, plus least-privilege database accounts.
+
+      **XSS**: attacker-controlled script runs in your page's origin (stored in the database, reflected from the URL, or injected by client-side code into `innerHTML`). It can act as the user and read anything on the page. Prevent with output encoding by context (templating engines do it by default), `textContent` instead of `innerHTML`, sanitizing any HTML you allow, a Content-Security-Policy, and HttpOnly cookies to limit damage.
+
+      **CSRF**: another site makes the victim's browser send a state-changing request to your site, and the browser attaches the victim's cookies. Prevent with `SameSite` cookies, anti-CSRF tokens, checking the Origin header, and never changing state on GET.
+
+      (The Information Security course covers these and the rest of the OWASP Top 10 in depth.)
+    followUp: |-
+      Does HTTPS prevent XSS? (No. HTTPS protects data in transit; XSS is injected through the application itself.)
+    tags: [security]
+
+  - q: What is the Semantic Web? Explain RDF, OWL and SPARQL, and where Linked Data is used today.
+    a: |-
+      The Semantic Web extends the web of documents into a **web of data** that machines can interpret. Things and relationships get global identifiers (IRIs); data is expressed in **RDF** as subject–predicate–object triples, which form a graph that merges easily across sources. **RDFS** and **OWL** define vocabularies and ontologies (classes, properties, hierarchies, constraints such as transitivity or disjointness), so reasoners can infer facts that weren't stated. **SPARQL** queries RDF graphs by matching triple patterns, much as SQL queries tables.
+
+      **Linked Data** publishes RDF at HTTP URIs and links datasets together (often with `owl:sameAs`), forming the Linked Open Data cloud around hubs such as DBpedia and Wikidata. Today you meet it in knowledge graphs (search engines, e-commerce product graphs), `schema.org` JSON-LD in web pages for rich search results, life-science and government open data, and enterprise data integration.
+    followUp: |-
+      How does an ontology differ from a relational schema? (An ontology states meaning for reasoning under the open-world assumption, where missing facts are unknown; a schema constrains stored data under the closed-world assumption, where missing facts are false.)
+    tags: [semantic-web]
