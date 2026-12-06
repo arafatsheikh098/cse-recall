@@ -1,0 +1,127 @@
+---
+title: Rules, forward and backward chaining, and Prolog
+order: 10
+---
+
+### Procedural vs declarative knowledge
+
+- **Declarative** knowledge states facts and relationships; a general reasoning procedure decides how to use them. "∀x man(x) → person(x)" can be used to prove someone is a person or to find all persons.
+- **Procedural** knowledge is embedded in code that says *how* to do something; it's efficient but hard to inspect or reuse.
+
+Rules sit in between: a rule has a declarative reading (if A then B) but a reasoning engine also gives it a procedural reading (to prove B, prove A). **Logic programming** makes this explicit.
+
+### Forward vs backward chaining
+
+Rules (Horn clauses):
+- R1: A ∧ B → C
+- R2: C ∧ D → E
+- R3: E → F
+- R4: B → D
+
+Facts: A, B. Goal: F.
+
+**Forward chaining** (data-driven): repeatedly fire every rule whose conditions are known, adding conclusions, until the goal appears or nothing changes.
+1. R1 fires (A, B known): add **C**.
+2. R4 fires (B): add **D**.
+3. R2 fires (C, D): add **E**.
+4. R3 fires (E): add **F**. Goal reached.
+
+**Backward chaining** (goal-driven): start from the goal and find rules that conclude it, making their conditions new subgoals.
+- F? R3 needs E. E? R2 needs C and D. C? R1 needs A (fact) and B (fact): yes. D? R4 needs B (fact): yes. So E, so **F**.
+
+| | Forward | Backward |
+|---|---|---|
+| Direction | Facts → conclusions | Goal → supporting facts |
+| Good when | Many goals possible, few facts; monitoring, alarms, configuration | A specific question; few ways to prove it; diagnosis |
+| Risk | Derives many irrelevant facts | Repeats subgoals, loops on recursive rules |
+| Examples | XCON/R1, OPS5, CLIPS, Datalog engines | MYCIN, Prolog |
+
+Choose by the **branching factor**: reason in the direction with fewer options. Many real systems combine both (forward to explore, backward to verify).
+
+### Matching and conflict resolution
+
+Each cycle of a rule engine must find which rules match the working memory. Matching every rule against every fact each cycle is expensive, so engines **index** rules by the predicates they mention, and the **Rete algorithm** (Forgy) compiles rule conditions into a network that remembers partial matches and updates only what changed. Matching with variables needs **unification**; approximate matching handles noisy input.
+
+When several rules match (the **conflict set**), a **conflict resolution** strategy picks one: rule order, **specificity** (prefer the rule with more conditions), **recency** (prefer rules matching the newest facts), refractoriness (don't fire the same instantiation twice).
+
+### Prolog
+
+Prolog (Colmerauer and Kowalski, 1972) is backward chaining over Horn clauses with depth-first search and backtracking. A program is **facts** and **rules**; you ask **queries**.
+
+```prolog
+% facts
+parent(tom, bob).   parent(tom, liz).
+parent(bob, ann).   parent(bob, pat).
+parent(pat, jim).
+male(tom).  male(bob).  male(jim).
+female(liz). female(ann). female(pat).
+
+% rules  (":-" reads "if", "," is "and", ";" is "or")
+father(X, Y)      :- parent(X, Y), male(X).
+mother(X, Y)      :- parent(X, Y), female(X).
+grandparent(X, Z) :- parent(X, Y), parent(Y, Z).
+sibling(X, Y)     :- parent(P, X), parent(P, Y), X \= Y.
+sister(X, Y)      :- sibling(X, Y), female(X).
+ancestor(X, Y)    :- parent(X, Y).
+ancestor(X, Y)    :- parent(X, Z), ancestor(Z, Y).
+```
+
+| Query | Answers |
+|---|---|
+| `?- grandparent(tom, Who).` | Who = ann ; Who = pat |
+| `?- grandparent(bob, jim).` | true |
+| `?- sister(S, ann).` | S = pat |
+| `?- ancestor(tom, D).` | D = bob ; liz ; ann ; pat ; jim |
+
+Variables start with a capital letter; constants are lower case. `;` asks for the next answer, which makes Prolog **backtrack** to the most recent choice point.
+
+Key features:
+- **Unification** binds variables (`=` unifies; `is` evaluates arithmetic: `X is 2 + 3`).
+- **Recursion and lists**: `[H|T]` splits a list into head and tail.
+  ```prolog
+  len([], 0).
+  len([_|T], N) :- len(T, M), N is M + 1.
+  ```
+- **Cut `!`** commits to the choices made so far in the current clause, pruning backtracking (for efficiency or to express if-then-else).
+- **Negation as failure** `\+ G`: succeeds if G can't be proved. This assumes the **closed world assumption**: anything not provable is false.
+- **Dynamic database**: `assert(fact)` and `retract(fact)` add and remove clauses at run time (declare them with `:- dynamic fact/1.`).
+- **Clause order matters**: left-recursive rules like `ancestor(X, Y) :- ancestor(Z, Y), parent(X, Z).` loop forever, because depth-first search keeps expanding the first subgoal.
+
+**Monkey and banana** (a classic lab): the monkey is at the door, the box at the window, the banana hangs over the middle of the room. State = state(MonkeyPos, OnFloorOrBox, BoxPos, HasBanana).
+
+```prolog
+move(state(middle, onbox, middle, hasnot), grasp, state(middle, onbox, middle, has)).
+move(state(P, onfloor, P, H), climb, state(P, onbox, P, H)).
+move(state(P1, onfloor, P1, H), push(P1, P2), state(P2, onfloor, P2, H)).
+move(state(P1, onfloor, B, H), walk(P1, P2), state(P2, onfloor, B, H)).
+
+canget(state(_, _, _, has)).
+canget(S1) :- move(S1, _, S2), canget(S2).
+
+?- canget(state(atdoor, onfloor, atwindow, hasnot)).
+true.
+```
+
+Prolog finds the plan **walk(atdoor, atwindow), push(atwindow, middle), climb, grasp**. The clause order (grasp, climb, push, walk) matters: putting `walk` first lets the monkey wander forever.
+
+**Logic gates** in Prolog are just truth tables as facts: `and(0,0,0). and(0,1,0). and(1,0,0). and(1,1,1).`; `?- and(1, X, 1).` gives X = 1.
+
+### LISP and Python
+
+**LISP** (McCarthy, 1958) represents both programs and data as lists (S-expressions), which made it the classic AI language for symbolic processing:
+
+```lisp
+(defun fib (n)
+  (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))
+(fib 10)          ; => 55
+
+(defun power (m n)                ; m to the n
+  (if (= n 0) 1 (* m (power m (- n 1)))))
+(power 2 10)      ; => 1024
+```
+
+`car` takes the head of a list, `cdr` the rest, `cons` builds a pair. Today **Python** dominates AI work because of its libraries (NumPy, scikit-learn, PyTorch), but the ideas of search, unification and rule matching are the same.
+
+<Callout type="interview" title="Where do you still see rule engines?">
+Business rules (insurance eligibility, fraud flags, pricing) in Drools or similar engines, Datalog in static analysis (CodeQL, Soufflé) and access control, type inference (unification!), build systems resolving dependencies, and SQL query optimizers rewriting plans with rules. Prolog itself survives in IBM Watson's NLP pipeline and in parts of Windows NT's network configuration.
+</Callout>

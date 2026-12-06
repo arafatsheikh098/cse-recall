@@ -1,0 +1,86 @@
+---
+title: Reasoning under uncertainty and Bayesian networks
+order: 11
+---
+
+Logic says a statement is true or false. Real agents face **uncertainty**: partial observability (the doctor can't see inside the patient), noisy sensors, and rules with exceptions ("toothache → cavity" is often false). Listing every exception is impossible (the **qualification problem**). Probability summarizes that ignorance numerically.
+
+### Probability essentials
+
+- $P(A) \in [0, 1]$; $P(\neg A) = 1 - P(A)$; $P(A \lor B) = P(A) + P(B) - P(A \land B)$.
+- **Conditional probability**: $P(A | B) = P(A \land B) / P(B)$. If P(rain ∧ cloudy) = 0.15 and P(cloudy) = 0.25, then P(rain | cloudy) = **0.6**.
+- **Product rule**: $P(A \land B) = P(A | B)\,P(B)$; the **chain rule** extends it: $P(x_1, \dots, x_n) = \prod_i P(x_i | x_1, \dots, x_{i-1})$.
+- **Marginalization**: $P(A) = \sum_b P(A, b)$.
+- **Independence**: $P(A | B) = P(A)$. **Conditional independence**: $P(A | B, C) = P(A | C)$; given that the patient has a cavity, a toothache and the dentist's probe catching are independent.
+
+The **full joint distribution** answers every query but has $2^n$ entries for n Boolean variables, so we need structure.
+
+### Bayes' rule
+
+$$P(H | E) = \frac{P(E | H)\,P(H)}{P(E)} = \frac{P(E | H)\,P(H)}{P(E | H)P(H) + P(E | \neg H)P(\neg H)}$$
+
+It turns **causal** knowledge (a disease causes a symptom with known probability) into **diagnostic** knowledge (probability of the disease given the symptom).
+
+**Medical test**: a disease affects 1% of people; the test detects it 99% of the time (sensitivity) and gives a false positive 5% of the time.
+
+$$P(D | +) = \frac{0.99 \times 0.01}{0.99 \times 0.01 + 0.05 \times 0.99} = \frac{0.0099}{0.0594} \approx \mathbf{0.167}$$
+
+Only about 1 in 6 positive results is real, because healthy people vastly outnumber sick ones (**base-rate fallacy**).
+
+### Naive Bayes
+
+Assume the evidence variables are conditionally independent given the class:
+
+$$P(C | e_1, \dots, e_n) \propto P(C) \prod_i P(e_i | C)$$
+
+**Spam filter**: P(spam) = 0.4. P("free" | spam) = 0.3, P("free" | ham) = 0.02; P("winner" | spam) = 0.2, P("winner" | ham) = 0.01. For a message with both words:
+- spam: 0.4 × 0.3 × 0.2 = 0.024
+- ham: 0.6 × 0.02 × 0.01 = 0.00012
+- P(spam | both) = 0.024 / (0.024 + 0.00012) ≈ **0.995**.
+
+The independence assumption is usually false, yet naive Bayes classifies well (it only needs the ranking to be right), trains in one pass and handles thousands of features. Use **Laplace smoothing** (add 1 to counts) so an unseen word doesn't zero out a class, and add log-probabilities to avoid underflow.
+
+### Bayesian networks
+
+A **Bayesian network** is a directed acyclic graph: nodes are random variables, an arrow X → Y means X directly influences Y, and each node has a **conditional probability table (CPT)** given its parents. It represents the joint distribution compactly:
+
+$$P(x_1, \dots, x_n) = \prod_i P(x_i \mid \text{parents}(X_i))$$
+
+**Burglary alarm** (Pearl, Russell & Norvig):
+
+<Mermaid code={`graph TD
+  B["Burglary: P = 0.001"] --> A[Alarm]
+  E["Earthquake: P = 0.002"] --> A
+  A --> J[JohnCalls]
+  A --> M[MaryCalls]`} caption="Each node stores a table conditioned only on its parents" />
+
+| B | E | P(A = true) |
+|---|---|---|
+| T | T | 0.95 |
+| T | F | 0.94 |
+| F | T | 0.29 |
+| F | F | 0.001 |
+
+P(J | A) = 0.90, P(J | ¬A) = 0.05; P(M | A) = 0.70, P(M | ¬A) = 0.01.
+
+The full joint needs $2^5 - 1 = 31$ numbers; the network needs 1 + 1 + 4 + 2 + 2 = **10**.
+
+**A joint entry**: the alarm sounds and both call, with no burglary and no earthquake:
+P(j, m, a, ¬b, ¬e) = P(j | a) P(m | a) P(a | ¬b, ¬e) P(¬b) P(¬e) = 0.90 × 0.70 × 0.001 × 0.999 × 0.998 ≈ **0.000628**.
+
+**A query by enumeration**: P(Burglary | JohnCalls, MaryCalls). Sum the joint over the hidden variables E and A for b and for ¬b, then normalize: **P(b | j, m) ≈ 0.284**. Even with both neighbours calling, a burglary is only 28% likely, because false alarms are far more common than burglaries.
+
+Inference methods: **exact** (enumeration, variable elimination; NP-hard in general but fast on polytrees) and **approximate** (rejection sampling, likelihood weighting, Gibbs sampling / MCMC).
+
+**d-separation** reads independences from the graph: J and M are independent given A (a common cause blocks the path once observed); B and E are independent, but become dependent once A is observed (**explaining away**: learning there was an earthquake makes a burglary less likely).
+
+### Other approaches used in expert systems
+
+- **Certainty factors** (MYCIN): each rule has a CF from −1 (definitely false) to +1 (definitely true). Two rules supporting the same conclusion with CF 0.6 and 0.4 combine to 0.6 + 0.4(1 − 0.6) = **0.76**. Easy to use but not probabilistically sound.
+- **Dempster–Shafer theory**: assigns belief to **sets** of hypotheses, giving an interval [belief, plausibility] that represents ignorance explicitly.
+- **Fuzzy logic** (Zadeh): handles **vagueness** rather than uncertainty. A person 175 cm tall may be "tall" to degree 0.5 (with a ramp from 160 to 190 cm). Fuzzy AND is min, OR is max, NOT is 1 − μ. Used in controllers (washing machines, cameras, braking).
+- **Non-monotonic reasoning** and **default logic**: "birds fly unless known otherwise"; adding a fact (Tweety is a penguin) can retract a conclusion.
+
+<Callout type="interview" title="Why is naive Bayes called naive, and why does it still work?">
+It assumes every feature is independent of the others given the class, which is almost never true (the words "New" and "York" are correlated). It still works because classification only needs the most probable class to come out on top, not calibrated probabilities, and the errors from correlated features often affect all classes similarly. It's fast, needs little data and is a strong baseline for text classification.
+</Callout>
