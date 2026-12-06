@@ -1,0 +1,93 @@
+---
+---
+
+## Basics
+
+- Learning = improve at task T, measured by P, with experience E (Mitchell)
+- Supervised (classification, regression) · unsupervised (clustering, PCA) · semi-supervised · reinforcement
+- Hypothesis space H · inductive bias · generalization · overfitting vs underfitting
+- Parameters (learned) vs hyperparameters (set by validation)
+- Train / validation / test; fit preprocessing on training data only (avoid leakage)
+
+## Concept learning
+
+- Hypotheses: conjunctions with values, ? (any), ∅ (none) · general-to-specific ordering
+- Find-S: generalize on positives only; ignores negatives
+- Version space between S (most specific) and G (most general) · candidate elimination: + generalizes S and prunes G; − specializes G and prunes S
+- EnjoySport: S = ⟨Sunny, Warm, ?, Strong, ?, ?⟩, G = ⟨Sunny, ?, ?, ?, ?, ?⟩, ⟨?, Warm, ?, ?, ?, ?⟩ (6 hypotheses)
+- Unbiased learner can't generalize · restriction (language) vs preference (search) bias
+
+## Decision trees
+
+- $H(S) = -\sum p_i \log_2 p_i$ · $\text{Gain} = H(S) - \sum \frac{|S_v|}{|S|} H(S_v)$
+- PlayTennis: H = 0.940; gains Outlook 0.247, Humidity 0.152, Wind 0.048, Temperature 0.029
+- Gain ratio = gain / split info (C4.5) · Gini = $1 - \sum p_i^2$ (CART)
+- Occam's razor · pruning: reduced-error, rule post-pruning, cost-complexity
+- Bagging (bootstrap ≈ 63.2 % unique, reduces variance) · random forest (random feature subsets) · boosting (sequential, reduces bias); AdaBoost $\alpha = \frac12\ln\frac{1-\epsilon}{\epsilon}$
+
+## Evaluation
+
+- Holdout · k-fold CV (stratified) · LOOCV · bootstrap (.632)
+- Precision TP/(TP+FP) · recall TP/(TP+FN) · F1 = 2PR/(P+R) · specificity TN/(TN+FP) · ROC/AUC · PR curve
+- CI for error: $e \pm z\sqrt{e(1-e)/n}$ (z = 1.96 at 95 %)
+- Paired t over folds: $t = \bar d / (s_d/\sqrt k)$ · McNemar $\chi^2 = (|n_{01} - n_{10}| - 1)^2 / (n_{01} + n_{10})$, critical 3.84
+- Error = bias² + variance + noise · learning curves (gap → variance, both high → bias)
+
+## Learning theory
+
+- PAC: error ≤ ε with probability ≥ 1 − δ, polynomial time and samples
+- Consistent, finite H: $m \ge \frac1\epsilon(\ln|H| + \ln\frac1\delta)$ · conjunctions |H| = $3^n$ (n = 10, ε = 0.1, δ = 0.05 → 140)
+- Agnostic: $m \ge \frac{1}{2\epsilon^2}(\ln|H| + \ln\frac1\delta)$
+- k-CNF PAC-learnable; k-term DNF hard as itself, learnable as k-CNF
+- VC: intervals 2 · lines in plane 3 · $\mathbb R^n$ hyperplanes n + 1 · axis rectangles 4
+- $m \ge \frac1\epsilon(4\log_2\frac2\delta + 8\,VC\log_2\frac{13}\epsilon)$ · halving algorithm ≤ $\log_2|H|$ mistakes
+
+## Rule learning
+
+- Tree → rules (one per path) · sequential covering (separate-and-conquer) with Learn-One-Rule beam search
+- FOIL gain $= t(\log_2\frac{p_1}{p_1+n_1} - \log_2\frac{p_0}{p_0+n_0})$ · ILP learns Horn clauses (recursion)
+- Inverse resolution · Golem (rlgg) · Progol (inverse entailment, mode declarations)
+
+## Linear models
+
+- OLS: $w_1 = \frac{\sum(x-\bar x)(y-\bar y)}{\sum(x-\bar x)^2}$, $w_0 = \bar y - w_1\bar x$ · normal equation $(X^\top X)^{-1}X^\top y$
+- Gradient descent $w \leftarrow w - \eta\nabla J$ · batch / SGD / mini-batch · scale features
+- Ridge (L2, shrink) · Lasso (L1, sparse) · elastic net
+- Logistic: $p = \sigma(w^\top x)$, log loss, gradient $\sum(p - y)x$ · log-odds linear · softmax for multi-class
+
+## Neural networks
+
+- Perceptron: $w \leftarrow w + \eta(t - o)x$; converges iff linearly separable; can't do XOR
+- Delta rule (unthresholded): $\Delta w = \eta\sum(t - o)x$
+- Backprop (sigmoid, squared error): $\delta_k = o_k(1-o_k)(t_k - o_k)$ · $\delta_h = o_h(1-o_h)\sum_k w_{kh}\delta_k$ · $\Delta w_{ji} = \eta\delta_j x_{ji}$
+- ReLU, sigmoid, tanh, softmax · vanishing gradients · early stopping, weight decay, dropout · RNN, BPTT, LSTM
+
+## SVM
+
+- Max margin: min ½‖w‖² s.t. $y_i(w^\top x_i + b) \ge 1$; margin 2/‖w‖
+- Dual: $w = \sum\alpha_i y_i x_i$; support vectors have α > 0
+- Soft margin C (large C → narrow margin) · hinge loss
+- Kernels: linear, polynomial $(x^\top z + c)^p$, RBF $e^{-\gamma\|x - z\|^2}$ · Mercer condition
+
+## Bayesian learning
+
+- $h_{MAP} = \arg\max P(D|h)P(h)$ · $h_{ML}$ with uniform prior · Bayes optimal classifier
+- Naive Bayes: $\arg\max_v P(v)\prod P(a_i|v)$; PlayTennis ⟨Sunny, Cool, High, Strong⟩ → No (0.0206 vs 0.0053)
+- Laplace: $(n_{a,v} + 1)/(n_v + k)$ · m-estimate · log-probabilities
+- Generative (NB) vs discriminative (logistic regression) · Bayes nets (directed) vs Markov nets (undirected, potentials)
+
+## Instance-based and text
+
+- k-NN: vote of k nearest; distance-weighted $1/d^2$; scale features; curse of dimensionality; kd-trees, ANN
+- Lazy vs eager · locally weighted regression · RBF networks · case-based reasoning: retrieve, reuse, revise, retain
+- Bag of words · TF-IDF $tf \times \log(N/df)$ · cosine similarity
+- Rocchio: $q_m = \alpha q_0 + \beta\,\overline{D_r} - \gamma\,\overline{D_{nr}}$ (1, 0.75, 0.15)
+- Multinomial NB for text with add-one smoothing
+
+## Unsupervised
+
+- k-means: assign → update; SSE; local optima → k-means++, restarts; elbow, silhouette
+- HAC: single (chaining), complete (compact), average, Ward; dendrogram
+- EM for GMM: E-step responsibilities, M-step weighted means, variances, weights · semi-supervised EM
+- PCA: centre → covariance → eigenvectors; variance explained $\lambda_i / \sum\lambda$; SVD in practice
+- Kernel PCA (nonlinear) · LDA: $w \propto S_W^{-1}(m_2 - m_1)$, at most C − 1 dimensions, supervised
