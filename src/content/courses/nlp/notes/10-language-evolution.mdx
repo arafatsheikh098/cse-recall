@@ -1,0 +1,43 @@
+---
+title: Evolutionary models of language learning and origins
+order: 10
+---
+
+How do children learn language from limited input, how did language arise, and why does it change? Computational models (simulations of learners and populations) let these questions be tested rather than only argued.
+
+### Learning language: the learnability problem
+
+- **Gold's theorem** (1967): in the "learning in the limit" model, no learner can identify an arbitrary language from the superfinite classes (including the regular and context-free languages) from **positive examples alone**. Children hear almost no explicit corrections, so either the hypothesis space is strongly constrained or the setting is different.
+- **Poverty of the stimulus** (Chomsky): children converge on grammatical rules (such as structure-dependent question formation) that the input seems too sparse to determine, which suggests innate constraints (**universal grammar**).
+- **Statistical learning** counters part of this: probabilistic learners (PAC-style or Bayesian) can learn from positive data because unseen constructions become increasingly unlikely ("indirect negative evidence"). Saffran, Aslin and Newport (1996) showed that 8-month-old infants segment a stream of nonsense syllables into words using **transitional probabilities**: syllable pairs within a word followed each other with probability 1.0, across word boundaries only about 0.33, and infants learned the difference after two minutes.
+- **Large language models** learn much grammar from raw text, but from far more data than a child hears (a child hears tens of millions of words; LLMs train on trillions), so the debate continues.
+
+### Language change
+
+Languages change constantly: sounds shift (the Great Vowel Shift in English), grammar regularizes (irregular verbs become regular, the less frequent ones first: "help/holp" became "help/helped"), and new words spread. A new variant typically spreads through a population along an **S-shaped curve**: slow adoption, rapid takeover, slow completion. Models treat variants as competing replicators whose adoption depends on prestige, frequency and network structure.
+
+**Computational phylogenetics** borrows tools from biology: code languages by **cognates** (words sharing ancestry), build trees with Bayesian phylogenetic methods, and estimate dates of divergence. Such studies place the origin of Indo-European (the family including Bengali, Hindi, Persian, English) around 8,000–9,500 years ago, a contested result.
+
+### Origins and evolution of language
+
+Two broad views: language as a **biological adaptation** (specialized genetic endowment shaped by natural selection) and language as a **cultural system** shaped by transmission between generations of learners. Computational models mostly explore the second, showing how structure can emerge without being designed.
+
+**Iterated learning** (Kirby and colleagues): each generation learns a language from a limited sample of the previous generation's output, then produces data for the next. Because learners see only part of the language (the **transmission bottleneck**), forms that can be **generalized** from a few examples survive, while idiosyncratic, holistic forms are forgotten. Over generations, an initially random, unstructured language becomes **compositional** (parts of words map to parts of meaning) and more regular. Experiments with human participants learning artificial languages reproduce the effect.
+
+**Language games** (Steels): agents in a population repeatedly play communication games and update their vocabularies after success or failure. In the minimal **naming game**:
+1. A speaker names an object with a word from its inventory (inventing one if empty).
+2. If the hearer knows the word, both delete all other words (success); otherwise the hearer adds it.
+
+Simulations show the population **always converges to a single shared name** with no central control. In simulations for this course, consensus took on average about **280** interactions for 20 agents, **930** for 50 and **2,400** for 100, growing faster than linearly; during the process the number of distinct words peaks (about half the population size here) and then collapses. Grounded versions with robots (the "Talking Heads" experiment) evolved shared vocabularies for coloured shapes.
+
+**Evolutionary game theory and population dynamics** (Nowak and colleagues): model grammars as strategies whose fitness is communicative success; children learn their parents' grammar with some error rate. There's a **coherence threshold**: if learning is too inaccurate (too few examples or too large a space of possible grammars), no shared grammar persists, which suggests why a constrained learning mechanism could be selected.
+
+Other strands: **signalling games** (Lewis) where conventions emerge from repeated coordination; simulations of how **duality of patterning** (meaningless sounds combined into meaningful words) arises; and **emergent communication** between neural-network agents trained with reinforcement learning, which develop protocols that are effective but often not human-like or compositional unless pressures like a bottleneck or population turnover are added.
+
+### Why it matters for NLP
+
+These models connect the theory of learnability, the statistics of language and the design of learning systems: they explain why natural languages are learnable from limited data (structure that fits learners' biases), why frequent forms resist change, and why artificial agents need the right pressures to develop human-like structure.
+
+<Callout type="interview" title="What does iterated learning show?">
+That structure in language can arise from transmission itself. When each generation learns from a small sample of the previous generation's output, only forms that can be reconstructed from partial data survive, so random holistic vocabularies become compositional and regular over generations, without anyone designing them and without requiring all of that structure to be innate.
+</Callout>

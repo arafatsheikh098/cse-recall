@@ -1,0 +1,60 @@
+---
+title: Unsupervised language discovery, topic models and language in social networks
+order: 9
+---
+
+Labelled data are expensive; raw text is plentiful. **Unsupervised** methods discover structure (word classes, topics, meanings) from text alone.
+
+### Unsupervised language discovery
+
+- **Word clustering**: **Brown clustering** greedily merges word classes to maximize the likelihood of a class-bigram model, producing a hierarchy; words in similar contexts (days of the week, cities, verbs of motion) end up together. The cluster bit-strings are excellent features for taggers and named-entity recognizers.
+- **Unsupervised POS induction**: train an HMM with Baum-Welch on untagged text, or cluster distributional contexts. The induced classes resemble parts of speech but rarely match a tagset exactly.
+- **Word segmentation** for languages without spaces, and **morphology induction** (Morfessor), use minimum description length: segment so that the lexicon plus the corpus encoding is shortest.
+- **Grammar induction**: inside-outside on PCFGs, or the dependency model with valence; hard, because likelihood doesn't favour linguistically sensible trees.
+- **Self-supervised learning** is the modern form: predict masked or next words from raw text (word2vec, BERT, GPT). The "labels" come for free, and the learned representations transfer to many tasks.
+
+### Latent semantic analysis (LSA)
+
+Build a term-document matrix X (TF-IDF weighted) and take its truncated **SVD**, $X \approx U_k \Sigma_k V_k^\top$. Terms and documents become k-dimensional vectors in a shared "concept" space, so documents can match even without sharing words (synonyms land near each other).
+
+**Example**: a 5-term × 4-document 0/1 matrix with rows (1, 1, 0, 0), (1, 0, 0, 0), (0, 1, 1, 0), (0, 0, 1, 1), (0, 0, 0, 1) has singular values **1.90, 1.62, 1.18, 0.62**; the top two capture 45 % + 33 % = **78 %** of the squared total, so a 2-dimensional representation keeps most of the structure.
+
+LSA can't represent polysemy well (each word is one point) and its dimensions can be negative and hard to interpret, which motivates probabilistic topic models.
+
+### Topic models
+
+A **topic** is a probability distribution over words (a "sports" topic gives high probability to game, team, score). A document is a **mixture** of topics.
+
+**pLSA** models $P(w \mid d) = \sum_z P(w \mid z)P(z \mid d)$, fitted by EM, but it has a separate parameter vector per training document and no principled way to handle new ones.
+
+**Latent Dirichlet allocation (LDA)** (Blei, Ng and Jordan, 2003) adds Dirichlet priors. Its **generative story**:
+1. For each topic k, draw a word distribution $\phi_k \sim \text{Dirichlet}(\beta)$.
+2. For each document d, draw topic proportions $\theta_d \sim \text{Dirichlet}(\alpha)$.
+3. For each word position: draw a topic $z \sim \text{Multinomial}(\theta_d)$, then a word $w \sim \text{Multinomial}(\phi_z)$.
+
+Inference reverses this: given only the words, infer topics and proportions. **Collapsed Gibbs sampling** repeatedly resamples each word's topic with probability proportional to
+
+$$\frac{n_{d,k} + \alpha}{\text{(words in } d) + K\alpha} \times \frac{n_{k,w} + \beta}{n_k + V\beta}$$
+
+how much the document already uses topic k times how much topic k likes this word (counts exclude the current word). Variational inference is the faster alternative.
+
+Small α makes documents use few topics; small β makes topics use few words. Choosing K: held-out likelihood or perplexity, and **topic coherence** (do the top words co-occur?), plus human inspection.
+
+Uses: exploring large archives (newspapers, scientific literature, court records), recommendation, features for classifiers, tracking how topics rise and fall over time (dynamic topic models).
+
+### Language in social networks
+
+Social media text is informal, short, noisy and multilingual: misspellings and lengthening ("soooo"), abbreviations, emoji, hashtags, @-mentions, and **code-switching** (mixing Bangla and English, often in Roman script). Tools need normalization or models trained on such text.
+
+What social data reveal:
+- **Sentiment and opinion** at scale: lexicon-based (VADER, which handles emphasis and emoticons) or learned classifiers; used for brand monitoring, public health, elections.
+- **Language variation**: word choice and spelling vary with region, age and community; dialect maps from geotagged tweets; demographic prediction raises privacy and ethics issues.
+- **Homophily**: connected people talk alike; network structure helps classify users and detect communities.
+- **Diffusion of innovations**: new words and spellings spread through networks like contagions, often along weak ties and in S-shaped curves; strong-tie communities develop shared jargon.
+- **Social roles and power**: politeness, accommodation (people converge toward the language of those with more power), deception and toxicity detection, misinformation tracking.
+
+Graph-based methods (label propagation, graph neural networks) combine text with network links; topic models extended with author or network variables model who talks about what.
+
+<Callout type="interview" title="How would you find what customers complain about in 100,000 reviews?">
+Filter or classify negative reviews (sentiment), then run a topic model such as LDA (or cluster sentence embeddings and label clusters with their top terms) to discover complaint themes like delivery, packaging, pricing and customer service. Check topic coherence, read sample reviews per topic, track topic shares over time, and turn the stable themes into a supervised classifier once you have labels.
+</Callout>
