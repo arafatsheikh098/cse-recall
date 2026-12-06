@@ -299,7 +299,7 @@ questions:
     options: [Dependency inversion, Single responsibility, Open/closed, Liskov substitution]
     answer: 1
     explanation: |-
-      The single responsibility principle.
+      SRP says each class should serve one actor or concern, so a change in one requirement touches one class. Open/closed is about extending without modifying, Liskov about substitutable subtypes, and dependency inversion about depending on abstractions.
     difficulty: easy
     tags: [design]
 

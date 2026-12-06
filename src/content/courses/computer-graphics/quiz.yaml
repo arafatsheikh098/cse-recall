@@ -224,10 +224,10 @@ questions:
     difficulty: easy
     tags: [visibility]
   - q: A depth (z) buffer for a 1920 × 1080 screen at 32 bits per pixel needs about
-    options: ["32 MB", "1 MB", "2 MB", "7.9 MB"]
+    options: ["32 MiB", "1 MiB", "2 MiB", "7.9 MiB"]
     answer: 3
     explanation: |-
-      1920 × 1080 × 4 bytes ≈ 7.9 MiB.
+      One 4-byte depth value per pixel: 1920 × 1080 × 4 = 8,294,400 bytes ≈ 7.9 MiB (8.3 MB in decimal units). 32 MiB would need about 16 bytes per pixel.
     difficulty: medium
     tags: [visibility]
   - q: Surfaces at depths 0.7, 0.3 and 0.5 (smaller is nearer) are drawn into one pixel in that order with a z-buffer. Which is visible?

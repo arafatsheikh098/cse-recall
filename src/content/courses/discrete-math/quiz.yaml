@@ -325,6 +325,6 @@ questions:
     options: ["a b c + *", "a b + c *", "a + b * c", "* + a b c"]
     answer: 1
     explanation: |-
-      Postorder traversal of the expression tree: left subtree (a b +), right subtree (c), then the root (*). The last option means a * (b + c).
+      Postorder traversal of the expression tree: left subtree (a b +), right subtree (c), then the root (*). By contrast, a b c + * means a * (b + c).
     difficulty: easy
     tags: [trees]
