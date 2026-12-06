@@ -1,0 +1,51 @@
+---
+summary: How bits become signals and travel over a medium. Signals and bandwidth, impairments and dB, Nyquist and Shannon capacity, line coding, PCM, modulation (ASK/FSK/PSK/QAM), multiplexing and spread spectrum, transmission media, switching, and error detection and correction. Exams love capacity, PCM bit rate, line-code waveforms, CRC and Hamming code calculations.
+prereqs:
+  - Basic algebra and logarithms (log base 2 and 10)
+  - Digital logic (XOR, binary arithmetic)
+focus:
+  - Bit rate vs baud rate, and bandwidth in Hz vs bps
+  - Attenuation and SNR in decibels
+  - Nyquist bit rate (noiseless) and Shannon capacity (noisy), and using them together
+  - Line coding waveforms (NRZ, Manchester, differential Manchester, AMI) and block coding/scrambling
+  - PCM sampling rate, quantization levels and resulting bit rate
+  - ASK, FSK, PSK, QAM bandwidth and bits per symbol
+  - FDM, synchronous and statistical TDM, T-1/E-1; FHSS, DSSS and CDMA
+  - Circuit vs packet switching (datagram vs virtual circuit) and delay calculations
+  - CRC division, Internet checksum, Hamming code and minimum distance
+pitfalls:
+  - mistake: Using Shannon's formula with SNR in decibels.
+    fix: Convert first. $\text{SNR} = 10^{\text{SNR}_{dB}/10}$, then $C = B\log_2(1 + \text{SNR})$. 30 dB means SNR = 1000, not 30.
+  - mistake: Treating bit rate and baud rate as the same thing.
+    fix: Baud is signal elements per second; bit rate = baud × bits per element. 16-QAM at 2400 baud carries 9600 bps.
+  - mistake: Thinking Nyquist's formula gives a limit for noisy channels.
+    fix: Nyquist ($2B\log_2 L$) assumes no noise and grows without bound as L grows. Shannon gives the real ceiling; use Shannon for the upper limit and Nyquist to pick the number of levels.
+  - mistake: Sampling at twice the bandwidth of a low-pass signal described by its range.
+    fix: For a low-pass signal sample at twice the highest frequency. A 0–4 kHz voice signal needs 8000 samples/s.
+  - mistake: Using 10 log for voltage ratios.
+    fix: Power ratios use $10\log_{10}$; voltage (or current) ratios use $20\log_{10}$ because power is proportional to voltage squared.
+  - mistake: Appending the generator to the data in CRC.
+    fix: Append r zeros (r = degree of the generator, one less than its bit length), divide with XOR, and append the r-bit remainder.
+  - mistake: Assuming a code with minimum distance 3 can detect 3 errors.
+    fix: To detect s errors you need $d_{min} \ge s + 1$; to correct t errors you need $d_{min} \ge 2t + 1$. Distance 3 detects 2 or corrects 1.
+  - mistake: Forgetting the line-coding convention when drawing waveforms.
+    fix: Textbooks differ (for example which Manchester transition means 1). State the convention you use and stay consistent.
+---
+
+## Why this course matters
+
+Data communication is the physical and data-link foundation under every network: how a bit stream becomes a signal, how fast a channel can carry it, and how errors are caught. Job exams and GATE ask short numerical questions here (capacity, PCM rate, dB, CRC, Hamming), and interviews use it to check that you understand bandwidth, noise and encoding rather than just protocol names.
+
+<Mermaid code={`graph LR
+  SRC[Source data] --> ENC["Encoding (line code / PCM)"]
+  ENC --> MOD["Modulation (ASK, PSK, QAM)"]
+  MOD --> MUX["Multiplexing (FDM, TDM)"]
+  MUX --> CH["Channel: noise, attenuation, distortion"]
+  CH --> DEMUX[Demultiplex]
+  DEMUX --> DEM[Demodulate]
+  DEM --> DEC["Decode + error check (CRC)"]
+  DEC --> DST[Destination]`} caption="The path of a bit stream from sender to receiver" />
+
+The Computer Networks course picks up from here (framing, MAC, IP and above). The sliding-window protocols are worked in depth there; this course covers the physical layer and the error-control arithmetic in full.
+
+Every number in this course (dB conversions, capacities, PCM rates, line-code waveforms, CRC remainders, checksums, Hamming codewords, delays) was computed by script.
