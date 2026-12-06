@@ -1,0 +1,316 @@
+questions:
+  - q: Using 22/7 for π gives a relative error of about
+    options: ["0.04 %", "4 %", "0.0013", "0.4 %"]
+    answer: 0
+    explanation: |-
+      Absolute error |22/7 − π| ≈ 0.00126; dividing by π ≈ 3.1416 gives ≈ 0.000402, i.e. about 0.04 %. 0.0013 is the absolute error, not the relative one.
+    difficulty: medium
+    tags: [errors]
+  - q: Approximating sin x by x for small x is an example of
+    options: ["A blunder", "Truncation error", "Inherent error", "Round-off error"]
+    answer: 1
+    explanation: |-
+      The Taylor series x − x³/6 + … is cut off after one term. Round-off comes from finite storage digits, not from dropping terms.
+    difficulty: easy
+    tags: [errors]
+  - q: Machine epsilon for IEEE 754 double precision is about
+    options: ["4.9 × 10⁻³²⁴", "10⁻³⁰⁸", "1.19 × 10⁻⁷", "2.22 × 10⁻¹⁶"]
+    answer: 3
+    explanation: |-
+      Doubles have a 52-bit fraction, so ε = 2⁻⁵² ≈ 2.22 × 10⁻¹⁶. 1.19 × 10⁻⁷ is single precision; the tiny values are the smallest normal and subnormal numbers, which are a different thing.
+    difficulty: easy
+    tags: [errors]
+  - q: The safest way to test whether two computed doubles a and b are equal is
+    options: ["abs(a − b) ≤ tol · max(|a|, |b|)", "a == b", "round(a) == round(b)", "str(a) == str(b)"]
+    answer: 0
+    explanation: |-
+      Round-off makes mathematically equal results differ in the last bits (0.1 + 0.2 vs 0.3), so == is unreliable. A relative tolerance scales with the magnitude of the numbers; rounding to integers throws away almost all the precision.
+    difficulty: easy
+    tags: [errors]
+  - q: Computing √(x + 1) − √x for x = 10¹² directly loses accuracy because of
+    options: ["Truncation error", "Catastrophic cancellation", "Overflow", "Underflow"]
+    answer: 1
+    explanation: |-
+      The two square roots agree in their leading digits, so subtracting cancels them and leaves mostly round-off. Rewriting as 1/(√(x + 1) + √x) avoids the subtraction.
+    difficulty: medium
+    tags: [errors]
+  - q: When two measured quantities are multiplied, their
+    options: ["Relative errors add", "Absolute errors multiply", "Absolute errors add", "Errors cancel"]
+    answer: 0
+    explanation: |-
+      For y = ab, Δy/y ≈ Δa/a + Δb/b to first order. Absolute errors add for sums and differences.
+    difficulty: medium
+    tags: [errors]
+  - q: A problem whose answer changes a lot when the input changes slightly is
+    options: ["Divergent", "Unstable", "Stiff", "Ill-conditioned"]
+    answer: 3
+    explanation: |-
+      Conditioning describes the problem itself (large condition number). Instability describes an algorithm that amplifies round-off; even a perfect algorithm can't rescue an ill-conditioned problem.
+    difficulty: medium
+    tags: [errors]
+  - q: How many bisection steps are needed to locate a root in [0, 1] to within 0.001?
+    options: ["1000", "3", "100", "10"]
+    answer: 3
+    explanation: |-
+      Each step halves the interval: we need 1/2ⁿ ≤ 0.001, so n ≥ log₂ 1000 ≈ 9.97, i.e. 10 steps.
+    difficulty: medium
+    tags: [roots]
+  - q: Bisection requires
+    options: ["Two points close to the root", "The derivative f′", "f(a) and f(b) of opposite sign, f continuous", "f to be a polynomial"]
+    answer: 2
+    explanation: |-
+      The intermediate value theorem guarantees a root in a bracket where a continuous f changes sign. No derivative is needed.
+    difficulty: easy
+    tags: [roots]
+  - q: Newton's method for √2 (f = x² − 2) starting at x₀ = 1 gives x₂ =
+    options: ["1.41667", "1.33333", "1.41421", "1.5"]
+    answer: 0
+    explanation: |-
+      x₁ = ½(1 + 2/1) = 1.5, x₂ = ½(1.5 + 2/1.5) = 1.41667. 1.41421 is the true value, reached at x₃ ≈ 1.414216.
+    difficulty: medium
+    tags: [roots]
+  - q: Near a simple root, Newton–Raphson converges
+    options: ["Linearly", "Quadratically", "Cubically", "With order 1.618"]
+    answer: 1
+    explanation: |-
+      The error satisfies eₙ₊₁ ≈ C eₙ², so correct digits roughly double each step. 1.618 is the secant method's order.
+    difficulty: easy
+    tags: [roots]
+  - q: Newton–Raphson slows to linear convergence when
+    options: ["The starting point is very close", "The root is simple", "The root is a multiple (repeated) root", "The function is a polynomial"]
+    answer: 2
+    explanation: |-
+      At a multiple root f′ is also 0 there, so the quadratic convergence argument fails and the error shrinks by a constant factor per step.
+    difficulty: medium
+    tags: [roots]
+  - q: The secant method's order of convergence is about
+    options: ["1.618", "2", "1", "3"]
+    answer: 0
+    explanation: |-
+      Its order is the golden ratio (1 + √5)/2 ≈ 1.618: between bisection (1) and Newton (2), without needing f′.
+    difficulty: easy
+    tags: [roots]
+  - q: For f(x) = x² − 2 on [1, 2], the first false-position estimate is
+    options: ["1.3333", "1.5", "1.4142", "1.25"]
+    answer: 0
+    explanation: |-
+      f(1) = −1, f(2) = 2. c = (1·2 − 2·(−1))/(2 − (−1)) = 4/3 ≈ 1.3333. Bisection would give 1.5.
+    difficulty: medium
+    tags: [roots]
+  - q: Fixed-point iteration x = g(x) converges near a root r if
+    options: ["g is increasing", "|g′(r)| < 1", "|g′(r)| > 1", "g(r) = 0"]
+    answer: 1
+    explanation: |-
+      Then g is a contraction near r: each step multiplies the error by about |g′(r)|. If |g′(r)| > 1 the error grows.
+    difficulty: medium
+    tags: [roots]
+  - q: Which root-finding method is guaranteed to converge once a sign change is found?
+    options: ["Newton–Raphson", "Fixed-point iteration", "Bisection", "Secant"]
+    answer: 2
+    explanation: |-
+      Bisection always keeps a bracket containing the root. Newton, secant and fixed-point iteration can diverge from a bad start.
+    difficulty: easy
+    tags: [roots]
+  - q: Through 5 distinct data points, the unique interpolating polynomial has degree at most
+    options: ["4", "5", "3", "6"]
+    answer: 0
+    explanation: |-
+      n + 1 points determine a polynomial of degree ≤ n, so 5 points give degree ≤ 4.
+    difficulty: easy
+    tags: [interpolation]
+  - q: For y = 1, 4, 9, 16, 25 at x = 1, …, 5, the second differences are
+    options: ["3, 5, 7, 9", "All 2", "Increasing", "All 1"]
+    answer: 1
+    explanation: |-
+      First differences 3, 5, 7, 9; second differences 2, 2, 2. The data is x², and a degree-2 polynomial has constant second differences.
+    difficulty: easy
+    tags: [interpolation]
+  - q: To interpolate near the end of an equally spaced table, use
+    options: ["Simpson's rule", "Least squares", "Newton's backward formula", "Newton's forward formula"]
+    answer: 2
+    explanation: |-
+      The backward formula uses the differences along the bottom diagonal, which involve the points nearest the end, so its truncated terms are smallest there.
+    difficulty: easy
+    tags: [interpolation]
+  - q: The quadratic through (1, 2), (2, 3), (4, 11), evaluated at x = 3, is
+    options: ["5", "6", "7", "8"]
+    answer: 1
+    explanation: |-
+      The polynomial is x² − 2x + 3 (check: 2, 3, 11). At 3: 9 − 6 + 3 = 6.
+    difficulty: medium
+    tags: [interpolation]
+  - q: The main advantage of Newton's divided differences over Lagrange's form is
+    options: ["It gives a different polynomial", "It avoids Runge's phenomenon", "It needs equal spacing", "A new data point adds just one term"]
+    answer: 3
+    explanation: |-
+      Both give the same unique polynomial and both allow unequal spacing; divided differences extend incrementally, while Lagrange must be redone.
+    difficulty: medium
+    tags: [interpolation]
+  - q: High-degree polynomial interpolation on equally spaced points oscillates near the ends. This is
+    options: ["Stiffness", "Gibbs phenomenon", "Aliasing", "Runge's phenomenon"]
+    answer: 3
+    explanation: |-
+      Runge's phenomenon. Cubic splines or Chebyshev-spaced nodes fix it. Gibbs is the overshoot of Fourier series at jumps.
+    difficulty: easy
+    tags: [interpolation]
+  - q: The least-squares line through (0, 1), (1, 3), (2, 4), (3, 6) is
+    options: ["y = 1.5x + 1", "y = 1.6 + 1.1x", "y = 1.1 + 1.6x", "y = 1 + 2x"]
+    answer: 2
+    explanation: |-
+      n = 4, Σx = 6, Σy = 14, Σxy = 31, Σx² = 14. Normal equations 14 = 4a + 6b and 31 = 6a + 14b give b = 1.6, a = 1.1.
+    difficulty: hard
+    tags: [fitting]
+  - q: To fit y = aeᵇˣ with a straight-line least-squares routine, regress
+    options: ["y on ln x", "ln y on ln x", "y on x", "ln y on x"]
+    answer: 3
+    explanation: |-
+      ln y = ln a + bx is linear in x, with slope b and intercept ln a. ln y on ln x is for the power law y = axᵇ.
+    difficulty: easy
+    tags: [fitting]
+  - q: Least-squares fitting minimizes
+    options: ["The sum of residuals", "The sum of squared residuals", "The largest residual", "The number of points missed"]
+    answer: 1
+    explanation: |-
+      S = Σ(yᵢ − ŷᵢ)². The plain sum of residuals can be zero for a terrible fit because positive and negative residuals cancel.
+    difficulty: easy
+    tags: [fitting]
+  - q: The central difference (f(x + h) − f(x − h))/(2h) has truncation error
+    options: ["O(h⁴)", "O(h)", "O(h²)", "O(h³)"]
+    answer: 2
+    explanation: |-
+      In the Taylor expansions of f(x ± h) the even-power terms cancel on subtraction, leaving an error of h²f‴/6.
+    difficulty: easy
+    tags: [calculus]
+  - q: For f(x) = x³ at x = 1 with h = 0.1 (true f′ = 3), the forward and central differences give
+    options: ["3.31 and 3.01", "3.01 and 3.31", "3.31 and 3.00", "2.71 and 3.01"]
+    answer: 0
+    explanation: |-
+      Forward: (1.331 − 1)/0.1 = 3.31. Central: (1.331 − 0.729)/0.2 = 3.01. The central error (0.01 = h²) is far smaller than the forward error (0.31).
+    difficulty: medium
+    tags: [calculus]
+  - q: Decreasing h in numerical differentiation eventually makes the result worse because
+    options: ["h must stay above 1", "The formula stops being valid", "Round-off error grows like ε/h", "Truncation error grows"]
+    answer: 2
+    explanation: |-
+      The difference f(x + h) − f(x) is computed with a fixed absolute round-off, then divided by a shrinking h. Total error is minimized at an intermediate h.
+    difficulty: medium
+    tags: [calculus]
+  - q: The trapezoidal rule with n = 2 for ∫₀¹ x² dx gives
+    options: ["0.3333", "0.5", "0.375", "0.25"]
+    answer: 2
+    explanation: |-
+      h = 0.5: (0.5/2)[0 + 1 + 2(0.25)] = 0.375. The exact value is 1/3; the trapezoidal rule overestimates convex functions.
+    difficulty: medium
+    tags: [calculus]
+  - q: Simpson's 1/3 rule with n = 2 for ∫₀² x³ dx gives
+    options: ["6", "4", "3.5", "4.5"]
+    answer: 1
+    explanation: |-
+      h = 1: (1/3)[0 + 8 + 4(1)] = 4, exactly the true value. Simpson's rule is exact for cubics.
+    difficulty: medium
+    tags: [calculus]
+  - q: Simpson's 1/3 rule requires the number of intervals to be
+    options: ["A multiple of 3", "A multiple of 6", "Odd", "Even"]
+    answer: 3
+    explanation: |-
+      It fits a parabola over each pair of intervals. A multiple of 3 is Simpson's 3/8; a multiple of 6 is Weddle's.
+    difficulty: easy
+    tags: [calculus]
+  - q: Halving h in composite Simpson's 1/3 rule reduces the error by about a factor of
+    options: ["8", "16", "4", "2"]
+    answer: 1
+    explanation: |-
+      Its error is O(h⁴), and (1/2)⁴ = 1/16. The trapezoidal rule (O(h²)) improves by about 4.
+    difficulty: medium
+    tags: [calculus]
+  - q: For y′ = y, y(0) = 1, two Euler steps with h = 0.1 give y(0.2) ≈
+    options: ["1.2214", "1.21", "1.22", "1.2"]
+    answer: 1
+    explanation: |-
+      y₁ = 1 + 0.1(1) = 1.1; y₂ = 1.1 + 0.1(1.1) = 1.21. The exact value e⁰·² ≈ 1.2214.
+    difficulty: easy
+    tags: [odes]
+  - q: For y′ = y, y(0) = 1, one Heun (modified Euler) step with h = 0.1 gives
+    options: ["1.11", "1.1", "1.10517", "1.105"]
+    answer: 3
+    explanation: |-
+      k₁ = f(0, 1) = 1; predictor 1 + 0.1(1) = 1.1, so k₂ = 1.1. y₁ = 1 + 0.05(1 + 1.1) = 1.105. The exact value is e⁰·¹ ≈ 1.10517.
+    difficulty: medium
+    tags: [odes]
+  - q: The global error of the classical fourth-order Runge–Kutta method is
+    options: ["O(h²)", "O(h⁵)", "O(h⁴)", "O(h)"]
+    answer: 2
+    explanation: |-
+      Fourth order means global error O(h⁴), so halving h cuts the error about 16-fold. O(h⁵) is its local (per-step) error.
+    difficulty: medium
+    tags: [odes]
+  - q: How many evaluations of f(x, y) does one RK4 step need?
+    options: ["2", "1", "4", "6"]
+    answer: 2
+    explanation: |-
+      k₁ to k₄ each evaluate f once. Euler needs 1, Heun 2.
+    difficulty: easy
+    tags: [odes]
+  - q: An ODE that forces explicit methods to use extremely small steps for stability is called
+    options: ["Stiff", "Ill-conditioned", "Singular", "Chaotic"]
+    answer: 0
+    explanation: |-
+      Stiff equations mix fast and slow time scales; implicit methods such as backward Euler or BDF stay stable with large steps.
+    difficulty: medium
+    tags: [odes]
+  - q: For 10x + y = 11 and x + 10y = 11 from (0, 0), the first Gauss–Seidel sweep gives
+    options: ["(1, 1)", "(1.1, 0.99)", "(0.99, 1.1)", "(1.1, 1.1)"]
+    answer: 1
+    explanation: |-
+      x = 11/10 = 1.1, then y uses this new x: y = (11 − 1.1)/10 = 0.99. Jacobi would use the old x = 0 and give (1.1, 1.1).
+    difficulty: medium
+    tags: [systems]
+  - q: Which matrix is strictly diagonally dominant?
+    options: ["[[3, 3], [1, 5]]", "[[1, 1], [1, 1]]", "[[5, 2], [1, 3]]", "[[2, 3], [1, 4]]"]
+    answer: 2
+    explanation: |-
+      Row 1: 5 > 2; row 2: 3 > 1. The others fail: 2 < 3, 1 = 1, 3 = 3 (strict inequality is required).
+    difficulty: easy
+    tags: [systems]
+  - q: Partial pivoting in Gaussian elimination is used to
+    options: ["Limit round-off growth by avoiding small pivots", "Preserve sparsity", "Make the matrix symmetric", "Reduce the operation count"]
+    answer: 0
+    explanation: |-
+      Dividing by a tiny pivot creates huge multipliers that magnify round-off. Choosing the largest available pivot keeps multipliers ≤ 1 in magnitude.
+    difficulty: medium
+    tags: [systems]
+  - q: For a system with millions of unknowns and few non-zeros per row, the usual choice is
+    options: ["Explicitly computing the inverse", "Gauss–Jordan elimination", "Cramer's rule", "An iterative method"]
+    answer: 3
+    explanation: |-
+      Iterative methods cost O(non-zeros) per sweep and keep the matrix sparse. Direct elimination is O(n³) and fills in the zeros; Cramer's rule and inverses are far worse.
+    difficulty: easy
+    tags: [systems]
+  - q: Maximize Z = 2x + 3y subject to x + y ≤ 4, x + 3y ≤ 6, x, y ≥ 0. The optimum is
+    options: ["Z = 9 at (3, 1)", "Z = 6 at (0, 2)", "Z = 8 at (4, 0)", "Z = 12 at (0, 4)"]
+    answer: 0
+    explanation: |-
+      Corners: (0, 0) → 0, (4, 0) → 8, (3, 1) → 9, (0, 2) → 6. (0, 4) violates x + 3y ≤ 6. The two constraints meet at (3, 1).
+    difficulty: medium
+    tags: [lp]
+  - q: In the simplex method, the leaving variable is chosen by
+    options: ["The most negative objective coefficient", "The minimum ratio test", "The largest right-hand side", "Random choice"]
+    answer: 1
+    explanation: |-
+      Dividing each RHS by the positive entries of the entering column and taking the smallest keeps every variable non-negative. The most negative objective coefficient chooses the entering variable.
+    difficulty: easy
+    tags: [lp]
+  - q: The simplex tableau is optimal (for maximization) when
+    options: ["Every variable is basic", "No objective-row coefficient is negative", "All slacks are zero", "The RHS column is all positive"]
+    answer: 1
+    explanation: |-
+      A negative coefficient means increasing that variable would still raise Z. When none remain, no adjacent vertex is better.
+    difficulty: easy
+    tags: [lp]
+  - q: A constraint that has slack left over at the optimum has a shadow price of
+    options: ["Negative", "Equal to its RHS", "0", "1"]
+    answer: 2
+    explanation: |-
+      The resource isn't fully used, so one more unit of it can't improve the objective (complementary slackness).
+    difficulty: medium
+    tags: [lp]
