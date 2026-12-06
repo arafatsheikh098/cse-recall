@@ -1,0 +1,66 @@
+---
+title: "Finding lines: from detection to model fitting"
+order: 3
+---
+
+Edge detection gives many pixels; we usually want **models**: lines, circles, vanishing points, or a transformation between two images. **Fitting** chooses model parameters that explain the data. Three problems: noise in the data, **outliers** (points that belong to no model or another one), and not knowing **how many** models there are.
+
+### Least squares
+
+Fit y = mx + c by minimizing vertical residuals $\sum (y_i - m x_i - c)^2$; solve the normal equations $A^\top A\,\theta = A^\top y$ (or use QR / SVD).
+
+**Total least squares** minimizes **perpendicular** distances instead, which is right when both x and y are noisy and handles vertical lines. Write the line as $ax + by = d$ with $a^2 + b^2 = 1$; the normal (a, b) is the eigenvector of the points' scatter matrix with the **smallest** eigenvalue (the last right-singular vector of the centred data), and d = (a, b) · mean.
+
+**Outliers wreck least squares**: points (0, 1), (1, 3), (2, 5), (3, 7) lie exactly on y = 2x + 1, but adding one bad point (4, 30) drags the fit to **y = 6.2x − 3.2**. Squared error gives the outlier enormous influence (its residual from the true line is 21).
+
+### Robust estimation
+
+**M-estimators** replace the square with a function that grows slowly for large residuals, e.g. Huber (quadratic near 0, linear beyond) or Geman-McClure ($r^2/(r^2 + \sigma^2)$). Solved by **iteratively reweighted least squares**: points with large residuals get small weights. They need a good starting point and a scale σ.
+
+### RANSAC
+
+**Random sample consensus** (Fischler and Bolles, 1981):
+
+```
+repeat N times:
+    pick s points at random (the minimum to define the model: 2 for a line)
+    fit the model to them
+    count inliers: points within distance t of the model
+keep the model with the most inliers
+refit it by least squares on all its inliers
+```
+
+**How many iterations?** If a fraction w of points are inliers, a random sample of s points is all-inlier with probability $w^s$. To succeed with probability p:
+
+$$N = \frac{\log(1 - p)}{\log(1 - w^s)}$$
+
+| Model | s | Inlier ratio w | N for p = 0.99 |
+|---|---|---|---|
+| Line | 2 | 0.5 | **17** |
+| Homography | 4 | 0.5 | **72** |
+| Homography | 4 | 0.7 | 17 |
+| Fundamental matrix (8-point) | 8 | 0.5 | **1,177** |
+
+N depends on w and s, not on the number of points, which is why minimal samples matter (the 7-point and 5-point algorithms exist partly to cut s).
+
+Strengths: tolerates over 50 % outliers, simple, general. Weaknesses: needs the threshold t, cost grows fast as w falls or s grows, and it finds one model at a time (remove its inliers and repeat for more). Variants: **PROSAC** (sample likely-good matches first), **MLESAC/MSAC** (score by likelihood instead of inlier count), LO-RANSAC (local refinement).
+
+### Hough transform vs RANSAC
+
+| | Hough | RANSAC |
+|---|---|---|
+| Approach | Every point votes in a parameter grid | Hypothesize from minimal samples, verify by consensus |
+| Multiple models | Natural (several peaks) | Sequentially |
+| Many parameters | Accumulator grows exponentially | Fine |
+| Outliers | Robust | Robust |
+| Typical use | Lines and circles in edge images | Geometric transforms between images (homographies, fundamental matrices) |
+
+### Fitting with unknown correspondence and model selection
+
+- **Iterative closest point (ICP)** aligns two point sets without known matches: match each point to its nearest neighbour, fit the transform, repeat.
+- **Choosing the model complexity**: a higher-order curve always fits better; penalize complexity (AIC, BIC, minimum description length) or validate on held-out points.
+- **Multiple models**: sequential RANSAC, Hough peaks, or clustering of hypotheses (J-linkage).
+
+<Callout type="interview" title="How would you estimate the transformation between two photos for a panorama?">
+Detect features in both (SIFT or ORB), match descriptors with the ratio test, then run RANSAC: repeatedly pick 4 matches, compute a homography, count matches that it maps within a few pixels, keep the best, and refine on all inliers. Then warp one image onto the other and blend (multi-band blending hides seams).
+</Callout>

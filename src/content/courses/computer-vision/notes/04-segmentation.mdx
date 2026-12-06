@@ -1,0 +1,50 @@
+---
+title: Clustering and segmentation
+order: 4
+---
+
+**Segmentation** groups pixels into coherent regions (objects, parts, or superpixels). The classical view (Gestalt psychology) is that we perceive groups by **proximity, similarity, continuity, closure and common fate**; vision algorithms turn these cues into features and clustering criteria.
+
+### Segmentation as clustering
+
+Represent each pixel by a feature vector, e.g. colour (L, a, b), or colour plus position (L, a, b, x, y), possibly with texture responses, and cluster the vectors.
+
+**k-means**: fast and simple; with position features it gives compact regions. Needs k, assumes roughly spherical clusters, and ignores spatial connectivity unless position is included (scale the position weight to trade compactness for colour fidelity).
+
+**Mean shift** (Comaniciu and Meer): treat the feature vectors as samples from a density and find its **modes**. For each point, repeatedly move to the **mean of the points within a window** (bandwidth h) around it until it stops; points that converge to the same mode form one cluster.
+
+Example, 1-D points 1, 2, 2.5, 3, 8, 9, 9.5 with a flat window of radius 2: starting at 1, the window holds 1, 2, 2.5, 3, mean **2.125**; from there the same four points are in the window, so it has converged. Points 8, 9, 9.5 converge to a different mode: two clusters, found **without choosing k**. The bandwidth is the main parameter; cost is high for large images.
+
+### Graph-based segmentation
+
+Build a graph: pixels are nodes, edges connect neighbours, and edge weights measure **affinity** (similarity), e.g. $w_{ij} = e^{-\|f_i - f_j\|^2/2\sigma^2}$. Cutting the graph splits the image.
+- **Minimum cut** tends to cut off tiny isolated groups (few edges to cut).
+- **Normalized cuts** (Shi and Malik) divide the cut cost by each segment's total association, favouring balanced segments. The relaxed problem is solved with the eigenvector of the second-smallest eigenvalue of a normalized graph Laplacian (spectral clustering).
+- **Felzenszwalb-Huttenlocher**: greedy merging of regions along edges sorted by weight, merging when the edge between regions is weaker than the internal variation of both. Nearly linear time.
+- **Graph cuts with labels** (Boykov-Jolly): foreground/background segmentation as an energy with a data term (how well each pixel fits each colour model) and a smoothness term (neighbours prefer the same label); max-flow/min-cut finds the global optimum for two labels. **GrabCut** iterates this with Gaussian-mixture colour models from a user-drawn box.
+
+### Superpixels
+
+Over-segment into hundreds of small, compact, colour-coherent regions that respect edges. **SLIC** runs k-means in (L, a, b, x, y) space with each centre restricted to a local window, so it's linear time. Superpixels shrink the problem size for later steps (labelling 1,000 regions instead of a million pixels).
+
+### Watershed and active contours (brief)
+
+- **Watershed** on the gradient image (see Digital Image Processing) gives closed region boundaries, usually with markers.
+- **Active contours (snakes)** evolve a curve to minimize an energy combining smoothness and attraction to edges; **level sets** allow topology changes (splitting and merging).
+
+### Modern segmentation
+
+| Task | Output | Example models |
+|---|---|---|
+| **Semantic** segmentation | A class label per pixel (all cars share one label) | FCN, U-Net, DeepLab |
+| **Instance** segmentation | A separate mask per object | Mask R-CNN |
+| **Panoptic** segmentation | Both: instances for things, classes for stuff (sky, road) | Panoptic FPN |
+| Promptable | Mask for whatever you point at | Segment Anything (SAM) |
+
+**U-Net**'s encoder-decoder with skip connections recovers fine boundaries and works with little data, which made it the standard in medical imaging.
+
+**Evaluation**: per-class **intersection over union** (IoU, the Jaccard index), averaged as mean IoU; the Dice coefficient $2|A \cap B| / (|A| + |B|)$ in medical work; boundary F-measure for edges.
+
+<Callout type="interview" title="k-means vs mean shift for segmentation">
+k-means needs the number of segments in advance and assumes compact, roughly spherical clusters, but it's fast. Mean shift finds the number of clusters itself by locating density peaks, handles arbitrarily shaped clusters and is robust to outliers, but it's slower and needs a bandwidth, which effectively sets the scale of the segments.
+</Callout>
