@@ -1,0 +1,60 @@
+---
+summary: The mathematics and engineering of secret and authentic communication. Classical ciphers (shift, affine, substitution, Vigenère, Hill) and how they're broken, Shannon's theory (perfect secrecy, the one-time pad, entropy, unicity distance, product ciphers), DES with its Feistel structure and differential cryptanalysis, AES and modes of operation, the number theory behind public-key cryptography, RSA and its attacks, factoring algorithms, ElGamal and the discrete logarithm, the Merkle-Hellman knapsack, digital signatures (RSA, ElGamal, DSA, fail-stop), hash functions and the birthday attack, key predistribution, Kerberos, Diffie-Hellman, identification schemes, and how all of it is used in PGP, DNSSEC, Wi-Fi, IPsec and TLS. Exams love affine and Hill ciphers, extended Euclid, square-and-multiply, RSA key generation, Diffie-Hellman, ElGamal and DSA signatures, and birthday-bound sizing.
+prereqs:
+  - Discrete Mathematics (modular arithmetic, gcd, primes, Fermat's little theorem)
+  - Probability & Statistics (conditional probability, entropy basics)
+  - Linear Algebra (matrix inverse, for the Hill cipher)
+  - Computer Networks (TCP/IP layers, for the network security part)
+focus:
+  - Kerckhoffs' principle; attack models (ciphertext-only, known-plaintext, chosen-plaintext, chosen-ciphertext)
+  - Classical ciphers and cryptanalysis by frequency analysis, Kasiski and the index of coincidence
+  - Perfect secrecy, the one-time pad, entropy, redundancy and unicity distance; confusion and diffusion
+  - Feistel networks, DES rounds and S-boxes, differential and linear cryptanalysis, 3DES, AES, modes of operation
+  - Extended Euclid, modular inverses, Fermat/Euler, CRT, square-and-multiply, Miller-Rabin
+  - RSA key generation, CRT decryption, textbook-RSA attacks, padding (OAEP, PSS), factoring algorithms
+  - Discrete logarithm, Diffie-Hellman, ElGamal encryption and signatures, DSA, nonce reuse
+  - Hash properties, the birthday attack, Merkle-Damgård, length extension, HMAC
+  - Key predistribution, KDCs, Needham-Schroeder, Kerberos, man-in-the-middle and authenticated key exchange
+  - Identification schemes (Schnorr, Fiat-Shamir), zero knowledge; PGP, DNSSEC, WPA2/3, IPsec, TLS, firewalls and IDS
+pitfalls:
+  - mistake: Encrypting with textbook RSA (c = m^e mod n with no padding).
+    fix: |-
+      Textbook RSA is deterministic and malleable, so equal plaintexts give equal ciphertexts, a small message with e = 3 can be recovered by a plain cube root, and multiplying ciphertexts multiplies plaintexts. Always use a randomized padding scheme (OAEP for encryption, PSS for signatures), and in practice use RSA only to wrap a symmetric key.
+  - mistake: Reusing the random nonce k in ElGamal, DSA or ECDSA signatures.
+    fix: |-
+      Two signatures with the same k let anyone solve two linear equations for k and then for the private key (the PlayStation 3 ECDSA break). Every signature needs a fresh, secret, uniformly random k, or a deterministic k derived from the key and message (RFC 6979).
+  - mistake: Thinking a 128-bit hash gives 128-bit collision resistance.
+    fix: |-
+      The birthday attack finds a collision after about $2^{n/2}$ hashes, so an n-bit hash gives only n/2 bits of collision resistance. That's why MD5 (128-bit) is too short even before its structural breaks, and why SHA-256 is the modern minimum.
+  - mistake: Using ECB mode, or reusing an IV or nonce with CBC, CTR or GCM.
+    fix: |-
+      ECB encrypts equal blocks to equal ciphertext and leaks patterns. In CTR and GCM a repeated nonce under the same key gives two ciphertexts whose XOR is the XOR of the plaintexts (a two-time pad), and in GCM it also leaks the authentication key. Use an authenticated mode with unique nonces.
+  - mistake: Treating plain Diffie-Hellman as secure key exchange.
+    fix: |-
+      Unauthenticated DH is wide open to a man-in-the-middle, who runs one exchange with each side. Authenticate the exchange with signatures or certificates (station-to-station, TLS), and check that received values are in the right subgroup.
+  - mistake: Confusing encryption with integrity, or using hash(key ‖ message) as a MAC.
+    fix: |-
+      Encryption alone doesn't stop tampering (flip a bit of a CTR ciphertext and the same plaintext bit flips). Use authenticated encryption or encrypt-then-MAC, and build MACs as HMAC, because hash(key ‖ message) with an MD5 or SHA-2 hash falls to a length-extension attack.
+---
+
+## Why this course matters
+
+Cryptography is what makes HTTPS, online banking, messaging apps, software updates, Wi-Fi, VPNs and cryptocurrencies trustworthy. Most engineers will never design a cipher, but they constantly choose and combine primitives: which mode, which key size, whether to sign or MAC, how to store passwords, how to exchange keys. Nearly every real-world break (ECB penguins, nonce reuse, padding oracles, unauthenticated key exchange, length extension) comes from misusing sound primitives, so interviews test whether you understand what each primitive guarantees and what it doesn't. Exams test the arithmetic: modular inverses, fast exponentiation, RSA, ElGamal, DSA and the classical ciphers.
+
+<Mermaid code={`graph LR
+  C["Classical ciphers"] --> SH["Shannon: perfect secrecy, entropy"]
+  SH --> BC["Block ciphers: DES, AES, modes"]
+  NT["Number theory"] --> RSA["RSA and factoring"]
+  NT --> DL["Discrete log: DH, ElGamal"]
+  RSA --> SIG["Signatures: RSA, ElGamal, DSA"]
+  DL --> SIG
+  H["Hash functions, birthday attack"] --> SIG
+  DL --> KD["Key distribution: Kerberos, DH"]
+  KD --> ID["Identification schemes"]
+  BC --> NS["Network security: PGP, DNSSEC, WPA, IPsec, TLS"]
+  SIG --> NS
+  KD --> NS`} caption="From classical ciphers and number theory to the protocols that protect real networks" />
+
+The Information Security course covers security principles, access control, web attacks and firewalls from a practitioner's view; this course goes inside the cryptography those systems rely on.
+
+Every number in this course (cipher outputs, inverses, modular powers, RSA, Diffie-Hellman, ElGamal and DSA values, factoring traces, birthday bounds, entropies and unicity distances) was computed by script.
