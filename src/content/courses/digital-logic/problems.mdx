@@ -1,0 +1,255 @@
+---
+---
+
+Every numerical answer below was checked by script; minimized expressions were compared with the original function over the full truth table.
+
+## 1. Base conversions
+
+(a) Convert $(156.625)_{10}$ to binary, octal and hexadecimal. (b) Convert $(3A7.C)_{16}$ to decimal. (c) Find x if $(211)_x = (152)_8$.
+
+<Solution>
+(a) Integer: 156 ÷ 2 gives remainders 0, 0, 1, 1, 1, 0, 0, 1 → read upward 1001 1100. Fraction: 0.625 × 2 = 1.25 (1), 0.25 × 2 = 0.5 (0), 0.5 × 2 = 1.0 (1) → .101. So $(10011100.101)_2$. Group in 3s: 010 011 100 . 101 = $(234.5)_8$. Group in 4s: 1001 1100 . 1010 = $(9C.A)_{16}$.
+
+(b) $3 \cdot 256 + 10 \cdot 16 + 7 + 12/16 = 768 + 160 + 7 + 0.75 = 935.75$.
+
+(c) $(152)_8 = 64 + 40 + 2 = 106$. $2x^2 + x + 1 = 106 \Rightarrow 2x^2 + x - 105 = 0 \Rightarrow (2x + 15)(x - 7) = 0$, so **x = 7** (digits 2, 1, 1 are valid in base 7).
+</Solution>
+
+## 2. Signed numbers and overflow
+
+(a) Write −45 in 8-bit sign-magnitude, 1's complement and 2's complement. (b) Add 100 + 50 and (−100) + (−50) in 8-bit 2's complement and decide whether each overflows.
+
+<Solution>
+(a) +45 = 0010 1101. Sign-magnitude: **1010 1101**. 1's complement (flip all): **1101 0010**. 2's complement (add 1): **1101 0011**.
+
+(b) 0110 0100 + 0011 0010 = **1001 0110**, which reads as −106. Two positives gave a negative: **overflow**. Carries: $C_8 = 0$, $C_7 = 1$, so $V = 1$.
+
+1001 1100 + 1100 1110 = 1 **0110 1010**; dropping the carry leaves +106. Two negatives gave a positive: **overflow**. $C_8 = 1$, $C_7 = 0$, $V = 1$. (The true sums ±150 are outside −128 to 127.)
+</Solution>
+
+## 3. Codes
+
+(a) Write 259 in BCD and excess-3. (b) Convert binary 1011 to Gray, and Gray 1101 to binary.
+
+<Solution>
+(a) BCD: 0010 0101 1001. Excess-3 (add 0011 to each digit): 0101 1000 1100. Pure binary would be 1 0000 0011 (9 bits), so BCD costs 12 bits.
+
+(b) Binary → Gray: keep the MSB, then XOR neighbours: 1, 1⊕0 = 1, 0⊕1 = 1, 1⊕1 = 0 → **1110**.
+Gray → binary: keep the MSB, then XOR each Gray bit with the previous **binary** bit: 1, 1⊕1 = 0, 0⊕0 = 0, 0⊕1 = 1 → **1001**.
+</Solution>
+
+## 4. Hamming code
+
+Encode the data 0110 in a Hamming(7,4) code with even parity (positions 1–7 = P1 P2 D3 P4 D5 D6 D7). Then the word 1100010 is received. Find and correct the error.
+
+<Solution>
+D3 D5 D6 D7 = 0 1 1 0.
+- P1 checks 1, 3, 5, 7: P1 = 0 ⊕ 1 ⊕ 0 = 1
+- P2 checks 2, 3, 6, 7: P2 = 0 ⊕ 1 ⊕ 0 = 1
+- P4 checks 4, 5, 6, 7: P4 = 1 ⊕ 1 ⊕ 0 = 0
+
+Codeword: **1100110**.
+
+Received 1100010: check P1 (bits 1, 3, 5, 7 = 1, 0, 0, 0) fails → 1; check P2 (bits 2, 3, 6, 7 = 1, 0, 1, 0) passes → 0; check P4 (bits 4, 5, 6, 7 = 0, 0, 1, 0) fails → 1. Syndrome $P4P2P1$ = 101 = **5**: flip bit 5 to get 1100110, data 0110.
+</Solution>
+
+## 5. Algebraic simplification
+
+Simplify (a) $F = XY + XY'Z + X'Z$ and (b) $G = (A + B)(A' + C)(B + C)$.
+
+<Solution>
+(a) $XY + XY'Z = X(Y + Y'Z) = X(Y + Z) = XY + XZ$. Then $XZ + X'Z = Z$, so **F = XY + Z**.
+
+(b) $(B + C)$ is the consensus term of $(A + B)(A' + C)$, so it can be dropped: $G = (A + B)(A' + C) = AA' + AC + A'B + BC = AC + A'B + BC$. Consensus again removes BC: **G = AC + A'B**.
+</Solution>
+
+## 6. K-map: SOP and POS
+
+Minimize $F(A,B,C,D) = \Sigma m(1,3,4,5,9,11,14,15)$ in SOP and POS form.
+
+<Solution>
+| AB \ CD | 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| **00** | 0 | 1 | 1 | 0 |
+| **01** | 1 | 1 | 0 | 0 |
+| **11** | 0 | 0 | 1 | 1 |
+| **10** | 0 | 1 | 1 | 0 |
+
+Prime implicants: B'D (m1, 3, 9, 11), A'BC' (m4, 5), ABC (m14, 15), A'C'D (m1, 5), ACD (m11, 15). The first three are essential (m9, m4, m14) and together cover all eight 1s, so
+
+**F = B'D + A'BC' + ABC** (A'C'D and ACD are prime but redundant).
+
+POS: group the 0s (m0, 2, 6, 7, 8, 10, 12, 13): $F' = B'D' + A'BC + ABC'$, so **F = (B + D)(A + B' + C')(A' + B' + C)**.
+</Solution>
+
+## 7. Don't-cares: BCD digit ≥ 5
+
+A circuit receives a BCD digit ABCD and outputs 1 when the digit is 5 or more. Find the minimal SOP.
+
+<Solution>
+F = Σm(5, 6, 7, 8, 9) + d(10, 11, 12, 13, 14, 15).
+
+Using the don't-cares: rows 10 and 11 of the map (A = 1) are all 1 or x, giving **A**; m5, 7, 13, 15 give **BD**; m6, 7, 14, 15 give **BC**. All three are essential:
+
+**F = A + BD + BC** (= A + B(C + D)). Without the don't-cares it would need A'BD + A'BC + AB'C', far more literals.
+</Solution>
+
+## 8. Counting prime implicants
+
+For $F(A,B,C) = \Sigma m(0,1,2,5,6,7)$, how many prime implicants, essential prime implicants and minimal SOP forms are there?
+
+<Solution>
+Each 1 has exactly two neighbouring 1s, and no four 1s form a rectangle, so the PIs are the six pairs: A'B' (0,1), A'C' (0,2), B'C (1,5), BC' (2,6), AC (5,7), AB (6,7). Every minterm is covered by two PIs, so there are **0 EPIs**. This is a cyclic map.
+
+Three pairs are needed to cover six minterms, and there are exactly **2 minimal forms**: $A'B' + BC' + AC$ and $A'C' + B'C + AB$. Answer: **6 PIs, 0 EPIs, 2 minimal SOPs**.
+</Solution>
+
+## 9. Five-variable K-map
+
+Minimize $F(A,B,C,D,E) = \Sigma m(0,1,4,5,16,17,21,25,29)$.
+
+<Solution>
+In the A = 0 map, m0, 1, 4, 5 (B = 0, D = 0) form a quad: $A'B'D'$. Across both maps, m0, 1, 16, 17 (B = C = D = 0) form a quad: $B'C'D'$. In the A = 1 map, m17, 21, 25, 29 (D = 0, E = 1) form a quad: $AD'E$. (Another PI, $B'D'E$ = m1, 5, 17, 21, is not needed.)
+
+All 1s are covered by the three essential PIs: **F = A'B'D' + B'C'D' + AD'E**.
+</Solution>
+
+## 10. Function with a multiplexer
+
+Implement $F(A,B,C,D) = \Sigma m(1,3,4,11,12,13,14,15)$ with an 8-to-1 mux, A, B, C on the selects.
+
+<Solution>
+For each ABC, compare the rows D = 0 and D = 1:
+
+| ABC | Minterms | F | Data input |
+|---|---|---|---|
+| 000 | 0, 1 | 0, 1 | $I_0$ = D |
+| 001 | 2, 3 | 0, 1 | $I_1$ = D |
+| 010 | 4, 5 | 1, 0 | $I_2$ = D' |
+| 011 | 6, 7 | 0, 0 | $I_3$ = 0 |
+| 100 | 8, 9 | 0, 0 | $I_4$ = 0 |
+| 101 | 10, 11 | 0, 1 | $I_5$ = D |
+| 110 | 12, 13 | 1, 1 | $I_6$ = 1 |
+| 111 | 14, 15 | 1, 1 | $I_7$ = 1 |
+
+One 8-to-1 mux and one inverter implement F.
+</Solution>
+
+## 11. Multi-digit BCD addition
+
+Add 47 and 38 in BCD, showing the corrections.
+
+<Solution>
+Low digit: 0111 + 1000 = 0 1111 = 15 > 9 → add 0110: 1111 + 0110 = 1 0101 → digit **0101**, carry 1.
+
+High digit: 0100 + 0011 + 1 = 1000 = 8 ≤ 9, no carry → no correction, digit **1000**.
+
+Result: **1000 0101** = 85.
+</Solution>
+
+## 12. Flip-flop conversion
+
+Build a JK flip-flop from a T flip-flop.
+
+<Solution>
+List J, K, Q, the required $Q^+$ (JK behaviour), and the T needed for each transition (T = 1 exactly when Q changes):
+
+| J K | Q = 0: Q⁺, T | Q = 1: Q⁺, T |
+|---|---|---|
+| 0 0 | 0, 0 | 1, 0 |
+| 0 1 | 0, 0 | 0, 1 |
+| 1 0 | 1, 1 | 1, 0 |
+| 1 1 | 1, 1 | 0, 1 |
+
+When Q = 0, T = J; when Q = 1, T = K. So **T = JQ' + KQ**: one 2-to-1 mux (or AND-OR) in front of the T flip-flop.
+</Solution>
+
+## 13. "1101" sequence detector
+
+Design a Mealy state diagram for an overlapping 1101 detector, and give the output for the input 1101101.
+
+<Solution>
+States record the longest prefix of 1101 matched so far: S0 (nothing), S1 (1), S2 (11), S3 (110).
+
+| State | x = 0 | x = 1 |
+|---|---|---|
+| S0 | S0/0 | S1/0 |
+| S1 | S0/0 | S2/0 |
+| S2 | S3/0 | S2/0 |
+| S3 | S0/0 | S1/**1** |
+
+Key arcs: from S2 on 1 stay in S2 (111 still ends in 11); from S3 on 1 output 1 and go to S1, since the final 1 of 1101 starts a new match. 4 states → 2 flip-flops.
+
+Input 1101101: states S1, S2, S3, S1 (z = 1), S2, S3, S1 (z = 1). Output **0001001**: the two matches share the middle 1.
+</Solution>
+
+## 14. State minimization
+
+Minimize this machine (next state / output):
+
+| State | x = 0 | x = 1 |
+|---|---|---|
+| A | E/0 | C/0 |
+| B | C/0 | A/0 |
+| C | B/0 | G/0 |
+| D | G/0 | A/0 |
+| E | F/1 | B/0 |
+| F | E/0 | D/0 |
+| G | D/0 | G/0 |
+
+<Solution>
+- $P_0$ (by outputs): $\{A, B, C, D, F, G\}$, $\{E\}$.
+- $P_1$: on x = 0, A and F go to E (the other block); B, C, D, G don't. Split: $\{A, F\}$, $\{B, C, D, G\}$, $\{E\}$.
+- $P_2$: on x = 0, B → C and D → G (inside the big block) but C → B, G → D also stay inside; on x = 1, B → A and D → A (block AF) while C → G and G → G (block BCDG). Split: $\{A, F\}$, $\{B, D\}$, $\{C, G\}$, $\{E\}$.
+- $P_3$: on x = 1, A → C (block CG) but F → D (block BD). Split A from F: $\{A\}$, $\{F\}$, $\{B, D\}$, $\{C, G\}$, $\{E\}$.
+- $P_4 = P_3$: B and D both go to (C or G, A); C and G both go to (B or D, G). Stable.
+
+**5 states**: A, B (= D), C (= G), E, F. Still 3 flip-flops, but fewer states usually mean simpler logic.
+</Solution>
+
+## 15. Counter for an arbitrary sequence
+
+Design a synchronous counter with T flip-flops (ABC) for 000 → 001 → 011 → 111 → 110 → 100 → 000. Is it self-starting?
+
+<Solution>
+T = 1 for each bit that changes:
+
+| Present | Next | $T_A T_B T_C$ |
+|---|---|---|
+| 000 | 001 | 001 |
+| 001 | 011 | 010 |
+| 011 | 111 | 100 |
+| 111 | 110 | 001 |
+| 110 | 100 | 010 |
+| 100 | 000 | 100 |
+
+With 010 and 101 as don't-cares: $T_A = A'B + AB' = A \oplus B$, $T_B = B \oplus C$, $T_C = A'C' + AC$.
+
+Check unused states: 010 → $T = 111$ → 101, and 101 → $T = 111$ → 010. They form their own loop, so the counter **locks out** and is **not self-starting**. (The sequence is a 3-bit Johnson counter, which has the same problem.)
+
+Fix: assign the unused states explicitly, e.g. 010 → 001. Then $T_A = A'BC + AB'$ ($T_B$ and $T_C$ unchanged); now 010 → 001 and 101 → 010 → 001, and the counter recovers within two clocks.
+</Solution>
+
+## 16. Counter and circuit timing
+
+(a) A 4-bit ripple counter uses FFs with $t_{pd} = 15$ ns, and its count is decoded by a gate with 10 ns delay. What is the highest clock frequency? (b) Which outputs drive the clear NAND for a mod-12 ripple counter, and what is the frequency at $Q_3$ for a 12 kHz clock? (c) A synchronous path has $t_{cq} = 4$ ns, worst logic delay 11 ns, $t_{su} = 3$ ns. Find $f_{max}$.
+
+<Solution>
+(a) The last FF settles $4 \times 15 = 60$ ns after the edge and the decoder needs 10 ns more, so $T \ge 70$ ns and $f_{max} \approx$ **14.3 MHz**. (Without decoding it would be 1/60 ns ≈ 16.7 MHz.)
+
+(b) 12 = 1100, so NAND **$Q_3$ and $Q_2$** into the active-low clears. The counter cycles every 12 clocks, so $Q_3$ is at **1 kHz** ($Q_3$ is high for counts 8–11, a 4/12 duty cycle).
+
+(c) $T \ge 4 + 11 + 3 = 18$ ns → $f_{max} \approx$ **55.6 MHz**. Clock skew or more logic would lower it; the number of flip-flops doesn't matter.
+</Solution>
+
+## 17. Memory sizing
+
+(a) How many 16K × 8 chips build a 64K × 16 memory, and what extra logic is needed? (b) How many address lines does a 4M × 8 memory need? (c) What is the smallest ROM that squares a 4-bit number?
+
+<Solution>
+(a) Words: 64K / 16K = 4 rows; width: 16 / 8 = 2 chips per row → **8 chips**. Address bits $A_{13..0}$ go to all chips; $A_{15}A_{14}$ drive a **2-to-4 decoder** whose outputs are the chip selects of the four rows.
+
+(b) $4M = 2^{22}$ → **22** address lines (8 data lines).
+
+(c) $15^2 = 225$ needs 8 bits, so 16 × 8 naively. But a square's bit 1 is always 0 and its bit 0 equals the input's bit 0, so a **16 × 6 ROM** (96 bits) plus two wires suffices.
+</Solution>
