@@ -1,0 +1,73 @@
+---
+title: Visible-surface detection
+order: 6
+---
+
+When several surfaces project to the same pixel, only the nearest should be seen. **Visible-surface detection** (hidden-surface removal) methods fall into two families:
+- **Object-space**: compare objects or polygons with each other (exact; cost grows with the square of the number of objects).
+- **Image-space**: decide visibility per pixel (cost grows with resolution × objects; the approach GPUs use).
+
+### Back-face culling
+
+A polygon whose outward normal N points away from the viewer can't be seen (for closed, opaque objects). With view direction vector V from the surface toward the viewer, the face is **back-facing if N · V ≤ 0**. In camera coordinates looking down −z, that's simply the z-component of the normal being ≤ 0.
+
+The triangle (0, 0, 0), (1, 0, 0), (0, 1, 0) listed counter-clockwise has normal (1, 0, 0) × (0, 1, 0) = **(0, 0, 1)**; a viewer on the +z axis gives N · V = 1 > 0: front-facing, keep it. Culling removes about half the polygons of a closed object cheaply, but it's not a complete visibility method.
+
+### Z-buffer (depth buffer)
+
+Keep a **depth value per pixel** alongside the colour:
+
+```
+initialize depth[x][y] = far (e.g. 1.0) and colour[x][y] = background
+for each polygon:
+    for each pixel (x, y) it covers:
+        z = interpolated depth at (x, y)
+        if z < depth[x][y]:
+            depth[x][y] = z
+            colour[x][y] = shade(polygon, x, y)
+```
+
+Depth along a scan line changes by a constant ($-A/C$ per pixel from the plane equation), so it's computed incrementally.
+
+| Strengths | Weaknesses |
+|---|---|
+| Simple, handles any order and intersecting polygons | Memory: a 1920 × 1080 buffer at 32 bits is **7.9 MB** |
+| Hardware-friendly, constant work per pixel | Every fragment is shaded even if later hidden (overdraw) |
+| | Limited precision causes **z-fighting** between nearby surfaces |
+| | Transparency needs sorting anyway |
+
+The **A-buffer** stores a list of fragments per pixel for transparency and antialiasing.
+
+### Depth sorting (painter's algorithm)
+
+Sort polygons by depth and draw from **back to front**, so nearer polygons paint over farther ones. Simple, and it handles transparency, but overlapping depth ranges need extra tests (do their extents overlap in x and y? is one entirely behind the other's plane?), and cyclic overlaps or intersecting polygons require splitting.
+
+### BSP tree method
+
+Using a BSP tree built from the scene's polygons, traverse it relative to the eye: at each node, if the viewer is **in front** of the node's plane, draw the back subtree, then the node's polygon, then the front subtree (reverse if behind). This produces a correct back-to-front order from any viewpoint without sorting each frame; ideal for static scenes with a moving camera.
+
+### Scan-line method
+
+Process the image one scan line at a time, keeping an active list of polygons crossing it; along the line, at each span determine which polygon is nearest using depth comparisons only where the set of overlapping polygons changes. Exploits coherence; memory per scan line only.
+
+### Area subdivision (Warnock)
+
+Recursively split the screen into quadrants until each area is simple: empty, covered by one surrounding polygon in front of everything, or containing one polygon; resolve those directly.
+
+### Ray casting
+
+For each pixel, cast a ray from the eye through the pixel into the scene and find the **nearest intersection**; that surface is visible. For a sphere with centre C and radius r, substitute the ray $\mathbf o + t\mathbf d$ into $\|\mathbf p - C\|^2 = r^2$ and solve the quadratic in t; the smallest positive root is the hit. A ray from the origin along +z hits a unit sphere centred at (0, 0, 5) at **t = 4** (entering) and t = 6 (leaving).
+
+Ray casting handles any surface with an intersection test (quadrics, CSG, implicit surfaces) and extends naturally to **ray tracing** (note 8). Cost is pixels × objects without acceleration; bounding volumes, BSP trees, octrees and bounding volume hierarchies (BVHs) make it practical.
+
+| Method | Space | Handles | Typical use |
+|---|---|---|---|
+| Back-face culling | Object | Removing hidden faces of closed objects | Always, as a first pass |
+| Z-buffer | Image | Anything opaque | GPUs, real-time |
+| Painter's / depth sort | Object + image | Transparency (with sorting) | Simple renderers, 2-D layers |
+| BSP tree | Object | Static scenes, any viewpoint | Classic game engines |
+| Ray casting | Image | Any surface with an intersection test | Ray tracers, volume rendering |
+
+<Callout type="interview" title="What is z-fighting and how do you fix it?">
+Two surfaces at nearly the same depth get depth values that round to the same number or flip from pixel to pixel, so they flicker. Perspective depth precision is concentrated near the near plane, so move the near plane out (or use a reversed or floating-point depth buffer), avoid coplanar geometry, or apply a small polygon offset to decals.
+</Callout>

@@ -1,0 +1,62 @@
+---
+title: 3-D object representation, curves, trees and fractals
+order: 5
+---
+
+### Polygon surfaces
+
+The most common representation: a **mesh** of planar polygons (usually triangles), which GPUs render fastest.
+- **Vertex table** (coordinates), **edge table** (pairs of vertices), **polygon (face) table** (lists of edges or vertices), plus per-vertex normals, colours and texture coordinates.
+- Each polygon has a **plane equation** Ax + By + Cz + D = 0; the normal (A, B, C) is the cross product of two edge vectors, ordered counter-clockwise when seen from outside. Plugging a point in tells whether it's in front of (positive) or behind (negative) the plane.
+- Curved objects are approximated by many polygons (tessellation); detail can vary with distance (levels of detail).
+
+Other representations: **quadric surfaces** (spheres, ellipsoids, given by equations), **sweep** and **revolution** surfaces, **constructive solid geometry** (unions, intersections, differences of primitives), **implicit surfaces** and **point clouds**.
+
+### Bezier curves
+
+A Bezier curve of degree n with control points $P_0 \dots P_n$:
+
+$$P(t) = \sum_{i=0}^{n} \binom{n}{i} t^i (1 - t)^{n-i} P_i, \qquad 0 \le t \le 1$$
+
+For a cubic: $P(t) = (1-t)^3P_0 + 3t(1-t)^2P_1 + 3t^2(1-t)P_2 + t^3P_3$.
+
+Properties: passes through the **first and last** control points; tangent at the ends points toward the next control point; lies within the **convex hull** of the control points; invariant under affine transformations (transform the control points instead of the curve). Weakness: moving one control point changes the **whole** curve, and the degree rises with the number of points.
+
+**Example**: control points (0, 0), (1, 2), (3, 2), (4, 0). At t = 0.5: 0.125(0, 0) + 0.375(1, 2) + 0.375(3, 2) + 0.125(4, 0) = **(2, 1.5)**. At t = 0.25: **(0.906, 1.125)**.
+
+**De Casteljau's algorithm** finds the same point by repeated linear interpolation (numerically stable): at t = 0.5, the midpoints (0.5, 1), (2, 2), (3.5, 1), then (1.25, 1.5), (2.75, 1.5), then **(2, 1.5)**. It also splits the curve into two Bezier curves.
+
+### B-spline curves
+
+A B-spline joins polynomial pieces with built-in continuity, controlled by a **knot vector**:
+- **Local control**: each control point affects only a few segments (d + 1 for degree d).
+- The degree is independent of the number of control points.
+- A uniform cubic B-spline is $C^2$ continuous (smooth position, tangent and curvature).
+
+For a **uniform cubic** B-spline, each segment's start point is a weighted average of three control points with weights 1/6, 4/6, 1/6: with control points (0, 0), (1, 2), (3, 2), the segment starts at ((0 + 4 + 3)/6, (0 + 8 + 2)/6) = **(1.17, 1.67)**. B-splines generally don't pass through their control points.
+
+**NURBS** (non-uniform rational B-splines) add weights, representing conics exactly; they're the standard in CAD. **Bezier and B-spline surfaces** use tensor products of curves over a grid of control points.
+
+### Spatial data structures
+
+**BSP trees** (binary space partitioning): recursively split space with planes, often the planes of the scene's polygons. Each node stores a polygon; its children hold polygons in front of and behind it. Built once for static scenes, a BSP tree gives a correct back-to-front (or front-to-back) order from **any** viewpoint (used in the original Doom and Quake engines) and speeds up collision detection.
+
+**Octrees**: recursively divide a cube into **8 octants** until each cell is empty, full, or simple enough. Used for volume data (medical scans), collision detection, ray-tracing acceleration, and colour quantization. Memory grows with the surface detail rather than the volume. (Quadtrees are the 2-D version.)
+
+### Fractal geometry
+
+**Fractals** have detail at every scale and **self-similarity**: parts resemble the whole. Their **fractal (similarity) dimension** is $D = \log N / \log(1/s)$ for a shape made of N copies scaled by s:
+
+| Fractal | N | s | D |
+|---|---|---|---|
+| Koch curve | 4 | 1/3 | log 4 / log 3 = **1.262** |
+| Sierpinski triangle | 3 | 1/2 | log 3 / log 2 = **1.585** |
+| Sierpinski carpet | 8 | 1/3 | log 8 / log 3 = 1.893 |
+
+Each Koch iteration multiplies the length by 4/3 (1, 1.33, 1.78, 2.37, …), so the limiting curve is infinitely long while enclosing a finite area.
+
+Generation methods: **iterated function systems** (repeatedly apply a set of affine maps), **L-systems** (string rewriting for plants), **random midpoint displacement** and fractional Brownian motion for **terrain**, coastlines and clouds, and escape-time fractals (the Mandelbrot set: iterate $z \leftarrow z^2 + c$). Fractals generate natural-looking detail from a few parameters.
+
+<Callout type="interview" title="Bezier vs B-spline">
+Bezier curves interpolate their end points and are simple to evaluate, but every control point affects the whole curve and many points mean a high degree. B-splines are built from low-degree pieces with local control and automatic smoothness at the joins, so editing one point only changes nearby segments. Design tools use chains of cubic Bezier segments (fonts, SVG paths) or B-splines/NURBS (CAD).
+</Callout>
