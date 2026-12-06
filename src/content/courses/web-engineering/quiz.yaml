@@ -1,0 +1,414 @@
+questions:
+  - q: Which characteristic most distinguishes web application development from traditional software development, according to the web engineering literature?
+    options: ["The use of a single programming language for all tiers", "Continuous evolution with short release cycles and unknown, heterogeneous users", "Users who are always trained before using the system", "The absence of any requirements phase"]
+    answer: 1
+    explanation: |-
+      Web apps are used by anonymous users in varied contexts, must be available 24/7 and change constantly after launch. Requirements still exist, many languages are used, and users are usually untrained.
+    difficulty: easy
+    tags: [basics]
+  - q: An online banking site where customers update account data stored in a backend database is which category of web application?
+    options: ["Portal-oriented", "Ubiquitous", "Transactional", "Document-centric"]
+    answer: 2
+    explanation: |-
+      Transactional web applications let users perform updates on a backend database (banking, booking, shopping). Document-centric sites are static; portals aggregate sources; ubiquitous apps adapt to context and device.
+    difficulty: easy
+    tags: [basics]
+  - q: In web application modeling, which model describes how users move between views of the content (indexes, guided tours, menus)?
+    options: ["Deployment model", "Hypertext (navigation) model", "Content model", "Presentation model"]
+    answer: 1
+    explanation: |-
+      The hypertext model defines nodes, links and access structures. The content model is the domain data, the presentation model the page layout.
+    difficulty: easy
+    tags: [modeling]
+  - q: Which HTTP method is neither safe nor idempotent?
+    options: ["HEAD", "PUT", "DELETE", "POST"]
+    answer: 3
+    explanation: |-
+      Repeating a POST can create several resources or charge a card twice. PUT and DELETE are idempotent (same end state if repeated); HEAD is safe and idempotent.
+    difficulty: easy
+    tags: [http]
+  - q: A client sends DELETE /orders/7 twice. The first returns 204, the second 404. Is DELETE still idempotent?
+    options: ["Yes, because the server state after both calls is the same", "No, DELETE is never idempotent", "Only if the server returns 204 both times", "No, because the responses differ"]
+    answer: 0
+    explanation: |-
+      Idempotency is about the effect on server state, not identical responses. After one or two deletes, order 7 is gone either way.
+    difficulty: medium
+    tags: [http]
+  - q: A logged-in user requests an admin-only page they have no permission for. Which status code fits best?
+    options: ["403 Forbidden", "404 Not Found", "400 Bad Request", "401 Unauthorized"]
+    answer: 0
+    explanation: |-
+      The server knows who the user is but refuses. 401 means not authenticated (send credentials). 404 is sometimes used to hide the resource's existence, but 403 is the direct answer.
+    difficulty: easy
+    tags: [http]
+  - q: After POST /users creates user 15, what is the most appropriate response?
+    options: ["201 Created with Location /users/15", "302 Found redirecting to /users", "204 No Content", "200 OK with no headers"]
+    answer: 0
+    explanation: |-
+      201 signals that a resource was created, and the Location header gives its URI so the client can fetch it.
+    difficulty: easy
+    tags: [http, rest]
+  - q: Which redirect status keeps the request method and is permanent?
+    options: ["301", "308", "307", "302"]
+    answer: 1
+    explanation: |-
+      308 Permanent Redirect preserves the method and body. 301 is permanent but browsers may change POST to GET; 302 and 307 are temporary (307 preserves the method).
+    difficulty: medium
+    tags: [http]
+  - q: |-
+      What does `Cache-Control: no-cache` mean?
+    options: ["The response may be reused without checking for one hour", "The response may be stored but must be revalidated before every reuse", "The response must never be stored", "Only the CDN may store the response"]
+    answer: 1
+    explanation: |-
+      no-cache forces revalidation (a conditional request, often answered with 304). no-store is the directive that forbids storing.
+    difficulty: medium
+    tags: [caching]
+  - q: |-
+      A cached response has `Cache-Control: max-age=600` and `ETag: "v3"`. Eleven minutes later the user requests it again and nothing has changed. What happens?
+    options: ["The browser serves it from cache without any request", "The browser downloads the full response again with 200", "The browser sends If-None-Match with v3 and gets 304 Not Modified with no body", "The browser shows an error because the cache expired"]
+    answer: 2
+    explanation: |-
+      After 660 s the entry is stale, so the browser revalidates with a conditional request. Since the resource is unchanged, the server replies 304 and the cached body is reused.
+    difficulty: medium
+    tags: [caching]
+  - q: |-
+      A CDN receives a response with `Cache-Control: public, max-age=60, s-maxage=3600`. For how long may the CDN treat it as fresh?
+    options: ["3660 seconds", "3600 seconds", "Until it is purged, with no limit", "60 seconds"]
+    answer: 1
+    explanation: |-
+      s-maxage applies to shared caches and overrides max-age there. Browsers (private caches) use max-age = 60 s.
+    difficulty: medium
+    tags: [caching]
+  - q: Which problem does HTTP/2 solve but leave partly in place, which HTTP/3 then removes?
+    options: ["Head-of-line blocking (HTTP/2 still suffers it at the TCP level)", "Lack of encryption support", "The inability to send JSON", "Lack of header support"]
+    answer: 0
+    explanation: |-
+      HTTP/2 multiplexes streams over one TCP connection, so a lost packet stalls all streams. HTTP/3 uses QUIC over UDP, where loss affects only the stream it belongs to.
+    difficulty: medium
+    tags: [http]
+  - q: |-
+      What is the specificity of `#nav .item a:hover`?
+    options: ["(0, 3, 1)", "(1, 2, 0)", "(1, 1, 2)", "(1, 2, 1)"]
+    answer: 3
+    explanation: |-
+      One ID (#nav); one class (.item) plus one pseudo-class (:hover) = 2; one type selector (a). Pseudo-classes count with classes.
+    difficulty: medium
+    tags: [css]
+  - q: |-
+      An element matches `.a.b.c.d.e.f.g.h.i.j.k` (11 classes) and `#x`. Both set color. Which wins?
+    options: ["The 11-class selector, because 11 is more than 1", "#x, because one ID outranks any number of classes", "Neither; the browser default applies", "Whichever appears last in the stylesheet"]
+    answer: 1
+    explanation: |-
+      Specificity compares the ID column first: (1, 0, 0) beats (0, 11, 0). It isn't a base-10 number, so classes never overflow into the ID column.
+    difficulty: easy
+    tags: [css]
+  - q: |-
+      What is the specificity of `:where(#main .nav) a`?
+    options: ["(0, 0, 1)", "(1, 0, 1)", "(1, 1, 1)", "(0, 1, 1)"]
+    answer: 0
+    explanation: |-
+      `:where()` always contributes zero, whatever is inside it, so only the type selector `a` counts. That makes `:where()` useful for easily overridable defaults.
+    difficulty: hard
+    tags: [css]
+  - q: |-
+      A box has `width: 200px; padding: 10px; border: 2px solid;` with the default box-sizing. What is its rendered width (excluding margin)?
+    options: ["220px", "212px", "200px", "224px"]
+    answer: 3
+    explanation: |-
+      content-box: width covers the content only. 200 + 2 × 10 + 2 × 2 = 224 px. With border-box it would be 200 px.
+    difficulty: easy
+    tags: [css]
+  - q: Two stacked block elements have margin-bottom 20px and margin-top 50px. How much vertical space separates them in normal flow?
+    options: ["70px", "35px", "50px", "20px"]
+    answer: 2
+    explanation: |-
+      Adjacent vertical margins collapse to the larger of the two. In a flex or grid container they wouldn't collapse.
+    difficulty: medium
+    tags: [css]
+  - q: You need a two-dimensional page layout with a sidebar, header and content area aligned in rows and columns. Which tool fits best?
+    options: ["CSS Grid", "position absolute on every element", "float", "Flexbox"]
+    answer: 0
+    explanation: |-
+      Grid controls rows and columns together. Flexbox is one-dimensional (a row or a column); floats and absolute positioning are fragile hacks for layout.
+    difficulty: easy
+    tags: [css]
+  - q: An absolutely positioned element is positioned relative to what?
+    options: ["Its nearest ancestor with a position other than static", "Always the viewport", "Its parent element, whatever its position", "The document body only"]
+    answer: 0
+    explanation: |-
+      Absolute positioning uses the nearest positioned ancestor as its containing block; if none, the initial containing block. Fixed positioning uses the viewport.
+    difficulty: medium
+    tags: [css]
+  - q: |-
+      What does `typeof null` return in JavaScript?
+    options: ["\"null\"", "\"undefined\"", "It throws a TypeError", "\"object\""]
+    answer: 3
+    explanation: |-
+      It's a historic bug kept for compatibility: null is a primitive, but typeof reports "object". Test for null with `x === null`.
+    difficulty: easy
+    tags: [javascript]
+  - q: |-
+      What does this print? `for (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);`
+    options: ["3 3 3", "undefined three times", "0 0 0", "0 1 2"]
+    answer: 0
+    explanation: |-
+      var creates one function-scoped i shared by all callbacks. The timers run after the loop finishes, when i is 3. With let, each iteration gets its own binding and it prints 0 1 2.
+    difficulty: medium
+    tags: [javascript, event-loop]
+  - q: |-
+      What does this print? `console.log('a'); setTimeout(() => console.log('b'), 0); Promise.resolve().then(() => console.log('c')); console.log('d');`
+    options: ["a d c b", "a c d b", "a d b c", "a b c d"]
+    answer: 0
+    explanation: |-
+      Synchronous code runs first (a, d). Then the microtask queue drains (c) before the next macrotask, the timer (b).
+    difficulty: medium
+    tags: [event-loop]
+  - q: |-
+      What is the value of `[] == false`?
+    options: ["false", "undefined", "It throws an error", "true"]
+    answer: 3
+    explanation: |-
+      Loose equality converts both sides: false becomes 0, [] becomes "" and then 0, so 0 == 0 is true. Even though [] is truthy, == doesn't test truthiness. Use ===.
+    difficulty: hard
+    tags: [javascript]
+  - q: |-
+      In strict mode, `const f = obj.greet; f();` where greet uses `this.name`. What happens?
+    options: ["It prints the global window's name", "TypeError, because this is undefined in a plain call", "It prints an empty string", "It prints obj's name"]
+    answer: 1
+    explanation: |-
+      `this` depends on how a function is called. A plain call has this = undefined in strict mode, so reading this.name throws. Fix with obj.greet.bind(obj) or an arrow wrapper.
+    difficulty: medium
+    tags: [javascript]
+  - q: Which statement about closures is correct?
+    options: ["A closure copies the outer variables' values at creation time", "A closure keeps access to variables from its defining scope even after the outer function has returned", "Closures exist only for arrow functions", "Closures prevent garbage collection of all variables in the program"]
+    answer: 1
+    explanation: |-
+      Closures capture variables by reference (the binding), not a snapshot, and keep them alive only as long as the closure is reachable.
+    difficulty: easy
+    tags: [javascript]
+  - q: |-
+      What happens when this runs? `console.log(x); let x = 1;`
+    options: ["It prints undefined", "It throws a ReferenceError (temporal dead zone)", "It prints null", "It prints 1"]
+    answer: 1
+    explanation: |-
+      let and const are hoisted but uninitialized until their declaration runs; access before that is a ReferenceError. With var it would print undefined.
+    difficulty: medium
+    tags: [javascript]
+  - q: Three independent API calls take 300 ms, 500 ms and 200 ms. About how long does awaiting Promise.all on all three take?
+    options: ["500 ms", "333 ms", "1000 ms", "200 ms"]
+    answer: 0
+    explanation: |-
+      The calls run concurrently, so the total is the slowest one. Awaiting them one after another would take 300 + 500 + 200 = 1000 ms.
+    difficulty: easy
+    tags: [async]
+  - q: Which Promise combinator waits for every promise and never rejects?
+    options: ["Promise.allSettled", "Promise.any", "Promise.all", "Promise.race"]
+    answer: 0
+    explanation: |-
+      allSettled resolves with each outcome (fulfilled or rejected). all rejects on the first rejection; race settles with the first to settle; any rejects if all reject.
+    difficulty: easy
+    tags: [async]
+  - q: A fetch to an API returns HTTP 500. What happens to the promise returned by fetch?
+    options: ["It rejects with a network error", "It throws synchronously", "It fulfils with a Response whose ok property is false", "It never settles"]
+    answer: 2
+    explanation: |-
+      fetch rejects only on network failure, abort or CORS blocking. HTTP errors still produce a Response; check res.ok or res.status.
+    difficulty: medium
+    tags: [async]
+  - q: Which script attribute downloads in parallel and executes after the HTML is parsed, preserving order?
+    options: ["defer", "nomodule", "async", "No attribute"]
+    answer: 0
+    explanation: |-
+      defer scripts run in document order after parsing, before DOMContentLoaded. async scripts run as soon as they arrive, in any order. A plain script blocks parsing.
+    difficulty: easy
+    tags: [rendering]
+  - q: Which change is cheapest for the browser to animate?
+    options: ["top", "width", "transform", "font-size"]
+    answer: 2
+    explanation: |-
+      transform (and opacity) can be handled by the compositor without layout or paint. Changing width, top or font-size triggers layout (reflow).
+    difficulty: medium
+    tags: [rendering, performance]
+  - q: Why is CSS called render-blocking?
+    options: ["CSS must be inlined into every element", "CSS stops the HTML parser from running", "The browser won't paint until the CSSOM for known stylesheets is built", "CSS blocks JavaScript from downloading"]
+    answer: 2
+    explanation: |-
+      To avoid a flash of unstyled content, rendering waits for stylesheets. The parser continues, but scripts that follow a stylesheet wait for it.
+    difficulty: medium
+    tags: [rendering]
+  - q: You attach one click listener to a ul to handle clicks on all its li items, including ones added later. What is this technique called?
+    options: ["Event capturing", "Event delegation", "Hydration", "Debouncing"]
+    answer: 1
+    explanation: |-
+      Delegation relies on bubbling: the parent's listener inspects event.target. It saves memory and covers dynamically added children.
+    difficulty: easy
+    tags: [dom]
+  - q: What is the difference between event.preventDefault() and event.stopPropagation()?
+    options: ["They are the same", "preventDefault stops bubbling; stopPropagation cancels form submission", "stopPropagation removes the listener", "preventDefault cancels the browser's default action; stopPropagation stops the event travelling to other elements"]
+    answer: 3
+    explanation: |-
+      They're independent: a link click can be prevented from navigating while still bubbling, or stopped from bubbling while still navigating.
+    difficulty: medium
+    tags: [dom]
+  - q: Which is NOT one of REST's architectural constraints?
+    options: ["Server-side session state for every client", "Cacheable responses", "Uniform interface", "Stateless interactions"]
+    answer: 0
+    explanation: |-
+      REST requires statelessness: each request carries all the information needed. Client–server, cacheable, uniform interface, layered system and optional code on demand are the constraints.
+    difficulty: medium
+    tags: [rest]
+  - q: Which endpoint design follows REST conventions for cancelling order 42?
+    options: ["POST /orders/42/cancellation", "GET /cancelOrder?id=42", "POST /api?action=cancel&order=42", "GET /orders/42/cancel"]
+    answer: 0
+    explanation: |-
+      Model the action as creating a sub-resource with a noun path and a non-safe method. GET must not change state, and verbs in paths are RPC style.
+    difficulty: medium
+    tags: [rest]
+  - q: What is a key advantage of GraphQL over REST?
+    options: ["It needs no schema", "It works only over UDP", "Responses are easier to cache with standard HTTP caches", "Clients request exactly the fields they need in one request"]
+    answer: 3
+    explanation: |-
+      GraphQL avoids over- and under-fetching. HTTP caching is actually harder (one endpoint, usually POST), and GraphQL is strongly typed by a schema.
+    difficulty: easy
+    tags: [rest]
+  - q: In MVC, which component handles an incoming HTTP request and decides which view to render?
+    options: ["Model", "Router database", "Controller", "View"]
+    answer: 2
+    explanation: |-
+      The controller receives input, calls the model to read or change data, and selects the view. The model holds data and rules; the view presents.
+    difficulty: easy
+    tags: [architecture]
+  - q: Which cookie attribute prevents JavaScript from reading the cookie?
+    options: ["SameSite=Strict", "Path=/", "HttpOnly", "Secure"]
+    answer: 2
+    explanation: |-
+      HttpOnly hides the cookie from document.cookie, limiting session theft through XSS. Secure restricts it to HTTPS; SameSite controls cross-site sending.
+    difficulty: easy
+    tags: [state, security]
+  - q: What is a main drawback of stateless JWT access tokens compared with server-side sessions?
+    options: ["They must be stored in a database on every request", "They only work with PHP", "They are hard to revoke before they expire", "They cannot carry user roles"]
+    answer: 2
+    explanation: |-
+      A signed JWT is valid until exp. Revoking early needs a deny list or short expiry with refresh tokens; sessions are revoked by deleting them on the server.
+    difficulty: medium
+    tags: [state]
+  - q: A page on https://app.example.com sends fetch with method PUT and a JSON body to https://api.example.com. What does the browser do first?
+    options: ["Sends the PUT directly with no CORS check", "Blocks the request because the hosts differ", "Converts the PUT to a POST", "Sends an OPTIONS preflight request"]
+    answer: 3
+    explanation: |-
+      Different hosts are different origins, and PUT with application/json isn't a simple request, so the browser asks permission with a preflight OPTIONS first.
+    difficulty: medium
+    tags: [cors]
+  - q: Which pair of URLs share the same origin?
+    options: ["https://shop.com/a and https://shop.com/b?x=1", "https://shop.com and https://shop.com:8443", "http://shop.com and https://shop.com", "https://shop.com and https://api.shop.com"]
+    answer: 0
+    explanation: |-
+      An origin is scheme + host + port. Path and query don't matter; changing the scheme, the subdomain or the port gives a different origin.
+    difficulty: easy
+    tags: [cors]
+  - q: Which Core Web Vital measures responsiveness to user interactions?
+    options: ["LCP (Largest Contentful Paint)", "INP (Interaction to Next Paint)", "TTFB (Time to First Byte)", "CLS (Cumulative Layout Shift)"]
+    answer: 1
+    explanation: |-
+      INP (good ≤ 200 ms) replaced FID in 2024. LCP measures loading, CLS visual stability, and TTFB is a diagnostic, not a Core Web Vital.
+    difficulty: easy
+    tags: [performance]
+  - q: A web server receives 50 requests per second and each spends 0.4 s in the system on average. How many requests are in the system on average?
+    options: ["0.008", "50.4", "20", "125"]
+    answer: 2
+    explanation: |-
+      Little's law: L = λW = 50 × 0.4 = 20.
+    difficulty: easy
+    tags: [performance]
+  - q: A CDN has a 95 % hit ratio for 20,000 requests per second. How many requests per second reach the origin?
+    options: ["19,000", "950", "5,000", "1,000"]
+    answer: 3
+    explanation: |-
+      Misses go to the origin: 20,000 × 0.05 = 1,000 req/s.
+    difficulty: easy
+    tags: [performance]
+  - q: Which testing type runs a real browser through complete user flows such as login and checkout?
+    options: ["Static analysis", "Contract testing", "End-to-end testing", "Unit testing"]
+    answer: 2
+    explanation: |-
+      E2E tests (Playwright, Cypress, Selenium) drive the full stack through the UI. They're valuable but slow and brittle, so the test pyramid keeps them few.
+    difficulty: easy
+    tags: [testing]
+  - q: Which WCAG principle is violated by a custom div button that can't be reached or activated with the keyboard?
+    options: ["Perceivable", "Operable", "Understandable", "Robust"]
+    answer: 1
+    explanation: |-
+      Operable requires all functionality to be available from a keyboard. Using a native button element gives focus and keyboard activation for free.
+    difficulty: medium
+    tags: [usability]
+  - q: Which defence directly prevents SQL injection?
+    options: ["HTTPS", "A Content-Security-Policy header", "Parameterized queries (prepared statements)", "SameSite cookies"]
+    answer: 2
+    explanation: |-
+      Parameters keep data separate from SQL structure. HTTPS protects transport, CSP mitigates XSS, SameSite mitigates CSRF.
+    difficulty: easy
+    tags: [security]
+  - q: In CSRF, what does the attacker rely on?
+    options: ["Guessing the server's private key", "The victim's browser automatically attaching cookies to a request to the target site", "Reading the victim's cookies with JavaScript", "Injecting SQL into a form"]
+    answer: 1
+    explanation: |-
+      The forged request carries the victim's session cookie, so the server trusts it. The attacker can't read responses; SameSite cookies and CSRF tokens break the attack.
+    difficulty: medium
+    tags: [security]
+  - q: In an RDF triple, which position must always be an IRI?
+    options: ["The object", "The predicate", "The subject", "None; all may be literals"]
+    answer: 1
+    explanation: |-
+      Predicates are always IRIs. Subjects may be IRIs or blank nodes; objects may be IRIs, blank nodes or literals.
+    difficulty: medium
+    tags: [semantic-web]
+  - q: |-
+      How many triples does this Turtle encode? `ex:rahim a ex:Student ; foaf:name "Rahim" ; ex:enrolledIn ex:cse615, ex:cse617 .`
+    options: ["2", "5", "3", "4"]
+    answer: 3
+    explanation: |-
+      `a` (rdf:type) gives 1, foaf:name gives 1, and the comma repeats subject and predicate, so enrolledIn gives 2: 4 triples.
+    difficulty: medium
+    tags: [semantic-web]
+  - q: The schema says ex:teaches has rdfs:domain ex:Lecturer. The data says ex:sumi ex:teaches ex:cse101, and Sumi is typed ex:Student. What does an RDFS reasoner do?
+    options: ["Infers that Sumi is also an ex:Lecturer", "Ignores the domain declaration", "Reports a validation error", "Deletes the triple"]
+    answer: 0
+    explanation: |-
+      RDFS domain and range are inference rules under the open-world assumption, not constraints. To validate, use SHACL (or OWL disjointness, which would make the data inconsistent).
+    difficulty: hard
+    tags: [semantic-web]
+  - q: Which SPARQL construct keeps a solution even when a pattern doesn't match, like a left outer join?
+    options: ["UNION", "FILTER", "MINUS", "OPTIONAL"]
+    answer: 3
+    explanation: |-
+      OPTIONAL adds bindings when available and leaves variables unbound otherwise. FILTER removes solutions, UNION combines alternatives, MINUS removes matching solutions.
+    difficulty: easy
+    tags: [sparql]
+  - q: Which OWL property characteristic lets a reasoner infer "a hasAncestor c" from "a hasAncestor b" and "b hasAncestor c"?
+    options: ["owl:SymmetricProperty", "owl:inverseOf", "owl:FunctionalProperty", "owl:TransitiveProperty"]
+    answer: 3
+    explanation: |-
+      A transitive property chains: p(a, b) and p(b, c) imply p(a, c). Symmetric gives p(b, a) from p(a, b); functional allows at most one value.
+    difficulty: easy
+    tags: [ontology]
+  - q: Under the open-world assumption, a knowledge base doesn't state that Arif is enrolled in any course. What can a reasoner conclude?
+    options: ["Arif is enrolled in every course", "The knowledge base is inconsistent", "Arif is definitely not enrolled", "Nothing; whether Arif is enrolled is unknown"]
+    answer: 3
+    explanation: |-
+      Open world: missing information is unknown, not false. A database query under the closed-world assumption would treat it as false.
+    difficulty: medium
+    tags: [ontology]
+  - q: Which of these is one of Tim Berners-Lee's Linked Data principles?
+    options: ["Avoid HTTP URIs for identifiers", "Use proprietary formats for performance", "Publish all data as PDF", "Include links to other URIs so more things can be discovered"]
+    answer: 3
+    explanation: |-
+      The four principles: use URIs as names, use HTTP URIs, return useful RDF when looked up, and link to other URIs. PDF is only 1-star open data.
+    difficulty: easy
+    tags: [linked-data]
+  - q: Which property is most commonly used to link the same real-world entity across Linked Open Data datasets?
+    options: ["rdfs:subClassOf", "owl:sameAs", "foaf:knows", "rdf:type"]
+    answer: 1
+    explanation: |-
+      owl:sameAs states that two IRIs denote the same individual (e.g. a local city IRI and DBpedia's). subClassOf relates classes; rdf:type gives membership.
+    difficulty: easy
+    tags: [linked-data]
