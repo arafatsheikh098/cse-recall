@@ -1,0 +1,50 @@
+---
+summary: How computers extract meaning and 3-D structure from images and video. Face detection and recognition, linear filters and image pyramids, line fitting with least squares, Hough and RANSAC, clustering-based segmentation, pinhole camera models and calibration, epipolar geometry, stereo depth and structure from motion, feature detectors and descriptors (Harris, SIFT, ORB), optical flow and tracking (Lucas-Kanade, Kalman filters), and recognition of objects, scenes and human actions from bag-of-words to deep networks. Exams love projection with the camera matrix, depth from disparity, RANSAC iteration counts, Harris responses, optical flow equations and IoU.
+prereqs:
+  - Digital Image Processing (convolution, edges, Hough, segmentation)
+  - Linear Algebra (matrices, SVD, eigenvectors, least squares)
+  - Machine Learning (classifiers, k-means, PCA)
+  - Probability (Gaussians, Bayes' rule) for tracking
+focus:
+  - Face detection (Viola-Jones) and recognition (eigenfaces, Fisherfaces, deep embeddings)
+  - Gaussian filtering, derivatives, image pyramids and template matching
+  - Least squares vs RANSAC model fitting and the RANSAC iteration formula
+  - Segmentation by k-means, mean shift, graph cuts and superpixels
+  - Pinhole projection with intrinsic matrix K and extrinsics [R | t]; calibration
+  - Epipolar constraint, essential and fundamental matrices, depth = fB / disparity
+  - Harris corners, SIFT, ORB, matching with the ratio test
+  - Optical flow constraint, the aperture problem, Lucas-Kanade, Kalman filter tracking
+  - Bag of visual words, HOG + SVM, sliding windows, IoU, NMS, mAP, CNN detectors
+  - Action recognition from motion and pose
+pitfalls:
+  - mistake: Fitting a model to matches with plain least squares when there are outliers.
+    fix: A single bad match can drag a least-squares fit far off. Use RANSAC (or a robust M-estimator) to find the consensus set, then refine with least squares on the inliers only.
+  - mistake: Forgetting the homogeneous divide when projecting points.
+    fix: Multiply by the camera matrix to get (x, y, w), then divide by w (the depth) to get pixel coordinates. Points behind the camera (negative depth) aren't visible.
+  - mistake: Assuming stereo depth is equally accurate at all distances.
+    fix: Z = fB/d, so a one-pixel disparity error causes a depth error proportional to Z². Distant objects have tiny disparities and very uncertain depth; widen the baseline or use a longer focal length.
+  - mistake: Expecting optical flow to recover full motion along a straight edge.
+    fix: The aperture problem means only the component of motion perpendicular to the edge is observable locally. Lucas-Kanade needs a window with gradients in two directions (a corner-like patch).
+  - mistake: Using raw pixel windows as descriptors for matching across views.
+    fix: Raw patches change with rotation, scale and lighting. Use invariant descriptors (SIFT, ORB) and the ratio test to reject ambiguous matches.
+  - mistake: Reporting detector accuracy without saying the IoU threshold.
+    fix: A detection counts as correct only if its IoU with a ground-truth box exceeds a threshold (0.5 for PASCAL VOC; COCO averages 0.5 to 0.95). mAP is meaningless without it.
+  - mistake: Treating the essential and fundamental matrices as interchangeable.
+    fix: E relates normalized (calibrated) coordinates and has 5 degrees of freedom; F relates pixel coordinates of uncalibrated cameras and has 7. F = K′⁻ᵀ E K⁻¹.
+---
+
+## Why this course matters
+
+Computer vision lets machines interpret what cameras see: unlocking phones by face, reading number plates, guiding robots and self-driving cars, measuring in 3-D from photos, stitching panoramas, tracking players in sports broadcasts, inspecting products on assembly lines, and powering augmented reality. Deep learning has transformed recognition, but geometry (cameras, stereo, motion) and classical building blocks (features, RANSAC, tracking filters) remain essential, especially in robotics, AR and 3-D reconstruction, and they're what interviews probe beyond "use a CNN".
+
+<Mermaid code={`graph LR
+  IMG[Images and video] --> LOW["Low level: filters, edges, features"]
+  LOW --> MID["Mid level: segmentation, fitting, flow"]
+  LOW --> GEO["Geometry: cameras, stereo, SfM"]
+  MID --> HIGH["High level: objects, faces, actions"]
+  GEO --> HIGH
+  HIGH --> APP[Applications]`} caption="Vision builds from pixels to geometry and meaning" />
+
+The Digital Image Processing course covers the image-level operations this course builds on; Machine Learning covers the classifiers used for recognition.
+
+Every number in this course (projections, depths from disparity, epipolar checks, RANSAC iteration counts, Harris responses, Lucas-Kanade solutions, Kalman updates, IoU values, integral-image sums, cascade rates and correlation scores) was computed by script with NumPy.
