@@ -1,0 +1,260 @@
+---
+---
+
+Exam-style numericals. Every answer here was checked by simulating the algorithm or computing the formula in Python. Work each one on paper first.
+
+Problems 1 and 2 use this execution of three processes (events listed in order on each process):
+
+| Process | Events in order |
+|---|---|
+| P1 | a: send m1 to P2 · b: local · c: receive m3 · d: send m4 to P3 |
+| P2 | e: local · f: receive m1 · g: send m2 to P3 · h: send m3 to P1 |
+| P3 | i: local · j: receive m2 · k: local · l: receive m4 |
+
+## 1. Lamport timestamps
+
+All clocks start at 0. Give the Lamport timestamp of every event, then find two events $x, y$ with $L(x) \lt L(y)$ that are **not** causally related.
+
+<Solution>
+Rule: +1 before every event; on receive, $L = \max(L, t_{msg}) + 1$.
+
+| Event | Calculation | L |
+|---|---|---|
+| a (send m1) | 0 + 1 | 1 |
+| b | 1 + 1 | 2 |
+| e | 0 + 1 | 1 |
+| f (recv m1, t = 1) | max(1, 1) + 1 | 2 |
+| g (send m2) | 3 | 3 |
+| h (send m3) | 4 | 4 |
+| c (recv m3, t = 4) | max(2, 4) + 1 | 5 |
+| d (send m4) | 6 | 6 |
+| i | 1 | 1 |
+| j (recv m2, t = 3) | max(1, 3) + 1 | 4 |
+| k | 5 | 5 |
+| l (recv m4, t = 6) | max(5, 6) + 1 | 7 |
+
+Counterexample: $L(b) = 2 \lt L(g) = 3$, but b is a local event on P1 after m1 was sent, and nothing from b ever reaches P2 before g. So b and g are **concurrent**. Likewise $L(k) = 5 \lt L(d) = 6$ with k ∥ d. Lamport clocks are consistent with causality but cannot detect concurrency.
+</Solution>
+
+## 2. Vector clocks
+
+Compute the vector timestamps for the same execution and decide whether (b, g), (c, k) and (a, l) are ordered or concurrent.
+
+<Solution>
+| P1 | V | P2 | V | P3 | V |
+|---|---|---|---|---|---|
+| a | (1,0,0) | e | (0,1,0) | i | (0,0,1) |
+| b | (2,0,0) | f | (1,2,0) | j | (1,3,2) |
+| c | (3,4,0) | g | (1,3,0) | k | (1,3,3) |
+| d | (4,4,0) | h | (1,4,0) | l | (4,4,4) |
+
+For example, c merges (2,0,0) with m3's (1,4,0) to (2,4,0), then increments its own entry → (3,4,0).
+
+- **b vs g**: (2,0,0) vs (1,3,0): neither is ≤ the other (2 > 1 but $0 \lt 3$) → **concurrent**.
+- **c vs k**: (3,4,0) vs (1,3,3): incomparable → **concurrent**.
+- **a vs l**: (1,0,0) ≤ (4,4,4) and different → **a → l** (via m1, m3, m4 or m1, m2).
+
+The simulation finds 21 concurrent pairs out of 66 in this execution.
+</Solution>
+
+## 3. Cristian's algorithm
+
+A client sends a time request at local time 1000 ms and receives the reply at 1040 ms. The server's time in the reply is 2350 ms. (a) What should the client set its clock to? (b) What is the accuracy, and how does it change if the minimum one-way delay is known to be 8 ms? (c) What if the server reports that it spent 10 ms handling the request?
+
+<Solution>
+- (a) Round trip $T_1 - T_0 = 40$ ms. Estimate one-way delay as 20 ms: set the clock to $2350 + 20 =$ **2370 ms**.
+- (b) The reply could have taken anywhere from 0 to 40 ms, so the error is **±20 ms**. With a known minimum of 8 ms each way, the error shrinks to $\pm(20 - 8) =$ **±12 ms**.
+- (c) Network time is $40 - 10 = 30$ ms, so one way ≈ 15 ms: set to $2350 + 15 =$ **2365 ms**.
+
+The client's clock is behind by about 1330 ms, so it can jump forward. If it were ahead, it must be slowed down gradually rather than set back.
+</Solution>
+
+## 4. Berkeley algorithm
+
+The time daemon reads 3:00. Machine A reads 3:25 and machine B reads 2:50 (ignore round-trip delays). (a) What adjustment does each machine receive? (b) A fourth machine C reports 8:00; the daemon ignores clocks more than 60 minutes from its own. What changes?
+
+<Solution>
+(a) Offsets from the daemon: 0, +25, −10 minutes. Average = $(0 + 25 - 10)/3 = +5$ → agreed time **3:05**.
+
+| Machine | Reading | Adjustment |
+|---|---|---|
+| Daemon | 3:00 | **+5 min** |
+| A | 3:25 | **−20 min** (slow down, don't step back) |
+| B | 2:50 | **+15 min** |
+
+The daemon sends adjustments, not 3:05, because the message takes time to arrive.
+
+(b) C's offset of +300 min is an outlier and is excluded from the average, so the agreed time stays **3:05**. C is told to adjust by **−295 min** (in practice it is flagged as faulty). Without the filter the average would be $(0 + 25 - 10 + 300)/4 = 78.75$ min, dragging everyone over an hour forward.
+</Solution>
+
+## 5. NTP offset and delay
+
+A client sends a request at $T_1 = 100$ ms (client clock), the server receives it at $T_2 = 180$ ms and replies at $T_3 = 185$ ms (server clock), and the client receives it at $T_4 = 125$ ms. Find the offset and round-trip delay.
+
+<Solution>
+$$\theta = \frac{(180 - 100) + (185 - 125)}{2} = \frac{80 + 60}{2} = 70 \text{ ms}$$
+$$\delta = (125 - 100) - (185 - 180) = 25 - 5 = 20 \text{ ms}$$
+
+The server is about **70 ms ahead**; the client advances (or speeds up) its clock. The true offset lies within $\theta \pm \delta/2$, i.e. between **60 and 80 ms**. Of several samples, NTP trusts the one with the smallest $\delta$.
+</Solution>
+
+## 6. Bully election message count
+
+Eight processes P1 to P8; P8 (the coordinator) crashes and P4 notices first. Count ELECTION, OK and COORDINATOR messages, including messages sent to the dead P8. Then give the best and worst case for $n$ processes when $P_n$ crashes.
+
+<Solution>
+Every live process that receives an ELECTION from a lower one replies OK and runs its own election once.
+
+| Sender | ELECTION sent to | OK replies received from |
+|---|---|---|
+| P4 | P5, P6, P7, P8 (4) | P5, P6, P7 (3) |
+| P5 | P6, P7, P8 (3) | P6, P7 (2) |
+| P6 | P7, P8 (2) | P7 (1) |
+| P7 | P8 (1) | none → P7 wins |
+
+ELECTION = 4 + 3 + 2 + 1 = **10**, OK = 3 + 2 + 1 = **6**, COORDINATOR from P7 to P1 to P6 = **6**. Total **22** messages; **P7** becomes coordinator.
+
+General $n$ with $P_n$ dead:
+- Best case ($P_{n-1}$ detects): 1 ELECTION + $(n-2)$ COORDINATOR = $n - 1$ messages.
+- Worst case ($P_1$ detects): ELECTION $n(n-1)/2$, OK $(n-1)(n-2)/2$, COORDINATOR $n-2$. For $n = 8$: 28 + 21 + 6 = **55**, i.e. $O(n^2)$.
+</Solution>
+
+## 7. Ring elections
+
+Six processes are on a unidirectional ring with IDs, clockwise, 6, 5, 4, 3, 2, 1 (so 1's successor is 6). (a) Using Tanenbaum's ring algorithm, how many messages does one election take? (b) Using Chang-Roberts, how many messages if only process 5 initiates? If only 6 initiates? (c) Chang-Roberts if all six initiate at once?
+
+<Solution>
+- (a) The ELECTION message visits all 6 processes and returns (6 messages); then COORDINATOR circulates once (6). Total **12** = $2n$.
+- (b) Initiator 5 (immediately after the maximum, the worst position): its ID 5 travels 5 → 4 → 3 → 2 → 1 → 6, where 6 swallows it and sends its own ID (5 messages). ID 6 must travel the full ring back to 6 (6 messages). Then ELECTED goes round (6). Total **17** = $3n - 1$. If 6 initiates: 6 election messages + 6 ELECTED = **12** = $2n$ (best case).
+- (c) With IDs decreasing clockwise, ID $k$ travels $k$ hops before reaching a larger ID (ID 6 travels the whole ring): $1 + 2 + \dots + 6 =$ **21** election messages $= n(n+1)/2$, plus 6 ELECTED = **27**. This is the $O(n^2)$ worst case.
+</Solution>
+
+## 8. Distributed mutual exclusion
+
+(a) Three processes run Ricart-Agrawala. P0 requests the critical section with Lamport timestamp 8 and P2 with timestamp 12, concurrently; P1 does not want it. Trace who replies, who enters first, and the total message count. (b) Ten processes each enter the critical section 5 times. Compare the total messages for centralized, Ricart-Agrawala and Lamport's algorithm.
+
+<Solution>
+(a)
+- P0's REQUEST(8) reaches P1 (not interested → OK) and P2 (wants it, but 12 > 8, so P0 has priority → OK). P0 has 2 OKs → **P0 enters first**.
+- P2's REQUEST(12) reaches P1 (→ OK) and P0 (wants it with a lower timestamp → **defers**). P2 has 1 of 2 OKs and waits.
+- P0 exits and sends the deferred OK to P2 → **P2 enters**.
+
+Messages: 2 REQUEST + 2 OK per entry → $2(n-1) = 4$ each, **8** total.
+
+(b) 50 entries in total:
+
+| Algorithm | Per entry | Total |
+|---|---|---|
+| Centralized | 3 | **150** |
+| Ricart-Agrawala | $2(n-1) = 18$ | **900** |
+| Lamport | $3(n-1) = 27$ | **1350** |
+
+The centralized algorithm wins on messages; its cost is the single point of failure.
+</Solution>
+
+## 9. Quorum configurations
+
+A key-value store keeps $N = 5$ replicas. (a) List all (R, W) pairs that guarantee a read sees the latest write **and** no two writes can succeed on disjoint replica sets. (b) Which minimal pairs ($R + W = N + 1$) qualify? (c) With $N = 3, R = W = 2$, how many replica failures can reads and writes each tolerate?
+
+<Solution>
+Conditions: $R + W > 5$ and $W > 2.5$ (so $W \ge 3$).
+
+(a) (1,5), (2,4), (2,5), (3,3), (3,4), (3,5), (4,3), (4,4), (4,5), (5,3), (5,4), (5,5): **12 pairs**.
+
+(b) Minimal overlap $R + W = 6$: **(1,5), (2,4), (3,3)**. (4,2) and (5,1) fail because $W = 2$ or $1$ lets two writes land on disjoint sets.
+- (1,5) is read-one-write-all: fast reads, but one dead replica blocks writes.
+- (3,3) balances: both reads and writes survive 2 failures.
+
+(c) A quorum of 2 out of 3 survives **1** failure for reads and **1** for writes.
+</Solution>
+
+## 10. Availability of replicated systems
+
+Each server is available 99% of the time, independently. Find the availability of: (a) three replicas where any one suffices; (b) a majority quorum of 3; (c) a majority quorum of 5; (d) writes that need all 5 replicas; (e) a request path load balancer (99.99%) → two app servers in parallel (99% each) → one database (99.9%). (f) How much yearly downtime does 99.9% allow?
+
+<Solution>
+- (a) $1 - 0.01^3 =$ **0.999999** (six nines).
+- (b) $P(\ge 2 \text{ of } 3) = 3(0.99)^2(0.01) + 0.99^3 =$ **0.999702**.
+- (c) $P(\ge 3 \text{ of } 5) =$ **0.99999015**.
+- (d) $0.99^5 =$ **0.95099**: requiring all replicas makes availability **worse** than a single server.
+- (e) App tier: $1 - 0.01^2 = 0.9999$. Series: $0.9999 \times 0.9999 \times 0.999 =$ **0.998800**. The single database dominates; replicate it first.
+- (f) $0.001 \times 8760 \text{ h} =$ **8.76 hours** per year (43.2 minutes per 30-day month).
+
+Also: MTTF 1000 h, MTTR 2 h gives $A = 1000/1002 = 0.998$.
+</Solution>
+
+## 11. Sizing for fault tolerance
+
+How many replicas are needed to tolerate $f = 2$ faulty servers if (a) servers fail silently and a client just needs one answer; (b) servers may return wrong answers and the client votes; (c) the servers must reach consensus with crash failures (Raft); (d) the servers must reach agreement with Byzantine failures? (e) How many failures do Raft clusters of 4 and 6 nodes tolerate?
+
+<Solution>
+- (a) $f + 1 =$ **3**: any surviving server answers.
+- (b) $2f + 1 =$ **5**: the 3 correct answers outvote 2 wrong ones.
+- (c) $2f + 1 =$ **5**: a majority of 3 still forms with 2 down.
+- (d) $3f + 1 =$ **7** (oral messages, as in PBFT).
+- (e) Majority of 4 is 3 → tolerates **1**; majority of 6 is 4 → tolerates **2**. Neither beats the odd size below it (3 and 5 nodes), which is why clusters are odd-sized.
+</Solution>
+
+## 12. Consistent hashing placement
+
+A ring has positions 0 to 99. Nodes sit at A = 10, B = 40, C = 75. Keys hash to k1 = 5, k2 = 12, k3 = 38, k4 = 41, k5 = 60, k6 = 76, k7 = 90, k8 = 99. Each key goes to the first node at or after its position, wrapping around. (a) Place the keys. (b) Node D joins at 60: which keys move? (c) Instead, B leaves: which keys move? (d) Compare with `hash mod N` going from 3 to 4 servers.
+
+<Solution>
+(a)
+
+| Node | Arc it owns | Keys |
+|---|---|---|
+| A (10) | 76 to 99 and 0 to 10 | k1, k6, k7, k8 |
+| B (40) | 11 to 40 | k2, k3 |
+| C (75) | 41 to 75 | k4, k5 |
+
+(b) D at 60 takes the arc 41 to 60 from its successor C: **k4 and k5 move to D**. No other node is affected.
+
+(c) B's arc 11 to 40 goes to its successor C: **k2 and k3 move to C**.
+
+(d) With `key mod 3` → `key mod 4`, a key stays only if both residues match, which happens for 3 of every 12 keys: **75%** of keys move (simulated over 100,000 keys: 0.74998). Consistent hashing moves only the keys on one arc, about $1/N$. Note the uneven arcs (A 35, B 30, C 35 positions; after D: C only 15): **virtual nodes** fix that.
+</Solution>
+
+## 13. Amdahl's law
+
+90% of a job parallelizes perfectly. (a) Find the speedup and efficiency on 4, 8 and 16 machines and the limit. (b) What parallel fraction is needed to get 6× on 8 machines? (c) Using Gustafson's law with serial fraction 0.1, what is the scaled speedup on 8 machines?
+
+<Solution>
+$S = 1 / (0.1 + 0.9/N)$:
+
+| N | Speedup | Efficiency S/N |
+|---|---|---|
+| 4 | 3.08 | 0.77 |
+| 8 | 4.71 | 0.59 |
+| 16 | 6.40 | 0.40 |
+| ∞ | **10** | 0 |
+
+(b) Solve $1 / ((1 - p) + p/8) = 6$: $1 - \tfrac{7}{8}p = \tfrac{1}{6}$, so $p = \tfrac{5/6}{7/8} = 0.952$: **95.2%** must be parallel.
+
+(c) $S = N - s(N - 1) = 8 - 0.1 \times 7 =$ **7.3**. Gustafson grows the problem with the machine count, so the serial part shrinks relative to the work.
+</Solution>
+
+## 14. Two-phase commit outcomes
+
+A coordinator runs 2PC with three participants A, B, C. Give the outcome and message count in each case. (a) All vote COMMIT. (b) C votes ABORT. (c) All vote COMMIT, then the coordinator crashes before sending any decision. (d) As in (c), but A had already received GLOBAL-COMMIT before the crash.
+
+<Solution>
+- (a) **Commit**. PREPARE ×3, VOTE ×3, GLOBAL-COMMIT ×3 = **9** messages, **12** with ACKs ($4n$).
+- (b) **Abort**: a single NO vetoes. Same 9 messages (12 with ACKs); C may abort immediately without waiting for the decision.
+- (c) A, B and C are all in READY: each has promised to commit if told, so none can decide alone, and asking each other doesn't help because no one knows the decision. They **block**, holding locks, until the coordinator recovers and reads its log. This is the blocking problem of 2PC.
+- (d) B and C time out and ask A, which tells them **commit**. Cooperative termination resolves it.
+
+With 3PC the extra PRE-COMMIT phase lets survivors decide in case (c) (no one reached PRE-COMMIT → they abort safely), at the cost of $6n$ = 18 messages with ACKs and a synchrony assumption.
+</Solution>
+
+## 15. MapReduce word count
+
+Three input splits: "the cat sat on the mat", "the dog sat on the log", "a cat and a dog". (a) How many intermediate pairs do the mappers emit? (b) How many with a combiner? (c) What is the final output?
+
+<Solution>
+(a) One `(word, 1)` pair per word: 6 + 6 + 5 = **17** pairs.
+
+(b) A combiner sums per split before the shuffle. Split 1 has 5 distinct words ("the" twice), split 2 has 5, split 3 has 4 ("a" twice): **14** pairs cross the network.
+
+(c) 9 distinct keys: the 4, cat 2, sat 2, on 2, dog 2, a 2, mat 1, log 1, and 1. Each reducer receives every pair for its keys (partitioned by `hash(word) mod R`), sums them and writes the result.
+</Solution>
