@@ -1,0 +1,72 @@
+---
+title: Consensus, Paxos and Raft
+order: 10
+---
+
+**Consensus**: a set of processes each propose a value and must all decide the same one.
+- **Agreement**: no two correct processes decide differently.
+- **Validity**: the decided value was proposed by someone.
+- **Termination**: every correct process eventually decides.
+
+Consensus underlies leader election, atomic commit, totally ordered broadcast, configuration management and every replicated state machine.
+
+### FLP impossibility
+
+Fischer, Lynch and Paterson (1985): in a fully **asynchronous** system, **no deterministic** algorithm can guarantee consensus if even **one** process may crash. You can't tell slow from dead. Practical algorithms escape by assuming partial synchrony (timeouts) for **liveness** while never violating **safety**: Paxos and Raft may stall during instability but never decide two values.
+
+### Replicated state machines
+
+If every replica starts in the same state and applies the same deterministic commands in the same order, all replicas end in the same state. Consensus is used to agree on the **log** of commands. With $2f + 1$ replicas a majority ($f + 1$) can always be formed when up to $f$ crash.
+
+### Paxos (single-decree, overview)
+
+Roles: **proposers**, **acceptors**, **learners** (one process often plays all three).
+
+1. **Prepare**: a proposer picks a unique proposal number $n$ and sends PREPARE(n) to a majority of acceptors.
+2. **Promise**: an acceptor that hasn't promised a higher number promises to ignore proposals below $n$ and returns the highest-numbered proposal it has already accepted, if any.
+3. **Accept**: if a majority promised, the proposer sends ACCEPT(n, v), where $v$ is the value of the highest-numbered proposal reported (or its own value if none).
+4. **Accepted**: an acceptor accepts unless it has promised a higher number. Once a **majority accepts** the same $(n, v)$, $v$ is chosen; learners are told.
+
+Why it's safe: any two majorities intersect, so a later proposer always learns of a possibly chosen value and must re-propose it. Two proposers can keep pre-empting each other (**duelling proposers**), which is why a distinguished leader is used. **Multi-Paxos** elects a stable leader and skips phase 1 for subsequent log slots. Used by Chubby, Spanner.
+
+### Raft
+
+Designed to be understandable; equivalent in power to Multi-Paxos. Each server is a **follower**, **candidate** or **leader**. Time is divided into numbered **terms**; each term has at most one leader.
+
+<Mermaid code={`stateDiagram-v2
+  [*] --> Follower
+  Follower --> Candidate: election timeout
+  Candidate --> Candidate: split vote, new term
+  Candidate --> Leader: votes from a majority
+  Candidate --> Follower: sees current leader or higher term
+  Leader --> Follower: sees higher term`} caption="Raft server states" />
+
+**Leader election**
+- Followers expect periodic **heartbeats** (empty AppendEntries). If none arrives within a **randomized** election timeout (e.g. 150 to 300 ms), the follower increments the term, becomes candidate, votes for itself and sends **RequestVote**.
+- Each server votes for at most one candidate per term, and only for a candidate whose log is **at least as up to date** as its own (higher last term, or same last term and at least as long).
+- A majority of votes makes it leader. Randomized timeouts make split votes rare.
+
+**Log replication**
+- Clients send commands to the leader, which appends them to its log and sends **AppendEntries** to followers (with the previous entry's index and term, so followers reject entries that don't match and the leader backs up until they do).
+- An entry is **committed** once stored on a **majority**; the leader then applies it to its state machine, replies to the client, and tells followers the commit index.
+- **Leader completeness**: a committed entry is present in every future leader's log (guaranteed by the voting rule).
+
+Extras: **snapshots** for log compaction; **joint consensus** or single-server changes for membership; linearizable reads go through the leader with a heartbeat round or a lease. Used by etcd (Kubernetes' store), Consul, CockroachDB, TiKV, MongoDB's replica-set protocol (Raft-like), Kafka's KRaft.
+
+| Cluster size | Majority | Failures tolerated |
+|---|---|---|
+| 1 | 1 | 0 |
+| 3 | 2 | 1 |
+| 4 | 3 | 1 |
+| 5 | 3 | 2 |
+| 7 | 4 | 3 |
+
+Even sizes add cost without adding fault tolerance, so clusters use 3, 5 or 7 nodes.
+
+### Coordination services
+
+**ZooKeeper** (Zab protocol), **etcd** and **Consul** (Raft), Google's **Chubby** (Paxos) give applications a small, strongly consistent, replicated key-value tree with **watches**, **ephemeral nodes** (deleted when the session dies) and **sequential nodes**. Applications use them for leader election, distributed locks, configuration, service discovery and group membership instead of implementing consensus themselves.
+
+<Callout type="interview" title="Paxos or Raft?">
+Both tolerate $f$ crash failures with $2f + 1$ nodes and need a majority. Raft fixes the structure (strong leader, log entries only flow from leader to followers, election restricted to up-to-date candidates), which makes it easier to implement and explain. Neither tolerates Byzantine faults; that needs PBFT-style protocols with $3f + 1$ nodes.
+</Callout>

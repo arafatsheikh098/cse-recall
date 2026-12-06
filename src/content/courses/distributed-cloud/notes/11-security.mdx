@@ -1,0 +1,53 @@
+---
+title: Security in distributed systems
+order: 11
+---
+
+Security means **confidentiality** (only authorized parties read), **integrity** (changes only by authorized parties, detectably), and **availability**, plus **authentication** (who are you?), **authorization** (what may you do?) and **auditing**.
+
+**Threats**: **interception** (eavesdropping), **interruption** (denial of service), **modification** (tampering), **fabrication** (forging messages, replay). A **security policy** says what is allowed; **mechanisms** (encryption, authentication, authorization, auditing) enforce it.
+
+Design issues: focus on data, operations or users; at which **layer** to put security (link encryption vs end-to-end in the application); keeping the **trusted computing base** (TCB) small; simplicity.
+
+### Cryptography in one table
+
+| Tool | Gives | Examples |
+|---|---|---|
+| Symmetric encryption | Confidentiality, shared key | AES, ChaCha20 |
+| Public-key encryption | Confidentiality without a pre-shared key, key exchange | RSA, ECDH |
+| Hash | Integrity fingerprint | SHA-256 |
+| MAC | Integrity + authenticity with a shared key | HMAC |
+| Digital signature | Integrity + authenticity + **non-repudiation** | RSA, ECDSA, Ed25519 |
+
+Hybrid: public key to agree on a session key, then symmetric encryption for bulk data (TLS).
+
+### Secure channels and authentication
+
+- **Challenge-response** with a shared key: A says "I'm Alice", B sends a nonce $R_B$, A returns $K_{A,B}(R_B)$. Nonces prevent **replay**. Optimizing the protocol carelessly opens a **reflection attack**.
+- **Key distribution centre (KDC)**: each party shares a key only with the KDC, which hands out session keys. **Needham-Schroeder** uses nonces; the KDC returns a **ticket** encrypted with Bob's key that Alice forwards.
+- **Public-key authentication**: each side encrypts a nonce with the other's public key; authenticity of the public key comes from a **certificate** signed by a certification authority (X.509, PKI).
+- **Session keys** are short-lived, so a compromise exposes little; **perfect forward secrecy** (ephemeral Diffie-Hellman) means a stolen long-term key can't decrypt past sessions.
+
+### Kerberos
+
+Based on Needham-Schroeder, with timestamps instead of some nonces.
+
+1. The user logs in to the **Authentication Server (AS)**, which returns a **ticket-granting ticket (TGT)** and a session key encrypted with the user's password-derived key.
+2. To use a service, the client presents the TGT to the **Ticket Granting Service (TGS)** and gets a **service ticket**.
+3. The client presents the service ticket plus an **authenticator** (timestamp encrypted with the session key) to the server.
+
+Single sign-on, and passwords never cross the network. Requires loosely synchronized clocks. Used by Windows Active Directory.
+
+### Access control
+
+- **Access control matrix**: rows = subjects, columns = objects. Stored as **ACLs** (per object) or **capabilities** (per subject, an unforgeable token like a ticket).
+- **Role-based access control (RBAC)**: permissions attach to roles, users get roles (Kubernetes RBAC, cloud IAM).
+- **Firewalls** (packet filtering, application-level gateways), **DMZ**, **VPNs**.
+- **Protecting mobile code**: sandboxing (the Java sandbox), signed code, proof-carrying code; protecting a mobile agent from a malicious host is much harder.
+- **Denial of service**: distributed DDoS from botnets; mitigated with rate limiting, anycast and scrubbing services.
+
+### Security management
+
+- **Key establishment**: Diffie-Hellman lets two parties agree on a secret over a public channel.
+- **Authorization management**: capabilities and **attribute certificates**; **delegation** of rights through proxies (a print server reading your file on your behalf).
+- In the cloud: **IAM** policies with least privilege, short-lived credentials (OAuth 2.0 tokens, JWTs), **mTLS** between microservices (often via a service mesh), secrets managers, and encryption at rest with a key management service (KMS). The **shared responsibility model** splits security duties between provider and customer (see the cloud note).

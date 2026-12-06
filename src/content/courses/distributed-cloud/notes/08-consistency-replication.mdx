@@ -1,0 +1,86 @@
+---
+title: Consistency models, replication and CAP
+order: 8
+---
+
+**Why replicate**: reliability (survive crashes), availability, performance (serve reads near the user, spread load). **The cost**: keeping copies consistent. Updating every copy synchronously is slow; updating lazily lets clients see stale or conflicting data.
+
+### Data-centric consistency models (strongest first)
+
+| Model | Guarantee |
+|---|---|
+| **Strict** | A read returns the most recent write in absolute time. Impossible without a global clock |
+| **Linearizable** (atomic) | Operations appear to take effect instantly at some point between call and return, in an order consistent with real time |
+| **Sequential** | All processes see all operations in the **same** order, and each process's operations appear in program order. No real-time requirement |
+| **Causal** | Writes that are causally related are seen in the same order by everyone; concurrent writes may be seen in different orders |
+| **FIFO / PRAM** | Writes from one process are seen in the order issued; writes from different processes may be seen in any order |
+| **Eventual** | If updates stop, all replicas eventually converge |
+
+Weaker models with explicit synchronization: **weak**, **release** (acquire/release a lock, data propagated on release) and **entry** consistency (data guarded by a specific lock).
+
+<Callout type="exam" title="Sequential vs linearizable">
+P1 writes x = 1 at 10:00; P2 reads x at 10:05 and gets the old value 0. That is **sequentially** consistent (order the read before the write) but **not linearizable**, because the write finished before the read started in real time.
+</Callout>
+
+### Client-centric consistency models
+
+Guarantees for **one client** moving between replicas of an eventually consistent store:
+
+- **Monotonic reads**: once you've seen a value, you never see an older one.
+- **Monotonic writes**: your writes are applied in the order you issued them.
+- **Read your writes**: you always see your own earlier writes (post a comment, refresh, it's there).
+- **Writes follow reads**: a write is applied after the writes you read before it (a reply appears after the post it answers).
+
+Implemented with sticky sessions (route a user to one replica), version numbers or vector clocks attached to the session.
+
+### Replica management and protocols
+
+- **Permanent replicas** (the initial set), **server-initiated replicas** (pushed near demand, like CDN edges), **client-initiated replicas** (caches).
+- **Push** (server sends updates, good for high read-to-update ratios) vs **pull** (client polls, good for rarely read data). **Leases** combine them: the server pushes updates for the lease period.
+- Propagate the **state**, an **invalidation** (cheap, the next read fetches), or the **operation** (active replication).
+
+**Primary-based protocols**:
+- **Remote-write (primary-backup)**: all writes go to a fixed primary, which forwards them to the backups. Gives sequential consistency easily.
+- **Local-write**: the primary role migrates to the replica that wants to write (good for mobile and disconnected work).
+
+**Replicated-write protocols**:
+- **Active replication**: every replica executes each operation; needs totally ordered multicast so all apply operations in the same order (state machine replication).
+- **Quorum-based**: read from $R$ replicas and write to $W$ out of $N$.
+
+### Quorums
+
+With $N$ replicas, choose $R$ and $W$ so that:
+
+$$R + W > N \quad\text{(every read quorum overlaps every write quorum)}$$
+$$W > N/2 \quad\text{(two writes can't both succeed on disjoint sets)}$$
+
+The read takes the value with the highest version number among its $R$ replies. Common settings: $N = 3, R = W = 2$; read-heavy $R = 1, W = N$ (ROWA: read one, write all); write-heavy $R = N, W = 1$ (only safe if writes are ordered some other way). Dynamo and Cassandra let you tune R and W per request; with **sloppy quorums** and **hinted handoff** they trade the overlap guarantee for availability.
+
+### Leader-based replication in practice
+
+| | Single leader | Multi-leader | Leaderless |
+|---|---|---|---|
+| Writes go to | One leader | Any of several leaders | Any replicas (quorum) |
+| Conflicts | None (leader orders) | Yes, must be resolved | Yes, versioning |
+| Examples | PostgreSQL, MySQL, MongoDB, Kafka partitions | Multi-datacenter MySQL, CouchDB | Dynamo, Cassandra, Riak |
+
+- **Synchronous** replication: the leader waits for followers before acknowledging. No data loss on failover, but one slow follower stalls writes. **Semi-synchronous**: wait for one follower.
+- **Asynchronous**: acknowledge immediately. Fast, but a leader crash loses recent writes, and followers lag (**replication lag** breaks read-your-writes).
+- **Failover**: detect the dead leader (timeout), choose a new one (most up-to-date follower, or consensus), reconfigure clients. Risks: lost writes, **split brain**.
+- **Conflict resolution**: last-writer-wins (by timestamp, loses data), version vectors with siblings returned to the application, or **CRDTs** (data types such as counters and sets whose merges commute, so replicas converge automatically).
+
+### CAP theorem
+
+In the presence of a network **P**artition, a replicated system must choose between **C**onsistency (linearizability) and **A**vailability (every request to a non-failed node gets a non-error response).
+
+- **CP**: refuse or block requests on the minority side to stay consistent (ZooKeeper, etcd, HBase, Spanner).
+- **AP**: keep serving on both sides and reconcile later (Cassandra, DynamoDB default, CouchDB, DNS).
+- "CA" only makes sense for a single node or a network that never partitions.
+
+**PACELC** extends CAP: if **P**artition, choose **A** or **C**; **E**lse (normal operation) choose **L**atency or **C**onsistency. Dynamo and Cassandra are PA/EL; Spanner and HBase are PC/EC; MongoDB is commonly described as PA/EC.
+
+**BASE** (Basically Available, Soft state, Eventually consistent) is the informal opposite of ACID used to describe AP stores.
+
+<Callout type="interview" title="How would you explain CAP to a product manager?">
+If the link between our two data centres breaks, a user in each one can either be told "try again later" (we stay consistent) or be allowed to continue with possibly stale data that we merge later (we stay available). We have to decide which per feature: a bank balance is CP, a like counter is AP.
+</Callout>

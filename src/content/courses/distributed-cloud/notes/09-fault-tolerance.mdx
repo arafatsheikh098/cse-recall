@@ -1,0 +1,75 @@
+---
+title: Fault tolerance
+order: 9
+---
+
+A **fault** causes an **error** (wrong state), which may lead to a **failure** (the system doesn't meet its specification). Fault tolerance means the system keeps providing its service despite faults.
+
+Faults are **transient** (occur once, e.g. a bird interrupts a microwave link), **intermittent** (come and go, a loose connector) or **permanent** (a dead disk).
+
+**Dependability** requirements:
+- **Availability**: probability the system is up at a given instant. $A = \text{MTTF} / (\text{MTTF} + \text{MTTR})$ (some texts write MTBF in place of MTTF).
+- **Reliability**: probability it runs without failure over an interval.
+- **Safety**: nothing catastrophic happens when it does fail.
+- **Maintainability**: how easily it is repaired.
+
+A system that goes down for 1 ms every hour is highly available but unreliable; one that never fails but is shut down two weeks a year is reliable but less available.
+
+### Failure models (weakest to strongest assumption on the bad node)
+
+| Failure | Behaviour |
+|---|---|
+| **Crash** (fail-stop / fail-silent) | Halts; worked correctly until then. Fail-stop: others can detect it |
+| **Omission** | Fails to receive or send some messages |
+| **Timing** | Responds outside the specified time interval (too late, or too early) |
+| **Response** | Wrong value, or wrong state transition |
+| **Arbitrary (Byzantine)** | Anything, including lies and colluding malicious behaviour |
+
+In an **asynchronous** system there is no bound on message delay or processing time, so a crashed node is indistinguishable from a slow one. Real systems are **partially synchronous**: usually bounded, so timeouts work most of the time. Failure detectors use **heartbeats** and timeouts; they can be wrong (false suspicions).
+
+### Redundancy
+
+- **Information redundancy**: extra bits (Hamming codes, checksums, erasure codes, RAID parity).
+- **Time redundancy**: redo the action (retry a transaction).
+- **Physical redundancy**: extra hardware or processes. **Triple modular redundancy (TMR)**: three replicas plus a **voter**; masks one faulty unit.
+
+**How many replicas for k-fault tolerance**:
+
+| Assumption | Replicas needed |
+|---|---|
+| Fail-silent (crash), just need one answer | $k + 1$ |
+| Byzantine replicas, client takes a majority vote | $2k + 1$ |
+| Crash faults, consensus (majority quorum) | $2k + 1$ |
+| Byzantine faults, agreement among replicas | $3k + 1$ |
+
+### Availability of combinations
+
+- Components in **series** (all needed): $A = \prod A_i$. Three services at 99.9% each give 99.7%.
+- Components in **parallel** (any one suffices): $A = 1 - \prod (1 - A_i)$. Three replicas at 99% give 99.9999%.
+- **k-of-n** (a majority quorum): $A = \sum_{i=k}^{n} \binom{n}{i} p^i (1-p)^{n-i}$.
+
+"Nines" as downtime per year: 99% ≈ 3.65 days, 99.9% ≈ 8.76 hours, 99.99% ≈ 52.6 minutes, 99.999% ≈ 5.26 minutes.
+
+### Process resilience
+
+Replicate processes into a **group**. In a **flat group** all members are equal (no single point of failure, but decisions need agreement); in a **hierarchical group** a coordinator decides (simple, but the coordinator is a single point of failure until a new one is elected).
+
+**Byzantine generals**: generals must agree on attack or retreat by messengers, and some are traitors. With **oral** (unsigned) messages agreement needs $n \ge 3f + 1$. With **signed** messages any number of traitors can be tolerated (signatures stop forgery), at higher message cost. Practical BFT (PBFT) uses $3f + 1$ replicas and three phases (pre-prepare, prepare, commit); blockchains use BFT variants or proof-of-work.
+
+### Reliable client-server and group communication
+
+- Reliable point-to-point: TCP masks omission failures but not crashes.
+- RPC failure classes and semantics: see the communication note (at-least-once, at-most-once, idempotency).
+- **Reliable multicast**: receivers ACK or, more scalably, send only **NACKs** for missing sequence numbers; **feedback suppression** (SRM) delays a NACK randomly and cancels it if someone else's NACK is heard.
+- **Virtual synchrony**: a message multicast to a group view is delivered either to all non-faulty members of that view or to none; view changes act as barriers. Orderings: unordered, FIFO, causal, total (atomic multicast = virtual synchrony + total order).
+
+### Recovery
+
+- **Backward recovery**: return to a previously saved correct state (**checkpoint**). General but costly. **Forward recovery**: move to a new correct state (error-correcting codes); needs knowledge of what errors can occur.
+- **Independent checkpointing** risks the **domino effect**: rolling back one process forces others back to inconsistent points, possibly to the start. **Coordinated checkpointing** (two-phase, or a Chandy-Lamport snapshot) produces a consistent **recovery line**.
+- **Message logging**: checkpoint occasionally and replay logged messages after a crash. **Pessimistic** logging writes each message to stable storage before delivery; **optimistic** logging writes asynchronously and may create orphan processes.
+- **Write-ahead log (WAL)**: record the intent before applying it, so a crash can redo or undo.
+
+### Resilience patterns in cloud services
+
+Timeouts on every remote call; **retries with exponential backoff and jitter**; **circuit breakers** (stop calling a failing dependency, probe it later); **bulkheads** (isolate resource pools so one failure doesn't drain everything); **health checks**; graceful degradation; chaos engineering (Netflix Chaos Monkey) to prove the system really survives failures.
