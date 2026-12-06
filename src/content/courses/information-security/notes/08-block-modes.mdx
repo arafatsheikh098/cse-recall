@@ -1,0 +1,74 @@
+---
+title: Block cipher modes of operation
+order: 8
+---
+
+A block cipher such as AES encrypts exactly one 128-bit block under a key. A **mode of operation** says how to encrypt a message of any length. Notation: $E_K$ encrypts a block, $D_K$ decrypts, $P_i$ and $C_i$ are the $i$-th plaintext and ciphertext blocks, $\oplus$ is XOR.
+
+### ECB: electronic codebook
+
+$C_i = E_K(P_i)$, each block independently.
+
+- **Motivation**: simplest; parallel; random access.
+- **Weakness**: deterministic per block, so **equal plaintext blocks give equal ciphertext blocks**. The famous "ECB penguin" image is still recognizable after encryption. Blocks can also be cut, reordered and replayed between messages. Never use ECB for more than one block of data.
+
+### CBC: cipher block chaining
+
+$C_0 = IV$, $C_i = E_K(P_i \oplus C_{i-1})$; decryption $P_i = D_K(C_i) \oplus C_{i-1}$.
+
+<Mermaid code={`graph LR
+  IV[IV] --> X1(("XOR"))
+  P1[P1] --> X1
+  X1 --> E1["E_K"]
+  E1 --> C1[C1]
+  C1 --> X2(("XOR"))
+  P2[P2] --> X2
+  X2 --> E2["E_K"]
+  E2 --> C2[C2]
+  C2 --> X3(("XOR..."))`} caption="CBC encryption: each block is XORed with the previous ciphertext before encryption" />
+
+- **Motivation**: chaining hides repeated blocks; with a random IV the same message encrypts differently each time (CPA-secure).
+- **IV**: must be **unpredictable** (random), sent in the clear. A predictable IV enabled the BEAST attack on TLS 1.0.
+- **Parallelism**: encryption is serial; decryption is parallel (each $P_i$ needs only $C_i$ and $C_{i-1}$).
+- **Errors**: a bit flip in $C_i$ garbles $P_i$ completely and flips the **same bit** in $P_{i+1}$; later blocks are fine. That second effect is a weakness: an attacker can make controlled changes to plaintext (**bit flipping**), and flipping bits of the IV flips the same bits of $P_1$.
+- **Padding**: needs padding to a block multiple (PKCS#7). If a server reveals whether padding was valid, a **padding-oracle** attack decrypts the whole message (POODLE on SSL 3.0, Lucky 13).
+
+### CFB: cipher feedback
+
+$C_i = P_i \oplus E_K(C_{i-1})$ with $C_0 = IV$.
+
+- **Motivation**: turns a block cipher into a **self-synchronizing stream cipher**; no padding; can work in small segments (CFB-8 encrypts byte by byte, handy for terminals); uses only $E_K$.
+- **Parallelism**: encryption serial, decryption parallel.
+- **Errors**: a bit flip in $C_i$ flips the same bit in $P_i$ and garbles the next block (for full-block CFB); then it recovers by itself.
+- **Weakness**: malleable like CBC; IV must be unpredictable; segment modes like CFB-8 are slow (one block encryption per byte).
+
+### OFB: output feedback
+
+Keystream $O_0 = IV$, $O_i = E_K(O_{i-1})$, $C_i = P_i \oplus O_i$. Synchronous stream cipher; bit errors don't spread; keystream can be precomputed but not in parallel. Reusing an IV repeats the keystream.
+
+### CTR: counter mode
+
+$C_i = P_i \oplus E_K(\text{nonce} \parallel i)$.
+
+- **Motivation**: fully **parallel** encryption and decryption, **random access** (decrypt block 1,000,000 directly), keystream precomputation, no padding, only $E_K$ needed. Used inside GCM and in disk and network encryption.
+- **Weakness 1, nonce reuse**: the same nonce and key give the same keystream, so $C_1 \oplus C_2 = P_1 \oplus P_2$. Knowing or guessing one plaintext reveals the other. The counter must never repeat under one key.
+- **Weakness 2, malleability**: flipping a ciphertext bit flips exactly that plaintext bit. Knowing the plaintext "Pay Alice 100 Tk", an attacker XORs the right bytes to make it decrypt to "Pay Alice 999 Tk" without the key.
+
+### GCM and authenticated encryption
+
+None of ECB, CBC, CFB, OFB or CTR provides integrity. **AES-GCM** = CTR-mode encryption + a GHASH authentication tag over the ciphertext and **associated data** (headers that must be authenticated but not encrypted). This is **AEAD** (authenticated encryption with associated data): decryption either returns the exact plaintext or fails. ChaCha20-Poly1305 is the other common AEAD (fast without AES hardware). Use a 96-bit nonce that never repeats; GCM nonce reuse leaks the authentication key and allows forgeries.
+
+### Summary table
+
+| Mode | Parallel enc / dec | Padding | IV / nonce rule | Bit error in $C_i$ affects | Integrity |
+|---|---|---|---|---|---|
+| ECB | yes / yes | yes | none | $P_i$ only | no |
+| CBC | no / yes | yes | random, unpredictable | $P_i$ garbled, same bit of $P_{i+1}$ | no |
+| CFB | no / yes | no | unpredictable | same bit of $P_i$, next block garbled | no |
+| OFB | no / no (precompute) | no | unique | same bit of $P_i$ only | no |
+| CTR | yes / yes | no | unique, never reused | same bit of $P_i$ only | no |
+| GCM | yes / yes | no | unique 96-bit nonce | decryption fails (tag) | **yes** |
+
+<Callout type="interview" title="Which mode would you pick today?">
+An AEAD mode: AES-GCM (with hardware AES) or ChaCha20-Poly1305, through a high-level library API, with a unique nonce per message (random 96-bit nonces are fine for up to about $2^{32}$ messages per key; rotate keys sooner). If forced to use CBC or CTR, add HMAC over the IV and ciphertext (encrypt-then-MAC) and verify the tag before decrypting.
+</Callout>

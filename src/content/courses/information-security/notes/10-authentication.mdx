@@ -1,0 +1,83 @@
+---
+title: Authentication, passwords and MFA
+order: 10
+---
+
+### Storing passwords
+
+The server must check a password without being able to give it back. The evolution:
+
+| Storage | Problem |
+|---|---|
+| Plaintext | One breach exposes every password (and users reuse them elsewhere) |
+| Encrypted | Whoever gets the key (often on the same server) decrypts all of them |
+| Plain hash, `SHA-256(pw)` | Same password gives same hash; **rainbow tables** (precomputed hash→password) and GPUs at billions of guesses per second |
+| Salted fast hash, `SHA-256(salt + pw)` | Kills precomputation, but GPUs still guess billions per second per user |
+| **Salted slow hash**: Argon2id, scrypt, bcrypt, PBKDF2 | Each guess costs real time and (for Argon2id, scrypt) memory |
+
+- **Salt**: a unique random value (16 bytes or more) per password, stored next to the hash. It is **not secret**. It makes precomputed tables useless, hides users who share a password, and forces the attacker to attack each hash separately.
+- **Work factor**: bcrypt cost 12 means $2^{12} = 4096$ rounds of its expensive key setup; raise it as hardware gets faster (target roughly a quarter to half a second per login on your server).
+- **Memory-hard** functions (Argon2id, scrypt) also need lots of RAM per guess, which cripples GPU and ASIC crackers. Argon2id won the Password Hashing Competition (2015) and is the first choice.
+- **Pepper**: an optional secret key (in an HSM or secrets manager, not the database) mixed in, so a database-only leak can't be cracked at all.
+- OWASP's current minimums: Argon2id with 19 MiB memory, 2 iterations, 1 lane; or scrypt $N = 2^{17}$; or bcrypt cost 10 or more (bcrypt only uses the first 72 bytes); or PBKDF2-HMAC-SHA256 with 600,000 iterations (when FIPS compliance is needed).
+
+```python
+from argon2 import PasswordHasher      # pip install argon2-cffi
+ph = PasswordHasher()                   # Argon2id, random salt, sane defaults
+stored = ph.hash("correct horse battery staple")
+ph.verify(stored, "correct horse battery staple")   # raises on mismatch
+# stored looks like $argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>
+```
+
+The stored string carries the algorithm, parameters and salt, so you can raise the cost later and **rehash on next login**.
+
+### Password strength and entropy
+
+For a password chosen **uniformly at random** from an alphabet of size $A$ with length $L$:
+
+$$\text{entropy} = L \log_2 A \text{ bits}, \qquad \text{guesses} = A^L$$
+
+| Password | Space | Entropy | Fast hash at $10^{10}$ guesses/s | Slow hash at $10^5$ guesses/s |
+|---|---|---|---|---|
+| 8 lowercase | $2.1 \times 10^{11}$ | 37.6 bits | 21 s | 24 days |
+| 8 alphanumeric (62) | $2.2 \times 10^{14}$ | 47.6 bits | 6 hours | 69 years |
+| 8 printable ASCII (95) | $6.6 \times 10^{15}$ | 52.6 bits | 7.7 days | 2,100 years |
+| 12 printable ASCII | $5.4 \times 10^{23}$ | 78.8 bits | 1.7 million years | $1.7 \times 10^{11}$ years |
+| 6 Diceware words (7,776 list) | $2.2 \times 10^{23}$ | 77.5 bits | 700,000 years | $7.0 \times 10^{10}$ years |
+
+(Times are to exhaust the space; the average is half.) The table shows two things: length beats complexity, and a slow hash buys about five orders of magnitude. Human-chosen passwords have far less entropy than the formula suggests: attackers try dictionaries, leaked lists and rules (`Password1!`) first.
+
+Modern guidance (**NIST SP 800-63B**): long passwords (at least 15 characters when the password is the only factor), allow at least 64 characters, spaces and paste (password managers); **no** arbitrary composition rules and **no** forced periodic changes; **do** block passwords found in breach corpora and common lists; rate-limit attempts.
+
+### Attacks on authentication
+
+| Attack | Defence |
+|---|---|
+| **Online guessing** / brute force | Rate limiting, progressive delays, lockout (beware DoS), CAPTCHA |
+| **Password spraying** (one common password across many accounts) | Breached-password blocking, anomaly detection, MFA |
+| **Credential stuffing** (username/password pairs leaked elsewhere) | MFA, breached-credential checks, bot detection |
+| **Offline cracking** of a stolen hash database | Salted slow hashes, pepper |
+| **Phishing** | Phishing-resistant MFA (FIDO2/passkeys), user training |
+| Keyloggers, shoulder surfing | MFA, endpoint security |
+| **Weak account recovery** (security questions, SMS reset) | Treat recovery as authentication; use recovery codes and strong second factors |
+
+### Multi-factor authentication
+
+| Factor | How | Weakness |
+|---|---|---|
+| SMS / voice code | Code sent to phone number | SIM swapping, SS7 interception, phishable |
+| **TOTP** (authenticator app) | $\text{HMAC}(K, \lfloor t / 30 \rfloor)$ truncated to 6 digits; shared secret $K$ set up by QR code | Phishable in real time; secret stored on server |
+| Push approval | Tap "approve" in an app | **MFA fatigue**: users approve spam prompts (add number matching) |
+| **FIDO2 / WebAuthn / passkeys** | Device holds a private key per site; signs a server challenge bound to the **origin** | Phishing-resistant: a fake site gets a signature for the wrong origin. Recovery if all devices are lost |
+| Biometrics | Fingerprint, face, usually unlocking a local key | Can't be revoked or changed; false accept and reject rates |
+
+A 6-digit code has $10^6$ values, so a single guess succeeds with probability $10^{-6}$; with 5 attempts allowed per code, $5 \times 10^{-6}$. Rate limiting is what makes short codes and PINs safe.
+
+**Biometric accuracy**: the **false acceptance rate** (FAR) and **false rejection rate** (FRR) trade off via the threshold; the **equal error rate** (EER), where they are equal, compares systems.
+
+### Federated identity
+
+- **OAuth 2.0** is **authorization** delegation: an app gets an access token to call an API on the user's behalf. It is not by itself a login protocol.
+- **OpenID Connect** adds authentication on top (an ID token saying who the user is). "Log in with Google".
+- **SAML** is the older XML-based enterprise single sign-on.
+- **JWTs** are signed tokens: verify the signature and algorithm (reject `alg: none`), check expiry and audience, and remember they can't be revoked before expiry without extra state.

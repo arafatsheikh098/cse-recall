@@ -1,0 +1,94 @@
+---
+title: Hash functions, the birthday bound and MACs
+order: 9
+---
+
+### General-purpose vs cryptographic hash functions
+
+| | Hash-table hash (e.g. for a `HashMap`) | **Cryptographic hash** (SHA-256) |
+|---|---|---|
+| Goal | Spread keys evenly over buckets, fast | Act like a random function against an **adversary** |
+| Output | Often 32 or 64 bits | 256 bits or more |
+| Collisions | Expected, handled by chaining | Must be infeasible to find |
+| Adversary | Ignored (which allows hash-flooding DoS; keyed SipHash fixes that) | The whole point |
+
+A cryptographic hash $h$ maps any input to a fixed $n$-bit digest, is **deterministic** and fast, shows the **avalanche effect** (flip one input bit and about half the output bits change), and resists:
+
+| Property | Hard to find | Generic attack cost |
+|---|---|---|
+| **Preimage resistance** (one-way) | Given $y$, any $m$ with $h(m) = y$ | $2^n$ |
+| **Second-preimage resistance** | Given $m_1$, a different $m_2$ with $h(m_2) = h(m_1)$ | $2^n$ |
+| **Collision resistance** | Any pair $m_1 \ne m_2$ with $h(m_1) = h(m_2)$ | $2^{n/2}$ (birthday) |
+
+Collision resistance implies second-preimage resistance; it's the property that fails first.
+
+### The birthday problem
+
+With $k$ random values from $N$ possibilities, the chance of at least one repeat is
+
+$$p \approx 1 - e^{-k(k-1)/(2N)}$$
+
+which reaches 50 % at $k \approx 1.1774\sqrt N$. For birthdays ($N = 365$), 23 people give a **50.7 %** chance of a shared birthday; 70 people give 99.9 %. Intuition: $k$ items form $k(k-1)/2$ **pairs**, and it's the number of pairs that matters.
+
+For an $n$-bit hash, $N = 2^n$, so a collision is expected after about $2^{n/2}$ hashes:
+
+| Digest bits | 50 % collision after about | Collision security |
+|---|---|---|
+| 64 | $5.1 \times 10^9 \approx 2^{32.2}$ | 32 bits: a laptop |
+| 128 (MD5) | $2.2 \times 10^{19} \approx 2^{64.2}$ | 64 bits: feasible for big budgets, and MD5 has much faster attacks |
+| 160 (SHA-1) | $2^{80.2}$ | 80 bits, broken in practice by cryptanalysis |
+| 256 (SHA-256) | $4.0 \times 10^{38} \approx 2^{128.2}$ | 128 bits |
+
+**Why hashes are about twice as long as keys**: a $k$-bit key resists brute force for $2^k$ work, but an $n$-bit hash resists collisions only to $2^{n/2}$. To match AES-128's 128-bit security you need a **256-bit** hash; to match AES-256 you need SHA-512.
+
+Why collisions matter for **signatures** (Yuval's attack): the attacker prepares $2^{n/2}$ harmless variants of a contract (extra spaces, synonyms) and $2^{n/2}$ variants of a fraudulent one, finds a pair with the same hash, gets the victim to sign the harmless one, and attaches the signature to the fraudulent one. Signatures sign the hash, so the signature verifies.
+
+### Hash functions in use
+
+| Hash | Digest bits | Status |
+|---|---|---|
+| MD5 | 128 | **Broken**: collisions in seconds; the Flame malware (2012) forged a Microsoft code-signing certificate with an MD5 collision |
+| SHA-1 | 160 | **Broken**: first public collision (SHAttered, 2017), chosen-prefix collisions in 2020; browsers rejected SHA-1 certificates from 2017 |
+| SHA-256 / SHA-384 / SHA-512 (SHA-2) | 256 / 384 / 512 | Secure, the default |
+| SHA-3 (Keccak sponge) | 224–512 | Secure; different internal design, a backup to SHA-2 |
+| BLAKE2 / BLAKE3 | up to 512 | Secure, very fast |
+
+SHA-256 of `abc` is `ba7816bf…f20015ad` (64 hex characters = 256 bits); changing one letter to `abd` gives `a52d159f…298449c9`, unrelated.
+
+### Uses of hashes
+
+- **Fingerprinting**: a short, unique-in-practice identifier for large data. File integrity checks and downloads (compare against a digest obtained over a trusted channel), deduplication, Git commit IDs, certificate and SSH host-key fingerprints, malware signatures, blockchains.
+- **Signing**: sign $h(m)$ rather than $m$ (hash-then-sign). Faster, fixed size, and it lets one signature cover a huge document, which is why the hash must be collision-resistant.
+- **Commitments**: publish $h(\text{nonce} \parallel \text{bid})$ now, reveal later.
+- **Password storage**: only with a **slow, salted** password hash (see the authentication note).
+- **Key derivation and MACs**: HKDF, HMAC.
+
+A plain hash does **not** stop an active attacker: whoever can change the file can recompute its hash. You need the digest from a trusted source, a key (MAC), or a signature.
+
+### Message authentication codes
+
+A **MAC** is a keyed checksum: $t = \text{MAC}_K(m)$. Only holders of $K$ can compute a valid tag, so it gives **integrity and authenticity** between parties sharing the key, but **not non-repudiation** (either side could have made it).
+
+- **Don't** use $h(K \parallel m)$ with SHA-256 or MD5: their Merkle-Damgård structure allows **length extension** (compute $h(K \parallel m \parallel \text{pad} \parallel m')$ without $K$).
+- **HMAC**: $\text{HMAC}_K(m) = h\big((K \oplus \text{opad}) \parallel h((K \oplus \text{ipad}) \parallel m)\big)$. Secure with any decent hash; even HMAC-MD5 and HMAC-SHA1 have no practical break (still, use HMAC-SHA256).
+- Other MACs: CMAC (from a block cipher), Poly1305 and GMAC (inside AEAD modes).
+- Compare tags in **constant time** (`hmac.compare_digest`), or a timing side channel reveals the correct tag byte by byte.
+- Include a sequence number or timestamp to stop **replay**.
+
+| | Hash | MAC | Digital signature |
+|---|---|---|---|
+| Key | none | shared secret | private key signs, public verifies |
+| Integrity against attackers | no (alone) | yes | yes |
+| Authenticity | no | yes, among key holders | yes, to anyone |
+| Non-repudiation | no | no | **yes** |
+| Speed | fastest | fast | slow |
+
+### Combining encryption and a MAC
+
+| Order | Used in | Verdict |
+|---|---|---|
+| **Encrypt-then-MAC**: $C = E(P)$, send $C, \text{MAC}(C)$ | IPsec ESP, recommended | **Secure**: verify before decrypting, so tampered ciphertext is never processed |
+| MAC-then-encrypt: $C = E(P \parallel \text{MAC}(P))$ | TLS 1.2 and earlier with CBC | Led to padding-oracle attacks (Lucky 13, POODLE) |
+| Encrypt-and-MAC: send $E(P), \text{MAC}(P)$ | SSH (original) | MAC of plaintext may leak equality of messages |
+
+Best of all, use an **AEAD** mode, which does it right inside one primitive. Use separate keys for encryption and MAC.

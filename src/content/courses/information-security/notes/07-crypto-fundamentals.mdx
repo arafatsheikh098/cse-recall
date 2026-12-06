@@ -1,0 +1,83 @@
+---
+title: Cryptography for practitioners
+order: 7
+---
+
+The Cryptography course derives the algorithms. This note is about choosing and combining them correctly.
+
+### Three kinds of cryptographic function
+
+| | **Hash** (zero keys) | **Secret-key / symmetric** (one key) | **Public-key / asymmetric** (two keys) |
+|---|---|---|---|
+| Input | Message | Message + shared key | Message + public or private key |
+| Output | Fixed-size digest | Ciphertext (or a MAC tag) | Ciphertext or signature |
+| Reversible? | No (one-way) | Yes, with the key | Yes, with the other key |
+| Speed | Very fast | Fast (GB/s with AES-NI) | 100 to 1000× slower |
+| Gives | Integrity fingerprint (with a key: MAC) | Confidentiality, integrity (MAC/AEAD) | Key exchange, signatures, encryption to strangers |
+| Examples | SHA-256, SHA-3, BLAKE2 | AES, ChaCha20; HMAC | RSA, ECDH (X25519), ECDSA, Ed25519 |
+| Key problem | None | **Distribution**: both sides need the key; $n(n-1)/2$ keys for $n$ users | **Authenticity** of public keys: needs certificates/PKI |
+
+**Similarities**: all are public algorithms, all must make the output look random, and all are built to resist the best known attack with a work factor of about $2^{\text{security level}}$. **Differences**: number of keys, speed, and what they can provide (only public-key gives signatures and key agreement between strangers).
+
+In practice they are combined in **hybrid encryption**: public-key crypto (or Diffie-Hellman) agrees on a fresh symmetric key, the symmetric cipher encrypts the bulk data, and hashes/MACs protect integrity. TLS, SSH, PGP and Signal all work this way.
+
+### Put all the variability in the key
+
+**Kerckhoffs's principle**: the system must stay secure when everything except the key is known. Reasons:
+
+- Algorithms leak (reverse engineering, insiders, stolen devices); keys are small and easy to protect and change.
+- A key is cheap to replace when compromised; an algorithm baked into millions of devices isn't.
+- A public algorithm gets years of free expert analysis; a secret one is analysed only by its attackers.
+- One well-studied algorithm serves everyone; each user's security differs only by key.
+
+So a good cipher is a **family** of permutations indexed by the key, and the attacker's best strategy should be **trying keys**.
+
+### Attack models
+
+| Attack | Attacker has | Example |
+|---|---|---|
+| **Ciphertext-only (COA)** | Ciphertexts only | Frequency analysis of a substitution cipher |
+| **Known-plaintext (KPA)** | Some plaintext–ciphertext pairs | Standard headers ("GET / HTTP/1.1"), WWII "cribs" |
+| **Chosen-plaintext (CPA)** | Can get chosen plaintexts encrypted | Encrypting your own data through a service; public-key encryption gives everyone this power |
+| **Chosen-ciphertext (CCA)** | Can get chosen ciphertexts decrypted (or learn if they decrypt) | Padding-oracle attacks |
+
+Each is **stronger** (gives the attacker more) than the one above it, so a cipher secure against CPA is also secure against KPA and COA. Modern ciphers must resist at least CPA; AEAD modes are designed to resist CCA. Deterministic encryption (same plaintext, same ciphertext) can never be CPA-secure, which is why modes need random IVs or nonces.
+
+### Key length and processing power
+
+Brute force tries every key: $2^k$ in the worst case, $2^{k-1}$ on average. Each extra bit doubles the work, so the key length needed grows only **linearly** while computing power grows **exponentially** (Moore's law, GPUs, cloud rental, ASICs).
+
+| Key bits | Keys | Time to try all at $10^{12}$ keys/s | At $10^{18}$ keys/s |
+|---|---|---|---|
+| 40 (old export) | $1.1 \times 10^{12}$ | 1.1 s | instant |
+| 56 (DES) | $7.2 \times 10^{16}$ | 20 hours | 0.07 s |
+| 64 | $1.8 \times 10^{19}$ | 213 days | 18 s |
+| 80 | $1.2 \times 10^{24}$ | 38,000 years | 14 days |
+| 128 (AES-128) | $3.4 \times 10^{38}$ | $1.1 \times 10^{19}$ years | $1.1 \times 10^{13}$ years |
+
+(The universe is about $1.4 \times 10^{10}$ years old.) DES fell to a purpose-built machine in 1998 (EFF's Deep Crack, 56 hours); 128-bit keys are out of reach of brute force for any foreseeable classical computer. Other effects of processing power: protocols must be upgraded before their margins vanish, and data encrypted today may be stored and decrypted decades later ("harvest now, decrypt later").
+
+**Comparable strengths** (NIST SP 800-57):
+
+| Symmetric | RSA / finite-field DH | Elliptic curve | Hash for collisions |
+|---|---|---|---|
+| 80 (legacy) | 1024 | 160 | 160 (SHA-1, now broken) |
+| 112 | 2048 | 224 | 224 |
+| 128 | 3072 | 256 | 256 |
+| 192 | 7680 | 384 | 384 |
+| 256 | 15360 | 512 | 512 |
+
+**Quantum computers**: Grover's algorithm searches keys in about $2^{k/2}$ steps, so AES-256 keeps a comfortable margin. Shor's algorithm would break RSA, DH and elliptic-curve crypto completely. NIST standardized post-quantum algorithms in 2024 (ML-KEM for key exchange, ML-DSA and SLH-DSA for signatures), and TLS deployments now use hybrid X25519 + ML-KEM key exchange.
+
+### Block and key length in secret-key ciphers
+
+- **Key length** sets brute-force cost: 56-bit DES is broken; **3DES** (112-bit effective) is deprecated; **AES** offers 128, 192 or 256 bits.
+- **Block length** matters separately. With an $n$-bit block, after about $2^{n/2}$ blocks under one key, ciphertext blocks start to collide (birthday bound) and leak plaintext relationships in CBC. For a **64-bit** block (DES, 3DES, Blowfish) that is $2^{32}$ blocks = **32 GiB**, which a long HTTPS session reached in practice (the **Sweet32** attack, 2016). **AES's 128-bit** block pushes this to $2^{64}$ blocks (256 EiB). Rekey well before the bound.
+- Small blocks also allow **codebook** attacks (tabulating plaintext–ciphertext pairs).
+
+### Other building blocks
+
+- **Stream ciphers** (ChaCha20, AES-CTR) XOR the plaintext with a keystream; never reuse a key–nonce pair.
+- **One-time pad**: perfectly secure if the key is truly random, as long as the message, and never reused. Impractical key distribution.
+- **Randomness**: keys, IVs, nonces and salts need a **CSPRNG** (`/dev/urandom`, `getrandom()`, `secrets` in Python), never `rand()` or `Math.random()`.
+- **Key management** is where systems really fail: generation, storage (HSMs, KMS), rotation, revocation, destruction. Never hard-code keys in source.
