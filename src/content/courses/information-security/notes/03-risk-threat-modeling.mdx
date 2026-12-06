@@ -1,0 +1,90 @@
+---
+title: Risk management, threat modeling, misuse cases and fault trees
+order: 3
+---
+
+### Security is risk management
+
+You can't remove all risk, so you **identify** assets and threats, **analyse** how likely and how damaging each is, **treat** the biggest risks, and **monitor** as things change. Standards such as ISO/IEC 27001/27005 and NIST SP 800-30 formalize this loop.
+
+<Mermaid code={`graph LR
+  A["Identify assets"] --> T["Identify threats and vulnerabilities"]
+  T --> R["Analyse risk: likelihood x impact"]
+  R --> D{"Treat"}
+  D --> M[Mitigate]
+  D --> Tr["Transfer (insurance, contract)"]
+  D --> Av["Avoid (drop the activity)"]
+  D --> Ac["Accept (documented)"]
+  M --> Mo[Monitor and review]
+  Tr --> Mo
+  Av --> Mo
+  Ac --> Mo
+  Mo -.-> A`} caption="The risk management cycle and the four treatment options" />
+
+### Quantitative risk: SLE, ARO, ALE
+
+| Quantity | Formula | Meaning |
+|---|---|---|
+| Asset value (AV) | | What the asset is worth |
+| Exposure factor (EF) | | Fraction of the value lost in one incident |
+| **Single loss expectancy** | SLE = AV × EF | Loss from one incident |
+| **Annualized rate of occurrence** | ARO | Expected incidents per year (0.5 = once every two years) |
+| **Annualized loss expectancy** | ALE = SLE × ARO | Expected loss per year |
+| **Value of a control** | ALE before − ALE after − annual cost of control | Positive means worth buying |
+
+**Example**: a database worth 200,000 Tk; a breach destroys 25 % of its value, so SLE = **50,000 Tk**. One breach every two years (ARO 0.5) gives ALE = **25,000 Tk**. A control costing 10,000 Tk a year cuts ARO to 0.1, so ALE after = 5,000 Tk and the control's value is 25,000 − 5,000 − 10,000 = **10,000 Tk per year**: buy it.
+
+**Qualitative** risk analysis rates likelihood and impact as low/medium/high and plots them on a **risk matrix**. It is faster and honest about uncertainty; quantitative figures look precise but rest on guessed probabilities.
+
+**Residual risk** is what remains after controls; management formally accepts it.
+
+### Threat modeling
+
+Ask four questions (Shostack): What are we building? What can go wrong? What are we going to do about it? Did we do a good job? Draw a **data-flow diagram** with **trust boundaries**, then walk each element through **STRIDE**:
+
+| Threat | Violates | Example | Mitigation |
+|---|---|---|---|
+| **S**poofing | Authentication | Forged login, stolen session cookie | Strong auth, MFA |
+| **T**ampering | Integrity | Altering a price in a request | MACs, signatures, server-side checks |
+| **R**epudiation | Non-repudiation | "I never placed that order" | Signed audit logs |
+| **I**nformation disclosure | Confidentiality | Leaky error messages, unencrypted traffic | Encryption, access control |
+| **D**enial of service | Availability | Flooding, resource exhaustion | Rate limits, quotas, redundancy |
+| **E**levation of privilege | Authorization | User becomes admin | Least privilege, input validation |
+
+**Attack trees** put the attacker's goal at the root; children are ways to achieve it, combined with **OR** (any one suffices) or **AND** (all needed). Annotate leaves with cost or difficulty to find the cheapest path.
+
+### Misuse and abuse cases
+
+A **use case** describes what a legitimate actor does; a **misuse case** describes what a hostile actor (a **misactor**) wants to do to the system. Drawn on the same diagram, a misuse case **threatens** a use case, and a security use case **mitigates** the misuse case.
+
+<Mermaid code={`graph LR
+  C((Customer)) --> L[Log in]
+  C --> P[Place order]
+  X((Attacker)) --> G[Guess passwords]
+  X --> T[Tamper with order price]
+  G -.threatens.-> L
+  T -.threatens.-> P
+  M[Lock out and MFA] -.mitigates.-> G
+  V[Server-side price lookup] -.mitigates.-> T`} caption="Misuse cases (attacker) threaten use cases; security use cases mitigate them" />
+
+Why they matter: requirements usually say what the system **should** do. Misuse cases make you write down what it **must not allow**, early, when fixes are cheap, and they turn into security requirements and test cases ("five wrong passwords lock the account for 15 minutes").
+
+### Fault tree analysis
+
+A **fault tree** starts from an undesired **top event** ("customer data leaked") and decomposes it into causes joined by logic gates down to **basic events** with probabilities. It comes from safety engineering and is the deductive (top-down) twin of an attack tree.
+
+For **independent** basic events with probabilities $p_i$:
+
+- **AND gate** (all must happen): $P = \prod p_i$
+- **OR gate** (any one suffices): $P = 1 - \prod (1 - p_i)$, close to $\sum p_i$ when all are small (rare-event approximation)
+
+**Example**: data leaks if the database is directly exposed (A, $p = 0.01$) **or** if an attacker both phishes an admin (B, 0.1) **and** the admin has no MFA (C, 0.05). Then $P(B \wedge C) = 0.005$ and $P(\text{top}) = 1 - (1 - 0.01)(1 - 0.005) = 0.01495$ (the rare-event sum gives 0.015).
+
+<Mermaid code={`graph TD
+  Top["Customer data leaked: 0.01495"] --> G1{OR}
+  G1 --> A["A: DB exposed to Internet, 0.01"]
+  G1 --> G2{AND}
+  G2 --> B["B: admin phished, 0.1"]
+  G2 --> C["C: no MFA on admin, 0.05"]`} caption="A small fault tree; the AND branch shows why adding a second control (MFA) cuts risk sharply" />
+
+A **minimal cut set** is a smallest set of basic events that together cause the top event: here `{A}` and `{B, C}`. A single-event cut set is a single point of failure; fixing it gives the biggest gain. Weaknesses: events are often not independent (one attacker causes several), and probabilities for deliberate attacks are guesses.

@@ -1,0 +1,57 @@
+---
+title: Security design principles and mechanisms
+order: 2
+---
+
+Saltzer and Schroeder (1975) listed eight principles for protection mechanisms. Fifty years on they still explain most good and bad designs, and exams ask you to **explain and defend** each with an example.
+
+### The eight principles
+
+| Principle | Statement | Example | Violation |
+|---|---|---|---|
+| **Economy of mechanism** | Keep the design as simple and small as possible | Small, auditable crypto library; minimal TCB | Huge feature-rich parser running as root |
+| **Fail-safe defaults** | Base access on **permission**, not exclusion; default is deny | Firewall default-deny; new files private | Blacklists; a login check that grants access when the auth server times out |
+| **Complete mediation** | Check **every** access to every object, every time | Server re-checks authorization on each request | Checking permission once and caching it forever; hiding an admin button but not protecting the API |
+| **Open design** | Security must not depend on secrecy of the design | AES, TLS: public and reviewed | Proprietary "secret" encryption, hidden URLs |
+| **Separation of privilege** | Require more than one condition (key) to grant access | Two-person rule; MFA; code review before deploy | One admin password opens everything |
+| **Least privilege** | Every program and user gets only the privileges needed, for as long as needed | Web app's DB account can only `SELECT`/`INSERT` its tables; `sudo` for one command | Services running as root; developers with production admin |
+| **Least common mechanism** | Minimize mechanisms shared between users | Separate processes or containers per tenant | Shared `/tmp`, shared caches leaking data (side channels) |
+| **Psychological acceptability** | Security must be easy to use correctly, or users will bypass it | Single sign-on, passkeys, sensible defaults | Forced 30-day password changes leading to `Summer2025!`, `Summer2026!` |
+
+Saltzer and Schroeder added two from physical security: **work factor** (compare the cost of breaking a mechanism with the attacker's resources) and **compromise recording** (it may be enough to detect a break: tamper-evident seals, audit logs).
+
+<Callout type="exam" title="Fail-safe defaults vs complete mediation">
+Fail-safe defaults is about the **default decision** (deny unless explicitly allowed, and fail closed when something breaks). Complete mediation is about **coverage** (every access goes through the check, with no caching that outlives a permission change and no back door).
+</Callout>
+
+### More principles used in practice
+
+- **Defence in depth**: layer independent controls so that one failure isn't fatal (firewall, then patching, then least privilege, then monitoring, then backups).
+- **Kerckhoffs's principle**: a cryptosystem should be secure even if everything except the key is public. It is open design applied to crypto. Keys are easy to change; algorithms are not.
+- **Minimize attack surface**: disable unused services, ports, features and accounts.
+- **Secure by default / secure by design**: ship with safe settings; insecure options need deliberate action.
+- **Separation of duties**: the person who requests a payment can't approve it.
+- **Zero trust**: no implicit trust from network location; authenticate and authorize every request.
+- **Don't roll your own crypto**: use vetted libraries and high-level APIs.
+
+### Security mechanisms
+
+A **policy** says what is allowed; a **mechanism** enforces it. Common mechanisms:
+
+| Mechanism | Enforces |
+|---|---|
+| Encryption | Confidentiality |
+| Hashes, MACs, digital signatures | Integrity, authenticity (signatures also non-repudiation) |
+| Authentication (passwords, keys, biometrics, MFA) | Identity |
+| Access control (ACLs, capabilities, RBAC) | Authorization |
+| Audit logs, IDS | Accountability, detection |
+| Redundancy, backups, rate limiting | Availability |
+| Sandboxing, isolation (VMs, containers, processes) | Least privilege, least common mechanism |
+
+A **reference monitor** is the abstract mechanism that mediates every access: it must be **always invoked** (complete mediation), **tamper-proof**, and **small enough to verify** (economy of mechanism). The **trusted computing base (TCB)** is everything that must work correctly for the policy to hold; keep it small.
+
+<Mermaid code={`graph LR
+  S["Subject (user, process)"] -->|request| RM["Reference monitor"]
+  RM -->|allowed| O["Object (file, record)"]
+  RM --> DB[("Policy: access rules")]
+  RM --> L[("Audit log")]`} caption="A reference monitor checks every request against the policy and records it" />

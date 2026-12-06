@@ -1,0 +1,70 @@
+---
+title: Law, regulation, export control and forensics
+order: 4
+---
+
+Security engineers must know which laws apply to the data they hold, what they are allowed to test, and how to handle evidence. This is the "relevant tools, standards and engineering constraints" part of the syllabus.
+
+### HIPAA (United States, 1996)
+
+The Health Insurance Portability and Accountability Act protects **protected health information (PHI)** held by **covered entities** (health-care providers, health plans, clearing-houses) and their **business associates** (contractors such as billing or cloud providers, bound by a business associate agreement).
+
+- **Privacy Rule**: limits uses and disclosures of PHI to treatment, payment and operations unless the patient authorizes more; the **minimum necessary** standard; patients may access and request correction of their records.
+- **Security Rule**: for electronic PHI, requires **administrative** (risk analysis, training, access management), **physical** (facility and device controls) and **technical** (access control, audit logs, integrity, transmission security) safeguards. It is risk-based: some specifications are "addressable", meaning you implement them or document why an alternative is reasonable.
+- **Breach Notification Rule**: notify affected individuals without unreasonable delay and within 60 days; large breaches (500+ people) are also reported to the regulator and the media.
+- Civil penalties are tiered by culpability; knowingly misusing PHI is a crime.
+
+### EU Data Protection Directive and GDPR
+
+The **Data Protection Directive 95/46/EC** (1995) required each EU member state to pass its own law. It was replaced by the **General Data Protection Regulation (GDPR)**, which applies directly in every member state from **25 May 2018**. The core ideas carried over and were strengthened:
+
+- **Principles**: lawfulness, fairness and transparency; **purpose limitation**; **data minimization**; accuracy; **storage limitation**; integrity and confidentiality (security); **accountability** (you must be able to prove compliance).
+- **Lawful basis** for every processing: consent, contract, legal obligation, vital interests, public task or legitimate interests.
+- **Data subject rights**: access, rectification, erasure ("right to be forgotten"), restriction, portability, objection, and safeguards against purely automated decisions.
+- **Data protection by design and by default**; impact assessments (DPIA) for high-risk processing; a data protection officer for some organizations.
+- **Breach notification** to the supervisory authority within **72 hours** of becoming aware, and to individuals if the risk to them is high.
+- **Territorial reach**: applies to anyone offering goods or services to, or monitoring, people in the EU, wherever the company is.
+- Transfers outside the EU need an adequacy decision or safeguards such as standard contractual clauses.
+- Fines up to **20 million euros or 4 % of worldwide annual turnover**, whichever is higher.
+
+Bangladesh, India and many other countries now have their own cyber-crime and data-protection laws; the same principles (consent, minimization, breach notification, security safeguards) recur everywhere.
+
+### Intellectual property
+
+| Protection | Covers | Security relevance |
+|---|---|---|
+| **Copyright** | Expression (source code, documentation), automatic | Software licences; the US **DMCA** (1998) also forbids circumventing access controls (DRM), which has chilled security research, now with exemptions for good-faith research |
+| **Patent** | Novel inventions, about 20 years | RSA was patented in the US until 2000; patents shaped which algorithms were deployed |
+| **Trade secret** | Confidential business information | Lost the moment it leaks; needs NDAs and access control |
+| **Trademark** | Names and logos | Phishing and typo-squatting domains |
+
+Reverse engineering for interoperability or security research is legal in many jurisdictions but often restricted by licence terms. Get legal advice and written authorization before testing systems you don't own.
+
+### Export control of encryption
+
+Strong encryption is **dual-use**: it protects commerce but also hides adversaries' communications, so governments have controlled its export.
+
+- Until 1996 the US treated cryptography as a **munition**; exportable software was limited to **40-bit** keys (and 512-bit RSA). Netscape shipped "export-grade" SSL.
+- The "crypto wars": the PGP author was investigated for its spread on the Internet; courts (Bernstein v. US) treated source code as protected speech. Controls moved to the Commerce Department (EAR) and were relaxed from 2000.
+- The multilateral **Wassenaar Arrangement** (1996) lists dual-use items, including cryptography, that member states control.
+- Today mass-market and publicly available open-source crypto mostly needs only a notification or a licence exception, but exports to embargoed countries and some specialised products still need licences. Some countries also restrict **import or use** of encryption.
+- Legacy damage: the **FREAK** and **Logjam** attacks (2015) tricked modern browsers and servers into using the old export-grade cipher suites, which could be broken in hours. Weakened crypto outlives the policy that created it, which is the standard argument against mandated backdoors.
+
+### Computer forensics
+
+Digital forensics collects and analyses digital evidence so that it is **admissible in court**. Process: identify → preserve → collect → examine → analyse → report.
+
+- **Chain of custody**: a record of who held the evidence, when and why, from seizure to court.
+- **Integrity**: image disks through a **write blocker**, hash the original and the image (SHA-256), work only on copies.
+- **Order of volatility** (RFC 3227): collect the most volatile first: CPU registers and cache, then memory, routing and process tables, then temporary files, disk, remote logs and finally archives. Pulling the plug destroys RAM, which may hold keys and malware that never touches disk.
+
+**Challenges**:
+
+- **Encryption**: full-disk encryption and end-to-end messaging leave ciphertext without keys.
+- **Volume and variety**: terabytes per case; phones, IoT devices, cars, each with its own formats.
+- **Cloud**: data spread across providers and countries; no physical access; jurisdiction and legal process across borders.
+- **Anti-forensics**: secure wiping, log deletion, timestamp tampering, fileless malware living only in memory.
+- **SSDs**: TRIM and wear levelling erase deleted data unpredictably.
+- **Attribution**: an IP address identifies a connection, not a person (NAT, VPNs, Tor, compromised hosts).
+- **Time**: clock skew and time zones make timelines hard to align.
+- **Legal and privacy limits**: searches need warrants; investigators see unrelated private data.

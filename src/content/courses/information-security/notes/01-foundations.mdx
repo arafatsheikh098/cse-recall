@@ -1,0 +1,90 @@
+---
+title: Foundations, history and the security professional
+order: 1
+---
+
+### The CIA triad and friends
+
+| Goal | Meaning | Typical threat | Typical control |
+|---|---|---|---|
+| **Confidentiality** | Only authorized parties can **read** the data | Eavesdropping, data breach | Encryption, access control |
+| **Integrity** | Data and systems are changed only in authorized ways, and changes are detectable | Tampering, injection | MACs, signatures, hashes, access control |
+| **Availability** | Authorized users get service when they need it | Denial of service, ransomware | Redundancy, rate limiting, backups |
+
+Extra goals often added: **authenticity** (the data really comes from who it claims), **non-repudiation** (the sender can't later deny sending: needs a digital signature, not a shared-key MAC), **accountability** (actions trace to a person, via logs), and **privacy** (control over personal data).
+
+**Integrity alone is enough** when the data is public but must not be forged: a software update or package, a published stock price or exam result, a DNS answer (DNSSEC signs but doesn't encrypt), a blockchain ledger, a firmware image checked at boot. Confidentiality would add cost and nothing else.
+
+### AAA: authentication, authorization, accounting
+
+- **Identification**: claiming an identity (typing a username).
+- **Authentication**: proving the claim (password, key, fingerprint). "Who are you?"
+- **Authorization**: deciding what that identity may do. "What are you allowed to do?"
+- **Accounting / auditing**: recording what was done, for detection and forensics.
+
+Authentication factors: something you **know** (password, PIN), something you **have** (phone, hardware key, smart card), something you **are** (biometrics). Two passwords are still one factor.
+
+### Vocabulary
+
+| Term | Meaning | Example |
+|---|---|---|
+| **Asset** | Something of value | Customer database |
+| **Vulnerability** | A weakness that could be exploited | Unpatched web server |
+| **Threat** | A potential cause of harm (an actor or event) | Ransomware gang, flood |
+| **Exploit** | Code or technique that uses a vulnerability | Proof-of-concept for a CVE |
+| **Attack** | An actual attempt to exploit | Sending the exploit |
+| **Risk** | Likelihood × impact of a threat exploiting a vulnerability | 20 % per year of a 1 M Tk loss |
+| **Control / countermeasure** | Something that reduces risk | Patch, firewall rule, training |
+| **Attack surface** | All points where an attacker can try to enter | Open ports, APIs, forms, staff email |
+
+Controls are **preventive** (stop it), **detective** (notice it: IDS, logs), **corrective** (recover: backups, patching), **deterrent** (discourage: warnings, prosecution), and by type **technical**, **administrative** (policy, training) or **physical** (locks, guards).
+
+Attackers range from script kiddies through hacktivists, criminals and insiders to nation-states (advanced persistent threats). Their motive and resources set how much defence is "enough".
+
+### Malware in one table
+
+| Kind | Spreads by | Note |
+|---|---|---|
+| **Virus** | Attaches to a host file; needs a user to run it | Classic infector |
+| **Worm** | Self-propagates over the network, no user action | Morris, Slammer, WannaCry |
+| **Trojan** | Pretends to be useful software | Remote-access trojans |
+| **Ransomware** | Encrypts data (and now steals it) for a ransom | Double extortion |
+| **Rootkit** | Hides itself and other malware in the OS or firmware | Hard to remove |
+| **Botnet** | Many compromised machines under one controller | Used for DDoS, spam |
+| **Spyware / keylogger** | Collects data silently | Credential theft |
+| **Logic bomb** | Triggers on a condition (date, event) | Often insider |
+
+### Famous breaches and denials of service
+
+| Year | Incident | Lesson |
+|---|---|---|
+| 1988 | **Morris worm** infected about 10 % of the early Internet via a `fingerd` buffer overflow, `sendmail` debug mode and weak passwords | Memory safety, insecure defaults; led to the first CERT |
+| 2001–03 | Code Red, SQL Slammer (infected most vulnerable hosts in about 10 minutes) | Patch lag; a worm in a single UDP packet |
+| 2013 | Target: 40 M cards stolen after attackers entered through an HVAC vendor's credentials | Third-party access, network segmentation |
+| 2014 | **Heartbleed** (OpenSSL read past a buffer, leaking keys and passwords) | One missing bounds check in shared infrastructure |
+| 2016 | **Mirai** botnet of IoT cameras with default passwords took down DNS provider Dyn | Insecure defaults, DDoS scale |
+| 2017 | **Equifax**: unpatched Apache Struts flaw, about 147 M people's data | Patch management, asset inventory |
+| 2017 | **WannaCry** ransomware worm used the leaked EternalBlue SMB exploit | Patch, segment, back up |
+| 2020 | **SolarWinds**: attackers backdoored a signed software update | Supply-chain attacks; signed is not the same as safe |
+| 2021 | **Log4Shell**: a logging library evaluated attacker-supplied lookups | Dependencies, input reaching powerful features |
+| 2021 | Colonial Pipeline ransomware via a VPN account without MFA | MFA everywhere |
+
+### Why computer-crime costs are hard to estimate
+
+Published figures range over orders of magnitude because:
+
+- Many victims never notice, and many who notice never report (reputation, regulators, share price).
+- Losses are indirect and hard to price: downtime, lost customers, legal fees, lost trust, intellectual property that may be exploited years later.
+- Surveys are self-selected and often run by vendors who sell defences.
+- Double counting, and no agreed definition of "cyber crime".
+- Small numbers of huge incidents dominate the average (heavy-tailed losses).
+
+Treat any headline cost figure as an order-of-magnitude estimate, and prefer your own organization's data in risk analysis.
+
+### The professional's role
+
+A security professional advises on risk; the business owns the decision. The job involves trade-offs between **security and usability** (strong controls that users route around make things worse), **security and cost**, **security and performance**, and **security and privacy** (monitoring staff vs their rights). Professionals also have ethical duties: act within authorization (testing without written permission is a crime), protect the data they see, disclose vulnerabilities responsibly, and be honest about residual risk. Codes of ethics such as ACM's and (ISC)²'s formalize this.
+
+<Callout type="interview" title="Authentication vs authorization in one breath">
+Authentication proves who you are (login with password and MFA). Authorization decides what you, now authenticated, may do (admin pages, other users' records). A 401 response means "authenticate first"; a 403 means "authenticated, but not allowed". Broken authorization, such as changing an ID in a URL to see someone else's order, is the top web risk in the OWASP Top 10.
+</Callout>
