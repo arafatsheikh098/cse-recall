@@ -1,0 +1,182 @@
+questions:
+  - q: Explain the difference between BFS, DFS, Dijkstra (uniform-cost search) and A*. When would you use each?
+    a: |-
+      All four explore a graph from a start node; they differ in which frontier node they expand next.
+      - **BFS** (FIFO queue) expands by depth: it finds the path with the fewest edges, so it's right for **unweighted** shortest paths, but it stores the whole frontier, $O(b^d)$.
+      - **DFS** (stack) dives deep first: tiny memory, $O(bm)$, good for exploring everything (cycle detection, topological sort, backtracking puzzles), but its first path can be long and it can loop without a visited set.
+      - **Dijkstra / uniform-cost** (priority queue on cost so far g) finds the **cheapest** path with non-negative weights.
+      - **A\*** (priority on g + h) is Dijkstra steered by a heuristic estimate h of the remaining cost. With an admissible, consistent heuristic it's still optimal but expands far fewer nodes.
+
+      Use BFS for unweighted graphs, Dijkstra when you have weights but no good estimate, and A* when you can estimate distance to the goal (maps, games, puzzles).
+    followUp: |-
+      What happens if the heuristic overestimates? (A* can return a suboptimal path, because a good node may look worse than it is and be left in the queue. Weighted A* does this deliberately to trade optimality for speed, with cost at most w times optimal.)
+    tags: [search, heuristic]
+
+  - q: How would you design a heuristic for A* in a grid game where units move in 8 directions?
+    a: |-
+      The heuristic should be **admissible** (never overestimate) and as close to the true cost as possible. With straight moves costing 1 and diagonal moves √2, the exact cost on an empty grid is the **octile distance**: with dx and dy the absolute offsets, $h = (dx + dy) + (\sqrt 2 - 2)\min(dx, dy)$. Manhattan distance would overestimate (it ignores diagonals), and straight-line (Euclidean) distance is admissible but weaker.
+
+      Obstacles only make paths longer, so octile distance stays admissible. For more speed: precompute distances to a few **landmarks** and use the triangle inequality (ALT), use **jump point search** on uniform grids, or accept a weighted heuristic when a slightly longer path is fine.
+    followUp: |-
+      Why is Manhattan distance a poor choice here? (With diagonal moves allowed, a target 3 right and 3 up costs 3√2 ≈ 4.24, but Manhattan says 6; overestimating breaks optimality.)
+    tags: [heuristic]
+
+  - q: What makes a heuristic admissible and what makes it consistent? Why does the difference matter?
+    a: |-
+      **Admissible**: $h(n) \le h^*(n)$, it never overestimates the remaining cost. **Consistent**: for every edge n → n′ of cost c, $h(n) \le c + h(n')$, a triangle inequality; consistency implies admissibility.
+
+      It matters for **graph search** with a closed set. With only admissibility, A* might close a node via a suboptimal path and never reopen it, losing optimality (unless you allow reopening). With consistency, f = g + h never decreases along a path, so the first time A* expands a node it has the cheapest path to it, and the closed set is safe. Most natural heuristics (straight-line distance, Manhattan distance on a 4-connected grid) are consistent.
+    followUp: |-
+      Is h = 0 admissible? Consistent? (Both, trivially; A* then becomes uniform-cost search. It's correct but gives no guidance.)
+    tags: [heuristic]
+
+  - q: Explain minimax and alpha-beta pruning. How would you build a chess or tic-tac-toe AI?
+    a: |-
+      **Minimax** assumes both players play optimally: MAX picks the move maximizing the value, MIN the move minimizing it, recursively to terminal positions. **Alpha-beta** keeps the best value each side can already guarantee (α for MAX, β for MIN) and stops exploring a node once α ≥ β, because the opponent would never allow play to reach it. It returns the same value as minimax; with good move ordering it examines about $O(b^{d/2})$ nodes, doubling the reachable depth.
+
+      Tic-tac-toe is small enough (5,478 positions) to search completely; perfect play is a draw. For chess:
+      - **Evaluation function** at the depth limit: material, mobility, king safety, pawn structure.
+      - **Iterative deepening** for time control, with move ordering from the previous iteration (best move first, captures, killer moves).
+      - **Transposition table** to reuse evaluated positions.
+      - **Quiescence search** to avoid stopping mid-exchange.
+      - Opening book and endgame tablebases.
+
+      Modern engines replace hand-written evaluation with neural networks (Stockfish's NNUE) or combine search with learned policy and value networks (AlphaZero's MCTS).
+    followUp: |-
+      Why can't the same approach play Go well? (Branching factor about 250 and no simple evaluation function. Monte Carlo tree search with learned policy and value networks solved it.)
+    tags: [games]
+
+  - q: Hill climbing, simulated annealing and genetic algorithms. When would you use local search?
+    a: |-
+      When only the final configuration matters, not the path, and the space is too big to search systematically: scheduling, timetabling, layout, the travelling salesperson problem, hyperparameter tuning.
+      - **Hill climbing** moves to the best neighbour; fast but stops at local optima, plateaus and ridges. **Random restarts** help a lot.
+      - **Simulated annealing** sometimes accepts worse moves, with probability $e^{\Delta E/T}$, and lowers the temperature T over time: it escapes local optima early and settles later.
+      - **Genetic algorithms** evolve a population with selection, crossover and mutation; useful when good solutions combine good parts (building blocks) and you want diverse candidates.
+
+      They use little memory and give good, not guaranteed-optimal, answers fast. In practice I'd start with a greedy construction plus local search (2-opt for TSP) or a mature solver before writing a GA.
+    followUp: |-
+      How would you choose the annealing schedule? (Start hot enough that most moves are accepted, cool geometrically, T ← 0.95T, with enough iterations per temperature, then tune on real instances; a schedule that cools too fast behaves like hill climbing.)
+    tags: [local-search]
+
+  - q: What is a constraint satisfaction problem? How would you solve Sudoku?
+    a: |-
+      A CSP has variables, domains and constraints; a solution assigns every variable a value satisfying all constraints. Sudoku: 81 variables (cells), domain 1–9, and all-different constraints on each row, column and 3×3 box, with given cells fixed.
+
+      Solve with **backtracking search** plus inference:
+      - **Constraint propagation** (arc consistency / all-different reasoning): remove values already used in a cell's row, column and box; a cell with one value left is fixed, which propagates further. Many easy puzzles are solved by propagation alone.
+      - **MRV**: always branch on the cell with the fewest remaining values.
+      - On a contradiction (empty domain), backtrack.
+
+      This solves any 9×9 Sudoku in milliseconds. The same approach schedules exams and configures products; for large problems use a CP or SAT solver.
+    followUp: |-
+      How would you check that a puzzle has a unique solution? (Keep searching after the first solution; if a second appears, it isn't unique.)
+    tags: [csp]
+
+  - q: Explain resolution in first-order logic. Why convert to clause form?
+    a: |-
+      Resolution is a single inference rule: from two clauses containing complementary literals (P(x) and ¬P(A)), after **unifying** them, derive a clause with everything else. To prove a goal, add its **negation** to the knowledge base and derive the empty clause (a contradiction): **refutation**.
+
+      It works on **clauses** (disjunctions of literals) only, so every sentence must be converted: eliminate implications, push negations inward, standardize variables, Skolemize existentials (∃y inside ∀x becomes f(x)), drop universal quantifiers, distribute ∨ over ∧ and split into clauses. Then one simple rule plus unification is refutation-complete: if the goal follows, a proof exists. The catch is that first-order entailment is only semi-decidable, so search strategies (set of support, unit preference) are essential.
+    followUp: |-
+      What is the occurs check, and why do Prolog systems often skip it? (It stops unifying x with a term containing x, like f(x). Checking costs time on every binding, so Prolog omits it by default for speed, which is unsound in rare cases; `unify_with_occurs_check/2` is available.)
+    tags: [logic]
+
+  - q: Forward chaining vs backward chaining. Which would you use for a diagnosis system and which for an alert system?
+    a: |-
+      **Forward chaining** starts from known facts and fires every rule whose conditions hold, adding conclusions until nothing new appears. It's **data-driven**: good when facts arrive continuously and you want all consequences, as in **alerting/monitoring** (a sensor reading triggers rules) or configuration.
+
+      **Backward chaining** starts from a hypothesis and looks for rules that conclude it, turning their conditions into subgoals, down to known facts. It's **goal-driven**: good for **diagnosis** ("is it disease X?"), because it only asks about relevant symptoms and can explain its line of questioning. MYCIN and Prolog work this way.
+
+      The deciding factor is the branching factor: reason in the direction with fewer possibilities. Many systems combine both.
+    followUp: |-
+      How do rule engines avoid re-checking every rule against every fact each cycle? (The Rete algorithm compiles rule conditions into a network that caches partial matches and only processes changes in working memory.)
+    tags: [rules]
+
+  - q: Explain Bayes' theorem with an example, and the base-rate fallacy.
+    a: |-
+      $P(H|E) = P(E|H)P(H)/P(E)$: it updates a prior belief P(H) with the likelihood of the evidence.
+
+      Example: a disease affects 1 % of people; a test catches 99 % of cases but has a 5 % false-positive rate. Out of 10,000 people, 100 are sick and 99 test positive; 9,900 are healthy and 495 test positive. So P(sick | positive) = 99 / (99 + 495) ≈ **17 %**. People intuitively guess 95–99 % because they ignore the **base rate**: the healthy majority produces most positives.
+
+      Consequences: screening for rare conditions needs a confirmatory test, and fraud or intrusion detectors with "99 % accuracy" can still produce mostly false alarms.
+    followUp: |-
+      How would a second independent positive test change the answer? (Use 17 % as the new prior: 0.99 × 0.167 / (0.99 × 0.167 + 0.05 × 0.833) ≈ 80 %.)
+    tags: [uncertainty]
+
+  - q: What is a Bayesian network and why is it useful?
+    a: |-
+      A directed acyclic graph whose nodes are random variables and whose edges mean direct influence; each node has a conditional probability table given its parents. The joint distribution factorizes as $\prod_i P(x_i \mid \text{parents}(X_i))$.
+
+      Benefits:
+      - **Compactness**: the burglary-alarm network needs 10 numbers instead of 31 for the full joint, and the savings grow exponentially with size.
+      - **Easier to specify**: experts give local causal probabilities.
+      - **Inference in any direction**: predict effects from causes or diagnose causes from effects, e.g. P(burglary | both neighbours call) ≈ 0.28.
+      - Captures **explaining away** and conditional independence.
+
+      Uses: medical diagnosis, troubleshooting systems, spam filtering (naive Bayes is the simplest Bayesian network), risk analysis. Exact inference is NP-hard in general, so large networks use sampling.
+    followUp: |-
+      Why is naive Bayes a special case? (It's a network with the class as the single parent of every feature, which encodes the assumption that features are independent given the class.)
+    tags: [uncertainty]
+
+  - q: Why does naive Bayes work well for spam filtering despite its unrealistic assumption?
+    a: |-
+      It assumes words are independent given the class, which is false ("free" and "money" co-occur). But a classifier only needs the right class to score highest, not accurate probabilities; correlated features push both classes in similar directions, so the ranking often survives. It also:
+      - trains in one pass by counting, so it handles huge vocabularies and updates instantly,
+      - needs relatively little data per parameter,
+      - is easy to explain (which words pushed toward spam).
+
+      Implementation details matter: **Laplace smoothing** so unseen words don't zero out a class, sums of **log-probabilities** to avoid underflow, and good tokenization. It's a strong baseline before trying logistic regression or neural models.
+    followUp: |-
+      What happens without smoothing? (A word never seen in spam training data gives P(word | spam) = 0, making the whole spam probability 0 regardless of other strong evidence.)
+    tags: [uncertainty]
+
+  - q: How does a STRIPS-style planner work, and where is planning used today?
+    a: |-
+      States are sets of facts; each action has **preconditions**, an **add list** and a **delete list**; the goal is a set of facts. A planner searches for an action sequence: forward from the start (with heuristics such as the length of a relaxed plan that ignores delete lists, as in the FF planner) or backward from the goal (regression). Linear goal-stack planners fail when subgoals interact (the **Sussman anomaly**), which partial-order planning and modern heuristic search handle.
+
+      Uses: logistics and warehouse robots, spacecraft operations (NASA), game AI (goal-oriented action planning for NPCs), cloud orchestration and workflow generation. LLM-based agents increasingly call classical planners or verifiers because they can't guarantee valid plans on their own.
+    followUp: |-
+      Why do delete lists make planning hard? (Actions can undo earlier progress, so subgoals interact; ignoring deletes gives an easier relaxed problem whose solution length is a useful heuristic.)
+    tags: [planning]
+
+  - q: What is an expert system, and why did they decline?
+    a: |-
+      A system that encodes a specialist's knowledge as rules (IF conditions THEN conclusion, often with certainty factors) plus an **inference engine** (forward or backward chaining), a working memory of case facts and an **explanation facility** (WHY are you asking, HOW did you conclude). MYCIN diagnosed blood infections; XCON configured DEC computers and saved millions per year.
+
+      They declined because of the **knowledge acquisition bottleneck** (experts can't easily state their knowledge, and thousands of interacting rules are hard to maintain), **brittleness** outside the narrow domain, lack of common sense, and no ability to learn. Machine learning replaced hand-written rules where data was available. The ideas live on in business rule engines, clinical decision support and the push for **explainable** AI.
+    followUp: |-
+      What is an expert system shell? (The engine, explanation and editing tools without domain knowledge, such as EMYCIN or CLIPS, so a new domain only needs a new rule base.)
+    tags: [expert-systems]
+
+  - q: Symbolic AI vs machine learning. Where does each fit today?
+    a: |-
+      **Symbolic AI** (search, logic, rules, planning, constraint solving) represents knowledge explicitly and reasons over it. Strengths: exact, verifiable, explainable, works without data, handles hard constraints. Weaknesses: brittle with noisy perception, and someone must write the knowledge.
+
+      **Machine learning** learns patterns from data. Strengths: perception (vision, speech, language), fuzzy patterns, scales with data. Weaknesses: needs lots of data, hard to explain, can be confidently wrong, and doesn't guarantee constraints.
+
+      Modern systems combine them: AlphaGo (search + neural networks), route planners (A* + learned traffic predictions), LLM agents that call search, code interpreters, databases or SAT/CP solvers, and rules that enforce policy on ML scores. Knowing both lets you pick the right tool and check one with the other.
+    followUp: |-
+      Give an example where a rule beats a model. (Tax calculation or access control: the logic is known and must be exact and auditable, and a single wrong prediction is unacceptable.)
+    tags: [agents, expert-systems]
+
+  - q: Explain the PEAS framework and design an agent for an autonomous delivery robot.
+    a: |-
+      PEAS specifies the task environment before designing the agent:
+      - **Performance**: on-time deliveries, safety (no collisions), energy used, customer rating, legal compliance.
+      - **Environment**: sidewalks, crossings, pedestrians, weather, buildings, lifts.
+      - **Actuators**: wheels, brakes, lid lock, lights, speaker, screen.
+      - **Sensors**: cameras, lidar, ultrasonic, GPS, IMU, wheel odometry, lid sensor.
+
+      The environment is partially observable, multi-agent, stochastic, sequential, dynamic and continuous, the hardest combination. So it needs a **learning, utility-based** agent with a model: perception (learned detectors), localization and mapping, a route planner (A* on a map graph), local motion planning with obstacle avoidance, and utility trade-offs between speed and safety, plus rules for hard constraints (stop at red lights).
+    followUp: |-
+      Why isn't a simple reflex agent enough? (It acts only on the current percept, so it can't remember an occluded pedestrian or plan a route; partial observability needs internal state.)
+    tags: [agents]
+
+  - q: How do you avoid revisiting states and infinite loops in search, and what does it cost?
+    a: |-
+      Keep an **explored (closed) set** of states already expanded and skip them (graph search), and check the frontier for duplicates; hash a canonical encoding of each state. This turns exponential tree search over redundant paths into search proportional to the number of distinct states, and stops cycles.
+
+      Costs: memory proportional to the number of states seen, which can be the bottleneck (A* often runs out of memory before time). Options when memory is tight: depth-first or iterative deepening with only **path checking** (don't revisit states on the current path), IDA*, memory-bounded SMA*, or symmetry reduction (treat rotated boards as one state). With A*, use a consistent heuristic so closed nodes never need reopening.
+    followUp: |-
+      How would you represent an 8-puzzle state for hashing? (A tuple or a 9-digit integer of tile positions; it's small, immutable and hashes quickly.)
+    tags: [search]
