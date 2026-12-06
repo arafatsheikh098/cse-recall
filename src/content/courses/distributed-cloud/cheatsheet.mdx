@@ -1,0 +1,118 @@
+---
+---
+
+## Foundations
+
+- Distributed system = independent computers that look like one coherent system; no shared memory, no global clock, partial failures
+- Goals: **sharing resources, distribution transparency, openness, scalability**
+- Transparency: access, location, migration, relocation, replication, concurrency, failure
+- Scalability: size, geographic, administrative · techniques: hide latency (async), partition, replicate/cache
+- Fallacies: reliable network, zero latency, infinite bandwidth, secure, fixed topology, one admin, free transport, homogeneous
+- Architectures: client-server (multi-tier) · P2P structured (DHT, Chord $O(\log N)$) / unstructured (flooding) · hybrid
+
+## Communication
+
+- Persistent (queue stores it) vs transient · synchronous vs asynchronous
+- RPC: client stub marshals → message → server stub unmarshals → call · IDL generates stubs · no call-by-reference (copy/restore)
+- Failures: can't locate, lost request, server crash, lost reply, client crash (**orphans**)
+- **At-least-once** (retry; needs idempotency) · **at-most-once** (dedupe by request ID) · exactly-once = at-least-once + dedupe
+- MOM / queues: decouple in time and space, absorb spikes · point-to-point vs pub-sub
+- Streams: async / sync (max delay) / isochronous (max + min delay, bounded jitter)
+- Gossip spreads to N nodes in $O(\log N)$ rounds
+
+## Processes and naming
+
+- Server: iterative vs concurrent · dispatcher/worker threads · event loop (FSM)
+- Stateless (NFSv3, HTTP: easy recovery) vs stateful (sessions, leases: faster) · soft state = lease
+- Code migration: **weak** (code only, restart) vs **strong** (code + execution state) · resources unattached / fastened / fixed
+- Name, address (access point), identifier (unique, never reused)
+- DNS layers: global, administrational, managerial · iterative vs recursive resolution · TTL caching
+- Mobile entities: broadcast, forwarding pointers, **home-based** (Mobile IP), DHT, hierarchical location service
+- Chord: key at successor(key) · finger $i$ = succ$(n + 2^{i-1})$
+
+## Time
+
+- Resync interval to keep skew ≤ δ with drift ρ: $\delta / 2\rho$
+- **Cristian**: set to $T_s + (T_1 - T_0)/2$ (subtract server time $I$ first if known) · error $\pm (T_1 - T_0)/2$
+- **Berkeley**: master polls, averages (drop outliers), sends **adjustments** · never step back, slow down
+- **NTP**: offset $\theta = \frac{(T_2 - T_1) + (T_3 - T_4)}{2}$, delay $\delta = (T_4 - T_1) - (T_3 - T_2)$ · strata
+- **Lamport**: $L{+}{+}$ per event; receive: $L = \max(L, t) + 1$ · $a \to b \Rightarrow L(a) \lt L(b)$ (not converse) · tie-break by pid for total order
+- **Vector**: own entry +1 per event; receive: element-wise max then +1 · $a \to b \iff V(a) \lt V(b)$ · concurrent if incomparable
+
+## Global state, election, mutex
+
+- Consistent cut: every receive in the cut has its send in the cut
+- Chandy-Lamport: FIFO channels, markers, record channel messages until marker · $N(N-1)$ markers for N fully connected
+- **Bully** (highest ID wins): best $n - 1$ msgs, worst $O(n^2)$ = $\frac{n(n-1)}{2} + \frac{(n-1)(n-2)}{2} + (n-2)$
+- **Ring** (Tanenbaum): $2n$ · Chang-Roberts single initiator: $2n$ to $3n - 1$; all initiate worst $n(n+1)/2$ election msgs
+
+| Mutex | Msgs per entry | Delay | Weakness |
+|---|---|---|---|
+| Centralized | 3 | 2 | Coordinator SPOF |
+| Lamport | $3(n-1)$ | $2(n-1)$ | n points of failure |
+| Ricart-Agrawala | $2(n-1)$ | $2(n-1)$ | n points of failure |
+| Token ring | 1 to ∞ | 0 to $n-1$ | Lost token |
+| Maekawa | $O(\sqrt{n})$ | 2 | Deadlock-prone |
+
+## Transactions
+
+- **2PC**: PREPARE → votes → GLOBAL-COMMIT only if **all** yes, else ABORT · $3n$ msgs ($4n$ with ACKs) · **blocks** if coordinator dies while participants READY
+- **3PC**: adds PRE-COMMIT; non-blocking only with synchronous network, no partitions
+- Saga = local transactions + compensations (no isolation) · outbox pattern avoids dual writes
+
+## Consistency and replication
+
+- Strict > linearizable (real time) > sequential (one global order) > causal > FIFO/PRAM > eventual
+- Client-centric: monotonic reads, monotonic writes, read-your-writes, writes-follow-reads
+- Primary-backup (remote-write), local-write, active replication (total-order multicast), quorum
+- **Quorum**: $R + W > N$ (read sees latest) and $W > N/2$ (no conflicting writes) · N=3: R=W=2
+- Single-leader / multi-leader / leaderless · sync vs async replication · replication lag
+- Conflicts: LWW, version vectors, CRDTs
+- **CAP**: during a Partition choose C or A · **PACELC**: Else choose Latency or Consistency · Cassandra/Dynamo PA/EL, Spanner/HBase PC/EC
+
+## Fault tolerance and consensus
+
+- Fault → error → failure · crash, omission, timing, response, **Byzantine**
+- Availability $= \frac{MTTF}{MTTF + MTTR}$ · series $\prod A_i$ · parallel $1 - \prod(1 - A_i)$
+- 99.9% ≈ 8.76 h/yr · 99.99% ≈ 52.6 min/yr · 99.999% ≈ 5.26 min/yr
+- k-fault tolerant: fail-silent $k+1$ · Byzantine voting $2k+1$ · crash consensus $2k+1$ · Byzantine agreement $3k+1$
+- **FLP**: no deterministic async consensus with even 1 crash → use timeouts for liveness
+- **Paxos**: prepare(n)/promise → accept(n, v)/accepted by majority · re-propose highest accepted value
+- **Raft**: follower → candidate (randomized timeout, term+1) → leader (majority votes, up-to-date log) · entry committed when on a majority
+- Cluster of $2f+1$ tolerates $f$: 3→1, 5→2, 7→3 (4 still → 1)
+- Recovery: checkpoints (domino effect if uncoordinated), message logging, WAL · retries + backoff + jitter, circuit breaker, bulkhead
+
+## Security
+
+- CIA + authentication, authorization, audit · threats: interception, interruption, modification, fabrication
+- Nonces stop replay · KDC + tickets (Needham-Schroeder) · **Kerberos**: AS → TGT → TGS → service ticket + authenticator
+- ACL (per object) vs capability (per subject) · RBAC · cloud IAM least privilege, mTLS between services
+
+## Case studies
+
+- **CORBA**: ORB, IDL → stubs/skeletons, IIOP, IORs, POA · **DCOM**: binary interfaces, GUIDs, IUnknown, ref counting + pinging
+- **NFSv3** stateless, file handles, idempotent ops · **NFSv4** stateful, leases, compound RPCs
+- **Coda**: whole-file caching, callbacks, VSG/AVSG, hoarding → emulation → reintegration
+- **Plan 9**: everything a file server, 9P, per-process name spaces
+- **WWW**: URLs, stateless HTTP, caches (ETag, Cache-Control), CDNs · **Linda**: `out`, `in`, `rd`
+- **SETI@home / BOINC**: volunteer work units, redundant computation · **Grid**: virtual organizations, Globus
+
+## Cloud
+
+- NIST: self-service, network access, pooling, elasticity, measured
+- **IaaS** (VMs: EC2) · **PaaS** (runtime: Heroku, App Engine) · **SaaS** (Gmail) · **FaaS** (Lambda: cold starts, scale to zero)
+- Public, private, hybrid, community, multi-cloud · regions > availability zones · shared responsibility
+- Hypervisor type 1 (Xen, ESXi, KVM, Hyper-V) vs type 2 (VirtualBox) · full, para-, hardware-assisted virtualization
+- Container = namespaces (see) + cgroups (use) + layered image · shares host kernel
+- K8s: apiserver, etcd, scheduler, controller-manager · kubelet, kube-proxy · Pod, Deployment, Service, Ingress, StatefulSet, DaemonSet · HPA/VPA/cluster autoscaler · liveness vs readiness
+
+## Scale and big data
+
+- LB: L4 (connections) vs L7 (HTTP) · round robin, weighted, least connections, IP hash, power of two choices
+- Autoscaling: target tracking, step, scheduled, predictive · cooldown · stateless instances
+- Partitioning: range (hot spots, scans) vs hash (even, no scans) · **avoid mod N** (3→4 moves 75%)
+- **Consistent hashing**: successor clockwise, ~K/N keys move, virtual nodes, preference list
+- **Amdahl**: $S = 1 / ((1-p) + p/N)$, max $1/(1-p)$ · Gustafson: $S = N - s(N-1)$
+- **MapReduce**: split → map → combine → shuffle/sort (hash(key) mod R) → reduce · re-execute failed tasks, speculative execution, data locality
+- **GFS/HDFS**: master/NameNode (metadata in RAM) + chunkservers/DataNodes · 64/128 MB blocks · 3 replicas, rack-aware · data flows directly client ↔ data servers
+- Spark: in-memory RDDs, lineage for recovery
