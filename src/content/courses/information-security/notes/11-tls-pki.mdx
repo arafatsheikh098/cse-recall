@@ -1,0 +1,82 @@
+---
+title: TLS, certificates and perfect forward secrecy
+order: 11
+---
+
+### What TLS provides
+
+TLS (Transport Layer Security, the successor of SSL) secures a byte stream between client and server, under HTTPS, IMAPS, SMTP with STARTTLS, many APIs and QUIC.
+
+| Goal | Achieved with |
+|---|---|
+| **Confidentiality** | Symmetric AEAD cipher (AES-GCM, ChaCha20-Poly1305) with session keys |
+| **Integrity** of every record | The AEAD tag; record sequence numbers stop replay and reordering |
+| **Server authentication** (optionally client) | Certificate + a **signature** by the server's private key over the handshake |
+| **Key agreement** | Ephemeral (EC)Diffie-Hellman: public-key crypto establishes a fresh shared secret |
+| **Handshake integrity** (no downgrade) | Hash of the whole handshake transcript, authenticated in the Finished messages |
+| **Forward secrecy** | Ephemeral keys deleted after the handshake |
+
+So TLS uses all three function families: **public-key** for key agreement and authentication, **secret-key** for bulk encryption, **hashes** for the transcript, key derivation (HKDF) and Finished MACs.
+
+### The TLS 1.3 handshake (one round trip)
+
+<Mermaid code={`sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: ClientHello with random, cipher suites, key_share (client ECDHE public key), SNI
+  S->>C: ServerHello with chosen suite and key_share (server ECDHE public key)
+  Note over C,S: Both compute the ECDHE secret and derive handshake keys with HKDF
+  S->>C: Encrypted - Certificate chain
+  S->>C: Encrypted - CertificateVerify (signature over transcript)
+  S->>C: Encrypted - Finished (MAC over transcript)
+  C->>S: Encrypted - Finished
+  C->>S: Application data under traffic keys
+  S->>C: Application data`} caption="TLS 1.3 full handshake: the client can send data after one round trip" />
+
+1. The client sends its supported versions and cipher suites and **guesses** the key-exchange group, sending its ephemeral public key straight away.
+2. The server picks parameters, sends its ephemeral public key; both now compute the shared secret, so **everything after ServerHello is encrypted**, including the certificate.
+3. The server proves it holds the certificate's private key by signing the transcript (**CertificateVerify**), and both send **Finished** MACs over the transcript, which detects any tampering with the negotiation.
+4. The client validates the certificate chain and hostname; application data flows.
+
+Resumption uses a pre-shared key from an earlier session; **0-RTT** early data saves a round trip but can be **replayed**, so only idempotent requests should use it.
+
+**What TLS 1.3 removed** compared with 1.2: RSA key transport and static DH (no forward secrecy), CBC and MAC-then-encrypt suites (padding oracles), RC4, 3DES, MD5 and SHA-1, compression (CRIME), renegotiation, export-grade suites. Only five AEAD cipher suites remain, e.g. `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384`, `TLS_CHACHA20_POLY1305_SHA256`. SSL 2.0/3.0 and TLS 1.0/1.1 are deprecated; allow 1.2 (with ECDHE and AEAD suites) and 1.3.
+
+### Certificates and PKI
+
+An **X.509 certificate** binds a public key to a name: subject and **Subject Alternative Names** (the DNS names it is valid for), the public key, issuer, validity period, serial number, extensions (key usage, basic constraints: is it a CA?), all **signed by the issuing Certificate Authority**.
+
+<Mermaid code={`graph TD
+  R["Root CA (self-signed, in the OS or browser trust store)"] -->|signs| I["Intermediate CA"]
+  I -->|signs| L["Leaf: www.example.com"]
+  L --> K["Server's public key"]`} caption="A chain of trust: the server sends leaf and intermediate; the client already has the root" />
+
+The client checks: every signature in the chain up to a trusted root; validity dates; that the hostname matches a SAN; key usage and that intermediates are CAs; and revocation.
+
+- **Revocation**: CRLs (published lists, large) and OCSP (online query, privacy leak, soft-fail) both work poorly; the industry is moving to **short-lived certificates** (Let's Encrypt issues 90-day ones and the maximum lifetime is being cut in steps to 47 days by 2029) with automated renewal (ACME).
+- **Validation levels**: DV (domain control only, automated), OV and EV (organization checked). Browsers no longer show EV specially.
+- **Certificate Transparency**: CAs must log every certificate in public append-only logs, and browsers require proof of logging, so mis-issued certificates (as in the 2011 DigiNotar compromise) are detectable.
+- A self-signed certificate gives encryption but no authentication: anyone can make one, so an active attacker can impersonate the server.
+
+### Attacks around TLS
+
+| Attack | Fix |
+|---|---|
+| **SSL stripping**: MITM keeps the victim on plain HTTP | **HSTS** header (`Strict-Transport-Security: max-age=...; includeSubDomains; preload`) and HSTS preload lists |
+| Rogue or compromised CA | Certificate Transparency, CAA DNS records, CA distrust |
+| **Downgrade** to weak versions or suites (FREAK, Logjam, POODLE) | Transcript-authenticated negotiation in 1.3, disable old versions |
+| Skipping certificate or hostname validation in client code | Never set `verify=False`; test with bad certificates |
+| Implementation bugs (Heartbleed) | Patch, memory-safe libraries |
+
+### Perfect forward secrecy
+
+**Perfect forward secrecy (PFS)**: compromise of a server's long-term private key does **not** reveal the session keys, and so the content, of **past** sessions.
+
+- **Without PFS** (TLS 1.2 RSA key transport): the client encrypts the premaster secret with the server's RSA public key. An attacker who records traffic today and steals or subpoenas the RSA key next year decrypts **every recorded session**.
+- **With PFS** (ECDHE): each session uses fresh ephemeral DH key pairs, the session key comes from them, and they are **deleted** after the handshake. The long-term key only **signs** the handshake. Stealing it later lets an attacker impersonate the server in **future** sessions but not decrypt past ones.
+
+Why it is desirable: it limits the damage of key compromise to the time before the compromise is detected, defeats "record now, decrypt later" mass surveillance, and removes the value of seizing keys. TLS 1.3 makes it mandatory (resumption without fresh DH and long-lived session-ticket keys weaken it, so rotate ticket keys). Signal's double ratchet extends the idea per message.
+
+<Callout type="interview" title="What happens when you type https://example.com?">
+DNS resolves the name; TCP connects to port 443 (or QUIC over UDP); TLS handshake: ClientHello with SNI and key share, ServerHello, certificate chain and signature, Finished; the browser validates the chain to a trusted root and the hostname; keys are derived with HKDF from the ECDHE secret; the HTTP request goes inside AEAD-encrypted records. HSTS makes the browser skip plain HTTP next time.
+</Callout>

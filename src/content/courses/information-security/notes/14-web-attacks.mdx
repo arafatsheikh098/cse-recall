@@ -1,0 +1,106 @@
+---
+title: Web attacks - XSS, SQL injection, CSRF and the OWASP Top 10
+order: 14
+---
+
+The root cause of most web attacks is the same: **data crossing into a context where it is interpreted as code** (SQL, HTML, JavaScript, shell), or a server trusting the browser to enforce a rule.
+
+### SQL injection
+
+The application builds a query by pasting user input into SQL text:
+
+```python
+# VULNERABLE: input becomes part of the SQL code
+q = f"SELECT name FROM users WHERE name = '{u}' AND pw = '{pw}'"
+```
+
+| Input | Resulting query | Effect |
+|---|---|---|
+| `u = admin' --` | `... WHERE name = 'admin' --' AND pw = '...'` | The comment removes the password check: logs in as admin |
+| `pw = ' OR '1'='1` | `... AND pw = '' OR '1'='1'` | `AND` binds tighter than `OR`, so the condition is true for **every row** |
+| `u = zz' UNION SELECT pw FROM users --` | Appends a second query | Dumps the password column |
+
+(Run against a three-user SQLite table, the second input returned all three users and the third returned all three passwords.)
+
+Kinds: **in-band** (results or database errors appear in the page: UNION-based, error-based), **blind** (only a true/false difference or a delay such as `SLEEP(5)` reveals each bit), **out-of-band** (data sent via DNS or HTTP from the database server), **second-order** (input stored safely, later concatenated into another query). Impact: data theft, authentication bypass, modification, and sometimes command execution on the database host.
+
+**Defences, best first**:
+
+1. **Parameterized queries / prepared statements**: the SQL text is fixed and sent separately from the values, so input can never change the query's structure.
+   ```python
+   cur.execute("SELECT name FROM users WHERE name = ? AND pw = ?", (u, pw))
+   ```
+   The same malicious inputs now simply match no user.
+2. **Allowlist validation** for parts that can't be parameters (table or column names, `ORDER BY` direction): map user choices to fixed strings.
+3. **ORMs and safe stored procedures** (parameterized by default, but raw-query escape hatches and dynamic SQL inside procedures are still injectable).
+4. **Least privilege**: the app's DB account can't `DROP`, read other schemas, or run OS commands.
+5. Generic error messages; a WAF as an extra layer; escaping only as a last resort.
+
+The same pattern applies to **OS command injection** (`os.system("ping " + host)` with `host = 8.8.8.8; rm -rf /`): use APIs that take an argument list, never a shell string.
+
+### Cross-site scripting (XSS)
+
+The attacker gets their JavaScript to run in **your site's origin** in a victim's browser, where it can read the page, call your APIs with the victim's cookies, change the page (fake login forms) and, unless the cookie is HttpOnly, steal the session.
+
+| Type | Where the script comes from | Example |
+|---|---|---|
+| **Stored** (persistent) | Saved on the server and served to every viewer | A comment containing a `script` tag |
+| **Reflected** | Echoed from the request into the response | `search?q=` value printed unescaped in "Results for ..."; delivered by a crafted link |
+| **DOM-based** | Client-side JavaScript writes untrusted data into the page | `el.innerHTML = location.hash` |
+
+**Defences**:
+
+- **Context-aware output encoding**: encode for the place the data lands (HTML body, attribute, JavaScript string, URL). Use templating engines that **auto-escape** (React, Jinja2, Thymeleaf) and avoid escape hatches (`dangerouslySetInnerHTML`, `|safe`, `innerHTML`); prefer `textContent`.
+- **Sanitize** user-supplied HTML with a vetted library (DOMPurify) when rich text is needed.
+- **Content Security Policy** with nonces or hashes (`script-src 'nonce-r4nd0m'`) blocks injected inline scripts: defence in depth.
+- **HttpOnly** cookies limit the damage (the script can still act as the user, but can't take the cookie away).
+- Input validation helps but is not the fix: the same text may be safe in one context and dangerous in another.
+
+### Cross-site request forgery (CSRF)
+
+The victim is logged in to `bank.example`. They visit `evil.example`, which contains a hidden form that auto-submits a POST to `bank.example/transfer`. The browser attaches the bank's cookies, so the bank sees an authenticated request it never intended. CSRF **rides** the session; the attacker never sees the response.
+
+**Defences**:
+
+- **SameSite** cookies (`Lax` or `Strict`) stop the browser sending the session cookie on cross-site POSTs.
+- **Anti-CSRF tokens** (synchronizer token): a random token tied to the session, embedded in forms and checked on every state-changing request; the attacker's page can't read it because of the same-origin policy. Variant: the double-submit cookie.
+- Check the **Origin** header or the **Fetch Metadata** header `Sec-Fetch-Site` and reject cross-site state changes.
+- Never change state on GET; **re-authenticate** for critical actions.
+- XSS defeats all CSRF defences (the script runs on your origin and can read the token), so fix XSS first.
+
+| | XSS | CSRF |
+|---|---|---|
+| Attacker's code runs | In the **victim's browser on your origin** | Nowhere on your origin; a request is just sent |
+| Exploits | The user's trust in the site (the site serves attacker script) | The site's trust in the user's browser (cookies attached automatically) |
+| Can read responses | Yes | No |
+| Main fix | Output encoding, CSP | SameSite cookies, anti-CSRF tokens |
+
+### Other web attacks
+
+- **Broken access control / IDOR**: `/api/orders/1002` returns another user's order because the server checks login but not **ownership**. Check authorization on every object, server-side (complete mediation).
+- **SSRF** (server-side request forgery): the server fetches a user-supplied URL, which the attacker points at internal services or the cloud metadata endpoint `169.254.169.254` to steal credentials. Allowlist destinations, block internal ranges, use IMDSv2.
+- **Clickjacking**: your page in an invisible frame under a decoy button. Fix with `frame-ancestors`.
+- **Path traversal**: `../../etc/passwd` in a file parameter. Canonicalize and check against a base directory.
+- **Unrestricted file upload**: an uploaded `.php` file executed by the server. Store outside the web root, rename, check type, serve from another domain.
+- **Insecure deserialization** and **XXE** (XML external entities): disable dangerous features of parsers.
+
+### OWASP Top 10 (2021 edition)
+
+| # | Risk | Example |
+|---|---|---|
+| A01 | **Broken Access Control** | IDOR, missing function-level checks, CORS misconfiguration |
+| A02 | **Cryptographic Failures** | Plain HTTP, MD5 passwords, hard-coded keys |
+| A03 | **Injection** (includes XSS) | SQL, command, LDAP injection |
+| A04 | **Insecure Design** | No rate limit on password reset; missing threat model |
+| A05 | **Security Misconfiguration** | Default accounts, verbose errors, open cloud storage |
+| A06 | **Vulnerable and Outdated Components** | Log4Shell in a dependency |
+| A07 | **Identification and Authentication Failures** | Credential stuffing, weak session handling |
+| A08 | **Software and Data Integrity Failures** | Unsigned updates, compromised CI/CD, insecure deserialization |
+| A09 | **Security Logging and Monitoring Failures** | Breach unnoticed for months |
+| A10 | **Server-Side Request Forgery** | Fetching internal metadata URLs |
+
+The 2025 edition keeps broken access control first (now including SSRF), moves security misconfiguration up to second, and adds **software supply chain failures** and **mishandling of exceptional conditions**. The underlying lessons are unchanged.
+
+<Callout type="interview" title="How do you prevent SQL injection?">
+Parameterized queries everywhere, so user input is always data and never SQL. Where a value can't be a parameter (a column name to sort by), map it through an allowlist. Then defence in depth: a least-privilege database account, generic errors, and code review and SAST that flag string-built queries. Escaping and WAFs are not the primary fix.
+</Callout>

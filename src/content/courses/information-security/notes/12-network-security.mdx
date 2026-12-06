@@ -1,0 +1,91 @@
+---
+title: Firewalls, network defence and denial of service
+order: 12
+---
+
+### Why use a firewall
+
+A firewall enforces an **access policy between networks** at a choke point. Reasons:
+
+- **Reduce attack surface**: only the services you mean to expose are reachable (block SMB, RDP, databases from the Internet).
+- **Central enforcement**: one place to apply and audit policy instead of hardening every host perfectly.
+- **Segmentation**: limit how far an intruder or worm can spread inside (WannaCry spread over flat networks).
+- **Egress control**: stop malware calling home or data leaving on odd ports.
+- **Logging**: a record of connections for detection and forensics.
+- NAT and hiding internal addressing as a side effect.
+
+### Kinds of firewall
+
+| Type | Looks at | Pros | Cons |
+|---|---|---|---|
+| **Packet filter** (stateless, ACLs on routers) | IP addresses, ports, protocol, flags of each packet | Fast, cheap | No context; must allow return traffic broadly; fooled by fragments and spoofing |
+| **Stateful inspection** | Packets plus the **connection table** (allows replies to established connections) | Default today; simpler, tighter rules | Doesn't understand application content |
+| **Application proxy / gateway** | Full application protocol (HTTP, SMTP), terminates and re-originates connections | Deep inspection, authentication, content filtering | Slower; one proxy per protocol |
+| **Next-generation firewall (NGFW)** | Applications, users, TLS inspection, IPS signatures | Rich policy | Complex, expensive, TLS interception risks |
+| **Web application firewall (WAF)** | HTTP requests for SQLi, XSS patterns | Virtual patching | Bypassable; not a substitute for fixing code |
+| **Host-based firewall** | Traffic of one machine | Protects inside the perimeter, laptops | Managed per host |
+
+Rules are checked **top to bottom, first match wins**, ending with a **default deny** (fail-safe defaults). Example ingress policy for a web server at 203.0.113.10:
+
+| # | Action | Source | Destination | Port | Note |
+|---|---|---|---|---|---|
+| 1 | allow | any | 203.0.113.10 | TCP 443 | HTTPS |
+| 2 | allow | any | 203.0.113.10 | TCP 80 | redirect to HTTPS |
+| 3 | allow | 10.0.5.0/24 (admin VLAN) | 203.0.113.10 | TCP 22 | SSH from admins only |
+| 4 | deny | any | any | any | default deny, logged |
+
+### Topologies
+
+<Mermaid code={`graph LR
+  I((Internet)) --> EF["External firewall / router"]
+  EF --> DMZ["DMZ: web, mail, DNS, reverse proxy"]
+  DMZ --> IF["Internal firewall"]
+  IF --> LAN["Internal network: users, databases"]`} caption="Screened subnet: public servers live in a DMZ between two firewalls" />
+
+| Topology | Layout | Comment |
+|---|---|---|
+| **Screening router** | A packet-filtering router between Internet and LAN | Cheap, one layer only |
+| **Dual-homed host** | A host with two interfaces, no routing between them; all traffic goes through its proxies | Strong separation, single point of failure |
+| **Screened host** | Screening router + a **bastion host** on the inside that all external traffic must reach | Bastion is hardened; if the router is wrong, LAN is exposed |
+| **Screened subnet (DMZ)** | Public servers in a perimeter network between an outer and an inner firewall (or one firewall with three interfaces) | Standard design: a compromised web server still faces the inner firewall |
+| **Micro-segmentation / zero trust** | Policy enforced around every workload and identity, not the perimeter | Assumes the attacker is already inside |
+
+The DMZ rule of thumb: Internet may reach the DMZ only on published service ports; the DMZ may reach the inside only on the specific ports it needs (the web server to the database on 5432), never the reverse by default; the inside may reach the DMZ and out through proxies.
+
+### Firewall limitations
+
+- Can't stop attacks over **allowed** traffic: SQL injection and XSS ride on port 443.
+- Can't see inside **encrypted** traffic unless it intercepts TLS (which creates its own risks).
+- Can't stop **insiders** or attackers who already got in by **phishing**; most breaches now start at the endpoint.
+- **Bypass** paths: VPNs, personal hotspots, cloud services, USB drives, a forgotten modem.
+- Misconfiguration: rule bases grow to thousands of stale "temporary" rules.
+- Perimeters are dissolving (cloud, remote work, SaaS), hence zero trust.
+- Can't prevent DoS at a scale that fills the link before the firewall.
+
+### Detection and other controls
+
+- **IDS** (intrusion detection) alerts; **IPS** (prevention) sits inline and blocks. **Signature-based** detection catches known attacks with few false positives; **anomaly-based** detection can catch new attacks but raises more false alarms. **NIDS** watches network traffic (Snort, Suricata, Zeek); **HIDS** watches a host's files and logs.
+- **SIEM** collects and correlates logs; **EDR** watches endpoints.
+- **VPNs** (IPsec, WireGuard, TLS VPNs) encrypt traffic between sites or for remote users; they extend the trusted network, so a stolen VPN credential is a door in (use MFA).
+- **Honeypots** attract and study attackers.
+
+### Common network attacks
+
+| Attack | Idea | Defence |
+|---|---|---|
+| Port scanning (nmap) | Map open services | Minimize exposure, detect scans |
+| **ARP spoofing** | Claim the gateway's IP on a LAN to become man-in-the-middle | Dynamic ARP inspection, encrypt everything (TLS) |
+| **DNS spoofing / cache poisoning** | Fake DNS answers send victims to the attacker | DNSSEC, randomized ports and IDs, DoH/DoT |
+| **IP spoofing** | Forge source addresses | Ingress/egress filtering (BCP 38) |
+| **Session hijacking / MITM** | Take over or read a connection | TLS everywhere, HSTS |
+
+### Denial of service
+
+| Kind | Mechanism | Defence |
+|---|---|---|
+| **SYN flood** | Many SYNs with spoofed sources fill the half-open connection table | **SYN cookies** (encode state in the sequence number), larger backlogs |
+| **Volumetric / amplification** | Small spoofed UDP queries to open DNS, NTP or memcached servers trigger large replies to the victim (memcached amplification exceeded 50,000×) | Upstream scrubbing, CDN/anycast, BCP 38, closing open reflectors |
+| **Application layer** | Expensive requests (searches, logins, slowloris holding connections open) | Rate limiting, caching, timeouts, WAF, autoscaling |
+| **DDoS** | Any of the above from a botnet (Mirai: about 600,000 IoT devices at its peak) | DDoS protection services with large capacity |
+
+Availability is the hardest of the CIA goals to guarantee alone: the defence is capacity and filtering upstream of you.

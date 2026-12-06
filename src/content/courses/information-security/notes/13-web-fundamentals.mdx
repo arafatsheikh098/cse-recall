@@ -1,0 +1,101 @@
+---
+title: URLs, HTTP, authentication, cookies and sessions
+order: 13
+---
+
+### URL structure
+
+```
+https://alice:pw@shop.example.com:8443/orders/view?id=1001&sort=asc#details
+└─┬─┘   └──┬───┘ └──────┬───────┘ └┬─┘└────┬─────┘└────────┬───────┘└──┬───┘
+scheme  userinfo      host        port    path           query      fragment
+```
+
+Security notes:
+
+- The **origin** is scheme + host + port. The **same-origin policy** stops a script from one origin reading another origin's data.
+- The **fragment** is never sent to the server (useful for client-side tokens, invisible to server logs).
+- **Userinfo** enables deception: `https://bank.com@evil.example/` actually goes to `evil.example`. Browsers now warn or strip it.
+- **Query strings** end up in server logs, browser history and `Referer` headers: never put passwords, session IDs or reset tokens in URLs if avoidable.
+- **Encoding tricks**: `%2e%2e%2f` is `../` (path traversal), double encoding, Unicode look-alike domains (IDN homographs). Validate after decoding, once, in canonical form.
+- **Open redirects** (`/login?next=https://evil.example`) help phishing; allow only relative or allowlisted targets.
+
+### HTTP requests
+
+```http
+POST /transfer HTTP/1.1
+Host: bank.example
+Cookie: session=7f3a9c...
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 19
+
+to=alice&amount=100
+```
+
+A request line (method, path, version), headers, a blank line, then an optional body. HTTP is **stateless**: each request stands alone, so state (who is logged in) rides on cookies or tokens. Everything in the request is **attacker-controlled**: method, path, every header (including `Host`, `Referer`, `X-Forwarded-For`), cookies and body. Validate on the server; client-side checks are only for usability.
+
+- **GET** should be **safe** (no side effects) and idempotent; never change state on GET (links and image tags can trigger it, which makes CSRF trivial).
+- POST, PUT, PATCH, DELETE change state. PUT and DELETE are idempotent; POST is not.
+- Status codes: **401** "unauthenticated" (send credentials), **403** "forbidden" (authenticated but not allowed).
+
+### HTTP Basic and Digest authentication
+
+**Basic**: the client sends `Authorization: Basic base64(user:password)`. Base64 is **encoding, not encryption**, so Basic is acceptable only over TLS.
+
+**Digest** (RFC 2617, updated by RFC 7616) avoids sending the password: the server replies `401` with `WWW-Authenticate: Digest realm=..., nonce=..., qop="auth"`, and the client sends a hash. With MD5 and `qop=auth`:
+
+$$HA1 = H(\text{user} : \text{realm} : \text{password}), \quad HA2 = H(\text{method} : \text{uri})$$
+
+$$\text{response} = H(HA1 : \text{nonce} : nc : \text{cnonce} : \text{qop} : HA2)$$
+
+The server's **nonce** (and the client's counter `nc` and its own `cnonce`) prevents simple replay of the response.
+
+Weaknesses of Digest:
+
+- The server must store `HA1` (or the password); `HA1` is **password-equivalent**, since it is all a client needs to log in to that realm.
+- MD5, and an eavesdropper who captures a response can run an **offline dictionary attack** on the password.
+- No server authentication: a man-in-the-middle can just ask for Basic instead (downgrade).
+- Only the request line is protected (`auth-int` for bodies is rarely supported); everything else is visible.
+
+In practice: use TLS everywhere, with a login form plus session cookie for browsers, and tokens (OAuth 2.0 bearer tokens, signed API keys) for APIs.
+
+### Cookies
+
+```http
+Set-Cookie: __Host-session=Qm9...; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=1800
+```
+
+| Attribute | Effect | Security use |
+|---|---|---|
+| **Secure** | Sent only over HTTPS | Not leaked on plain HTTP |
+| **HttpOnly** | Not readable by JavaScript (`document.cookie`) | Limits theft by XSS |
+| **SameSite** = `Strict` / `Lax` / `None` | Whether the cookie is sent on cross-site requests. `Lax` (Chrome's default when the attribute is missing) sends it only on top-level GET navigations | Main defence against **CSRF** |
+| **Expires / Max-Age** | Absent = **session cookie** (deleted when the browser session ends); present = **persistent** cookie | Short lifetimes limit stolen-cookie value |
+| **Domain** | Absent = host-only; `Domain=example.com` also sends to every subdomain | Avoid: one compromised subdomain sees the cookie |
+| **Path** | URL path prefix | Not a security boundary |
+| `__Host-` prefix | Browser enforces Secure, Path=/ and no Domain | Prevents subdomains overwriting it |
+
+### Sessions
+
+A session ID is a **bearer token**: whoever holds it is the user. So:
+
+- Generate it with a CSPRNG, at least 64 bits of entropy (128 is common), and keep the session state on the server.
+- **Regenerate the ID at login** and privilege change, otherwise an attacker who planted a known ID before login (**session fixation**) inherits the logged-in session.
+- **Timeouts**: idle (e.g. 15–30 minutes for sensitive apps) and absolute (e.g. 8 hours); logout must invalidate the session **on the server**, not just delete the cookie.
+- Transmit only in cookies with the attributes above, never in URLs.
+- **Re-authenticate for key operations**: changing password or email, adding a payee, large transfers, viewing secrets, deleting the account. Ask for the password or an MFA step again (step-up authentication). This defeats a stolen or unattended session, CSRF, and an XSS payload that can ride the session but doesn't know the password. Banks add transaction signing (the confirmation code covers the amount and payee).
+
+### Browser security headers
+
+| Header | Purpose |
+|---|---|
+| `Content-Security-Policy` | Restrict script sources; strongest XSS mitigation layer |
+| `Strict-Transport-Security` | Force HTTPS (HSTS) |
+| `X-Content-Type-Options: nosniff` | Stop MIME sniffing of uploads into scripts |
+| `frame-ancestors` (CSP) or `X-Frame-Options` | Stop **clickjacking** (framing your page under a decoy) |
+| `Referrer-Policy` | Limit URL leakage to other sites |
+| CORS `Access-Control-Allow-Origin` | Let **specific** other origins read responses; never reflect any origin together with credentials |
+
+<Callout type="exam" title="CORS is not a protection">
+The same-origin policy is the protection; CORS **relaxes** it. CORS controls whether a script on another origin may **read** a response. It doesn't stop the browser from **sending** a cross-site request with cookies, which is why CSRF needs its own defence.
+</Callout>
