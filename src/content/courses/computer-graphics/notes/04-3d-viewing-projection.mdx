@@ -1,0 +1,51 @@
+---
+title: 3-D transformations, viewing and projections
+order: 4
+---
+
+### 3-D transformations
+
+Points become (x, y, z, 1) and transformations 4 × 4 matrices. Translation puts (tx, ty, tz) in the last column; scaling uses diag(sx, sy, sz, 1). Rotations about the coordinate axes (counter-clockwise looking from the positive axis toward the origin, right-handed system):
+
+$$R_z(\theta) = \begin{pmatrix} \cos\theta & -\sin\theta & 0 & 0 \\ \sin\theta & \cos\theta & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & 1 \end{pmatrix}$$
+
+$R_x$ rotates in the y-z plane and $R_y$ in the z-x plane (with the sine signs swapped, since the cyclic order is x → y → z → x). Rotating (1, 0, 0) by 90° about z gives **(0, 1, 0)**; rotating (0, 1, 0) by 90° about x gives **(0, 0, 1)**.
+
+**Rotation about an arbitrary axis** through points P₁, P₂: translate P₁ to the origin, rotate the axis onto the z-axis (two rotations, about x then y), rotate by θ about z, then undo the alignment rotations and the translation. Quaternions represent rotations compactly and interpolate smoothly (no gimbal lock), which is why animation systems use them.
+
+Rotation matrices are **orthogonal**: the inverse is the transpose. Normals transform by the **inverse transpose** of the model matrix (so non-uniform scaling doesn't skew them).
+
+### The viewing pipeline
+
+1. **Modelling transform**: object coordinates → world coordinates.
+2. **Viewing transform**: world → camera (eye) coordinates. Specify the eye position, a look-at point and an up vector; build an orthonormal camera frame (u, v, n) and change basis (OpenGL's `gluLookAt`). Conventionally the camera looks down −z.
+3. **Projection**: camera coordinates → clip coordinates, defining the **view volume** (a box for parallel projection, a **frustum** for perspective) bounded by near and far clipping planes.
+4. **Clipping** against the view volume, then the **perspective divide** to normalized device coordinates (a cube from −1 to 1).
+5. **Viewport transform** to screen pixels.
+
+### Projections
+
+<Mermaid code={`graph TD
+  P[Projections] --> PA[Parallel]
+  P --> PE[Perspective]
+  PA --> O["Orthographic: front, top, side views; axonometric (isometric)"]
+  PA --> OB["Oblique: cavalier, cabinet"]
+  PE --> V1[One-point]
+  PE --> V2[Two-point]
+  PE --> V3[Three-point]`} caption="Projection types" />
+
+**Parallel projection**: projectors are parallel; sizes are preserved regardless of depth, so measurements can be taken from the drawing (engineering drawings). Orthographic projection onto the xy-plane simply drops z. **Isometric** projection shows three faces with equal foreshortening on all three axes. **Oblique** projection (cavalier: depth at full length; cabinet: half length, more realistic) projects at an angle to the plane.
+
+**Perspective projection**: projectors converge at the **centre of projection** (the eye), so distant objects look smaller and parallel lines (not parallel to the image plane) meet at **vanishing points**. With the eye at the origin and the projection plane at z = d:
+
+$$x_p = \frac{d\,x}{z}, \qquad y_p = \frac{d\,y}{z}$$
+
+In matrix form, $M_{per}$ = identity with the last row (0, 0, 1/d, 0), so the homogeneous result is (x, y, z, z/d) and dividing by w = z/d gives the projected point. **Example**: d = 2, point (4, 6, 8) → (4, 6, 8, 4) → **(1, 1.5)** (and z′ = 2, on the plane).
+
+One-, two- and three-point perspective refer to how many principal axes cut the projection plane, each giving a vanishing point.
+
+Real projection matrices (OpenGL's `glFrustum`, `gluPerspective` with a field of view and aspect ratio) also map depth into the [−1, 1] range non-linearly, which is why depth precision is concentrated near the near plane (place it as far out as possible).
+
+<Callout type="interview" title="Why does perspective need the homogeneous divide?">
+Perspective projection divides x and y by depth, which no matrix multiplication alone can do. Putting depth into the w coordinate and dividing x, y and z by w afterwards turns the projection into a matrix step plus one division, keeping the whole pipeline matrix-based and letting the hardware interpolate correctly in screen space.
+</Callout>

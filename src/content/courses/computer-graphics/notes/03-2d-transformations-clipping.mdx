@@ -1,0 +1,79 @@
+---
+title: 2-D transformations, viewing and clipping
+order: 3
+---
+
+### Homogeneous coordinates
+
+Represent a 2-D point (x, y) as (x, y, 1) so that **all** basic transformations, including translation, are 3 × 3 matrix multiplications and can be combined into one matrix.
+
+| Transformation | Matrix |
+|---|---|
+| Translation by (tx, ty) | $\begin{pmatrix} 1 & 0 & t_x \\ 0 & 1 & t_y \\ 0 & 0 & 1 \end{pmatrix}$ |
+| Rotation by θ about the origin | $\begin{pmatrix} \cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1 \end{pmatrix}$ |
+| Scaling by (sx, sy) about the origin | $\begin{pmatrix} s_x & 0 & 0 \\ 0 & s_y & 0 \\ 0 & 0 & 1 \end{pmatrix}$ |
+| Reflection about the x-axis | diag(1, −1, 1) |
+| Shear in x | $\begin{pmatrix} 1 & sh_x & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 1 \end{pmatrix}$ |
+
+Rotations and translations are **rigid** (preserve lengths and angles); together with scaling and shear they're **affine** (preserve parallel lines).
+
+### Composite transformations
+
+Matrices apply **right to left** to column vectors, and matrix multiplication isn't commutative, so order matters.
+
+**Rotation about a point P**: translate P to the origin, rotate, translate back: $M = T(P)\,R(\theta)\,T(-P)$. Rotating (4, 3) by 90° about (2, 3):
+
+$$M = \begin{pmatrix} 0 & -1 & 5 \\ 1 & 0 & 1 \\ 0 & 0 & 1 \end{pmatrix}, \qquad M(4, 3, 1)^\top = (2, 5, 1)$$
+
+The point 2 units to the right of the centre ends up 2 units above it.
+
+**Scaling about a fixed point** (1, 1) by (2, 3): $T(1, 1)\,S(2, 3)\,T(-1, -1)$ maps (3, 2) to **(5, 4)**.
+
+**Order matters**: for the point (1, 0), "rotate 90° then translate by (5, 0)", $T(5, 0)R(90°)$, gives (5, 1); "translate then rotate", $R(90°)T(5, 0)$, gives (0, 6).
+
+Combining many transformations into one matrix means each vertex is multiplied once; scene graphs keep a stack of such matrices for hierarchical models (a hand moves with the arm).
+
+### Window-to-viewport mapping
+
+The **window** is the region of world coordinates to display; the **viewport** is where it appears on the screen. Map by scaling and translating:
+
+$$x_v = x_{vmin} + (x_w - x_{wmin})\frac{x_{vmax} - x_{vmin}}{x_{wmax} - x_{wmin}}$$
+
+and similarly for y. With window (0, 0)–(100, 100) and viewport (0, 0)–(400, 300), the world point (30, 60) maps to **(120, 180)**. Unequal scale factors distort shapes; keep the aspect ratios equal to avoid it. (Screen y often grows downward, which adds a flip.)
+
+### Line clipping
+
+**Cohen-Sutherland**: give each endpoint a 4-bit **outcode**, top-bottom-right-left (TBRL), with a bit set if the point is beyond that window edge. For the window 0 ≤ x, y ≤ 10:
+
+| Point | Outcode |
+|---|---|
+| (5, 5) | 0000 (inside) |
+| (−3, 4) | 0001 (left) |
+| (5, −2) | 0100 (below) |
+| (12, 15) | 1010 (above and right) |
+| (−2, 12) | 1001 (above and left) |
+
+- Both codes 0000 → **trivially accept**.
+- Bitwise AND of the codes non-zero → both endpoints are outside the same edge → **trivially reject**.
+- Otherwise clip against an edge that one endpoint is outside of, replace that endpoint by the intersection, and repeat.
+
+**Liang-Barsky** uses the parametric line $x = x_0 + u\Delta x$, $y = y_0 + u\Delta y$ ($0 \le u \le 1$) and computes, for each edge, $p_k$ and $q_k$ (p = −Δx, Δx, −Δy, Δy; q = x₀ − x_min, x_max − x₀, y₀ − y_min, y_max − y₀). Where $p_k \lt 0$ the line enters (update $u_1 = \max(u_1, q_k/p_k)$); where $p_k \gt 0$ it leaves ($u_2 = \min(u_2, q_k/p_k)$); reject if $u_1 \gt u_2$. It's faster than Cohen-Sutherland because it computes intersections only once.
+
+Example: (−5, 3) to (15, 9) against 0 ≤ x, y ≤ 10: $u_1 = 0.25$, $u_2 = 0.75$, so the visible segment runs from **(0, 4.5) to (10, 7.5)**.
+
+### Polygon clipping
+
+**Sutherland-Hodgman** clips a polygon against each window edge in turn. For each edge from vertex S to vertex P:
+
+| S | P | Output |
+|---|---|---|
+| inside | inside | P |
+| inside | outside | intersection |
+| outside | inside | intersection, then P |
+| outside | outside | nothing |
+
+It works for convex clip regions; clipping a concave polygon can leave extra edges along the window boundary (**Weiler-Atherton** handles concave polygons correctly by tracing in and out of the clip region).
+
+<Callout type="interview" title="Why use homogeneous coordinates?">
+Translation isn't a linear map on (x, y), so it can't be a 2 × 2 matrix. Adding a third coordinate makes translation, rotation, scaling and (in 3-D) perspective projection all matrix multiplications, so any sequence of them collapses into one matrix that the GPU applies to every vertex.
+</Callout>
