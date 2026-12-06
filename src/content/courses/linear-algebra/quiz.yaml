@@ -139,12 +139,12 @@ questions:
       Rank ≤ number of equations < number of unknowns, so there's at least one free variable. Homogeneous systems are never inconsistent.
     difficulty: medium
     tags: [systems]
-  - q: Partial pivoting in Gaussian elimination is used to
-    options: [Find eigenvalues, Compute the determinant, Reduce the number of operations, Improve numerical stability]
+  - q: To solve Ax = b for one right-hand side, Gaussian elimination is preferred over computing A⁻¹ because
+    options: ["It also gives the eigenvalues", "It only works for symmetric matrices", "There's no difference; both form A⁻¹ internally", "It takes about a third of the operations and adds less rounding error"]
     answer: 3
     explanation: |-
-      Choosing the largest available pivot avoids dividing by tiny numbers that amplify rounding errors.
-    difficulty: easy
+      Elimination (LU) costs about $\tfrac{2}{3}n^3$ flops; forming the inverse costs about $2n^3$, and multiplying by A⁻¹ then adds more rounding error. Compute the inverse only when you actually need its entries.
+    difficulty: medium
     tags: [systems]
   - q: Which set is a subspace of ℝ³?
     options: [The first octant, The plane x + y + z = 0, The unit sphere, The plane x + y + z = 1]

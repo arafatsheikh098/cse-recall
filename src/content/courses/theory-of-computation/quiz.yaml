@@ -251,11 +251,11 @@ questions:
       The Cook–Levin theorem (1971) proved SAT NP-complete; Karp then reduced it to 21 other problems.
     difficulty: easy
     tags: [complexity]
-  - q: Which problem is in P?
-    options: [Hamiltonian cycle, 2-SAT, 3-SAT, Vertex cover]
+  - q: PRIMES (deciding whether a number n is prime) is
+    options: ["NP-complete", "In P, by the AKS algorithm (2002)", "In NP but not known to be in P", "Undecidable"]
     answer: 1
     explanation: |-
-      2-SAT is solved in linear time with an implication graph and strongly connected components. The others are NP-complete.
+      Agrawal, Kayal and Saxena gave a deterministic test polynomial in the number of digits of n. Factoring, by contrast, isn't known to be in P, and isn't believed to be NP-complete either.
     difficulty: medium
     tags: [complexity]
   - q: If a graph on 10 vertices has a vertex cover of size 4, it has an independent set of size

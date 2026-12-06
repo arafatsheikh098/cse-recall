@@ -242,11 +242,11 @@ questions:
     difficulty: easy
     tags: [graphs]
 
-  - q: Which traversal finds the shortest path (fewest edges) in an unweighted graph?
-    options: [BFS, Inorder, DFS, Topological sort]
+  - q: Which graph representation answers "is there an edge from u to v?" in O(1) time?
+    options: ["Adjacency matrix", "Adjacency list", "Edge list", "Sorted adjacency list"]
     answer: 0
     explanation: |-
-      BFS explores vertices in order of increasing distance from the source.
+      An adjacency matrix stores every possible edge, so the check is one array lookup, at the cost of $O(V^2)$ space. Adjacency lists take $O(V + E)$ space but need O(deg u) to scan, or O(log deg u) if sorted; an edge list needs O(E).
     difficulty: easy
     tags: [graphs]
 

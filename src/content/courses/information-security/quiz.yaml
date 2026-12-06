@@ -265,11 +265,11 @@ questions:
       Exactly 50.7 %. There are 253 pairs, each with a 1/365 chance of matching, which is why repeats come so soon; 70 people give 99.9 %.
     difficulty: easy
     tags: [hashing]
-  - q: Why is MAC = SHA-256(key ‖ message) insecure?
-    options: ["SHA-256 has known collisions", "SHA-256 is too slow", "Length extension lets an attacker compute a valid tag for an extended message", "The key is revealed in the output"]
+  - q: Why must a server compare MAC tags in constant time?
+    options: ["It prevents length-extension attacks", "Constant-time comparison is faster", "An early-exit comparison leaks how many leading bytes matched, so an attacker can forge a tag byte by byte", "It hides the length of the key"]
     answer: 2
     explanation: |-
-      Merkle-Damgård hashes expose their internal state as the digest, so the attacker continues hashing from it. HMAC's nested construction avoids this.
+      A normal byte-by-byte compare returns as soon as a byte differs, so response time reveals the length of the matching prefix. Guessing one byte at a time then needs about 256 tries per byte instead of 2^256 overall. Use a constant-time compare such as hmac.compare_digest.
     difficulty: hard
     tags: [hashing]
   - q: Which provides non-repudiation?
