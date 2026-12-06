@@ -1,0 +1,136 @@
+---
+---
+
+## Basics
+
+- **CIA**: confidentiality (read) · integrity (modify, detectably) · availability (service when needed) · plus authenticity, non-repudiation (signatures only), accountability
+- Integrity alone suffices for public data that must not be forged: software updates, DNSSEC answers, published results, firmware
+- Identification → **authentication** (who are you; 401) → **authorization** (what may you do; 403) → accounting (logs)
+- Factors: know · have · are. Two passwords = one factor
+- Vulnerability (weakness) · threat (potential harm) · exploit (technique) · attack (attempt) · risk = likelihood × impact · control (preventive, detective, corrective, deterrent; technical, administrative, physical)
+- Malware: virus (needs host + user) · worm (self-spreads) · trojan (disguised) · ransomware · rootkit (hides) · botnet · logic bomb
+- Breaches: Morris worm 1988 (overflow, defaults) · Heartbleed 2014 (OOB read) · Mirai 2016 (default passwords, DDoS on Dyn) · Equifax 2017 (unpatched Struts) · WannaCry 2017 (SMB, EternalBlue) · SolarWinds 2020 (supply chain) · Log4Shell 2021
+
+## Design principles (Saltzer and Schroeder)
+
+| Principle | One line |
+|---|---|
+| Economy of mechanism | Small, simple, verifiable |
+| Fail-safe defaults | Default deny; fail closed |
+| Complete mediation | Check every access, every time |
+| Open design | No security by obscurity (Kerckhoffs) |
+| Separation of privilege | Two keys / conditions (MFA, two-person rule) |
+| Least privilege | Minimum rights, minimum time |
+| Least common mechanism | Share as little as possible between users |
+| Psychological acceptability | Easy to use correctly or users bypass it |
+
+- Plus: work factor, compromise recording, defence in depth, minimize attack surface, separation of duties, zero trust
+- Reference monitor: always invoked, tamper-proof, verifiable · keep the TCB small
+
+## Risk
+
+- SLE = AV × EF · ALE = SLE × ARO · control value = ALE before − ALE after − annual cost
+- 200,000 × 0.25 = SLE 50,000; × ARO 0.5 = ALE 25,000; control 10,000/yr cutting ARO to 0.1 → value 10,000/yr
+- Treat: mitigate · transfer (insurance) · avoid · accept (residual risk, documented)
+- STRIDE: Spoofing (authN) · Tampering (integrity) · Repudiation · Info disclosure (confidentiality) · DoS (availability) · Elevation of privilege (authZ)
+- Misuse case: misactor's goal; **threatens** a use case; security use case **mitigates** it
+- Fault tree (independent): AND $= \prod p_i$ · OR $= 1 - \prod(1 - p_i) \approx \sum p_i$ · minimal cut sets; single-event cut set = single point of failure
+- Example: A 0.01 OR (B 0.1 AND C 0.05) → 1 − 0.99 × 0.995 = **0.01495**
+
+## Law and forensics
+
+- **HIPAA** (US health, PHI): Privacy Rule (minimum necessary) · Security Rule (administrative, physical, technical safeguards) · breach notification within 60 days · business associates
+- **GDPR** (replaced EU Directive 95/46/EC, 25 May 2018): lawful basis · purpose limitation · minimization · storage limitation · rights (access, erasure, portability) · by design and default · breach report in **72 h** · fines up to 4 % turnover or 20 M euros · extraterritorial
+- IP: copyright (code; DMCA anti-circumvention) · patent (RSA until 2000) · trade secret · trademark
+- Export: crypto was a munition; 40-bit export limit → FREAK/Logjam (2015) · Wassenaar · now mostly notification for mass-market/open source
+- Forensics: chain of custody · write blocker · hash image · order of volatility (registers, RAM, ..., disk, archives) · challenges: encryption, cloud and jurisdiction, volume, anti-forensics, SSD TRIM, attribution
+
+## Access control
+
+- Matrix: rows subjects, columns objects · ACL = column (who can access this object; easy revocation) · capability = row (what can this subject access; easy delegation)
+- DAC: owner decides; Trojan horse problem · MAC: central labels and clearances · RBAC: permissions on roles; separation of duty · ABAC: attribute rules
+- **BLP** (confidentiality): simple security = **no read up** · \*-property = **no write down** · tranquility · weak on integrity, covert channels
+- **Biba** (integrity): **no read down**, **no write up**
+- Clark-Wilson: well-formed transactions + separation of duty · Chinese Wall: conflict-of-interest classes, history-dependent
+- Unix `chmod 640` = `rw-r-----`
+
+## Vulnerabilities
+
+- Buffer overflow (overwrite return address) · OOB read · use-after-free · integer overflow · format string · injection · TOCTOU · IDOR · deserialization · insecure defaults
+- Mitigations: canaries · NX/DEP (bypass: ROP) · ASLR (bypass: leaks) · CFI · memory-safe languages (~70 % of severe bugs are memory-safety)
+- Fuzzing finds crashes, memory errors (with ASan), hangs, parser bugs; misses logic and authZ flaws
+- Code review: authZ logic, trust boundaries, crypto misuse · SAST · DAST · SCA · pen testing
+- Patching is hard: embedded/IoT, uptime, recertification, unknown inventory (SBOM), patch diffing
+- Disclosure: full vs coordinated (90 days typical) · bug bounty · CVE id · CVSS 0–10 · zero-day
+
+## Crypto essentials
+
+| | Hash (0 keys) | Symmetric (1 key) | Public-key (2 keys) |
+|---|---|---|---|
+| Examples | SHA-256, SHA-3 | AES, ChaCha20 | RSA, ECDH, Ed25519 |
+| Gives | Fingerprint | Confidentiality (+ MAC/AEAD) | Key exchange, signatures |
+| Problem | | Key distribution: $n(n-1)/2$ keys | Authentic public keys: PKI |
+
+- Kerckhoffs: all secrecy in the key; algorithms public · attack models COA → KPA → CPA → CCA (each gives the attacker more) · deterministic encryption isn't CPA-secure
+- Brute force $2^k$ (average $2^{k-1}$) · 56-bit at $10^{12}$/s: 20 h · 128-bit at $10^{18}$/s: $1.1 \times 10^{13}$ years
+- Equivalent strength: 112 ~ RSA 2048 ~ ECC 224 · **128 ~ RSA 3072 ~ ECC 256** · 256 ~ RSA 15360
+- 64-bit block: birthday after $2^{32}$ blocks = 32 GiB (Sweet32) · AES 128-bit block
+- Quantum: Grover halves symmetric bits (use AES-256); Shor breaks RSA/ECC → ML-KEM, ML-DSA (2024)
+- Hybrid: public-key agrees a session key, AEAD encrypts the data · CSPRNG for keys, IVs, salts
+
+## Block modes
+
+| Mode | Formula | Parallel enc/dec | Notes |
+|---|---|---|---|
+| ECB | $C_i = E(P_i)$ | ✓/✓ | Equal blocks leak (penguin): never |
+| CBC | $C_i = E(P_i \oplus C_{i-1})$ | ✗/✓ | Random IV; padding oracle; flip $C_i$ → garble $P_i$, flip $P_{i+1}$ |
+| CFB | $C_i = P_i \oplus E(C_{i-1})$ | ✗/✓ | Self-synchronizing stream; no padding |
+| OFB | $O_i = E(O_{i-1})$ | ✗/✗ | Keystream; no error spread |
+| CTR | $C_i = P_i \oplus E(N \parallel i)$ | ✓/✓ | Random access; **nonce reuse** → $C_1 \oplus C_2 = P_1 \oplus P_2$; malleable |
+| GCM | CTR + GHASH tag | ✓/✓ | **AEAD**; nonce reuse forges tags |
+
+## Hashes and MACs
+
+- Preimage $2^n$ · second preimage $2^n$ · **collision $2^{n/2}$** · 50 % at $1.1774\sqrt N$ · 23 people → 50.7 %
+- Hash = 2 × key length: SHA-256 for 128-bit security · MD5 128 (broken) · SHA-1 160 (broken 2017) · SHA-2 256/384/512 · SHA-3
+- Uses: fingerprints (downloads, Git, cert fingerprints), hash-then-sign, commitments, KDFs · a bare hash doesn't stop an active attacker
+- MAC: shared key, integrity + authenticity, **no non-repudiation** · HMAC $= h((K \oplus \text{opad}) \parallel h((K \oplus \text{ipad}) \parallel m))$ · not $h(K \parallel m)$ (length extension) · constant-time compare
+- **Encrypt-then-MAC** ✓ · MAC-then-encrypt (padding oracles) · encrypt-and-MAC (leaks) · best: AEAD
+
+## Passwords and authentication
+
+- Store **Argon2id** (19 MiB, t = 2) / scrypt / bcrypt (cost ≥ 10, 72-byte limit) / PBKDF2-SHA256 600k · unique random salt (not secret) · optional pepper in HSM
+- Entropy $= L\log_2 A$: 8 lowercase 37.6 bits · 8 of 95 52.6 bits · 6 Diceware words 77.5 bits
+- NIST 800-63B: length (15+ single-factor), allow 64+ and paste, no composition rules, no forced rotation, block breached passwords, rate-limit
+- Attacks: online guessing, spraying, credential stuffing, offline cracking, phishing, weak recovery
+- MFA: SMS (SIM swap) ⟶ TOTP (HMAC of 30 s time step) ⟶ push (fatigue) ⟶ **FIDO2/passkeys** (origin-bound, phishing-resistant)
+- OAuth 2.0 = authorization · OIDC = authentication · JWT: verify alg and signature, expiry
+
+## TLS and PKI
+
+- Goals: confidentiality (AEAD) · integrity · server authentication (cert + CertificateVerify signature) · key agreement (ECDHE) · forward secrecy
+- 1.3: ClientHello (key_share) → ServerHello (key_share) → encrypted Certificate, CertificateVerify, Finished → client Finished · 1-RTT · 0-RTT replayable
+- Removed in 1.3: RSA key transport, static DH, CBC, RC4, SHA-1, compression, renegotiation
+- Chain: leaf → intermediate → root in trust store · check signatures, dates, SAN hostname, revocation (CRL, OCSP, short-lived certs) · Certificate Transparency
+- **PFS**: stealing the long-term key doesn't decrypt past sessions (ephemeral DH keys deleted) · RSA key transport has no PFS
+- HSTS stops SSL stripping · never disable cert verification
+
+## Network
+
+- Firewall types: packet filter (stateless) · stateful · application proxy · NGFW · WAF · host-based · rules first-match, end with default deny
+- Topologies: screening router · dual-homed host · screened host (bastion) · **screened subnet / DMZ** · micro-segmentation
+- Limits: allowed ports (SQLi on 443), encrypted traffic, insiders, phishing, bypass paths, misconfiguration
+- IDS (alert) vs IPS (block) · signature vs anomaly · NIDS vs HIDS
+- DoS: SYN flood (SYN cookies) · amplification via DNS/NTP/memcached (BCP 38, scrubbing) · application layer (rate limits) · DDoS botnets
+
+## Web
+
+- URL: `scheme://userinfo@host:port/path?query#fragment` · origin = scheme + host + port · fragment never sent · no secrets in URLs
+- GET must be safe · 401 vs 403 · everything in the request is attacker-controlled
+- Basic = base64 (TLS only) · **Digest**: $HA1 = H(u:realm:pw)$, $HA2 = H(method:uri)$, resp $= H(HA1:nonce:nc:cnonce:qop:HA2)$; HA1 password-equivalent, MD5, offline dictionary, downgrade
+- Cookie: **Secure**, **HttpOnly**, **SameSite** (Lax/Strict), no Expires = session cookie, avoid Domain, `__Host-` prefix
+- Sessions: 128-bit random ID, regenerate at login (fixation), idle + absolute timeout, server-side logout, **re-authenticate for key operations**
+- **SQLi**: `' OR '1'='1`, `admin' --`, UNION, blind · fix: parameterized queries, allowlists, least privilege
+- **XSS**: stored, reflected, DOM · fix: contextual output encoding, auto-escaping templates, CSP nonces, HttpOnly
+- **CSRF**: forged cross-site request with victim's cookies · fix: SameSite, anti-CSRF token, Origin/Sec-Fetch-Site, no state change on GET
+- OWASP 2021: access control · crypto failures · injection · insecure design · misconfiguration · outdated components · authN failures · integrity failures · logging failures · SSRF
