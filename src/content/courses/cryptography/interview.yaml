@@ -1,0 +1,138 @@
+questions:
+  - q: Symmetric vs asymmetric cryptography. Why do real systems use both?
+    a: |-
+      **Symmetric** ciphers (AES, ChaCha20) use one shared key for encryption and decryption. They're fast (gigabytes per second with hardware support) and need short keys (128 to 256 bits), but the two parties must already share the key, and n users need n(n − 1)/2 keys.
+
+      **Asymmetric** (public-key) schemes (RSA, Diffie-Hellman, ECC) use a public key to encrypt or verify and a private key to decrypt or sign. They solve key distribution and give digital signatures, but are around 1000× slower and need much larger keys (2048 to 3072-bit RSA, 256-bit ECC).
+
+      So protocols are **hybrid**: public-key methods authenticate the parties and agree on (or wrap) a random symmetric session key, and AEAD encryption with that key protects the data. TLS, SSH, PGP, IPsec and Signal all work this way.
+    followUp: |-
+      How do you know a public key really belongs to the server? (Certificates: a CA signs the binding between name and key; the client checks the chain up to a trusted root, the validity dates, the hostname and revocation status.)
+    tags: [keys, rsa]
+
+  - q: Walk me through RSA. Why is it secure, and why is "textbook RSA" dangerous?
+    a: |-
+      Pick primes p, q; n = pq; φ(n) = (p − 1)(q − 1); public e (usually 65537) coprime to φ; private $d = e^{-1} \bmod \varphi(n)$ by extended Euclid. Encrypt $c = m^e \bmod n$, decrypt $m = c^d \bmod n$; it works because $ed = 1 + k\varphi(n)$ and Euler's theorem. Example: p = 61, q = 53 gives n = 3233, φ = 3120, d = 2753, and 65 encrypts to 2790.
+
+      Security rests on the difficulty of computing e-th roots mod n without the factorization; knowing φ(n) or d lets you factor n. The best factoring algorithm (number field sieve) is subexponential, so 2048-bit moduli are the minimum.
+
+      Textbook RSA is deterministic (equal messages give equal ciphertexts, small message spaces can be guessed), malleable ($c_1c_2$ decrypts to $m_1m_2$), and weak with small e (cube roots, Håstad's broadcast attack). Real RSA uses **OAEP** for encryption and **PSS** for signatures, constant-time code, and CRT for speed.
+    followUp: |-
+      What's the Bleichenbacher attack? (A server that reveals whether PKCS#1 v1.5 padding is valid acts as a decryption oracle; about a million adaptive queries decrypt a ciphertext. It's why TLS 1.3 removed RSA key transport.)
+    tags: [rsa]
+
+  - q: Explain Diffie-Hellman. What are its weaknesses and how are they fixed?
+    a: |-
+      Public prime p and generator g. Alice sends $g^a$, Bob sends $g^b$; both compute $g^{ab} \bmod p$. With p = 23, g = 5, a = 6, b = 15 the values are 8 and 19 and the key is 2. An eavesdropper must solve the computational Diffie-Hellman problem, believed as hard as the discrete log in good groups.
+
+      Weaknesses:
+      - **No authentication**: a man in the middle runs one exchange with each side. Fix: sign the DH values with certified long-term keys (station-to-station, TLS 1.3, IKEv2) or use a PAKE.
+      - **Weak parameters**: small or smooth-order groups (Pohlig-Hellman), small-subgroup attacks, export-grade 512-bit groups (Logjam). Fix: 2048-bit+ safe-prime groups or elliptic curves (X25519), and validate received values.
+
+      Fresh (ephemeral) DH keys per session give **forward secrecy**: stealing the server's long-term key later doesn't decrypt recorded traffic.
+    followUp: |-
+      Why is ECDH preferred over finite-field DH? (Only generic square-root attacks apply to good curves, so 256-bit keys give 128-bit security; it's faster and has smaller messages than 3072-bit DH.)
+    tags: [keys, dlog]
+
+  - q: What properties should a cryptographic hash function have, and what is the birthday attack?
+    a: |-
+      - **Preimage resistance**: given y, infeasible to find x with h(x) = y.
+      - **Second-preimage resistance**: given x, infeasible to find another x′ with the same hash.
+      - **Collision resistance**: infeasible to find any pair with the same hash.
+
+      For an n-bit hash the generic costs are $2^n$, $2^n$ and $2^{n/2}$. The last comes from the **birthday paradox**: among k random values from N, a collision becomes likely around $1.1774\sqrt N$ (23 people for birthdays; about $2^{32}$ hashes for a 64-bit digest). So 128-bit security needs a 256-bit hash.
+
+      Signatures rely on collision resistance: if h(m) = h(m′), a signature on m is one on m′ (Yuval's attack prepares many variants of a good and a bad contract). MD5 and SHA-1 have practical collisions; use SHA-256, SHA-3 or BLAKE2.
+    followUp: |-
+      Why can't you use SHA-256(key ‖ message) as a MAC? (Merkle-Damgård length extension: from the tag and the message length an attacker can compute the tag of the message with extra data appended. Use HMAC, KMAC or a SHA-3-based MAC.)
+    tags: [hash]
+
+  - q: When would you use encryption, a hash, a MAC and a digital signature?
+    a: |-
+      - **Encryption** gives confidentiality only. Without integrity an attacker can still modify ciphertexts (bit-flipping in CTR, padding oracles in CBC).
+      - **Hash**: a public fingerprint with no key. Integrity only if the hash itself comes over a trusted channel (a download checksum on an HTTPS page); used inside signatures, MACs and password hashing.
+      - **MAC** (HMAC, GMAC, Poly1305): integrity and authenticity between parties that share a key. Fast, but either party could have produced the tag, so no non-repudiation.
+      - **Digital signature** (ECDSA, Ed25519, RSA-PSS): integrity and authenticity verifiable by anyone with the public key, with non-repudiation. Used for certificates, software updates, documents, blockchain transactions.
+
+      In practice data in transit uses **AEAD** (encryption plus MAC in one, like AES-GCM), and signatures authenticate the key exchange and long-lived artifacts.
+    followUp: |-
+      Encrypt-then-MAC, MAC-then-encrypt or encrypt-and-MAC? (Encrypt-then-MAC: verify the tag on the ciphertext before decrypting anything, which blocks padding oracles. SSL's MAC-then-encrypt led to Lucky13 and POODLE.)
+    tags: [hash, signatures]
+
+  - q: Explain block cipher modes. Which would you use and what can go wrong?
+    a: |-
+      A block cipher alone encrypts one 128-bit block; a mode handles longer messages.
+      - **ECB** encrypts blocks independently: equal blocks give equal ciphertext, leaking patterns. Never use it for data.
+      - **CBC** XORs each block with the previous ciphertext, starting from a random, unpredictable IV. Sequential, needs padding, and leaks through padding oracles if errors are distinguishable.
+      - **CTR** encrypts a counter to make a keystream. Parallel and random-access, but a repeated (key, nonce) pair is a two-time pad.
+      - **GCM** is CTR plus a polynomial MAC: **authenticated encryption**. It's the default in TLS, along with ChaCha20-Poly1305.
+
+      I'd use AES-GCM (or ChaCha20-Poly1305) through a high-level library, with a unique 96-bit nonce per message (a counter or random with key rotation well before $2^{32}$ messages). Nonce reuse in GCM is catastrophic: it reveals the XOR of plaintexts and the authentication key, allowing forgeries.
+    followUp: |-
+      How would you encrypt a database column so equal values aren't visible but you can still look rows up? (Randomized AEAD for the value plus a separate keyed HMAC of the value as a searchable blind index, accepting that the index reveals equality.)
+    tags: [block]
+
+  - q: Tell me the story from DES to AES. What did each teach us?
+    a: |-
+      **DES** (1977): a 16-round Feistel cipher on 64-bit blocks with eight 6-to-4-bit S-boxes. The Feistel structure means decryption reuses the same circuit with reversed keys. Its S-boxes were secretly designed against **differential cryptanalysis** (published by Biham and Shamir in 1990: about $2^{47}$ chosen plaintexts for full DES), and it resists linear cryptanalysis only moderately ($2^{43}$ known plaintexts). Its real failure was the **56-bit key**: the EFF's machine brute-forced it in under three days in 1998.
+
+      **Double DES** gains almost nothing (meet-in-the-middle, about $2^{57}$ work); **3DES** gives about 112-bit security but is slow and its 64-bit block causes birthday collisions after about $2^{32}$ blocks (Sweet32).
+
+      **AES** (2001) came from an open competition: a substitution-permutation network on 128-bit blocks with 128/192/256-bit keys and 10/12/14 rounds of SubBytes, ShiftRows, MixColumns and AddRoundKey. Lessons: keys and blocks must be large, designs should be public and analysed openly (Kerckhoffs), and today the risk is implementations (side channels), not the cipher.
+    followUp: |-
+      Why does 3DES use encrypt-decrypt-encrypt rather than three encryptions? (With all three keys equal, EDE reduces to single DES, so new hardware could talk to old single-DES systems.)
+    tags: [block]
+
+  - q: What is perfect secrecy? Is the one-time pad practical?
+    a: |-
+      A scheme is perfectly secret if the ciphertext reveals nothing about the plaintext, $P(x \mid y) = P(x)$, even to an attacker with unlimited computing power. Shannon proved it requires at least as many keys as plaintexts. The one-time pad (XOR with a truly random key as long as the message, used once) achieves it.
+
+      It's rarely practical: the key is as long as all the data, must be generated with true randomness, shared securely in advance and destroyed after use. Reuse is fatal ($c_1 \oplus c_2 = m_1 \oplus m_2$, as the Venona project showed), and it provides no integrity: flipping a ciphertext bit flips the plaintext bit.
+
+      Modern systems accept **computational** security instead: a short key expanded by a stream cipher or block cipher in counter mode, plus a MAC. Shannon's ideas still guide design: confusion and diffusion, and unicity distance (about 25 letters for a substitution cipher) showing how little redundant text it takes to pin down a key.
+    followUp: |-
+      Is quantum key distribution the same thing? (QKD distributes the pad's key with eavesdropping detection based on physics, but it needs special hardware, an authenticated classical channel and point-to-point links, so it's niche.)
+    tags: [shannon]
+
+  - q: How do DSA and ECDSA signatures work, and what's the classic implementation mistake?
+    a: |-
+      DSA works in a subgroup of prime order q of $\mathbb{Z}_p^*$ with generator α; private key a, public $\beta = \alpha^a \bmod p$. To sign hash H with a fresh random k: $\gamma = (\alpha^k \bmod p) \bmod q$ and $\delta = (H + a\gamma)k^{-1} \bmod q$. To verify: $w = \delta^{-1}$, $e_1 = Hw$, $e_2 = \gamma w$, and check $(\alpha^{e_1}\beta^{e_2} \bmod p) \bmod q = \gamma$. ECDSA is the same with elliptic-curve points (γ is the x-coordinate of kG).
+
+      The classic mistake is the **nonce k**. If it's reused, two signatures give $k = (H_1 - H_2)(\delta_1 - \delta_2)^{-1} \bmod q$ and then $a = (\delta k - H)\gamma^{-1}$: Sony's PS3 used a constant k and lost its key. Even a few biased bits of k across many signatures leak the key through lattice attacks. Fixes: deterministic k (RFC 6979) or Ed25519, which derives the nonce from the key and message.
+    followUp: |-
+      How is an ElGamal signature different? (It works mod p with δ computed mod p − 1, k must be coprime to p − 1, and signatures are twice as long; DSA shrinks them by working in the order-q subgroup.)
+    tags: [signatures]
+
+  - q: How does Kerberos authenticate a user to a service?
+    a: |-
+      Kerberos uses a trusted Key Distribution Center with two parts and only symmetric cryptography:
+      1. The client asks the **Authentication Server** for a ticket-granting ticket. The AS replies with a session key encrypted under a key derived from the user's password, plus the **TGT** (containing the same session key) encrypted under the TGS's key.
+      2. To use a service, the client sends the TGT and an **authenticator** (its name and a timestamp encrypted with the session key) to the **Ticket-Granting Server**, which returns a service ticket and a new session key.
+      3. The client presents the service ticket and a fresh authenticator to the service, which can optionally prove itself back (mutual authentication).
+
+      The password is used once per login; tickets expire (typically 10 hours); timestamps and replay caches stop replays, which is why clocks must be synchronized (5-minute default skew). It's the design response to the Needham-Schroeder replay flaw (Denning-Sacco).
+    followUp: |-
+      What attacks target Kerberos in Active Directory? (Kerberoasting: request service tickets and brute-force service-account passwords offline; AS-REP roasting for accounts without pre-authentication; golden tickets forged with a stolen KRBTGT key; pass-the-ticket.)
+    tags: [keys]
+
+  - q: Which cryptographic primitives does a TLS 1.3 connection use, and for what?
+    a: |-
+      - **Key exchange**: ephemeral ECDHE (usually X25519), so every connection has forward secrecy. Increasingly a hybrid with the post-quantum ML-KEM.
+      - **Authentication**: the server's certificate chain (signatures by CAs) and a CertificateVerify signature (ECDSA, Ed25519 or RSA-PSS) over the handshake transcript, proving it holds the private key and binding the DH values.
+      - **Key derivation**: HKDF (built on HMAC-SHA-256 or SHA-384) derives handshake and traffic keys from the DH secret and transcript hash.
+      - **Record protection**: AEAD (AES-128-GCM, AES-256-GCM or ChaCha20-Poly1305) with per-record nonces from a sequence number.
+      - **Handshake integrity**: Finished messages are MACs over the transcript, so downgrades are detected.
+
+      TLS 1.3 removed RSA key transport, static DH, CBC, RC4, compression, renegotiation and SHA-1 signatures, each because of a real attack.
+    followUp: |-
+      What does 0-RTT resumption cost? (Early data can be replayed by an attacker, so it should only carry idempotent requests; it also lacks forward secrecy with respect to the resumption key.)
+    tags: [network]
+
+  - q: Why is ECC replacing RSA, and what does quantum computing change?
+    a: |-
+      Factoring and finite-field discrete logs have subexponential attacks (number field sieve, index calculus), so RSA and DH keys must grow fast: 3072 bits for 128-bit security. On well-chosen elliptic curves only generic $O(\sqrt n)$ attacks are known, so 256-bit keys suffice. ECC gives smaller keys and signatures, faster key generation and cheaper handshakes; Ed25519 and X25519 are also easier to implement safely.
+
+      A large quantum computer running **Shor's algorithm** would break RSA, DH and ECC completely in polynomial time. **Grover's algorithm** only square-roots symmetric search, so AES-256 and SHA-256 stay safe with doubled margins. Because of "harvest now, decrypt later", migration has already started: NIST standardized **ML-KEM** (Kyber, lattice-based key encapsulation), **ML-DSA** (Dilithium) and **SLH-DSA** (SPHINCS+, hash-based) in 2024, and browsers deploy hybrid X25519 + ML-KEM key exchange.
+    followUp: |-
+      Why hybrid rather than switching straight to post-quantum algorithms? (The new schemes are young; combining them with classical ECDH means an attacker must break both, so a flaw in either alone doesn't expose traffic.)
+    tags: [dlog, rsa]
