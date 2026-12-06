@@ -1,0 +1,137 @@
+questions:
+  - q: What is a language model, and how is it evaluated?
+    a: |-
+      A language model assigns a probability to a sequence of words, usually by predicting each word from the ones before it: $P(w_1 \dots w_n) = \prod P(w_i \mid w_{<i})$. N-gram models approximate the history with the last n − 1 words and estimate probabilities by counting (with smoothing); neural models (RNNs, transformers) condition on long contexts and share statistics between similar words.
+
+      **Intrinsic** evaluation uses **perplexity** on held-out text, $P(W)^{-1/N}$: the effective number of equally likely choices per word; lower is better, and it's only comparable with the same vocabulary and tokenization. **Extrinsic** evaluation measures the downstream task (speech recognition word error rate, translation quality, accuracy on benchmarks).
+
+      Uses: speech recognition, spelling correction, autocomplete, machine translation, and, at scale, text generation (LLMs are next-token language models).
+    followUp: |-
+      Why must n-gram models be smoothed? (Unseen n-grams get probability zero, which zeroes whole sentences; smoothing, backoff and Kneser-Ney redistribute probability to unseen events.)
+    tags: [lm]
+
+  - q: Explain the Viterbi algorithm. Where else is it used?
+    a: |-
+      Given an HMM (initial, transition and emission probabilities) and an observation sequence, Viterbi finds the **most likely hidden state sequence** by dynamic programming. Fill a trellis left to right: each cell stores the best probability of any path ending in that state at that time, $v_t(j) = \max_i v_{t-1}(i) a_{ij} b_j(o_t)$, plus a backpointer to the best predecessor. At the end, take the best final state and follow the backpointers. Time $O(N^2T)$ instead of $N^T$ for enumeration. Use log probabilities to avoid underflow.
+
+      It's used in POS tagging, named-entity recognition with HMMs or CRFs, speech recognition (decoding phone and word sequences), convolutional-code decoding in mobile phones and Wi-Fi, gene finding in bioinformatics, and handwriting recognition.
+    followUp: |-
+      How is it different from the forward algorithm? (Forward sums over predecessors to get the total probability of the observations; Viterbi takes the max and keeps backpointers to get the single best path.)
+    tags: [tagging]
+
+  - q: HMMs vs CRFs vs neural models for sequence labelling.
+    a: |-
+      - **HMM**: generative, models P(words, tags) with transition and emission probabilities. Simple, trains by counting, works with little data, but each word depends only on its tag, so it can't use rich overlapping features (suffixes, capitalization, neighbouring words) without breaking its assumptions.
+      - **CRF**: discriminative, models P(tags | words) over the whole sequence with arbitrary features of the input, trained by maximizing conditional likelihood; decoding still uses Viterbi. Better accuracy for NER and tagging; no label bias (unlike MEMMs).
+      - **Neural** (BiLSTM-CRF, fine-tuned transformers): learn features automatically from word and character representations, often with a CRF layer on top to enforce consistent tag sequences (no I-PER after O). State of the art, needing more data and compute.
+    followUp: |-
+      Why keep a CRF layer on top of a neural tagger? (It models dependencies between neighbouring labels, so the output respects constraints like BIO consistency, instead of predicting each tag independently.)
+    tags: [tagging]
+
+  - q: How does a parser deal with ambiguity? Explain PCFGs and CKY.
+    a: |-
+      Natural-language sentences routinely have many parses (PP attachment, coordination), sometimes exponentially many. **CKY** (for grammars in Chomsky normal form) uses dynamic programming over spans: cell [i, j] holds all categories that can cover words i to j, built from pairs of smaller adjacent cells, in $O(n^3)$, representing all parses compactly.
+
+      A **PCFG** assigns each rule a probability (estimated from a treebank by counting), so a tree's probability is the product of its rules. **Probabilistic CKY** keeps, per cell and category, only the best probability and a backpointer, yielding the most likely parse. Plain PCFGs ignore words and context, so lexicalized PCFGs (head words) and parent annotation improve accuracy; modern neural parsers score spans or dependency arcs with contextual embeddings.
+    followUp: |-
+      How are parsers evaluated? (PARSEVAL labelled precision, recall and F1 on constituents for constituency parsers; unlabelled and labelled attachment scores for dependency parsers.)
+    tags: [syntax, pcfg]
+
+  - q: What are word embeddings, and how are they learned?
+    a: |-
+      Dense vectors (typically 100–1,000 dimensions) representing words so that similar words are close. They rest on the **distributional hypothesis**: words in similar contexts have similar meanings.
+
+      - **Count-based**: build a word-context co-occurrence matrix, reweight with PPMI or TF-IDF, reduce dimensions with SVD (LSA).
+      - **Prediction-based**: **word2vec** skip-gram with negative sampling trains a classifier to distinguish real (word, context) pairs from random ones; CBOW predicts a word from its context; **GloVe** factorizes global co-occurrence counts; **fastText** adds character n-grams for rare and unseen words.
+      - **Contextual**: ELMo and BERT produce a vector per occurrence, separating senses.
+
+      They capture analogies (king − man + woman ≈ queen), transfer to downstream tasks, and also absorb social biases from the training text.
+    followUp: |-
+      Why are antonyms often close in embedding space? (They appear in very similar contexts: "the water is hot/cold", so distributional methods see them as related, not opposite.)
+    tags: [semantics]
+
+  - q: How did machine translation evolve from rules to transformers?
+    a: |-
+      - **Rule-based** (1950s–90s): dictionaries plus hand-written analysis, transfer and generation rules (the Vauquois triangle). Predictable but expensive to build and brittle.
+      - **Statistical** (1990s–2015): learn from parallel corpora. Noisy channel $\arg\max P(f|e)P(e)$, IBM alignment models trained by EM, then phrase-based systems with a language model and a reordering model. Better coverage, but weak on long-range reordering and morphology.
+      - **Neural** (2014+): encoder-decoder RNNs; **attention** let the decoder look at all source positions (soft alignment); the **transformer** (2017) replaced recurrence with self-attention, enabling parallel training and much better quality. Subword vocabularies, back-translation and multilingual models helped low-resource languages.
+      - Large language models now translate as one of many skills.
+
+      Evaluation moved from human judgement to BLEU, then to chrF and learned metrics like COMET, with human evaluation still the reference.
+    followUp: |-
+      What's a weakness of BLEU? (It counts exact n-gram overlap, so valid paraphrases score low, and it's unreliable for single sentences; it doesn't check meaning or fluency directly.)
+    tags: [mt]
+
+  - q: Explain attention and the transformer at a high level.
+    a: |-
+      **Attention** lets a model compute a representation of one position as a weighted average of other positions, with weights from how relevant they are. In **scaled dot-product attention**, each position has a query, key and value vector; weights are $\text{softmax}(QK^\top/\sqrt{d_k})$ and the output is the weighted sum of values. **Self-attention** applies this within one sequence, so every word can directly use information from every other word.
+
+      A **transformer** layer stacks multi-head self-attention (several attention patterns in parallel) and a feed-forward network, with residual connections and layer normalization; **positional encodings** supply word order. Encoders (BERT) read the whole input bidirectionally; decoders (GPT) attend only to earlier tokens and generate left to right; encoder-decoders (the original, T5) do translation and similar tasks.
+
+      Advantages over RNNs: parallel computation across positions, short paths between distant words, and excellent scaling with data and compute. Cost: attention is quadratic in sequence length.
+    followUp: |-
+      Why divide by √dₖ? (Dot products of high-dimensional vectors grow large, pushing softmax into regions with tiny gradients; scaling keeps them in a reasonable range.)
+    tags: [mt]
+
+  - q: How would you build a sentiment classifier for product reviews?
+    a: |-
+      1. **Data**: collect labelled reviews (star ratings as weak labels), split by product or time to avoid leakage, check class balance.
+      2. **Baseline**: TF-IDF of words and bigrams (bigrams capture "not good") with logistic regression or naive Bayes. Fast and surprisingly strong.
+      3. **Stronger model**: fine-tune a pre-trained transformer (BERT; a multilingual or Bangla model like BanglaBERT for Bengali reviews), which handles negation, context and sarcasm better.
+      4. **Evaluate** with precision, recall and F1 per class (not just accuracy), plus error analysis on negation, sarcasm, comparisons and mixed-sentiment reviews.
+      5. **Aspect-based** sentiment if the business needs to know *what* is good or bad (battery vs screen).
+      6. Monitor drift as product names and slang change.
+    followUp: |-
+      Why can't you just remove stop words for sentiment? (Words like "not", "no" and "but" are stop words in many lists, and removing them flips or loses sentiment.)
+    tags: [semantics]
+
+  - q: What is a topic model, and when would you use LDA?
+    a: |-
+      A topic model discovers themes in a document collection without labels. **LDA** assumes each document is a mixture of topics and each topic a distribution over words; inference (Gibbs sampling or variational methods) recovers the topics (lists of words like "match, team, goal, season") and each document's topic proportions.
+
+      Use it to explore large archives (news, research papers, support tickets, survey responses), summarize what a corpus is about, track topic trends over time, or create features for classifiers. Choose the number of topics with coherence scores and human inspection.
+
+      Limits: bag of words (no word order), topics can be incoherent or mix themes, results vary across runs. Modern alternatives cluster sentence embeddings (BERTopic), which captures meaning better.
+    followUp: |-
+      What do the α and β priors control? (α: how many topics a document uses, small means few; β: how many words a topic uses, small means focused topics.)
+    tags: [topics]
+
+  - q: Stemming, lemmatization and tokenization choices. How do they affect a model?
+    a: |-
+      Preprocessing decides what the model sees as the same token:
+      - **Lowercasing and stemming** merge variants (run, runs, running), reducing sparsity: useful for search and small-data classical models, but they lose information (US vs us; "studi" isn't a word) and can conflate unrelated words.
+      - **Lemmatization** maps to dictionary forms using part of speech: more accurate, slower.
+      - **Stop-word removal** helps topic models and retrieval, hurts sentiment and question answering.
+      - **Subword tokenization** (BPE, WordPiece, SentencePiece) is standard for neural models: no out-of-vocabulary words, handles rich morphology (Bengali, Turkish) and typos, and the model learns that pieces relate.
+
+      For pre-trained transformers, use their own tokenizer and minimal preprocessing; heavy normalization removes signals they were trained to use.
+    followUp: |-
+      Why do subword tokenizers help morphologically rich languages? (A word with many suffixes splits into a stem and suffix pieces that also appear in other words, so the model shares statistics instead of treating each inflected form as a rare unknown word.)
+    tags: [basics, morphology]
+
+  - q: Why is NLP for low-resource languages like Bengali hard, and what helps?
+    a: |-
+      Challenges: far less labelled (and sometimes unlabelled) data, fewer tools (tokenizers, taggers, treebanks), rich morphology and inflection, multiple scripts and romanized writing on social media, code-switching with English, dialect variation, and evaluation sets that are small or translated.
+
+      What helps:
+      - **Multilingual pre-trained models** (mBERT, XLM-R) and language-specific ones (BanglaBERT) that transfer knowledge across languages.
+      - **Transfer and cross-lingual learning**: fine-tune on English data, evaluate on Bengali.
+      - **Back-translation** and data augmentation for MT.
+      - Subword tokenization for morphology; transliteration normalization for romanized text.
+      - Building community resources: annotated datasets, treebanks (Universal Dependencies), benchmarks.
+    followUp: |-
+      What is zero-shot cross-lingual transfer? (Fine-tune a multilingual model on labelled data in one language, such as English, and apply it directly to another, relying on shared representations.)
+    tags: [mt, basics]
+
+  - q: What do computational models of language evolution tell us?
+    a: |-
+      They test how languages can arise and change through learning and use:
+      - **Iterated learning**: when each generation learns from a limited sample of the previous one's output, languages become compositional and regular, because only generalizable structure survives the bottleneck. Structure can come from cultural transmission, not only innate grammar.
+      - **Language games / the naming game**: agents converge on shared vocabularies through local interactions with no central control; simulations show convergence time growing faster than population size.
+      - **Population models** (Nowak): a shared grammar persists only if learning is accurate enough (a coherence threshold), which constrains how large the space of possible grammars can be.
+      - **Learnability results** (Gold's theorem) and **statistical learning** experiments (Saffran's infants using transitional probabilities) frame what learners must bring to the task.
+
+      For AI, these ideas inform emergent communication between agents and help explain why human languages are learnable from limited data.
+    followUp: |-
+      Why do neural agents in emergent-communication experiments often invent non-compositional codes? (Without pressures like a learning bottleneck, population turnover or generalization tests, any arbitrary code that works is good enough; compositionality emerges when it helps new learners generalize.)
+    tags: [evolution]
