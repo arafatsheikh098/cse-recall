@@ -1,0 +1,104 @@
+---
+title: Knowledge representation and propositional logic
+order: 8
+---
+
+A **knowledge-based agent** keeps a **knowledge base (KB)** of sentences in a representation language and uses **inference** to derive new sentences and decide what to do. It is told facts (TELL) and asked questions (ASK).
+
+### Representation and mappings
+
+There are two levels: **facts** (truths in the world) and **representations** of them (symbols we manipulate). Representation mappings go forward (fact → sentence) and backward (sentence → fact, e.g. generating English). A good representation has:
+
+- **Representational adequacy**: it can express all the knowledge needed.
+- **Inferential adequacy**: it supports deriving new knowledge.
+- **Inferential efficiency**: it can include extra structure (indexes, focus) to guide inference.
+- **Acquisitional efficiency**: new knowledge is easy to add.
+
+No single scheme has all four, so several approaches coexist.
+
+### Approaches to knowledge representation
+
+| Approach | Idea | Example |
+|---|---|---|
+| **Simple relational** | Facts as rows in tables | A database of players with height, weight, batting average |
+| **Inheritable** | Objects in class hierarchies; properties inherit down **isa** and **instance** links | Semantic networks, frames |
+| **Inferential** | Facts in formal logic; new facts derived by inference | Predicate logic, resolution |
+| **Procedural** | Knowledge encoded as code that knows how to use it | LISP procedures, production rules |
+
+**Semantic network**: nodes are objects or concepts, labelled arcs are relations.
+
+<Mermaid code={`graph LR
+  Tweety -->|instance| Canary
+  Canary -->|isa| Bird
+  Bird -->|isa| Animal
+  Bird -->|can| Fly
+  Canary -->|color| Yellow
+  Penguin -->|isa| Bird
+  Penguin -->|can| NotFly["cannot fly (overrides)"]`} caption="Inheritance: Tweety can fly because canaries are birds; penguins override the default" />
+
+**Frames** (Minsky) group knowledge about a stereotyped object or situation into **slots** with **fillers**, defaults and attached procedures (if-needed, if-added). A frame "Room" has slots for walls, door, windows with default values. **Scripts** (Schank) are frames for stereotyped event sequences: the restaurant script has entry, ordering, eating and paying scenes, so a story that says "John ate and left a tip" lets the system infer that he ordered and paid.
+
+### Issues in knowledge representation
+
+- **Important attributes**: **instance** (member of a class) and **isa** (subclass of a class) support property inheritance.
+- **Relationships among attributes**: inverses (team-of / has-player), isa hierarchies of attributes, single-valued attributes.
+- **Granularity**: what are the primitives? "John spotted Sue" could be stored as is, or as "saw" plus "noticed" decomposed into conceptual-dependency primitives.
+- **Sets of objects**: represent properties true of a set (elephants are grey) without listing members.
+- **Finding the right structure**: selecting the relevant frame or script for a new situation and revising it when it doesn't fit.
+- **The frame problem**: representing what does **not** change when an action happens.
+
+### Propositional logic
+
+**Syntax**: atomic propositions (P, Q, Rain) combined with ¬ (not), ∧ (and), ∨ (or), → (implies), ↔ (if and only if).
+
+**Semantics**: a **model** assigns true or false to every atom; truth tables give the meaning of connectives. Note that P → Q is false only when P is true and Q is false.
+
+| Term | Meaning |
+|---|---|
+| **Valid** (tautology) | True in every model: P ∨ ¬P |
+| **Satisfiable** | True in some model |
+| **Unsatisfiable** | True in no model: P ∧ ¬P |
+| **Entailment** KB ⊨ α | α is true in every model where KB is true |
+| **Sound** inference | Derives only entailed sentences |
+| **Complete** inference | Derives every entailed sentence |
+
+KB ⊨ α exactly when **KB ∧ ¬α is unsatisfiable**. That is the basis of proof by contradiction (refutation).
+
+**Model checking**: enumerate all $2^n$ models (sound and complete, exponential). For example, `{P ∨ Q, P → R, Q → R}` ⊨ R holds in every model (proof by cases). But `{A → B, B}` does **not** entail A (affirming the consequent): the model A false, B true is a counterexample.
+
+**Useful equivalences**: P → Q ≡ ¬P ∨ Q; P ↔ Q ≡ (P → Q) ∧ (Q → P); De Morgan ¬(P ∧ Q) ≡ ¬P ∨ ¬Q; contraposition P → Q ≡ ¬Q → ¬P; distributivity of ∨ over ∧.
+
+**Inference rules**: **Modus ponens** (from P → Q and P, infer Q), **and-elimination**, **modus tollens** (from P → Q and ¬Q, infer ¬P), and **resolution**.
+
+### Resolution and CNF
+
+**Resolution**: from $(A \lor B)$ and $(\neg B \lor C)$ infer $(A \lor C)$. Applied to clauses, it is complete for refutation.
+
+Convert to **conjunctive normal form** (a conjunction of clauses, each a disjunction of literals):
+1. Eliminate ↔ and →: P → Q becomes ¬P ∨ Q.
+2. Move ¬ inward with De Morgan and double negation.
+3. Distribute ∨ over ∧.
+
+Examples: A → (B ∧ C) becomes (¬A ∨ B) ∧ (¬A ∨ C). ¬(P ∧ Q) → R becomes (P ∨ R) ∧ (Q ∨ R).
+
+**Resolution refutation**: KB = `{P → Q, Q → R, P}`. Prove R.
+
+| # | Clause | From |
+|---|---|---|
+| 1 | ¬P ∨ Q | KB |
+| 2 | ¬Q ∨ R | KB |
+| 3 | P | KB |
+| 4 | ¬R | negated goal |
+| 5 | ¬Q | 2, 4 |
+| 6 | ¬P | 1, 5 |
+| 7 | □ (empty clause) | 3, 6 |
+
+The empty clause is a contradiction, so KB ⊨ R.
+
+**Horn clauses** (at most one positive literal, e.g. P ∧ Q → R) allow inference in **linear time** with forward or backward chaining; that's why Prolog and rule systems restrict themselves to them.
+
+**SAT solvers** decide satisfiability of huge CNF formulas: **DPLL** (backtracking with unit propagation and pure-literal elimination; modern CDCL adds clause learning) and **WalkSAT** (local search). SAT is NP-complete, yet industrial solvers handle millions of variables in hardware verification and planning.
+
+<Callout type="exam" title="Resolution recipe">
+Write the KB and the **negated** goal as clauses, number them, then resolve pairs that contain complementary literals until you derive the empty clause. Always cite which two clauses produced each new one.
+</Callout>

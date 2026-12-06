@@ -1,0 +1,100 @@
+---
+title: First-order logic, unification and resolution
+order: 9
+---
+
+Propositional logic can't say "all men are mortal" without one proposition per man. **First-order (predicate) logic** adds objects, relations and quantifiers.
+
+### Syntax
+
+| Element | Examples |
+|---|---|
+| **Constants** (objects) | Marcus, Caesar, 3 |
+| **Variables** | x, y |
+| **Predicates** (relations, true/false) | man(Marcus), loves(x, y), gt(3, 1) |
+| **Functions** (map objects to objects) | father(John), plus(2, 3) |
+| **Connectives** | ¬, ∧, ∨, →, ↔ |
+| **Quantifiers** | ∀x (for all), ∃x (there exists) |
+| **Equality** | father(John) = Henry |
+
+Typical patterns: "all X are Y" uses → inside ∀; "some X is Y" uses ∧ inside ∃.
+- All Romans are loyal or hate Caesar: ∀x Roman(x) → loyalto(x, Caesar) ∨ hate(x, Caesar).
+- Some student failed: ∃x student(x) ∧ failed(x). (Writing ∃x student(x) → failed(x) is a classic mistake: it's true if anything at all isn't a student.)
+- Everyone loves someone: ∀x ∃y loves(x, y). Someone is loved by everyone: ∃y ∀x loves(x, y). Quantifier order matters.
+- ¬∀x P(x) ≡ ∃x ¬P(x) and ¬∃x P(x) ≡ ∀x ¬P(x).
+
+### Representing simple facts (Rich & Knight's Marcus example)
+
+| # | English | Logic |
+|---|---|---|
+| 1 | Marcus was a man. | man(Marcus) |
+| 2 | Marcus was a Pompeian. | Pompeian(Marcus) |
+| 3 | All Pompeians were Romans. | ∀x Pompeian(x) → Roman(x) |
+| 4 | Caesar was a ruler. | ruler(Caesar) |
+| 5 | All Romans were either loyal to Caesar or hated him. | ∀x Roman(x) → loyalto(x, Caesar) ∨ hate(x, Caesar) |
+| 6 | Everyone is loyal to someone. | ∀x ∃y loyalto(x, y) |
+| 7 | People only try to assassinate rulers they aren't loyal to. | ∀x ∀y person(x) ∧ ruler(y) ∧ tryassassinate(x, y) → ¬loyalto(x, y) |
+| 8 | Marcus tried to assassinate Caesar. | tryassassinate(Marcus, Caesar) |
+| 9 | All men are people. | ∀x man(x) → person(x) |
+
+Fact 9 is the kind of "obvious" knowledge that is easy to forget and without which the proof fails.
+
+**Instance and isa**: class membership can be a unary predicate, man(Marcus), or explicit: instance(Marcus, man) and isa(man, person), with the rule ∀x ∀y ∀z instance(x, y) ∧ isa(y, z) → instance(x, z) giving inheritance.
+
+**Computable functions and predicates**: we don't store gt(2, 1), gt(3, 1), …; predicates like gt and functions like plus are evaluated by procedures when needed.
+
+### Converting to clause form
+
+1. Eliminate → using a → b ≡ ¬a ∨ b (and ↔).
+2. Move ¬ inward (De Morgan, ¬∀ ≡ ∃¬, ¬∃ ≡ ∀¬).
+3. **Standardize variables** so each quantifier has a distinct variable.
+4. Move all quantifiers to the left (prenex form), keeping their order.
+5. **Skolemize**: remove ∃ by a new constant or a **Skolem function** of the enclosing ∀ variables. ∃x P(x) becomes P(A); ∀x ∃y loyalto(x, y) becomes loyalto(x, f(x)).
+6. Drop the ∀ (all remaining variables are universal).
+7. Convert to a conjunction of disjunctions (distribute ∨ over ∧).
+8. Make each conjunct a separate clause.
+9. **Standardize apart**: rename variables so no two clauses share one.
+
+Example: ∀x [Roman(x) ∧ know(x, Marcus)] → [hate(x, Caesar) ∨ (∀y (∃z hate(y, z)) → thinkcrazy(x, y))] becomes the single clause
+
+¬Roman(x) ∨ ¬know(x, Marcus) ∨ hate(x, Caesar) ∨ ¬hate(y, z) ∨ thinkcrazy(x, y).
+
+No Skolem function is needed: the ∃z sits on the left of an implication, so negating it turned it into ∀z.
+
+### Unification
+
+Resolution in first-order logic needs **unification**: finding a substitution that makes two literals identical. The **most general unifier (MGU)** makes as few commitments as possible.
+
+| Literals | MGU |
+|---|---|
+| knows(John, x) and knows(John, Jane) | `{x/Jane}` |
+| knows(John, x) and knows(y, Bill) | `{x/Bill, y/John}` |
+| knows(John, x) and knows(y, mother(y)) | `{y/John, x/mother(John)}` |
+| knows(John, x) and knows(x, Elizabeth) | fails (x can't be both), but succeeds after standardizing apart: `{x₂/John, x/Elizabeth}` |
+| P(x) and P(f(x)) | fails by the **occurs check** (x would contain itself) |
+
+### Resolution refutation in first-order logic
+
+To prove hate(Marcus, Caesar), add its negation and derive the empty clause. Facts 1–9 in clause form (6 isn't needed):
+
+| # | Clause | From |
+|---|---|---|
+| 10 | ¬hate(Marcus, Caesar) | negated goal |
+| 11 | ¬Roman(Marcus) ∨ loyalto(Marcus, Caesar) | 10 with 5: ¬Roman(x) ∨ loyalto(x, Caesar) ∨ hate(x, Caesar), `{x/Marcus}` |
+| 12 | ¬Pompeian(Marcus) ∨ loyalto(Marcus, Caesar) | 11 with 3: ¬Pompeian(x) ∨ Roman(x) |
+| 13 | loyalto(Marcus, Caesar) | 12 with 2 |
+| 14 | ¬person(Marcus) ∨ ¬ruler(Caesar) ∨ ¬tryassassinate(Marcus, Caesar) | 13 with 7: ¬person(x) ∨ ¬ruler(y) ∨ ¬tryassassinate(x, y) ∨ ¬loyalto(x, y), `{x/Marcus, y/Caesar}` |
+| 15 | ¬person(Marcus) ∨ ¬tryassassinate(Marcus, Caesar) | 14 with 4 |
+| 16 | ¬person(Marcus) | 15 with 8 |
+| 17 | ¬man(Marcus) | 16 with 9: ¬man(x) ∨ person(x) |
+| 18 | □ | 17 with 1 |
+
+So Marcus hated Caesar.
+
+Properties: resolution is **refutation-complete** for first-order logic: if KB ⊨ α, a refutation exists. But FOL entailment is only **semi-decidable**: if α isn't entailed, the search may run forever. Strategies keep the search manageable: **unit preference** (resolve with single-literal clauses first), **set of support** (always use a clause derived from the negated goal), **input resolution**, and subsumption (delete clauses implied by shorter ones).
+
+**Answer extraction**: to answer "who hated Caesar?" prove ∃x hate(x, Caesar); the substitution found for x (Marcus) is the answer. Prolog works this way.
+
+<Callout type="exam" title="Translation traps">
+"All A are B": ∀x A(x) → B(x). "Some A are B": ∃x A(x) ∧ B(x). "No A is B": ∀x A(x) → ¬B(x). "Only A are B": ∀x B(x) → A(x). When converting to clauses, Skolemize an ∃ inside a ∀ with a **function** of that variable, not a constant.
+</Callout>
