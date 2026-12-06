@@ -1,0 +1,358 @@
+questions:
+  - q: (725)₈ in hexadecimal is
+    options: ["755", "1D5", "2D5", "1E5"]
+    answer: 1
+    explanation: |-
+      Each octal digit becomes 3 bits: 111 010 101. Regroup in 4s from the right: 1 1101 0101 = 1D5.
+    difficulty: easy
+    tags: [numbers]
+  - q: The 8-bit 2's complement of −20 is
+    options: ["11101100", "10010100", "00010100", "11101011"]
+    answer: 0
+    explanation: |-
+      +20 = 00010100. Flip all bits (11101011) and add 1: 11101100. 10010100 is sign-magnitude; 11101011 is the 1's complement.
+    difficulty: easy
+    tags: [numbers]
+  - q: The range of a 6-bit 2's complement number is
+    options: ["−31 to 31", "−32 to 31", "0 to 63", "−32 to 32"]
+    answer: 1
+    explanation: |-
+      −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1 = −32 to 31. −31 to 31 is the symmetric range of sign-magnitude and 1's complement.
+    difficulty: easy
+    tags: [numbers]
+  - q: The bit pattern 1000 0001 represents −126 in which system?
+    options: ["1's complement", "Sign-magnitude", "2's complement", "Excess-128"]
+    answer: 0
+    explanation: |-
+      1's complement: flip to get 0111 1110 = 126, so −126. In 2's complement it is −127 and in sign-magnitude −1.
+    difficulty: medium
+    tags: [numbers]
+  - q: In 4-bit 2's complement, 0111 + 0110 gives 1101. This is
+    options: ["Correct (−3)", "Correct (13)", "Overflow, because two positives gave a negative", "Overflow, because there was a carry out"]
+    answer: 2
+    explanation: |-
+      7 + 6 = 13 exceeds the 4-bit maximum of 7, and the sign flipped. There is no carry out of the MSB here; signed overflow is C₄ ⊕ C₃ = 0 ⊕ 1 = 1.
+    difficulty: medium
+    tags: [numbers]
+  - q: Signed overflow in an n-bit 2's complement adder is detected by
+    options: ["Cₙ · Cₙ₋₁", "Cₙ ⊕ Cₙ₋₁", "Cₙ alone", "The sign bit of the result alone"]
+    answer: 1
+    explanation: |-
+      Overflow happens exactly when the carry into the MSB differs from the carry out. The carry out alone indicates unsigned overflow.
+    difficulty: easy
+    tags: [numbers]
+  - q: The excess-3 code for decimal 7 is
+    options: ["1010", "0111", "1001", "0100"]
+    answer: 0
+    explanation: |-
+      7 + 3 = 10 = 1010. 0111 is the BCD code; excess-3 adds 0011 to each BCD digit.
+    difficulty: easy
+    tags: [codes]
+  - q: The Gray code for binary 0110 is
+    options: ["0011", "0111", "0101", "0100"]
+    answer: 2
+    explanation: |-
+      G = B ⊕ (B >> 1) = 0110 ⊕ 0011 = 0101.
+    difficulty: easy
+    tags: [codes]
+  - q: How many Hamming parity bits protect 8 data bits?
+    options: ["4", "5", "8", "3"]
+    answer: 0
+    explanation: |-
+      Smallest p with 2ᵖ ≥ 8 + p + 1: p = 3 gives 8 < 12; p = 4 gives 16 ≥ 13.
+    difficulty: easy
+    tags: [codes]
+  - q: A + A'B simplifies to
+    options: ["A'B", "A", "A + B", "AB"]
+    answer: 2
+    explanation: |-
+      By the distributive law A + A'B = (A + A')(A + B) = A + B. A + AB = A is a different law (absorption).
+    difficulty: easy
+    tags: [boolean]
+  - q: The dual of A + BC is
+    options: ["A(B + C)", "A' + B'C'", "A'(B' + C')", "AB + C"]
+    answer: 0
+    explanation: |-
+      Swap + and · and leave literals alone. Complementing the literals as well would give the complement, not the dual.
+    difficulty: easy
+    tags: [boolean]
+  - q: AB + A'C + BC simplifies to
+    options: ["AB + A'C", "B + C", "A'C + BC", "AB + BC"]
+    answer: 0
+    explanation: |-
+      BC is the consensus of AB and A'C (on variable A) and is redundant.
+    difficulty: medium
+    tags: [boolean]
+  - q: The minimum number of 2-input NAND gates needed to build an OR gate is
+    options: ["4", "3", "1", "2"]
+    answer: 1
+    explanation: |-
+      Invert each input with a NAND (2 gates), then NAND them: (A'B')' = A + B. AND needs 2 NANDs; XOR needs 4.
+    difficulty: medium
+    tags: [boolean]
+  - q: How many distinct Boolean functions of 3 variables exist?
+    options: ["16", "8", "256", "64"]
+    answer: 2
+    explanation: |-
+      A truth table has 2³ = 8 rows, each 0 or 1, so 2⁸ = 256 functions.
+    difficulty: easy
+    tags: [boolean]
+  - q: F(A, B, C, D) = Σm(0, 2, 8, 10) minimizes to
+    options: ["A'B'", "B'D'", "C'D'", "B'C'"]
+    answer: 1
+    explanation: |-
+      These are the four corners of the K-map, which are adjacent through the wrap-around. B = 0 and D = 0 throughout, so F = B'D'.
+    difficulty: medium
+    tags: [kmaps]
+  - q: F(A, B, C) = Σm(1, 3, 5, 7) simplifies to
+    options: ["C", "A", "B + C", "A'C"]
+    answer: 0
+    explanation: |-
+      Minterms 1, 3, 5, 7 are exactly the rows with C = 1, a group of four that drops A and B.
+    difficulty: easy
+    tags: [kmaps]
+  - q: If F = Σm(1, 3, 5, 6, 7), then F' equals
+    options: ["Σm(1, 3, 5, 6, 7)'", "Σm(0, 2, 4)", "Πm(1, 3, 5, 6, 7)", "ΠM(0, 2, 4)"]
+    answer: 1
+    explanation: |-
+      F' is 1 exactly where F is 0. ΠM(0, 2, 4) is F itself written as a product of maxterms.
+    difficulty: medium
+    tags: [kmaps]
+  - q: An essential prime implicant is one that
+    options: ["Covers the most minterms", "Contains a don't-care", "Covers a minterm no other prime implicant covers", "Is the largest group on the map"]
+    answer: 2
+    explanation: |-
+      Every minimal cover must include it. The largest group is not necessarily essential and can even be redundant.
+    difficulty: easy
+    tags: [kmaps]
+  - q: Which statement about don't-care cells is true?
+    options: ["They are used only when they enlarge a group", "They must all be covered", "They make a prime implicant essential", "They must be treated as 0 in SOP"]
+    answer: 0
+    explanation: |-
+      An x can be treated as 1 or 0, whichever helps. It never needs covering, so it can't make an implicant essential.
+    difficulty: easy
+    tags: [kmaps]
+  - q: F(A, B, C) = Σm(0, 1, 2, 5, 6, 7) has how many essential prime implicants?
+    options: ["6", "3", "2", "0"]
+    answer: 3
+    explanation: |-
+      It has six 2-cell prime implicants arranged in a cycle, and every minterm is covered by two of them, so none is essential. There are two minimal solutions.
+    difficulty: hard
+    tags: [kmaps]
+  - q: In Quine–McCluskey, two terms can be combined when they
+    options: ["Are both don't-cares", "Differ in exactly one bit and have dashes in the same positions", "Differ in any number of bits", "Have the same number of 1s"]
+    answer: 1
+    explanation: |-
+      Combining two terms that differ in one variable eliminates it (XY + XY' = X). Terms in the same 1s-count group can't differ in just one bit.
+    difficulty: medium
+    tags: [qm]
+  - q: The carry-out of a full adder is
+    options: ["(A + B)Cin", "A ⊕ B ⊕ Cin", "AB", "AB + Cin(A ⊕ B)"]
+    answer: 3
+    explanation: |-
+      A carry is produced if both A and B are 1 (generate), or if exactly one is 1 and Cin = 1 (propagate). A ⊕ B ⊕ Cin is the sum.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: The main advantage of a carry-lookahead adder over a ripple-carry adder is
+    options: ["Carries are computed in parallel instead of rippling through every stage", "It uses fewer gates", "It needs no XOR gates", "It handles negative numbers"]
+    answer: 0
+    explanation: |-
+      Each carry is a two-level function of the G and P signals, so delay no longer grows linearly with width. The cost is more gates and wider fan-in.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: In a BCD adder, the correction 0110 is added when
+    options: ["The 4-bit binary sum exceeds 9 or produces a carry", "The sum is less than 6", "The sum is odd", "Both inputs are greater than 4"]
+    answer: 0
+    explanation: |-
+      Sums 10 to 19 must skip the six invalid codes 1010–1111; the detection logic is K + Z₈Z₄ + Z₈Z₂.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: In a 4-bit adder-subtractor, setting the mode bit M = 1
+    options: ["Sets all sum bits to 0", "Inverts B through XOR gates and sets the carry-in to 1", "Inverts A and clears the carry-in", "Swaps A and B"]
+    answer: 1
+    explanation: |-
+      A + B' + 1 = A − B in 2's complement. M feeds both the XOR gates on B and the carry-in.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: How many 4-to-1 multiplexers are needed to build a 64-to-1 multiplexer?
+    options: ["21", "16", "64", "20"]
+    answer: 0
+    explanation: |-
+      A tree: 16 at the first level, 4 at the second and 1 at the top.
+    difficulty: medium
+    tags: [msi]
+  - q: How many 2-to-4 decoders (with enable) are needed to build a 4-to-16 decoder?
+    options: ["4", "2", "8", "5"]
+    answer: 3
+    explanation: |-
+      Four second-level decoders produce the 16 outputs, and one first-level decoder on the two MSBs drives their enables.
+    difficulty: medium
+    tags: [msi]
+  - q: To implement F(A, B, C) = Σm(0, 3, 4, 7) with a 4-to-1 mux and A, B on the selects, the data inputs I₀–I₃ are
+    options: ["C', C, C', C", "C', C', C, C", "C, C', C, C'", "1, 0, 1, 0"]
+    answer: 0
+    explanation: |-
+      AB = 00: rows 0, 1 give F = 1, 0 → C'. AB = 01: rows 2, 3 give 0, 1 → C. AB = 10 and 11 repeat the pattern. (F = B ⊙ C.)
+    difficulty: hard
+    tags: [msi]
+  - q: A priority encoder's valid output V indicates
+    options: ["That two inputs are active", "The highest-priority input", "A parity error", "That at least one input is active"]
+    answer: 3
+    explanation: |-
+      Without V, "no input active" and "input 0 active" both give code 00. V = OR of all inputs.
+    difficulty: easy
+    tags: [msi]
+  - q: A decoder with an enable input can be used as a
+    options: ["Comparator", "Demultiplexer", "Encoder", "Multiplexer"]
+    answer: 1
+    explanation: |-
+      The enable carries the data, and the decoder inputs select which output receives it.
+    difficulty: easy
+    tags: [msi]
+  - q: For a NOR-based SR latch, which input combination is forbidden?
+    options: ["S = 0, R = 1", "S = 0, R = 0", "S = 1, R = 1", "S = 1, R = 0"]
+    answer: 2
+    explanation: |-
+      Both outputs go to 0, violating Q' = complement of Q, and releasing both together gives an unpredictable state. For the NAND latch, 00 is forbidden.
+    difficulty: easy
+    tags: [flip-flops]
+  - q: A JK flip-flop with J = K = 1
+    options: ["Resets", "Enters an invalid state", "Toggles on each clock edge", "Holds its state"]
+    answer: 2
+    explanation: |-
+      Q⁺ = JQ' + K'Q = Q'. This makes it a divide-by-2 circuit.
+    difficulty: easy
+    tags: [flip-flops]
+  - q: In the JK excitation table, the transition 1 → 0 requires
+    options: ["J = x, K = 1", "J = x, K = 0", "J = 0, K = 1", "J = 1, K = x"]
+    answer: 0
+    explanation: |-
+      To go from 1 to 0, either reset (J = 0, K = 1) or toggle (J = 1, K = 1); J doesn't matter but K must be 1.
+    difficulty: medium
+    tags: [flip-flops]
+  - q: To convert a JK flip-flop into a T flip-flop
+    options: ["Connect J = T, K = 0", "Connect J = T, K = T'", "Connect J = Q, K = T", "Connect J = K = T"]
+    answer: 3
+    explanation: |-
+      With J = K = 0 it holds, and with J = K = 1 it toggles, which is exactly T behaviour. J = T, K = T' would make a D flip-flop.
+    difficulty: easy
+    tags: [flip-flops]
+  - q: The race-around condition occurs in
+    options: ["Any flip-flop with a slow clock", "A master-slave JK flip-flop", "An edge-triggered D flip-flop", "A level-triggered JK flip-flop with J = K = 1 and a wide clock pulse"]
+    answer: 3
+    explanation: |-
+      While the clock stays high the output keeps toggling and feeding back. Master-slave and edge-triggered designs sample once per cycle and avoid it.
+    difficulty: medium
+    tags: [flip-flops]
+  - q: A path has t_cq = 3 ns, logic delay 7 ns and setup time 2 ns. The maximum clock frequency is about
+    options: ["143 MHz", "83 MHz", "100 MHz", "50 MHz"]
+    answer: 1
+    explanation: |-
+      T ≥ 3 + 7 + 2 = 12 ns, so f_max = 1/12 ns ≈ 83.3 MHz. Ignoring setup time gives 100 MHz.
+    difficulty: medium
+    tags: [flip-flops]
+  - q: A hold-time violation
+    options: ["Is the same as a setup violation", "Only occurs in ripple counters", "Cannot be fixed by slowing the clock", "Is fixed by lowering the clock frequency"]
+    answer: 2
+    explanation: |-
+      Hold checks the same edge: new data races through too quickly after the edge. The clock period isn't in the inequality t_cq + t_logic,min ≥ t_h, so you must add delay to the path.
+    difficulty: medium
+    tags: [flip-flops]
+  - q: Compared with a Moore machine, a Mealy machine
+    options: ["Cannot have more than two states", "Has outputs that change only after clock edges", "Always needs more states", "Produces outputs that depend on the current input as well as the state"]
+    answer: 3
+    explanation: |-
+      Mealy outputs sit on transitions, so they react in the same cycle and usually need fewer states (3 vs 4 for an overlapping 101 detector).
+    difficulty: easy
+    tags: [fsm]
+  - q: A state machine has 10 states. With binary encoding and with one-hot encoding it needs
+    options: ["4 and 10 flip-flops", "4 and 4 flip-flops", "10 and 4 flip-flops", "5 and 10 flip-flops"]
+    answer: 0
+    explanation: |-
+      Binary: ⌈log₂ 10⌉ = 4. One-hot: one flip-flop per state, 10.
+    difficulty: easy
+    tags: [fsm]
+  - q: Two states of a machine are equivalent if
+    options: ["They have the same next state for input 0", "For every input sequence they produce the same output sequence", "They have the same binary code", "They are adjacent in the state diagram"]
+    answer: 1
+    explanation: |-
+      Equivalently, they give the same output for each input and move to equivalent next states. Equivalent states can be merged.
+    difficulty: medium
+    tags: [fsm]
+  - q: A 5-bit ripple counter uses flip-flops with 20 ns propagation delay. Its maximum clock frequency is
+    options: ["25 MHz", "100 MHz", "10 MHz", "50 MHz"]
+    answer: 2
+    explanation: |-
+      The last stage settles 5 × 20 = 100 ns after the edge, so T ≥ 100 ns and f ≤ 10 MHz. 50 MHz would be a synchronous counter limited by one delay.
+    difficulty: medium
+    tags: [counters]
+  - q: A mod-6 ripple counter resets itself by feeding which outputs to the clear NAND?
+    options: ["Q₁ and Q₀", "Q₂ and Q₁", "Q₂, Q₁ and Q₀", "Q₂ and Q₀"]
+    answer: 1
+    explanation: |-
+      6 = 110, so NAND the outputs that are 1 in N: Q₂ and Q₁. No smaller count has both set.
+    difficulty: medium
+    tags: [counters]
+  - q: A 5-bit Johnson counter has how many states in its main cycle?
+    options: ["5", "32", "31", "10"]
+    answer: 3
+    explanation: |-
+      A Johnson counter has 2n states. A ring counter would have 5; 31 is the maximum period of a 5-bit LFSR.
+    difficulty: easy
+    tags: [counters]
+  - q: A mod-6 counter is followed by a mod-10 counter, driven by a 6 MHz clock. The final output frequency is
+    options: ["1 MHz", "60 kHz", "100 kHz", "600 kHz"]
+    answer: 2
+    explanation: |-
+      Cascading multiplies the moduli: 6 × 10 = 60, and 6 MHz / 60 = 100 kHz.
+    difficulty: medium
+    tags: [counters]
+  - q: Loading 8 bits into a serial-in parallel-out shift register takes
+    options: ["1 clock pulse", "8 clock pulses", "3 clock pulses", "16 clock pulses"]
+    answer: 1
+    explanation: |-
+      Each clock shifts in one bit, so n bits need n clocks.
+    difficulty: easy
+    tags: [counters]
+  - q: How many address lines does a 32K × 8 memory need?
+    options: ["32", "15", "16", "8"]
+    answer: 1
+    explanation: |-
+      32K = 2¹⁵ words, so 15 address lines. The 8 is the number of data lines.
+    difficulty: easy
+    tags: [memory]
+  - q: How many 1K × 4 chips are needed to build a 4K × 8 memory?
+    options: ["8", "16", "2", "4"]
+    answer: 0
+    explanation: |-
+      4 rows (4K / 1K) of 2 chips each (8 / 4 bits) = 8 chips, plus a 2-to-4 decoder on the top address bits.
+    difficulty: medium
+    tags: [memory]
+  - q: Which device has a programmable AND array and a fixed OR array?
+    options: ["PAL", "Mask ROM", "PLA", "PROM"]
+    answer: 0
+    explanation: |-
+      PAL: programmable AND, fixed OR. PLA programs both; PROM has a fixed AND (full decoder) and programmable OR.
+    difficulty: easy
+    tags: [memory]
+  - q: The static-1 hazard in F = AB + A'C (with B = C = 1) is removed by adding
+    options: ["A'B'", "AC", "AB'", "BC"]
+    answer: 3
+    explanation: |-
+      BC is the consensus term; it stays 1 while A changes, covering the gap between AB turning off and A'C turning on.
+    difficulty: medium
+    tags: [memory]
+  - q: A family has V_OH = 2.7 V and V_IH = 2.0 V. The high-level noise margin is
+    options: ["0.7 V", "2.0 V", "0.4 V", "4.7 V"]
+    answer: 0
+    explanation: |-
+      NM_H = V_OH(min) − V_IH(min) = 2.7 − 2.0 = 0.7 V. 0.4 V is standard TTL's margin.
+    difficulty: easy
+    tags: [memory]
+  - q: Outputs that can be wired together to form a wired-AND are
+    options: ["Tri-state with all drivers enabled", "CMOS push-pull", "Totem-pole", "Open-collector (open-drain)"]
+    answer: 3
+    explanation: |-
+      Each output can only pull the shared line low; a pull-up resistor makes it high when none do. Tying totem-pole outputs together can short supply to ground.
+    difficulty: medium
+    tags: [memory]
