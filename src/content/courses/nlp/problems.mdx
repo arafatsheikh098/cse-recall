@@ -1,0 +1,176 @@
+---
+---
+
+Every number here was computed by script (NLTK for edit distance and BLEU): edit distances, n-gram probabilities and perplexities, HMM trellises, estimated parameters, rule probabilities, overlaps, PPMI and cosine values, BLEU components, Gibbs-sampling probabilities and transitional probabilities.
+
+## 1. Minimum edit distance
+
+Compute the edit distance from "drive" to "brief" with substitution cost 1 and with substitution cost 2, and give an alignment.
+
+<Solution>
+**Cost 1: 3.** Align d r i v e / b r i e f: substitute d → b, keep r, i, substitute v → e, substitute e → f.
+
+**Cost 2: 4.** Substitutions now cost as much as a deletion plus an insertion, so it's cheaper to substitute d → b (2), keep r, i, **delete** v (1), keep e, **insert** f (1).
+
+(For comparison, "sunday" → "saturday" has Levenshtein distance 3: insert a, insert t, substitute n → r.)
+</Solution>
+
+## 2. Bigram language model
+
+Corpus: `<s> the cat sat </s>`, `<s> the dog sat </s>`, `<s> the cat ran </s>`, `<s> a dog ran </s>`. (a) Compute P(`<s>` the dog ran `</s>`) and its perplexity. (b) Give P(cat | a) by MLE and with add-one smoothing.
+
+<Solution>
+(a) P(the | `<s>`) = 3/4, P(dog | the) = 1/3, P(ran | dog) = 1/2, P(`</s>` | ran) = 2/2 = 1. Product = **0.125**. Perplexity over 4 predicted tokens = 0.125^(−1/4) = **1.68**.
+
+(b) MLE: "a cat" never occurs, so **0** (any sentence containing it gets probability 0). Add-one: V = 7 word types (the, a, cat, dog, sat, ran, `</s>`), C(a) = 1: (0 + 1)/(1 + 7) = **0.125**.
+</Solution>
+
+## 3. Interpolation
+
+Using the same corpus, estimate P(cat | a) by linear interpolation with λ = 0.7 for the bigram and 0.3 for the unigram (unigram counts over the 16 tokens excluding `<s>`).
+
+<Solution>
+Bigram P(cat | a) = 0; unigram P(cat) = 2/16 = 0.125. Interpolated: 0.7 × 0 + 0.3 × 0.125 = **0.0375**. The unseen bigram borrows mass from the unigram estimate instead of getting 0.
+</Solution>
+
+## 4. Viterbi and forward for tagging
+
+An HMM with tags N and V: π(N) = 0.7, π(V) = 0.3; P(N → N) = 0.3, P(N → V) = 0.7, P(V → N) = 0.6, P(V → V) = 0.4; P(fish | N) = 0.6, P(sleep | N) = 0.4, P(fish | V) = 0.5, P(sleep | V) = 0.5. Tag "fish sleep" with Viterbi, and compute P(fish sleep) with the forward algorithm.
+
+<Solution>
+Step 1 (fish): v(N) = 0.7 × 0.6 = **0.42**; v(V) = 0.3 × 0.5 = 0.15.
+
+Step 2 (sleep):
+- v(N) = max(0.42 × 0.3, 0.15 × 0.6) × 0.4 = 0.126 × 0.4 = 0.0504
+- v(V) = max(0.42 × 0.7, 0.15 × 0.4) × 0.5 = 0.294 × 0.5 = **0.147** (from N)
+
+Best: **N V** ("fish/N sleep/V") with probability 0.147.
+
+Forward: α₂(N) = (0.42 × 0.3 + 0.15 × 0.6) × 0.4 = 0.0864; α₂(V) = (0.42 × 0.7 + 0.15 × 0.4) × 0.5 = 0.177. **P(fish sleep) = 0.2634**, the sum of all four paths (NN 0.0504, NV 0.147, VN 0.036, VV 0.03).
+</Solution>
+
+## 5. Estimating HMM parameters
+
+From the tagged sentences "the/DT dog/NN runs/VBZ", "the/DT runs/NNS stop/VBP", "a/DT dog/NN barks/VBZ", estimate P(NN | DT), P(DT | `<s>`), P(dog | NN) and P(runs | VBZ).
+
+<Solution>
+Counting:
+- P(NN | DT) = C(DT NN) / C(DT) = 2/3 = **0.67**
+- P(DT | `<s>`) = 3/3 = **1**
+- P(dog | NN) = 2/2 = **1**
+- P(runs | VBZ) = 1/2 = **0.5**
+
+These MLE estimates need smoothing before use: "runs" as NNS appears once, and many word/tag pairs are unseen.
+</Solution>
+
+## 6. CKY parsing
+
+Grammar: S → NP VP, VP → V NP, VP → VP PP, NP → NP PP, PP → P NP; lexicon: astronomers NP, saw V or NP, stars NP, with P, ears NP. Fill the CKY chart for "astronomers saw stars with ears" and say how many parses there are.
+
+<Solution>
+| Span | Non-terminals |
+|---|---|
+| each word | NP · NP, V · NP · P · NP |
+| saw stars | VP |
+| with ears | PP |
+| astronomers saw stars | S |
+| stars with ears | NP |
+| saw stars with ears | VP (via V + NP[stars with ears], or VP[saw stars] + PP) |
+| astronomers … ears | S |
+
+Empty cells (astronomers saw, stars with, saw stars with, astronomers saw stars with) are omitted. S covers the whole sentence, and the top VP can be built two ways, so there are **2 parses**: PP attached to "stars" or to "saw".
+</Solution>
+
+## 7. PCFG probabilities
+
+A treebank contains NP → Det N 60 times, NP → NP PP 25, NP → Pronoun 15, VP → V NP 55, VP → V 25 and VP → VP PP 20. (a) Estimate the rule probabilities. (b) With Manning and Schütze's grammar, which parse of "astronomers saw stars with ears" wins?
+
+<Solution>
+(a) NP rules: 60/100 = **0.6**, 25/100 = **0.25**, 15/100 = **0.15**. VP rules: **0.55**, **0.25**, **0.20**. Each left-hand side's probabilities sum to 1.
+
+(b) NP attachment: 1.0 × 0.1 × 0.7 × 1.0 × 0.4 × 0.18 × 1.0 × 1.0 × 0.18 = **0.0009072**. VP attachment: 1.0 × 0.1 × 0.3 × 0.7 × 1.0 × 0.18 × 1.0 × 1.0 × 0.18 = **0.0006804**. The NP attachment wins because NP → NP PP (0.4) × VP → V NP (0.7) beats VP → VP PP (0.3) × VP → V NP (0.7).
+</Solution>
+
+## 8. PARSEVAL
+
+The gold tree has constituents S(0,5), NP(0,1), VP(1,5), NP(2,5), NP(2,3), PP(3,5), NP(4,5). The parser produced S(0,5), NP(0,1), VP(1,5), VP(1,3), NP(2,3), PP(3,5), NP(4,5). Compute labelled precision, recall and F1.
+
+<Solution>
+Matching constituents: 6 (all except gold NP(2,5) and predicted VP(1,3)). Precision = 6/7 = **0.857**, recall = 6/7 = **0.857**, F1 = **0.857**. The single attachment error costs two brackets.
+</Solution>
+
+## 9. Simplified Lesk
+
+Context: "The pitcher threw the ball over the plate to the batter." Sense 1 gloss: "a pitcher who throws the ball to the batter in baseball". Sense 2 gloss: "an open vessel with a handle and a spout for pouring liquids". Which sense does simplified Lesk choose (ignoring stop words and the target word)?
+
+<Solution>
+Sense 1 shares **ball** and **batter** (overlap 2); sense 2 shares nothing (0). Choose **sense 1** (the baseball player). Lesk fails when glosses are short and use different words from the context, which is why extended versions add related words from WordNet.
+</Solution>
+
+## 10. PPMI
+
+Co-occurrence counts (rows words w₁–w₃, columns contexts c₁–c₃): w₁ (3, 0, 1), w₂ (2, 1, 0), w₃ (0, 4, 2). Compute PPMI(w₁, c₁) and PPMI(w₃, c₂).
+
+<Solution>
+N = 13. P(w₁, c₁) = 3/13; P(w₁) = 4/13; P(c₁) = 5/13.
+
+PMI = log₂[(3/13) / ((4/13)(5/13))] = log₂(3 × 13 / 20) = log₂ 1.95 = **0.963**.
+
+PPMI(w₃, c₂) = log₂[(4/13) / ((6/13)(5/13))] = log₂(52/30) = **0.794**.
+
+Negative PMI values (e.g. w₁ with c₂, which never co-occur) become 0 under PPMI.
+</Solution>
+
+## 11. Word analogies
+
+Toy embeddings: king (0.9, 0.8, 0.1), man (0.5, 0.1, 0.1), woman (0.5, 0.1, 0.9), queen (0.9, 0.8, 0.9), apple (0.1, 0.9, 0.5). Solve king − man + woman.
+
+<Solution>
+king − man + woman = (0.9, 0.8, 0.9), which is exactly queen: cosine **1.0**. The next most similar are woman (0.862) and king (0.848); in practice the input words are excluded from the answer. The third dimension acts as a "gender" direction here.
+</Solution>
+
+## 12. BLEU
+
+Reference: "the quick brown fox jumps over the lazy dog" (9 words). Candidate: "the quick brown fox jumped over the dog" (8 words). Compute the modified n-gram precisions, brevity penalty and BLEU.
+
+<Solution>
+- Unigrams: 7/8 (all but "jumped")
+- Bigrams: 4/7 (the quick, quick brown, brown fox, over the)
+- Trigrams: 2/6 (the quick brown, quick brown fox)
+- 4-grams: 1/5 (the quick brown fox)
+
+Geometric mean = (0.875 × 0.571 × 0.333 × 0.2)^(1/4) = 0.427. BP = e^(1 − 9/8) = 0.882. **BLEU ≈ 0.377**. One wrong word form and one dropped word cost a lot because they break many higher-order n-grams.
+</Solution>
+
+## 13. LDA Gibbs sampling step
+
+K = 2 topics, V = 1,000 words, α = 0.1, β = 0.01. For the current word w in document d (counts exclude it): document d has 5 words in topic 1 and 1 in topic 2; topic 1 has used w 20 times out of 300 words; topic 2 has used w 2 times out of 250. What are the sampling probabilities?
+
+<Solution>
+Unnormalized: topic 1: (5 + 0.1) × (20 + 0.01)/(300 + 10) = 5.1 × 0.0645 = 0.329; topic 2: (1 + 0.1) × (2 + 0.01)/(250 + 10) = 1.1 × 0.00773 = 0.0085.
+
+Normalized: **topic 1 with probability 0.975**, topic 2 with 0.025. (The document-length denominator is the same for both topics, so it cancels.) Both the document's preference and the word's fit agree on topic 1.
+</Solution>
+
+## 14. Statistical word segmentation
+
+An infant hears the syllable stream bi da ku pa do ti go la bu bi da ku go la bu pa do ti bi da ku. Compute the transitional probabilities P(da | bi) and P(next | ku). Where are the word boundaries likely to be?
+
+<Solution>
+"bi" is always followed by "da": **P(da | bi) = 1.0**. "ku" is followed by "pa" once and "go" once: **P(pa | ku) = P(go | ku) = 0.5**.
+
+High transitional probability signals a word-internal transition; a dip signals a **boundary**. So "bidaku" is a word, with boundaries after "ku" (and similarly the stream divides into bidaku, padoti, golabu). This is the cue Saffran et al. showed 8-month-olds use.
+</Solution>
+
+## 15. The naming game
+
+Three agents A, B, C start with empty vocabularies. Trace: (1) A speaks to B about an object; (2) C speaks to A; (3) A speaks to C, choosing the word it learned in step 1; (4) B speaks to C. Words are invented as w1, w2, … in order.
+
+<Solution>
+1. A invents **w1**, says it; B doesn't know it → B adds w1. A = `{w1}`, B = `{w1}`, C = `{}`.
+2. C invents **w2**; A doesn't know it → A adds it. A = `{w1, w2}`, C = `{w2}`.
+3. A says w1; C doesn't know it → C adds it. A = `{w1, w2}`, C = `{w2, w1}`.
+4. B says w1; C knows it → **success**: both B and C keep only w1. B = `{w1}`, C = `{w1}`.
+
+A still holds `{w1, w2}`; the next successful game involving A and w1 collapses its inventory too, and the population converges on **w1** with no central coordination.
+</Solution>
