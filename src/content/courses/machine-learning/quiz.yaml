@@ -1,0 +1,407 @@
+questions:
+  - q: Predicting tomorrow's temperature in degrees is
+    options: ["Clustering", "Dimensionality reduction", "Classification", "Regression"]
+    answer: 3
+    explanation: |-
+      The output is a continuous number. Predicting "hot or cold" would be classification.
+    difficulty: easy
+    tags: [basics]
+  - q: Grouping customers into segments without any labels is
+    options: ["Unsupervised learning", "Semi-supervised learning", "Supervised learning", "Reinforcement learning"]
+    answer: 0
+    explanation: |-
+      There are no target labels; the algorithm finds structure (clusters) on its own.
+    difficulty: easy
+    tags: [basics]
+  - q: Which is a hyperparameter rather than a learned parameter?
+    options: ["The weights of a logistic regression", "The support vector coefficients α", "The split thresholds in a tree", "The number of neighbours k in k-NN"]
+    answer: 3
+    explanation: |-
+      k is chosen before training (by validation). The others are fitted from the data.
+    difficulty: easy
+    tags: [basics]
+  - q: Fitting a feature scaler on the full dataset before splitting into train and test is an example of
+    options: ["Underfitting", "Stratification", "Data leakage", "Regularization"]
+    answer: 2
+    explanation: |-
+      Test-set statistics (mean, variance) leak into training, making the test estimate optimistic. Fit preprocessing on the training data only.
+    difficulty: medium
+    tags: [basics, evaluation]
+  - q: Find-S updates its hypothesis on
+    options: ["Negative examples only", "Both positive and negative examples", "Positive examples only", "Neither; it is fixed"]
+    answer: 2
+    explanation: |-
+      It minimally generalizes to cover each positive and ignores negatives, assuming the target is in H and the data are noise-free.
+    difficulty: easy
+    tags: [concept-learning]
+  - q: In candidate elimination, a negative example causes
+    options: ["No change", "Specialization of G and removal of inconsistent members of S", "Generalization of S", "Generalization of G"]
+    answer: 1
+    explanation: |-
+      Negatives must be excluded: G is minimally specialized to exclude them, and any S member covering them is dropped. Positives generalize S and prune G.
+    difficulty: medium
+    tags: [concept-learning]
+  - q: What is the inductive bias of candidate elimination?
+    options: ["Shorter hypotheses are better", "The target concept is contained in the hypothesis space", "Data are linearly separable", "Attributes are conditionally independent"]
+    answer: 1
+    explanation: |-
+      It assumes the target is representable (for EnjoySport, a conjunction). Preferring short hypotheses is ID3's bias; conditional independence is naive Bayes'.
+    difficulty: medium
+    tags: [concept-learning]
+  - q: A set with 9 positive and 5 negative examples has entropy of about
+    options: ["0.643", "0.5", "0.940", "1.0"]
+    answer: 2
+    explanation: |-
+      −(9/14) log₂(9/14) − (5/14) log₂(5/14) = 0.940. A 7/7 split would be 1.0.
+    difficulty: easy
+    tags: [trees]
+  - q: The entropy of a pure set (all one class) is
+    options: ["0", "Undefined", "1", "0.5"]
+    answer: 0
+    explanation: |-
+      There is no uncertainty: −1 × log₂ 1 = 0.
+    difficulty: easy
+    tags: [trees]
+  - q: In PlayTennis, ID3 places which attribute at the root?
+    options: ["Temperature", "Outlook", "Humidity", "Wind"]
+    answer: 1
+    explanation: |-
+      Outlook has the highest information gain (0.247), ahead of Humidity (0.152), Wind (0.048) and Temperature (0.029).
+    difficulty: easy
+    tags: [trees]
+  - q: Why does C4.5 use gain ratio instead of information gain?
+    options: ["Gain ignores the class labels", "Gain is biased toward attributes with many values", "Gain ratio is faster to compute", "Gain can be negative"]
+    answer: 1
+    explanation: |-
+      An attribute like a customer ID splits the data perfectly and maximizes gain but is useless. Dividing by split information penalizes such fragmenting attributes.
+    difficulty: medium
+    tags: [trees]
+  - q: The Gini impurity of a node with class proportions 0.6 and 0.4 is
+    options: ["0.24", "0.48", "0.97", "0.52"]
+    answer: 1
+    explanation: |-
+      1 − (0.6² + 0.4²) = 1 − 0.52 = 0.48. 0.97 is the entropy of the same node.
+    difficulty: medium
+    tags: [trees]
+  - q: Reduced-error pruning uses
+    options: ["A significance test before growing", "A separate validation set to decide which subtrees to remove", "Random removal of nodes", "The training set error only"]
+    answer: 1
+    explanation: |-
+      Subtrees are replaced by leaves when that doesn't hurt (or improves) accuracy on held-out validation data.
+    difficulty: easy
+    tags: [trees]
+  - q: Bagging mainly reduces
+    options: ["Irreducible noise", "Variance", "Training time", "Bias"]
+    answer: 1
+    explanation: |-
+      Averaging models trained on different bootstrap samples smooths out the instability of high-variance learners like deep trees.
+    difficulty: easy
+    tags: [trees]
+  - q: A bootstrap sample of size n drawn from n examples contains about what fraction of distinct examples?
+    options: ["36.8 %", "63.2 %", "50 %", "100 %"]
+    answer: 1
+    explanation: |-
+      Each example is missed with probability (1 − 1/n)ⁿ ≈ 1/e = 36.8 %, so about 63.2 % appear.
+    difficulty: medium
+    tags: [trees, evaluation]
+  - q: In AdaBoost, a weak learner with weighted error 0.5 receives a vote weight of
+    options: ["0.5", "0", "Infinity", "1"]
+    answer: 1
+    explanation: |-
+      α = ½ ln((1 − 0.5)/0.5) = ½ ln 1 = 0: a coin-flip classifier contributes nothing.
+    difficulty: medium
+    tags: [trees]
+  - q: With TP = 40, FP = 20, FN = 10 and TN = 130, precision and recall are
+    options: ["0.667 and 0.80", "0.667 and 0.867", "0.85 and 0.80", "0.80 and 0.667"]
+    answer: 0
+    explanation: |-
+      Precision = 40/60 = 0.667; recall = 40/50 = 0.80. 0.85 is the accuracy and 0.867 the specificity.
+    difficulty: medium
+    tags: [evaluation]
+  - q: For a cancer screening test, the most important metric to keep high is usually
+    options: ["Recall", "Precision", "Specificity", "Accuracy"]
+    answer: 0
+    explanation: |-
+      Missing a cancer (false negative) is the costly error, so we want to catch as many positives as possible; positives are then confirmed by a more precise test.
+    difficulty: easy
+    tags: [evaluation]
+  - q: A model with 85 % accuracy on 200 test examples has a 95 % confidence interval of about
+    options: ["85 % ± 0.5 %", "85 % ± 1.96 %", "85 % ± 15 %", "85 % ± 4.9 %"]
+    answer: 3
+    explanation: |-
+      1.96 × √(0.85 × 0.15 / 200) = 0.049.
+    difficulty: medium
+    tags: [evaluation]
+  - q: An AUC of 0.5 means the classifier
+    options: ["Is perfect", "Ranks positives above negatives no better than chance", "Always predicts positive", "Has 50 % precision"]
+    answer: 1
+    explanation: |-
+      AUC is the probability that a random positive outscores a random negative; 0.5 is random guessing.
+    difficulty: easy
+    tags: [evaluation]
+  - q: Training error 2 %, validation error 25 %. The model most likely suffers from
+    options: ["Data leakage", "High bias (underfitting)", "High variance (overfitting)", "Too much regularization"]
+    answer: 2
+    explanation: |-
+      A large gap between training and validation error is the signature of overfitting. Too much regularization would raise training error too.
+    difficulty: easy
+    tags: [evaluation]
+  - q: Which change is LEAST likely to help a high-bias model?
+    options: ["Reducing regularization", "Adding features", "Collecting more training data", "Using a more flexible model"]
+    answer: 2
+    explanation: |-
+      If training and validation errors have converged at a high level, more data of the same kind won't lower them; the model needs more capacity.
+    difficulty: medium
+    tags: [evaluation]
+  - q: McNemar's test compares two classifiers using
+    options: ["Only the test examples on which they disagree", "The number of parameters", "The training error of each", "All test examples equally"]
+    answer: 0
+    explanation: |-
+      Cases both get right or both get wrong say nothing about which is better; χ² = (|n₀₁ − n₁₀| − 1)² / (n₀₁ + n₁₀).
+    difficulty: medium
+    tags: [evaluation]
+  - q: The PAC sample complexity for a consistent learner grows with the hypothesis space size as
+    options: ["|H|", "ln |H|", "|H|²", "√|H|"]
+    answer: 1
+    explanation: |-
+      m ≥ (1/ε)(ln |H| + ln(1/δ)), so a million times bigger H adds only about 14/ε examples.
+    difficulty: easy
+    tags: [theory]
+  - q: For conjunctions of 10 Boolean literals with ε = 0.1 and δ = 0.05, the PAC bound gives about
+    options: ["1,000 examples", "59,049 examples", "140 examples", "30 examples"]
+    answer: 2
+    explanation: |-
+      |H| = 3¹⁰, so m ≥ 10 × (10 ln 3 + ln 20) ≈ 10 × 13.98 ≈ 140. 59,049 is |H| itself.
+    difficulty: medium
+    tags: [theory]
+  - q: The VC dimension of linear separators (lines) in the plane is
+    options: ["Infinite", "4", "2", "3"]
+    answer: 3
+    explanation: |-
+      Three non-collinear points can be shattered, but no set of four can (the XOR labelling fails).
+    difficulty: easy
+    tags: [theory]
+  - q: The VC dimension of closed intervals on the real line is
+    options: ["4", "1", "3", "2"]
+    answer: 3
+    explanation: |-
+      Two points can be labelled every way; three points labelled +, −, + can't be produced by one interval.
+    difficulty: medium
+    tags: [theory]
+  - q: Sequential covering algorithms learn rules by
+    options: ["Optimizing all rules jointly by gradient descent", "Clustering the data first", "Learning one rule at a time and removing the positives it covers", "Splitting the data on the best attribute recursively"]
+    answer: 2
+    explanation: |-
+      That's separate-and-conquer (CN2, RIPPER, FOIL). Recursive splitting is divide-and-conquer (decision trees).
+    difficulty: easy
+    tags: [rules]
+  - q: FOIL can learn which kind of rules that propositional learners cannot?
+    options: ["Rules with certainty factors", "Rules for regression", "First-order rules with variables, including recursive ones", "Rules with numeric thresholds"]
+    answer: 2
+    explanation: |-
+      FOIL learns Horn clauses like Ancestor(x, y) ← Parent(x, z) ∧ Ancestor(z, y).
+    difficulty: easy
+    tags: [rules]
+  - q: The least-squares line through (1, 2), (2, 4), (3, 5), (4, 4), (5, 5) is
+    options: ["ŷ = 0.6 + 2.2x", "ŷ = 4 + 0x", "ŷ = 2.2 + 0.6x", "ŷ = 2 + x"]
+    answer: 2
+    explanation: |-
+      x̄ = 3, ȳ = 4; Σ(x − x̄)(y − ȳ) = 6, Σ(x − x̄)² = 10, so slope 0.6 and intercept 4 − 1.8 = 2.2.
+    difficulty: medium
+    tags: [linear]
+  - q: If gradient descent's loss increases every iteration, the most likely cause is
+    options: ["The learning rate is too large", "The model is convex", "The data are scaled", "The learning rate is too small"]
+    answer: 0
+    explanation: |-
+      Too large a step overshoots the minimum and diverges. Too small a step converges slowly but still decreases the loss.
+    difficulty: easy
+    tags: [linear]
+  - q: Which regularization tends to set some weights exactly to zero?
+    options: ["L1 (lasso)", "L2 (ridge)", "Dropout", "Early stopping"]
+    answer: 0
+    explanation: |-
+      The L1 penalty's corners make exact zeros optimal, giving feature selection. L2 shrinks weights but rarely to exactly zero.
+    difficulty: easy
+    tags: [linear]
+  - q: A logistic regression has z = −3 + 0.5x. For x = 8, the predicted probability is about
+    options: ["0.73", "0.50", "1.0", "0.27"]
+    answer: 0
+    explanation: |-
+      z = −3 + 4 = 1; σ(1) = 1/(1 + e⁻¹) = 0.731.
+    difficulty: medium
+    tags: [linear]
+  - q: Logistic regression is trained by minimizing
+    options: ["Squared error", "Cross-entropy (log loss)", "Hinge loss", "Absolute error"]
+    answer: 1
+    explanation: |-
+      Log loss is the negative log-likelihood of Bernoulli labels and is convex for logistic regression. Hinge loss is the SVM's.
+    difficulty: easy
+    tags: [linear]
+  - q: A single perceptron can represent
+    options: ["Any Boolean function", "XOR, AND and OR", "AND and OR but not XOR", "Only XOR"]
+    answer: 2
+    explanation: |-
+      It draws a single hyperplane; XOR is not linearly separable. A two-layer network can represent any Boolean function.
+    difficulty: easy
+    tags: [neural]
+  - q: The perceptron training rule is guaranteed to converge when
+    options: ["The network has a hidden layer", "The training data are linearly separable", "The learning rate is above 1", "Weights start at zero"]
+    answer: 1
+    explanation: |-
+      The perceptron convergence theorem requires linear separability; otherwise the weights oscillate forever.
+    difficulty: easy
+    tags: [neural]
+  - q: In backpropagation with sigmoid units, the error term of an output unit is
+    options: ["(1 − o)(t − o)²", "o(t − o)", "o(1 − o)(t − o)", "(t − o)"]
+    answer: 2
+    explanation: |-
+      It's the error times the sigmoid's derivative o(1 − o). Hidden units replace (t − o) with the weighted sum of downstream error terms.
+    difficulty: medium
+    tags: [neural]
+  - q: The sigmoid's derivative is at most
+    options: ["0.5", "0.25", "0.1", "1"]
+    answer: 1
+    explanation: |-
+      σ′ = σ(1 − σ), maximized at σ = 0.5 giving 0.25. Multiplying many such factors makes gradients vanish in deep sigmoid networks.
+    difficulty: medium
+    tags: [neural]
+  - q: Stopping training when validation error starts rising is called
+    options: ["Pruning", "Weight decay", "Dropout", "Early stopping"]
+    answer: 3
+    explanation: |-
+      It halts before the network starts fitting noise in the training data.
+    difficulty: easy
+    tags: [neural]
+  - q: In a hard-margin SVM, the margin width equals
+    options: ["‖w‖", "‖w‖ / 2", "1 / ‖w‖²", "2 / ‖w‖"]
+    answer: 3
+    explanation: |-
+      The boundary lines are w·x + b = ±1, separated by 2/‖w‖, so minimizing ‖w‖ maximizes the margin.
+    difficulty: easy
+    tags: [svm]
+  - q: Which training points determine the SVM decision boundary?
+    options: ["All training points equally", "The support vectors on the margin", "Only misclassified points", "The class centroids"]
+    answer: 1
+    explanation: |-
+      Only points with α above 0 (on or inside the margin) appear in w = Σ αᵢyᵢxᵢ.
+    difficulty: easy
+    tags: [svm]
+  - q: Increasing C in a soft-margin SVM tends to
+    options: ["Remove all support vectors", "Widen the margin", "Make the model linear", "Narrow the margin and fit training data more closely"]
+    answer: 3
+    explanation: |-
+      C is the penalty on violations; a large penalty forces fewer violations at the cost of a narrower margin and more variance.
+    difficulty: medium
+    tags: [svm]
+  - q: For x = (1, 2) and z = (3, 1), the polynomial kernel (x·z + 1)² equals
+    options: ["6", "25", "49", "36"]
+    answer: 3
+    explanation: |-
+      x·z = 3 + 2 = 5; (5 + 1)² = 36, the same as the dot product of their explicit 6-dimensional feature maps.
+    difficulty: medium
+    tags: [svm]
+  - q: The kernel trick works because the SVM dual depends on the data only through
+    options: ["The number of features", "Dot products between examples", "The margin", "The class labels"]
+    answer: 1
+    explanation: |-
+      Replacing every xᵢ·xⱼ with K(xᵢ, xⱼ) computes dot products in a feature space without building it.
+    difficulty: easy
+    tags: [svm]
+  - q: The ML hypothesis equals the MAP hypothesis when
+    options: ["Naive Bayes is used", "The data are noise-free", "The hypothesis space is infinite", "The prior over hypotheses is uniform"]
+    answer: 3
+    explanation: |-
+      MAP maximizes P(D|h)P(h); with constant P(h) that's the same as maximizing P(D|h).
+    difficulty: medium
+    tags: [bayes]
+  - q: Naive Bayes classifies PlayTennis day ⟨Sunny, Cool, High, Strong⟩ as
+    options: ["No (0.0206 vs 0.0053)", "No (0.36 vs 0.64)", "Yes (0.64 vs 0.36)", "Yes (0.0206 vs 0.0053)"]
+    answer: 0
+    explanation: |-
+      Yes: 9/14 × 2/9 × 3/9 × 3/9 × 3/9 = 0.0053; No: 5/14 × 3/5 × 1/5 × 4/5 × 3/5 = 0.0206.
+    difficulty: medium
+    tags: [bayes]
+  - q: Laplace smoothing is used in naive Bayes to
+    options: ["Speed up training", "Normalize the features", "Make attributes independent", "Avoid zero probabilities for unseen attribute values"]
+    answer: 3
+    explanation: |-
+      Adding 1 to every count keeps any single unseen value from zeroing the whole product.
+    difficulty: easy
+    tags: [bayes]
+  - q: Which is a discriminative model?
+    options: ["Hidden Markov model", "Gaussian mixture model", "Naive Bayes", "Logistic regression"]
+    answer: 3
+    explanation: |-
+      Logistic regression models P(y | x) directly; the others model how the data are generated, P(x, y).
+    difficulty: easy
+    tags: [bayes]
+  - q: k-NN is called a lazy learner because it
+    options: ["Converges slowly", "Defers all computation until a query arrives", "Uses few features", "Ignores distant points"]
+    answer: 1
+    explanation: |-
+      Training just stores the data; the work (finding neighbours) happens at prediction time.
+    difficulty: easy
+    tags: [instance]
+  - q: Increasing k in k-NN generally
+    options: ["Smooths the decision boundary, increasing bias", "Makes the boundary more jagged", "Reduces bias", "Has no effect on accuracy"]
+    answer: 0
+    explanation: |-
+      More neighbours average out noise (less variance) but blur fine structure (more bias). k = 1 is the most jagged.
+    difficulty: medium
+    tags: [instance]
+  - q: A term appearing in every document of a collection has IDF
+    options: ["1", "0", "log N", "Infinity"]
+    answer: 1
+    explanation: |-
+      idf = log(N/df) = log(N/N) = log 1 = 0, so it carries no weight (like "the").
+    difficulty: easy
+    tags: [text]
+  - q: The Rocchio algorithm modifies a query by
+    options: ["Removing stop words", "Stemming its words", "Clustering the documents", "Moving it toward relevant and away from non-relevant document centroids"]
+    answer: 3
+    explanation: |-
+      q_m = αq₀ + β × (mean of relevant) − γ × (mean of non-relevant).
+    difficulty: easy
+    tags: [text]
+  - q: K-means started at 20, 25 and 30 on points 2, 3, 4, 10, 11, 12, 20, 25, 30 ends with SSE 112.5, while the best solution has SSE 54. This shows that k-means
+    options: ["Converges to local optima that depend on initialization", "Needs the data to be scaled", "Fails to converge", "Always finds the global optimum"]
+    answer: 0
+    explanation: |-
+      Each step lowers SSE but can get stuck; use k-means++ and several restarts.
+    difficulty: medium
+    tags: [clustering]
+  - q: Which linkage is most prone to the chaining effect?
+    options: ["Complete linkage", "Ward's method", "Single linkage", "Average linkage"]
+    answer: 2
+    explanation: |-
+      Single link merges clusters through their closest pair of points, so a thin chain of points can join distant groups.
+    difficulty: easy
+    tags: [clustering]
+  - q: In EM for a Gaussian mixture, the E-step computes
+    options: ["New means and variances", "The log-likelihood gradient", "The number of clusters", "The responsibility of each component for each point"]
+    answer: 3
+    explanation: |-
+      The E-step computes posterior probabilities of the hidden component labels; the M-step re-estimates parameters from them.
+    difficulty: easy
+    tags: [clustering]
+  - q: The first principal component is the direction that
+    options: ["Minimizes the variance", "Best separates the classes", "Maximizes the variance of the projected data", "Is parallel to the first feature"]
+    answer: 2
+    explanation: |-
+      PCA ignores labels and orders directions by variance (eigenvalue of the covariance matrix). Class separation is LDA's objective.
+    difficulty: easy
+    tags: [dim-reduction]
+  - q: A covariance matrix has eigenvalues 6 and 1. The first principal component explains
+    options: ["6 % of the variance", "About 86 % of the variance", "100 % of the variance", "60 % of the variance"]
+    answer: 1
+    explanation: |-
+      6 / (6 + 1) = 0.857.
+    difficulty: easy
+    tags: [dim-reduction]
+  - q: For a problem with 4 classes, LDA can produce at most how many discriminant dimensions?
+    options: ["4", "3", "As many as there are features", "2"]
+    answer: 1
+    explanation: |-
+      The between-class scatter matrix has rank at most C − 1 = 3.
+    difficulty: medium
+    tags: [dim-reduction]
