@@ -1,0 +1,96 @@
+questions:
+  - q: When would you use simulation instead of an analytical model, and what does it cost you?
+    a: |-
+      Use simulation when the system is too complex for closed-form analysis: time-varying arrivals, priorities, breakdowns, limited buffers, batching, complex routing, or transient (not steady-state) behaviour. It also lets you test changes safely before implementing them and show stakeholders an animation.
+
+      The cost: results are **statistical estimates**, not exact answers, so you need replications and confidence intervals; models take time and data to build, verify and validate; and it's easy to get precise-looking numbers from a wrong model. If a queueing formula or common sense answers the question, use that, and use formulas anyway to sanity-check simple versions of the simulation.
+    followUp: |-
+      How would you check a complex simulation is correct? (Reduce it to a case with a known answer, such as an M/M/1 queue, and compare; check Little's law; trace events; vary inputs and confirm the outputs move in the expected direction.)
+    tags: [intro]
+
+  - q: Explain how a discrete-event simulation engine works.
+    a: |-
+      The state changes only at events, so the engine keeps a **future event list** (a priority queue by time) and a **clock**. Loop: remove the earliest event, advance the clock to its time, execute its handler (update state variables, collect statistics, schedule new events), repeat until a stopping condition. Time jumps between events (next-event time advance), so idle periods cost nothing.
+
+      For a single-server queue, an **arrival** schedules the next arrival and either starts service (scheduling a departure) or joins the queue; a **departure** starts the next queued customer or makes the server idle. Statistics like time-weighted queue length are accumulated as area under the curve between events. Libraries such as SimPy use the process-interaction view instead (each entity is a coroutine that yields "wait for resource", "delay"), built on the same event list.
+    followUp: |-
+      How would you handle two events scheduled at exactly the same time? (Define a deterministic tie-breaking rule, such as event-type priority or insertion order; otherwise results depend on implementation details and may not be reproducible.)
+    tags: [des]
+
+  - q: State Little's law and give a practical use.
+    a: |-
+      In any stable system, **L = λW**: the average number in the system equals the arrival (throughput) rate times the average time spent in it. It needs no assumptions about distributions or queue discipline.
+
+      Uses: capacity planning (a service handling 2,000 requests per second with 50 ms latency has about 100 requests in flight, so it needs at least that much concurrency); manufacturing (WIP = throughput × cycle time, so cutting WIP cuts lead time); checking simulation output for consistency; and estimating one measure that's hard to observe from two that are easy.
+    followUp: |-
+      If latency doubles while throughput stays the same, what happens to concurrency? (It doubles; thread pools or connection limits may then become the bottleneck.)
+    tags: [queueing]
+
+  - q: Why do queues explode as utilization approaches 100 %, and what reduces waiting besides adding capacity?
+    a: |-
+      For M/M/1, $w = 1/(\mu - \lambda)$ and $L = \rho/(1 - \rho)$: at 50 % utilization the time in system is twice the service time; at 90 %, ten times; at 99 %, a hundred. Random bursts arrive faster than a nearly saturated server can clear them, and the backlog persists.
+
+      Besides capacity: **reduce variability** (the Pollaczek-Khinchine formula shows the queue depends on service-time variance; constant service halves the M/M/1 queue), **pool servers** into one shared queue, smooth arrivals (appointments, rate limiting), prioritize short jobs, and shed or defer load. That's why systems target 60–80 % utilization.
+    followUp: |-
+      Why is one line feeding several tellers better than a line per teller? (No teller idles while customers wait in another line; pooling cuts average waits substantially at the same capacity.)
+    tags: [queueing]
+
+  - q: How are random numbers generated for simulation, and how do you know they're good?
+    a: |-
+      Pseudo-random generators produce a deterministic but random-looking sequence from a seed. The classic is the **linear congruential generator**, $X_{i+1} = (aX_i + c) \bmod m$, $R_i = X_i/m$; parameter choice matters (full-period conditions; some choices cycle after a few numbers). Modern simulations use Mersenne Twister, PCG, xoshiro or combined multiple-recursive generators with long periods and multiple independent streams.
+
+      Testing: **uniformity** (Kolmogorov-Smirnov, chi-square) and **independence** (runs up and down, autocorrelation, gap, poker), plus batteries like TestU01. Passing tests only means no defect was found. Reproducibility from a seed is a feature: it enables debugging and common random numbers.
+    followUp: |-
+      Why not use a cryptographically secure generator? (It's slower and unnecessary: simulation needs statistical quality and reproducibility, not unpredictability to an adversary.)
+    tags: [rng]
+
+  - q: How do you generate samples from a non-uniform distribution?
+    a: |-
+      - **Inverse transform**: X = F⁻¹(R). Exponential: $X = -\frac{1}{\lambda}\ln(1 - R)$; discrete distributions by cumulative table lookup. Simple, one uniform per variate, monotone (good for common random numbers).
+      - **Acceptance-rejection**: when F can't be inverted but the density is known, propose from an easy envelope and accept with probability f/t (gamma, beta).
+      - **Convolution / special properties**: Erlang as a sum of exponentials; Box-Muller for normals; lognormal as $e^{\text{normal}}$.
+      - **Composition** for mixtures, and **thinning** for non-stationary Poisson processes.
+    followUp: |-
+      Derive the inverse transform for an exponential. (Set R = 1 − e^(−λx), so e^(−λx) = 1 − R and x = −ln(1 − R)/λ.)
+    tags: [variates]
+
+  - q: How do you choose input distributions for a simulation model?
+    a: |-
+      Collect representative data (watch for time-of-day effects, unusual events and dependence between variables). Plot histograms and compute summary statistics; use physical reasoning to shortlist families (exponential for random interarrivals, Weibull for failures, lognormal for task times). Estimate parameters with maximum likelihood, then check fit with Q-Q plots and chi-square or Kolmogorov-Smirnov tests, remembering that big samples reject tiny deviations and small samples accept almost anything.
+
+      With no data, use expert estimates (triangular from min, most likely and max) and run sensitivity analysis. Model time-varying rates with non-stationary Poisson processes and correlated inputs with multivariate or time-series models; ignoring correlation usually underestimates congestion. Using the raw data (trace-driven or empirical distributions) is an option when no family fits.
+    followUp: |-
+      What's the risk of using the empirical distribution directly? (It can't generate values outside the observed range, so rare long service times or extreme demands never occur in the model.)
+    tags: [input]
+
+  - q: What's the difference between verification and validation, and how do you do each?
+    a: |-
+      **Verification**: does the code correctly implement the conceptual model? Techniques: code reviews and walkthroughs, event traces, animation, assertions, running simplified versions with known analytical answers (M/M/1), Little's law and conservation checks, and checking that outputs respond sensibly to input changes.
+
+      **Validation**: is the model an accurate enough representation of the real system for the decisions it supports? Techniques: face validity reviews with domain experts, checking structural and data assumptions, and comparing model output with historical system output under the same inputs using statistical tests or confidence intervals; Turing-style tests. **Calibration** adjusts the model to improve agreement, and should be validated on separate data to avoid overfitting.
+    followUp: |-
+      Can a model be verified but invalid? (Yes: bug-free code implementing a model that leaves out a key behaviour, such as customer abandonment, will be wrong about the real system.)
+    tags: [validation]
+
+  - q: How do you analyse simulation output to get trustworthy conclusions?
+    a: |-
+      Decide if the study is **terminating** (natural start and end) or **steady-state**. Never trust one run: outputs are random and within-run observations are autocorrelated.
+
+      - Terminating: R independent replications, each giving one summary value; report $\bar Y \pm t_{\alpha/2,R-1} S/\sqrt R$. Increase R until the half-width is small enough (halving it costs about four times the replications).
+      - Steady-state: remove initialization bias by deleting a warm-up (Welch's method), then use replication/deletion or batch means on one long run.
+
+      Report confidence intervals, not single numbers, along with assumptions and sensitivity to key inputs.
+    followUp: |-
+      Why do autocorrelated observations make naive confidence intervals too narrow? (Correlated observations carry less independent information than their count suggests, so dividing by √n overstates precision.)
+    tags: [output]
+
+  - q: How would you compare two system designs with simulation?
+    a: |-
+      Estimate the difference in a performance measure and build a confidence interval for it; if it excludes zero, the difference is significant.
+
+      Use **common random numbers**: run both designs with the same random-number streams, synchronized so each customer gets the same arrival and service times in both. The outputs become positively correlated, so the variance of their difference shrinks; analyse with a **paired-t** interval on per-replication differences. In the notes' example, five paired replications gave (0.33, 1.15), clearly significant, while treating the same data as independent samples gave an interval containing zero.
+
+      For many designs, adjust for multiple comparisons (Bonferroni), use ranking-and-selection procedures, or fit metamodels and use simulation optimization when the design space is large.
+    followUp: |-
+      Why can CRN backfire? (If the streams aren't synchronized, or the designs react to randomness in opposite directions, the correlation can be weak or negative and the variance may even increase.)
+    tags: [output]
