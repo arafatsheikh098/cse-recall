@@ -1,0 +1,365 @@
+questions:
+  - q: Reducing the number of grey levels in an image too far mainly causes
+    options: ["Blurring", "Aliasing", "Salt-and-pepper noise", "False contouring"]
+    answer: 3
+    explanation: |-
+      Too few intensity levels make smooth gradients break into visible bands. Too few spatial samples cause aliasing and blockiness.
+    difficulty: easy
+    tags: [fundamentals]
+  - q: A 512 × 512 image with 256 grey levels needs how much storage?
+    options: ["512 KB", "64 KB", "2 MB", "256 KB"]
+    answer: 3
+    explanation: |-
+      512 × 512 pixels × 8 bits = 2,097,152 bits = 262,144 bytes = 256 KB.
+    difficulty: easy
+    tags: [fundamentals]
+  - q: The chessboard (D8) distance between (0, 0) and (3, 4) is
+    options: ["3", "5", "7", "4"]
+    answer: 3
+    explanation: |-
+      max(3, 4) = 4. Euclidean is 5 and city-block 7.
+    difficulty: easy
+    tags: [fundamentals]
+  - q: Which pixels are the 4-neighbours of (x, y)?
+    options: ["(x ± 1, y) and (x, y ± 1)", "(x ± 2, y) and (x, y ± 2)", "(x ± 1, y ± 1)", "All 8 surrounding pixels"]
+    answer: 0
+    explanation: |-
+      The horizontal and vertical neighbours. The diagonal ones form N_D, and both together form N_8.
+    difficulty: easy
+    tags: [fundamentals]
+  - q: The image negative of an 8-bit pixel with value 60 is
+    options: ["60", "−60", "195", "196"]
+    answer: 2
+    explanation: |-
+      s = L − 1 − r = 255 − 60 = 195.
+    difficulty: easy
+    tags: [intensity]
+  - q: Which transformation is typically used to display a Fourier spectrum?
+    options: ["Bit-plane slicing", "Thresholding", "Negative", "Log transformation"]
+    answer: 3
+    explanation: |-
+      Spectrum values span many orders of magnitude; log(1 + |F|) compresses the range so detail beyond the huge DC term is visible.
+    difficulty: easy
+    tags: [intensity]
+  - q: In the power-law transform s = c r^γ (r normalized to [0, 1]), a value of γ = 0.4 will
+    options: ["Darken the image", "Invert the image", "Leave the image unchanged", "Brighten dark regions"]
+    answer: 3
+    explanation: |-
+      Raising a fraction to a power below 1 makes it larger, expanding dark levels: 0.1 becomes 0.398.
+    difficulty: easy
+    tags: [intensity]
+  - q: In the Gonzalez 8-level equalization example (counts 790, 1023, 850, 656, 329, 245, 122, 81), input level 0 maps to
+    options: ["3", "2", "0", "1"]
+    answer: 3
+    explanation: |-
+      Its CDF is 790/4096 = 0.193; 7 × 0.193 = 1.35, which rounds to 1.
+    difficulty: medium
+    tags: [intensity]
+  - q: Histogram equalization of a discrete image generally produces
+    options: ["An approximately uniform histogram with some levels merged", "A bimodal histogram", "A histogram identical to the input", "An exactly flat histogram"]
+    answer: 0
+    explanation: |-
+      Pixels at one level can't be split, so several input levels may merge and some outputs stay empty; only the cumulative distribution is roughly linearized.
+    difficulty: medium
+    tags: [intensity]
+  - q: To make an image's histogram resemble that of a reference image, you would use
+    options: ["Bit-plane slicing", "Histogram equalization", "Histogram matching (specification)", "A median filter"]
+    answer: 2
+    explanation: |-
+      Matching maps through the input's equalization and the inverse of the target's equalization, z = G⁻¹(T(r)).
+    difficulty: easy
+    tags: [intensity]
+  - q: Which filter best removes salt-and-pepper noise while preserving edges?
+    options: ["Box (mean) filter", "Ideal high-pass filter", "Laplacian filter", "Median filter"]
+    answer: 3
+    explanation: |-
+      Isolated impulses never become the median of their neighbourhood. Averaging smears them; Laplacian and high-pass filters amplify them.
+    difficulty: easy
+    tags: [spatial]
+  - q: A 3 × 3 box filter applied at a pixel of 90 whose 8 neighbours are all 10 gives
+    options: ["10", "About 18.9", "50", "90"]
+    answer: 1
+    explanation: |-
+      (8 × 10 + 90)/9 = 170/9 ≈ 18.9. A median filter would give 10.
+    difficulty: easy
+    tags: [spatial]
+  - q: Convolution differs from correlation in that the kernel is
+    options: ["Normalized to sum to 1", "Applied only to edges", "Rotated by 180° first", "Transposed"]
+    answer: 2
+    explanation: |-
+      For symmetric kernels the two operations give identical results.
+    difficulty: easy
+    tags: [spatial]
+  - q: The Laplacian response at a pixel of 50 whose four 4-neighbours are 10 (kernel 0 1 0 / 1 −4 1 / 0 1 0) is
+    options: ["200", "−160", "160", "−40"]
+    answer: 1
+    explanation: |-
+      4 × 10 − 4 × 50 = 40 − 200 = −160. Sharpening g = f − ∇²f then gives 210.
+    difficulty: medium
+    tags: [spatial]
+  - q: High-boost filtering uses g = f + k(f − blurred f) with
+    options: ["k greater than 1", "k less than 0", "k equal to exactly 1", "k equal to 0"]
+    answer: 0
+    explanation: |-
+      k = 1 is unsharp masking; k above 1 boosts the detail further.
+    difficulty: easy
+    tags: [spatial]
+  - q: On a vertical step from 10 (left two columns) to 80 (right column), the Sobel g_x response is
+    options: ["0", "210", "70", "280"]
+    answer: 3
+    explanation: |-
+      Right column minus left column with weights 1, 2, 1: (80 + 160 + 80) − (10 + 20 + 10) = 320 − 40 = 280. g_y is 0.
+    difficulty: medium
+    tags: [spatial]
+  - q: The DC term F(0, 0) of an image's DFT equals
+    options: ["The maximum pixel value", "The sum of all pixel values", "Zero", "The average pixel value"]
+    answer: 1
+    explanation: |-
+      Setting u = v = 0 makes every exponential 1, so F(0, 0) = Σf(x, y), which is MN times the mean.
+    difficulty: easy
+    tags: [frequency]
+  - q: The 4-point DFT of the impulse 1, 0, 0, 0 is
+    options: ["1, 0, 0, 0", "1, 1, 1, 1", "4, 0, 0, 0", "0, 1, 0, 1"]
+    answer: 1
+    explanation: |-
+      An impulse contains all frequencies equally, so its spectrum is flat.
+    difficulty: medium
+    tags: [frequency]
+  - q: Multiplying an image by (−1)^(x+y) before the DFT
+    options: ["Doubles the frequencies", "Makes the transform real", "Removes the DC component", "Centres the spectrum at (M/2, N/2)"]
+    answer: 3
+    explanation: |-
+      By the translation property it shifts F(0, 0) to the centre of the frequency rectangle for display and filtering.
+    difficulty: medium
+    tags: [frequency]
+  - q: Which low-pass filter produces the most ringing?
+    options: ["Butterworth of order 1", "Gaussian", "Ideal", "Butterworth of order 2"]
+    answer: 2
+    explanation: |-
+      The ideal filter's sharp cutoff corresponds to a sinc in space. A Gaussian's transform is Gaussian, so it doesn't ring.
+    difficulty: easy
+    tags: [frequency]
+  - q: The convolution theorem states that convolution in space corresponds to
+    options: ["Multiplication in frequency", "Addition in frequency", "Differentiation in frequency", "Convolution in frequency"]
+    answer: 0
+    explanation: |-
+      f * h ↔ F·H, which is why large filters are applied efficiently with the FFT.
+    difficulty: easy
+    tags: [frequency]
+  - q: The 2-D FFT of an N × N image takes about
+    options: ["O(N³)", "O(N² log N)", "O(N⁴)", "O(N)"]
+    answer: 1
+    explanation: |-
+      Row and column FFTs each cost N log N per line over 2N lines. The direct DFT is O(N⁴).
+    difficulty: medium
+    tags: [frequency]
+  - q: Homomorphic filtering is used to
+    options: ["Reduce uneven illumination while enhancing reflectance detail", "Compress images", "Remove salt-and-pepper noise", "Detect lines"]
+    answer: 0
+    explanation: |-
+      Taking the log separates illumination (low frequency) from reflectance (high frequency) so each can be scaled separately.
+    difficulty: medium
+    tags: [frequency]
+  - q: The Z-transform of x[n] = (0.5)ⁿ for n ≥ 0 is
+    options: ["1 / (1 − 0.5z⁻¹), for |z| > 0.5", "1 − 0.5z⁻¹", "0.5 / (1 − z⁻¹)", "1 / (1 + 0.5z⁻¹)"]
+    answer: 0
+    explanation: |-
+      It's a geometric series Σ(0.5z⁻¹)ⁿ, converging when |0.5z⁻¹| is below 1.
+    difficulty: medium
+    tags: [frequency]
+  - q: A causal digital filter is stable if all poles of H(z) lie
+    options: ["On the unit circle", "Outside the unit circle", "On the real axis", "Inside the unit circle"]
+    answer: 3
+    explanation: |-
+      Poles inside |z| = 1 give impulse responses that decay.
+    difficulty: easy
+    tags: [frequency]
+  - q: JPEG uses the DCT instead of the DFT mainly because the DCT
+    options: ["Is the only invertible transform", "Is real-valued and compacts energy better without boundary discontinuities", "Needs no multiplications", "Works only on 8 × 8 blocks"]
+    answer: 1
+    explanation: |-
+      The DFT's periodic extension creates jumps at block edges, spreading energy into high frequencies.
+    difficulty: medium
+    tags: [transforms]
+  - q: The orthonormal 4-point DCT of (3, 3, 3, 3) is
+    options: ["(0, 0, 0, 6)", "(6, 0, 0, 0)", "(12, 0, 0, 0)", "(3, 3, 3, 3)"]
+    answer: 1
+    explanation: |-
+      A constant has only a DC component: 3 × 4 × √(1/4) = 6.
+    difficulty: medium
+    tags: [transforms]
+  - q: The entries of a Hadamard matrix are
+    options: ["Data-dependent eigenvectors", "Complex exponentials", "Cosines of angles", "+1 and −1 only"]
+    answer: 3
+    explanation: |-
+      So the transform uses only additions and subtractions.
+    difficulty: easy
+    tags: [transforms]
+  - q: The 4-point Hadamard transform (natural order, unnormalized) of (4, 2, 2, 0) is
+    options: ["(8, 4, 4, 0)", "(4, 2, 2, 0)", "(8, 4, 0, 4)", "(2, 1, 1, 0)"]
+    answer: 0
+    explanation: |-
+      Rows (1,1,1,1), (1,−1,1,−1), (1,1,−1,−1), (1,−1,−1,1) give 8, 4, 4, 0. (8, 4, 0, 4) is the Walsh (sequency) order.
+    difficulty: medium
+    tags: [transforms]
+  - q: The Walsh transform orders basis functions by
+    options: ["Number of sign changes (sequency)", "Recursive construction order", "Magnitude of the coefficients", "Their eigenvalues"]
+    answer: 0
+    explanation: |-
+      Sorting Hadamard rows by sign changes makes the order behave like increasing frequency.
+    difficulty: easy
+    tags: [transforms]
+  - q: The slant transform is especially suited to images with
+    options: ["Binary content only", "Linearly varying brightness", "Periodic noise", "Salt-and-pepper noise"]
+    answer: 1
+    explanation: |-
+      Its sawtooth (ramp) basis vector represents gradual shading compactly.
+    difficulty: easy
+    tags: [transforms]
+  - q: One level of the averaging Haar transform of 9, 7, 3, 5 gives averages and details
+    options: ["8, 4 and −1, 1", "8, 4 and 1, −1", "6 and 2", "16, 8 and 2, −2"]
+    answer: 1
+    explanation: |-
+      Averages (9+7)/2 = 8 and (3+5)/2 = 4; half-differences (9−7)/2 = 1 and (3−5)/2 = −1.
+    difficulty: medium
+    tags: [transforms]
+  - q: Which transform gives optimal energy compaction but is data-dependent?
+    options: ["Walsh-Hadamard", "DCT", "Karhunen-Loève (KLT)", "Haar"]
+    answer: 2
+    explanation: |-
+      The KLT uses the eigenvectors of the data's covariance matrix; the DCT approximates it for typical images.
+    difficulty: easy
+    tags: [transforms]
+  - q: Which step of the Canny detector thins edges to one pixel width?
+    options: ["Gradient computation", "Non-maximum suppression", "Gaussian smoothing", "Hysteresis thresholding"]
+    answer: 1
+    explanation: |-
+      It keeps a pixel only if its gradient magnitude is a local maximum along the gradient direction.
+    difficulty: easy
+    tags: [segmentation]
+  - q: In Canny's hysteresis thresholding, a weak edge pixel is kept if it
+    options: ["Has zero gradient", "Is isolated", "Is connected to a strong edge pixel", "Is above the high threshold"]
+    answer: 2
+    explanation: |-
+      This keeps continuous edges while discarding isolated weak responses caused by noise.
+    difficulty: easy
+    tags: [segmentation]
+  - q: The Marr-Hildreth detector locates edges at
+    options: ["Peaks of the histogram", "Zero crossings of the Laplacian of Gaussian", "Corners of the image", "Maxima of the Gaussian"]
+    answer: 1
+    explanation: |-
+      The second derivative changes sign at the centre of an edge ramp.
+    difficulty: easy
+    tags: [segmentation]
+  - q: In the Hough transform, points (1, 1), (2, 2) and (3, 3) all vote for
+    options: ["θ = 0°, ρ = 1", "θ = 90°, ρ = 2", "θ = 45°, ρ = 0", "θ = 135°, ρ = 0"]
+    answer: 3
+    explanation: |-
+      With ρ = x cos θ + y sin θ, θ = 135° gives ρ = 0 for every point on y = x (the normal to that line points at 135°).
+    difficulty: medium
+    tags: [segmentation]
+  - q: Otsu's method selects the threshold that
+    options: ["Equals the histogram mean", "Minimizes the between-class variance", "Maximizes the between-class variance", "Equals the median intensity"]
+    answer: 2
+    explanation: |-
+      Equivalently it minimizes the weighted within-class variance.
+    difficulty: easy
+    tags: [segmentation]
+  - q: A scanned page is much darker on its left side. The best thresholding approach is
+    options: ["A median filter only", "A single global threshold", "Histogram equalization only", "Adaptive (local) thresholding"]
+    answer: 3
+    explanation: |-
+      A threshold computed from local statistics adapts to the varying background.
+    difficulty: easy
+    tags: [segmentation]
+  - q: Marker-controlled watershed is used to avoid
+    options: ["Ringing", "Aliasing", "Under-sampling", "Over-segmentation"]
+    answer: 3
+    explanation: |-
+      Plain watershed creates a region for every local minimum, including noise; markers restrict flooding to chosen seeds.
+    difficulty: easy
+    tags: [segmentation]
+  - q: Morphological opening (erosion followed by dilation) mainly
+    options: ["Removes small objects and protrusions", "Fills small holes", "Equalizes the histogram", "Detects edges"]
+    answer: 0
+    explanation: |-
+      Erosion deletes anything smaller than the structuring element; dilation restores the larger objects' size. Closing fills holes.
+    difficulty: easy
+    tags: [segmentation]
+  - q: Accumulative difference images are used for
+    options: ["Compression", "Segmenting moving objects in image sequences", "Gamma correction", "Colour conversion"]
+    answer: 1
+    explanation: |-
+      They count, per pixel, how often frames differ from a reference, revealing where objects moved.
+    difficulty: easy
+    tags: [segmentation]
+  - q: The CMY values of RGB (0.8, 0.4, 0.2) are
+    options: ["(0.4, 0.2, 0.8)", "(0.6, 0.2, 0.4)", "(0.2, 0.6, 0.8)", "(0.8, 0.4, 0.2)"]
+    answer: 2
+    explanation: |-
+      C = 1 − R, M = 1 − G, Y = 1 − B.
+    difficulty: easy
+    tags: [color]
+  - q: The HSI intensity of RGB (0.8, 0.4, 0.2) is about
+    options: ["0.47", "0.57", "0.2", "0.8"]
+    answer: 0
+    explanation: |-
+      I = (0.8 + 0.4 + 0.2)/3 = 0.467. The saturation is 0.571 and the hue about 19°.
+    difficulty: easy
+    tags: [color]
+  - q: In the luma formula Y = 0.299R + 0.587G + 0.114B, green has the largest weight because
+    options: ["Displays emit the most green", "Green pixels are most common", "The eye is most sensitive to green", "It simplifies hardware"]
+    answer: 2
+    explanation: |-
+      Perceived brightness depends mostly on green; a plain average of R, G, B looks wrong.
+    difficulty: easy
+    tags: [color]
+  - q: A compressed image takes 150 KB where the original took 2.25 MB. The compression ratio is about
+    options: ["0.065", "150", "6.7", "15.4"]
+    answer: 3
+    explanation: |-
+      2.25 × 1024 KB / 150 KB = 15.36.
+    difficulty: medium
+    tags: [compression]
+  - q: Which type of redundancy does Huffman coding remove?
+    options: ["Coding redundancy", "Psychovisual redundancy", "Temporal redundancy", "Interpixel redundancy"]
+    answer: 0
+    explanation: |-
+      It replaces fixed-length codes with shorter codes for frequent symbols. It doesn't exploit correlation between pixels.
+    difficulty: easy
+    tags: [compression]
+  - q: For probabilities 0.4, 0.3, 0.1, 0.1, 0.06, 0.04, the Huffman code's average length is
+    options: ["2.2 bits/symbol", "3 bits/symbol", "1.5 bits/symbol", "2.14 bits/symbol"]
+    answer: 0
+    explanation: |-
+      Lengths 1, 2, 4, 4, 4, 4 give 0.4 + 0.6 + 1.2 = 2.2. The entropy, 2.14, is the lower bound.
+    difficulty: medium
+    tags: [compression]
+  - q: Run-length coding is most effective for
+    options: ["Colour video", "Detailed natural photographs", "White noise images", "Binary document images with long runs"]
+    answer: 3
+    explanation: |-
+      Long runs of identical values compress well (fax); noisy, detailed images have short runs and may even expand.
+    difficulty: easy
+    tags: [compression]
+  - q: In baseline JPEG, the lossy step is
+    options: ["The zig-zag scan", "Quantization of DCT coefficients", "The DCT itself", "Huffman coding"]
+    answer: 1
+    explanation: |-
+      The DCT and entropy coding are invertible; dividing by the quantization table and rounding discards information.
+    difficulty: easy
+    tags: [compression]
+  - q: An 8-bit image has MSE 25 after compression. Its PSNR is about
+    options: ["10.2 dB", "34.2 dB", "25 dB", "48 dB"]
+    answer: 1
+    explanation: |-
+      10 log₁₀(255² / 25) = 10 log₁₀(2601) ≈ 34.2 dB.
+    difficulty: medium
+    tags: [compression]
+  - q: Which standard uses the wavelet transform?
+    options: ["Baseline JPEG", "JPEG 2000", "GIF", "CCITT Group 3"]
+    answer: 1
+    explanation: |-
+      JPEG 2000 uses wavelets and arithmetic coding, avoiding JPEG's 8 × 8 blocking. GIF uses LZW; Group 3 fax uses run-length plus Huffman.
+    difficulty: easy
+    tags: [compression]
