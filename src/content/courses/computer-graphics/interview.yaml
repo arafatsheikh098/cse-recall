@@ -1,0 +1,100 @@
+questions:
+  - q: Walk me through the graphics pipeline from a 3-D model to pixels.
+    a: |-
+      1. **Vertex processing**: each vertex is transformed by the model, view and projection matrices (model → world → camera → clip space); per-vertex attributes (normals, texture coordinates) are passed on. On a GPU this is the vertex shader.
+      2. **Primitive assembly and clipping** against the view frustum; back faces may be culled.
+      3. **Perspective divide** (divide by w) to normalized device coordinates, then the **viewport transform** to pixel coordinates.
+      4. **Rasterization**: determine which pixels each triangle covers and interpolate attributes (perspective-correctly) to produce fragments.
+      5. **Fragment shading**: compute each fragment's colour from lighting, textures and materials.
+      6. **Per-fragment tests**: depth test against the z-buffer, stencil, blending for transparency; write to the frame buffer.
+      7. **Display** with double buffering.
+
+      Ray tracing replaces steps 2–6 by shooting rays per pixel; modern renderers mix both.
+    followUp: |-
+      Where does the GPU spend most of its time in a heavy scene? (Usually fragment shading and memory bandwidth: overdraw shades hidden pixels, which is why depth pre-passes, early-z and culling matter.)
+    tags: [display, 3d]
+
+  - q: Explain Bresenham's line algorithm and why it mattered.
+    a: |-
+      To draw a line on a pixel grid, step along the major axis one pixel at a time and decide whether the minor coordinate should also step. Bresenham keeps an **integer decision parameter**, initially $p_0 = 2Δy - Δx$; if it's negative the true line is closer to the pixel straight ahead (add 2Δy), otherwise step diagonally (add 2Δy − 2Δx). Other octants follow by symmetry.
+
+      It uses only integer additions, subtractions and comparisons: no division, multiplication or rounding per pixel, which mattered enormously on early hardware and still underlies rasterization logic. The same **midpoint** idea gives the circle and ellipse algorithms (deciding whether the midpoint between candidate pixels is inside or outside the curve).
+    followUp: |-
+      Trace it from (0, 0) to (8, 5). (p = 2, −4, 6, 0, −6, 4, −2, 8; pixels (1, 1), (2, 1), (3, 2), (4, 3), (5, 3), (6, 4), (7, 4), (8, 5).)
+    tags: [raster]
+
+  - q: Why are transformations represented as 4 × 4 matrices, and why does order matter?
+    a: |-
+      In homogeneous coordinates (x, y, z, 1), translation, rotation, scaling, shear and even perspective projection become matrix multiplications, so any chain of transformations collapses into one matrix applied to every vertex: efficient, and it's what GPUs are built for. Scene graphs multiply matrices down a hierarchy (a wheel's transform relative to the car, the car relative to the world).
+
+      Matrix multiplication isn't commutative: with column vectors, $M = T \cdot R \cdot S$ means scale first, then rotate, then translate. Rotating about a point P is $T(P)R\,T(-P)$; doing the translation last instead would swing the object around the origin. Normals use the inverse transpose of the model matrix.
+    followUp: |-
+      Why do animation systems prefer quaternions for rotations? (They interpolate smoothly (slerp), avoid gimbal lock, and are compact; matrices are built from them for rendering.)
+    tags: [transform]
+
+  - q: Perspective vs orthographic projection. How does perspective projection work mathematically?
+    a: |-
+      **Orthographic** projection drops depth: parallel lines stay parallel and sizes don't change with distance; used for CAD, engineering drawings, 2-D games and UI. **Perspective** projection converges rays at the eye: distant objects shrink and parallel lines meet at vanishing points, matching how cameras and eyes see.
+
+      With the eye at the origin and the image plane at distance d, $x_p = d\,x/z$ and $y_p = d\,y/z$. Since division by z isn't linear, the projection matrix puts z (scaled) into the homogeneous w coordinate; after the matrix multiply, the hardware divides by w. Real projection matrices also map the depth range between near and far planes into [−1, 1] for the z-buffer, non-linearly, so precision is concentrated near the camera.
+    followUp: |-
+      Why put the near plane as far as possible? (Depth precision depends heavily on the near/far ratio; a tiny near distance wastes precision and causes z-fighting far away.)
+    tags: [3d]
+
+  - q: How do you clip a line or polygon to a window, and why is clipping needed?
+    a: |-
+      Clipping removes geometry outside the visible region so we don't rasterize off-screen pixels, divide by zero for points behind the camera, or waste work.
+
+      - **Cohen-Sutherland**: 4-bit outcodes per endpoint; both zero → accept; bitwise AND non-zero → reject; otherwise cut at a boundary and repeat. Fast when most lines are trivially in or out.
+      - **Liang-Barsky**: parametric form; compute entering and leaving parameters u₁, u₂ from four inequalities; fewer intersection calculations.
+      - **Sutherland-Hodgman** for polygons: clip against each edge in turn with four cases (in-in, in-out, out-in, out-out). Works for convex clip windows; Weiler-Atherton handles concave ones.
+
+      GPUs clip triangles against the view frustum in homogeneous clip space (before the perspective divide), plus guard bands to avoid unnecessary clipping.
+    followUp: |-
+      Why clip in homogeneous coordinates before the divide? (Points behind the eye have negative w; dividing first would flip them in front of the camera and produce wrong geometry.)
+    tags: [clipping]
+
+  - q: How does the z-buffer work, and what are its alternatives?
+    a: |-
+      Keep a depth value per pixel, initialized to the far value. For every fragment, compare its interpolated depth with the stored one; if nearer, write its colour and depth. It handles any drawing order and intersecting geometry, maps perfectly to hardware, and costs memory plus wasted shading of fragments later overwritten (overdraw).
+
+      Alternatives and helpers: **back-face culling** (cheap first pass), **painter's algorithm** (sort back to front; needed for transparency), **BSP trees** (correct order from any viewpoint for static scenes), **occlusion culling** and depth pre-passes to avoid shading hidden pixels, and **ray casting**, which finds the nearest hit per pixel directly.
+    followUp: |-
+      How do you render transparent objects with a z-buffer? (Draw opaque objects first, then transparent ones sorted back to front with depth writes disabled, or use order-independent transparency techniques.)
+    tags: [visibility]
+
+  - q: Explain the Phong lighting model and the difference between Gouraud and Phong shading.
+    a: |-
+      The Phong reflection model adds three terms per light: **ambient** (constant fill light), **diffuse** $k_d I (N \cdot L)$ (matte, view-independent, brightest when light hits head-on) and **specular** $k_s I (R \cdot V)^n$ (shiny highlight around the mirror direction; the exponent n controls its size). Blinn-Phong uses the halfway vector, $(N \cdot H)^n$. Physically based rendering (microfacet BRDFs, energy conservation) is the modern successor.
+
+      **Gouraud shading** evaluates lighting at vertices and interpolates colours: cheap but loses highlights inside triangles and shows Mach bands. **Phong shading** interpolates normals and evaluates lighting per pixel: smooth, correct highlights, standard in fragment shaders today. Don't confuse the Phong reflection model with Phong shading.
+    followUp: |-
+      Why compute lighting in linear colour space? (Lighting adds and scales light energy, which is linear; doing it on gamma-encoded values makes shading too dark and blends wrong. Gamma-correct only for display.)
+    tags: [shading]
+
+  - q: How does ray tracing work, and why is it more realistic than rasterization?
+    a: |-
+      For each pixel, cast a ray from the camera into the scene and find the nearest intersection. At the hit, compute local lighting and recursively spawn **shadow rays** (to each light), **reflection rays** (mirror direction) and **refraction rays** (Snell's law), combining their contributions. Distributed ray tracing and **path tracing** sample many random rays per pixel to simulate soft shadows, glossy surfaces, depth of field and global illumination.
+
+      It's more realistic because it simulates how light actually travels: reflections show off-screen objects, shadows and refraction are exact. The cost is many ray-object intersections; acceleration structures (BVHs, k-d trees) and dedicated GPU hardware plus denoising made real-time ray tracing possible. Games typically rasterize primary visibility and ray-trace reflections, shadows or global illumination.
+    followUp: |-
+      How do you intersect a ray with a sphere? (Substitute o + td into ‖p − c‖² = r² and solve the quadratic; the smallest positive root is the hit, and a negative discriminant means a miss.)
+    tags: [raytracing]
+
+  - q: What are Bezier curves and B-splines, and where are they used?
+    a: |-
+      Both define smooth curves from control points. A **Bezier** curve of degree n blends n + 1 points with Bernstein polynomials: it passes through the end points, lies in their convex hull, and is evaluated stably with de Casteljau's algorithm. But each control point influences the whole curve, so long curves are built from chained cubic segments with matching tangents.
+
+      **B-splines** are piecewise polynomials with **local control** and automatic smoothness at the joins; **NURBS** add weights for exact conics. Uses: fonts (TrueType quadratic and PostScript/OpenType cubic Beziers), SVG paths and vector drawing tools, animation motion paths and easing curves, CAD surfaces, and camera paths.
+    followUp: |-
+      How would you make two cubic Bezier segments join smoothly? (Make the shared end point and its neighbouring control points collinear, giving matching tangent directions; equal spacing gives matching speed (C¹).)
+    tags: [representation]
+
+  - q: How does texture mapping work, and why do we need mipmaps?
+    a: |-
+      Each vertex gets texture coordinates (u, v) into an image; the rasterizer interpolates them perspective-correctly, and the fragment shader looks up the texel colour. Wrap modes handle coordinates outside [0, 1]; bilinear filtering blends the four nearest texels when magnifying.
+
+      When a textured surface is far away or at a grazing angle, one pixel covers many texels; sampling just one causes shimmering aliasing. **Mipmaps** store pre-filtered half-resolution copies (only 1/3 more memory); the GPU picks the level matching the pixel's footprint and blends between levels (trilinear), and anisotropic filtering handles slanted surfaces. Related techniques: normal or bump maps for fine lighting detail, displacement maps for real geometric detail, environment maps for reflections.
+    followUp: |-
+      Why does affine (non-perspective) texture interpolation look wrong? (Texture coordinates aren't linear in screen space under perspective, so textures appear to bend and swim; interpolating u/w, v/w and 1/w and dividing per pixel fixes it.)
+    tags: [textures]
