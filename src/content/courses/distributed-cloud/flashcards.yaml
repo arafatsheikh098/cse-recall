@@ -1,0 +1,277 @@
+cards:
+  - q: Define a distributed system.
+    a: |-
+      A collection of independent computers that appears to its users as a single coherent system. The machines share no memory or clock and coordinate only by passing messages.
+    tags: [basics]
+  - q: What are the four goals of a distributed system?
+    a: |-
+      Making resources accessible (sharing), **distribution transparency**, **openness** and **scalability**.
+    tags: [basics]
+  - q: Name the seven types of distribution transparency.
+    a: |-
+      Access, location, migration, relocation, replication, concurrency and failure.
+    tags: [basics]
+  - q: Migration vs relocation transparency?
+    a: |-
+      **Migration**: hides that a resource may move to another location. **Relocation**: hides that it moves **while in use** (a laptop keeps its connections while changing networks).
+    tags: [basics]
+  - q: What is openness in a distributed system?
+    a: |-
+      Components offer services through standard, published interfaces (often written in an IDL), so they **interoperate**, are **portable** and can be **extended**. Achieved by separating policy from mechanism.
+    tags: [basics]
+  - q: Three dimensions of scalability, and three techniques for achieving it?
+    a: |-
+      Dimensions: size, geographic, administrative. Techniques: hide communication latency (asynchronous calls), distribution/partitioning, replication and caching.
+    tags: [basics]
+  - q: List the fallacies of distributed computing.
+    a: |-
+      The network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology doesn't change; there is one administrator; transport cost is zero; the network is homogeneous.
+    tags: [basics]
+  - q: Persistent vs transient communication?
+    a: |-
+      **Persistent**: the middleware stores a message until it is delivered, so sender and receiver needn't run at the same time (message queues, email). **Transient**: the message is lost if the receiver isn't running (sockets, RPC).
+    tags: [communication]
+  - q: What does a client stub do in RPC?
+    a: |-
+      It looks like the remote procedure to the caller, **marshals** the parameters into a message, sends it, waits for the reply, unmarshals the result and returns it.
+    tags: [communication]
+  - q: Why is call-by-reference a problem in RPC, and what is used instead?
+    a: |-
+      A pointer is meaningless in another address space. RPC uses **copy/restore** (copy the data in, copy it back out) or passes remote object references.
+    tags: [communication]
+  - q: At-least-once vs at-most-once RPC semantics?
+    a: |-
+      **At-least-once**: keep retrying until a reply arrives; the call may run several times, so it is safe only for idempotent operations. **At-most-once**: the server filters duplicate request IDs; the call runs zero or one times.
+    tags: [communication, fault-tolerance]
+  - q: What is an idempotent operation? Give one idempotent and one non-idempotent example.
+    a: |-
+      Running it twice has the same effect as once. Idempotent: `set x = 5`, HTTP `PUT`, `DELETE`. Not idempotent: `x = x + 1`, "transfer 100 taka", HTTP `POST`.
+    tags: [communication]
+  - q: What is an orphan in RPC, and how is it dealt with?
+    a: |-
+      A server computation whose client has crashed. Handled by extermination (log and kill), reincarnation (new epoch kills old work), gentle reincarnation, or expiration (each call gets a time quantum/lease).
+    tags: [communication, fault-tolerance]
+  - q: Why use a message queue between two services?
+    a: |-
+      It decouples them in **time** (neither must be up at the same moment) and **space** (they don't know each other's address), absorbs traffic spikes, enables retries and dead-letter queues, and lets consumers scale independently.
+    tags: [communication, cloud]
+  - q: Point-to-point queue vs publish-subscribe?
+    a: |-
+      **Queue**: each message is consumed by exactly one of the consumers (work sharing). **Pub-sub**: each message goes to every subscriber of the topic (event broadcast).
+    tags: [communication]
+  - q: Stateless vs stateful server?
+    a: |-
+      **Stateless**: keeps no client information between requests; each request is self-contained, crash recovery is trivial (NFSv3, HTTP). **Stateful**: remembers clients (open files, sessions); faster and richer, but state must be recovered after a crash.
+    tags: [processes]
+  - q: Weak vs strong mobility in code migration?
+    a: |-
+      **Weak**: only the code (and maybe init data) moves; execution restarts from the beginning (JavaScript, applets). **Strong**: code plus execution state move; execution resumes where it stopped (D'Agents).
+    tags: [processes]
+  - q: Name, address and identifier?
+    a: |-
+      A **name** refers to an entity. An **address** names an access point of the entity. An **identifier** refers to exactly one entity, each entity has at most one, and it's never reused.
+    tags: [naming]
+  - q: How does the home-based approach locate a mobile entity?
+    a: |-
+      A fixed **home location** always records the entity's current address (Mobile IP's home agent and care-of address). Clients contact the home, which forwards or redirects. Drawbacks: the home must stay up, and it may be far away (triangle routing).
+    tags: [naming]
+  - q: In Chord, where is a key stored and what's in a finger table?
+    a: |-
+      At its **successor**: the first node whose ID is ≥ the key on the ring modulo $2^m$. Finger $i$ of node $n$ points to succ$(n + 2^{i-1})$, giving $O(\log N)$ lookups.
+    tags: [naming]
+  - q: Cristian's algorithm formula?
+    a: |-
+      Set the clock to $T_s + (T_1 - T_0)/2$, where $T_0$ and $T_1$ are the client's send and receive times and $T_s$ the server's time. Accuracy $\pm (T_1 - T_0)/2$.
+    tags: [time]
+  - q: How does the Berkeley algorithm work?
+    a: |-
+      A time daemon polls all machines, averages their clocks (ignoring outliers), and sends each machine the **adjustment** to apply. No machine needs an accurate time source; it gives internal agreement.
+    tags: [time]
+  - q: NTP offset and delay formulas?
+    a: |-
+      $\theta = ((T_2 - T_1) + (T_3 - T_4))/2$ and $\delta = (T_4 - T_1) - (T_3 - T_2)$, with $T_1$ client send, $T_2$ server receive, $T_3$ server send, $T_4$ client receive.
+    tags: [time]
+  - q: Define the happened-before relation.
+    a: |-
+      $a \to b$ if (1) $a$ precedes $b$ in the same process, (2) $a$ is a send and $b$ the matching receive, or (3) by transitivity. Events not ordered either way are **concurrent**.
+    tags: [time]
+  - q: Lamport clock update rules?
+    a: |-
+      Increment before every event; attach the counter to sent messages; on receipt set $L = \max(L, t_{msg}) + 1$. Break ties with the process ID for a total order.
+    tags: [time]
+  - q: What can vector clocks tell you that Lamport clocks can't?
+    a: |-
+      Whether two events are **concurrent**. $a \to b$ iff $V(a) \lt V(b)$; if neither vector is ≤ the other, the events are concurrent. Lamport clocks only give $a \to b \Rightarrow L(a) \lt L(b)$.
+    tags: [time]
+  - q: What does the Chandy-Lamport algorithm assume and produce?
+    a: |-
+      Assumes reliable **FIFO** channels. Using markers, it records a **consistent global snapshot** (process states plus in-transit messages) without stopping the system.
+    tags: [coordination]
+  - q: Bully algorithm in one sentence, and its message complexity?
+    a: |-
+      A process that notices the coordinator is dead sends ELECTION to all higher IDs; if none answers it becomes coordinator, otherwise a higher one takes over. Best $n - 1$ messages, worst $O(n^2)$.
+    tags: [election]
+  - q: Messages per critical-section entry for centralized, Ricart-Agrawala, Lamport and token ring?
+    a: |-
+      Centralized 3; Ricart-Agrawala $2(n-1)$; Lamport $3(n-1)$; token ring 1 to ∞.
+    tags: [mutex]
+  - q: In Ricart-Agrawala, when does a process defer its reply?
+    a: |-
+      When it is in the critical section, or when it also wants it and its own (timestamp, ID) is **lower** than the requester's. Deferred replies are sent on exit.
+    tags: [mutex]
+  - q: What is the blocking problem of 2PC?
+    a: |-
+      A participant that voted COMMIT is in READY and can't decide alone. If the coordinator crashes before telling anyone the decision, all participants block, holding locks, until it recovers.
+    tags: [transactions]
+  - q: What does 3PC add over 2PC, and what does it assume?
+    a: |-
+      A **PRE-COMMIT** phase, so no one commits while another may still abort; survivors can then decide without the coordinator. It assumes a synchronous network with no partitions, and costs an extra round.
+    tags: [transactions]
+  - q: What is the Saga pattern?
+    a: |-
+      A long business transaction split into local transactions, each with a **compensating action**; if step k fails, compensations undo steps 1 to k-1. Replaces 2PC across microservices; no isolation.
+    tags: [transactions, cloud]
+  - q: Sequential vs linearizable consistency?
+    a: |-
+      Both require one global order of operations consistent with each process's program order. **Linearizable** additionally respects **real time**: if op A finishes before op B starts, A comes first.
+    tags: [consistency]
+  - q: What does causal consistency guarantee?
+    a: |-
+      Writes that are causally related are seen by all processes in the same order. Concurrent writes may be seen in different orders by different processes.
+    tags: [consistency]
+  - q: Name the four client-centric consistency models.
+    a: |-
+      Monotonic reads, monotonic writes, read-your-writes, writes-follow-reads.
+    tags: [consistency]
+  - q: Quorum conditions for N replicas with read quorum R and write quorum W?
+    a: |-
+      $R + W > N$ so every read overlaps the latest write, and $W > N/2$ so two writes can't succeed on disjoint sets.
+    tags: [replication]
+  - q: Synchronous vs asynchronous replication?
+    a: |-
+      **Synchronous**: the leader waits for followers before acknowledging; no data loss on failover, higher latency, a slow follower stalls writes. **Asynchronous**: acknowledge immediately; fast, but a leader crash loses recent writes and reads may be stale.
+    tags: [replication]
+  - q: State the CAP theorem precisely.
+    a: |-
+      When a network **partition** occurs, a replicated data store must give up either **consistency** (linearizability) or **availability** (every non-failed node answers). Without a partition both are possible.
+    tags: [consistency]
+  - q: What does PACELC add to CAP?
+    a: |-
+      **E**lse (no partition) the system trades **L**atency against **C**onsistency. Dynamo/Cassandra: PA/EL. Spanner/HBase: PC/EC.
+    tags: [consistency]
+  - q: What is a CRDT?
+    a: |-
+      A conflict-free replicated data type (counter, set, register, text) whose merge operation is commutative, associative and idempotent, so replicas that apply the same updates in any order converge without coordination.
+    tags: [replication]
+  - q: Fault, error, failure?
+    a: |-
+      A **fault** is the cause (a bug, a broken disk); it may produce an **error** (wrong internal state), which may lead to a **failure** (the service deviates from its specification).
+    tags: [fault-tolerance]
+  - q: Replicas needed to tolerate k faults?
+    a: |-
+      Fail-silent, need one answer: $k + 1$. Byzantine with client voting: $2k + 1$. Crash-tolerant consensus: $2k + 1$. Byzantine agreement: $3k + 1$.
+    tags: [fault-tolerance]
+  - q: What does the FLP result say?
+    a: |-
+      In an asynchronous system, no deterministic algorithm can guarantee consensus if even one process can crash. Practical protocols stay safe always and rely on timeouts (partial synchrony) for progress.
+    tags: [consensus]
+  - q: Paxos's two phases?
+    a: |-
+      **Prepare/Promise**: a proposer gets a majority of acceptors to promise to ignore lower proposal numbers, learning any value already accepted. **Accept/Accepted**: it asks them to accept (n, v), with v the highest-numbered previously accepted value or its own; a majority accepting chooses v.
+    tags: [consensus]
+  - q: How does Raft elect a leader?
+    a: |-
+      A follower that hears no heartbeat within a **randomized** timeout becomes a candidate, increments the term, votes for itself and sends RequestVote. Servers grant one vote per term, only to candidates whose log is at least as up to date. A majority wins.
+    tags: [consensus]
+  - q: When is a Raft log entry committed?
+    a: |-
+      When the leader has replicated it to a **majority** of servers (in the leader's current term). The leader then applies it and tells followers the new commit index.
+    tags: [consensus]
+  - q: How does Kerberos work in three steps?
+    a: |-
+      (1) Log in to the Authentication Server and get a **ticket-granting ticket**. (2) Present the TGT to the Ticket Granting Service for a **service ticket**. (3) Present the service ticket plus a timestamped **authenticator** to the server.
+    tags: [security]
+  - q: ACL vs capability?
+    a: |-
+      An **ACL** is stored with the object and lists who may do what (a column of the access matrix). A **capability** is an unforgeable token held by the subject listing its rights on an object (a row).
+    tags: [security]
+  - q: CORBA in one line?
+    a: |-
+      An OMG standard for remote objects: interfaces in **IDL** compiled to stubs and skeletons, an **ORB** that carries invocations, **IIOP** between ORBs, and object references as **IORs**.
+    tags: [case-studies]
+  - q: How does DCOM identify interfaces and manage object lifetime?
+    a: |-
+      Interfaces and classes are identified by **GUIDs** (IIDs, CLSIDs). Every interface inherits **IUnknown** (`QueryInterface`, `AddRef`, `Release`); lifetime uses reference counting plus pinging to detect dead clients.
+    tags: [case-studies]
+  - q: Why was NFSv3 designed stateless, and what changed in NFSv4?
+    a: |-
+      Stateless servers recover from crashes trivially: every request carries a file handle and offset. NFSv4 became **stateful** (open/close, leases, locks, delegation, compound RPCs) for performance and correct locking.
+    tags: [case-studies]
+  - q: Coda's three states for disconnected operation?
+    a: |-
+      **Hoarding** (prefetch important files while connected), **emulation** (work locally while disconnected, logging updates), **reintegration** (replay the log on reconnect and resolve conflicts).
+    tags: [case-studies]
+  - q: What is special about Plan 9's name spaces?
+    a: |-
+      Every resource is a file server spoken to with the **9P** protocol, and each **process** builds its own name space by mounting and binding servers (union directories).
+    tags: [case-studies]
+  - q: How did SETI@home cope with untrusted volunteers?
+    a: |-
+      Each work unit was sent to several clients and the results were compared (redundant computation); only agreeing results were accepted.
+    tags: [case-studies]
+  - q: Name the five NIST characteristics of cloud computing.
+    a: |-
+      On-demand self-service, broad network access, resource pooling, rapid elasticity, measured service.
+    tags: [cloud]
+  - q: IaaS vs PaaS vs SaaS vs FaaS, one example each?
+    a: |-
+      **IaaS**: you get VMs, storage, networks (EC2). **PaaS**: you deploy code to a managed runtime (Heroku, App Engine). **SaaS**: you use finished software (Gmail, Salesforce). **FaaS**: you deploy functions run per event (AWS Lambda).
+    tags: [cloud]
+  - q: What is a cold start in serverless?
+    a: |-
+      Extra latency when no warm instance exists and the platform must start a new container or micro-VM, load the runtime and initialize the code before handling the request.
+    tags: [cloud]
+  - q: Type 1 vs type 2 hypervisor?
+    a: |-
+      **Type 1** (bare metal) runs directly on hardware: Xen, ESXi, Hyper-V, KVM. **Type 2** (hosted) runs on a host OS: VirtualBox, VMware Workstation.
+    tags: [cloud]
+  - q: Which Linux features make containers work?
+    a: |-
+      **Namespaces** (isolate what a process sees: PID, network, mount, UTS, IPC, user), **cgroups** (limit CPU, memory, I/O), and layered union file systems for images.
+    tags: [cloud]
+  - q: Kubernetes Pod vs Deployment vs Service?
+    a: |-
+      **Pod**: one or more containers sharing an IP and volumes; ephemeral. **Deployment**: keeps N replicas of a pod template running and does rolling updates. **Service**: a stable virtual IP and DNS name that load-balances to pods selected by labels.
+    tags: [cloud]
+  - q: Liveness vs readiness probe?
+    a: |-
+      A failing **liveness** probe makes the kubelet restart the container. A failing **readiness** probe removes the pod from Service endpoints until it passes, without restarting it.
+    tags: [cloud]
+  - q: L4 vs L7 load balancer?
+    a: |-
+      **L4** routes TCP/UDP connections by IP and port; fast and content-blind. **L7** understands HTTP: routes by path, host or header, terminates TLS, adds sticky sessions.
+    tags: [scale]
+  - q: Why is hash(key) mod N bad for sharding, and what is the fix?
+    a: |-
+      Changing N remaps almost every key (3 → 4 servers moves 75%). **Consistent hashing** places nodes and keys on a ring so only about $1/N$ of the keys move.
+    tags: [scale]
+  - q: What are virtual nodes in consistent hashing?
+    a: |-
+      Each physical node takes many positions on the ring. This evens out arc sizes and load, spreads a failed node's keys over many successors, and lets bigger machines take more positions.
+    tags: [scale]
+  - q: Amdahl's law and its limit?
+    a: |-
+      $S(N) = 1 / ((1 - p) + p/N)$ for parallel fraction $p$; as $N \to \infty$, $S \to 1/(1-p)$. With 90% parallel, at most 10×.
+    tags: [scale]
+  - q: What does a MapReduce combiner do?
+    a: |-
+      Runs a local reduce on each mapper's output before the shuffle, cutting network traffic. Only valid for associative and commutative operations (sum, max, count).
+    tags: [bigdata]
+  - q: How does MapReduce handle failures and stragglers?
+    a: |-
+      The master re-executes tasks of failed workers (including finished map tasks, whose output was on the lost local disk) and launches **speculative backup copies** of slow tasks near the end of a job.
+    tags: [bigdata]
+  - q: GFS/HDFS architecture in one breath?
+    a: |-
+      One master (NameNode) keeps the namespace and block locations in memory; chunkservers (DataNodes) store large blocks (64 / 128 MB) replicated 3 times, rack-aware; clients get metadata from the master and stream data directly to and from data servers.
+    tags: [bigdata]
