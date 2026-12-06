@@ -1,0 +1,132 @@
+---
+title: ILP, multiprocessors, cache coherence and GPUs
+order: 14
+---
+
+### Instruction-level parallelism (ILP)
+
+Pipelining overlaps instructions; ILP techniques go further and **issue several instructions per cycle**, so CPI can fall below 1 (we then quote **IPC**, instructions per cycle).
+
+| Approach | Who finds the parallelism | Notes |
+|---|---|---|
+| **Superpipelining** | Hardware | More, shorter stages; faster clock, bigger hazard penalties |
+| **Superscalar** (static or dynamic) | Hardware, at run time | Fetch and issue 2–8 instructions per cycle; all modern desktop CPUs |
+| **VLIW** | Compiler, at compile time | One long instruction holds several operations in fixed slots; simple hardware, binary compatibility and unpredictable latencies are problems (Itanium, DSPs) |
+
+A 4-wide superscalar has an ideal CPI of 0.25 (IPC 4), but dependences, branch mispredictions and cache misses keep real IPC much lower. **Loop unrolling** and compiler scheduling expose more independent instructions.
+
+### Dynamic scheduling and out-of-order execution
+
+In-order pipelines stall the whole pipeline behind one waiting instruction. **Out-of-order (OoO)** processors let later independent instructions go ahead.
+
+- **Scoreboarding** (CDC 6600): tracks functional unit and register status; issues out of order, but stalls on WAR and WAW hazards.
+- **Tomasulo's algorithm** (IBM 360/91):
+  - **Reservation stations** in front of each functional unit hold waiting instructions and their operands, or **tags** naming the station that will produce a missing operand.
+  - **Register renaming**: each destination is assigned a reservation station tag (or a physical register), which removes **WAR and WAW** hazards. Only true (RAW) dependences remain.
+  - The **common data bus (CDB)** broadcasts each result with its tag; every waiting station that needs that tag grabs it.
+- **Reorder buffer (ROB)** and **speculation**: instructions execute out of order but **commit (retire) in program order** from the ROB. That gives precise exceptions and lets the processor execute past predicted branches; a misprediction flushes the younger ROB entries.
+
+<Mermaid code={`graph LR
+  F[Fetch + branch predict] --> D[Decode + rename]
+  D --> RS[Reservation stations / issue queue]
+  RS --> FU1[ALU]
+  RS --> FU2[Load/store unit]
+  RS --> FU3[FP unit]
+  FU1 & FU2 & FU3 -->|"result + tag (CDB)"| RS
+  FU1 & FU2 & FU3 --> ROB[Reorder buffer]
+  ROB -->|in-order commit| ARF[Architectural registers / memory]`} caption="Out-of-order core: in-order front end, out-of-order execution, in-order commit" />
+
+**Speculative execution and security**: Spectre and Meltdown (2018) showed that squashed speculative instructions still leave traces in the caches, which an attacker can measure by timing.
+
+### Hardware multithreading
+
+Use the idle slots of one core with several thread contexts (separate PCs and registers, shared pipeline and caches):
+
+- **Coarse-grained**: switch threads only on long stalls (L2/L3 misses).
+- **Fine-grained**: switch every cycle (round robin), hiding short stalls; slows each single thread.
+- **Simultaneous multithreading (SMT)**, Intel's Hyper-Threading: issue instructions from several threads in the **same cycle** into a superscalar OoO core.
+
+### Flynn's taxonomy
+
+| Class | Instruction streams | Data streams | Example |
+|---|---|---|---|
+| **SISD** | 1 | 1 | Classic uniprocessor |
+| **SIMD** | 1 | Many | Vector units (SSE, AVX, NEON), array processors, GPUs (roughly) |
+| **MISD** | Many | 1 | Rare; fault-tolerant redundant systems, systolic arrays are sometimes cited |
+| **MIMD** | Many | Many | Multicore CPUs, clusters |
+
+GPUs are often described as **SIMT** (single instruction, multiple threads): MIMD at the level of thread blocks, SIMD within a group of threads that execute in lockstep.
+
+### Multiprocessors
+
+| | Shared memory (tightly coupled) | Distributed memory (loosely coupled) |
+|---|---|---|
+| Communication | Loads and stores to a shared address space | Explicit **message passing** (MPI) |
+| Variants | **UMA/SMP**: every core has equal access time. **NUMA**: memory is attached to sockets; local is faster than remote | Clusters, supercomputers |
+| Scaling | Limited by coherence and memory bandwidth | Scales to thousands of nodes |
+
+### Interconnection structures
+
+| Network | Cost (n processors) | Notes |
+|---|---|---|
+| **Shared bus** | Cheap, 1 bus | One transfer at a time; saturates beyond a few dozen processors; easy snooping |
+| **Crossbar** | $n^2$ switches (64 for n = 8) | Any permutation without blocking; expensive |
+| **Multistage (Omega)** | $\log_2 n$ stages of n/2 2×2 switches (12 for n = 8) | Cheaper than crossbar; some permutations **block** |
+| **2D mesh / torus** | Each node has 4 links | Diameter $2(\sqrt n - 1)$ for a mesh (6 for 16 nodes); used on-chip |
+| **Hypercube** | $n = 2^d$ nodes, each with d links | Diameter d; nodes whose labels differ in one bit are connected |
+
+**Interprocessor arbitration** for a shared bus uses the same daisy-chain, parallel (priority encoder) and distributed schemes as I/O buses, plus fairness policies (round robin, LRU priority).
+
+### Synchronization
+
+Locks need an **atomic read-modify-write** primitive:
+- **Test-and-set** (TSL), **atomic exchange**, **fetch-and-add**.
+- **Compare-and-swap (CAS)**: write new value only if memory still holds the expected value (x86 `cmpxchg`).
+- **Load-linked / store-conditional (LL/SC)**: the store fails if anyone wrote the location since the load (MIPS, ARM, RISC-V).
+
+A spin lock should spin on a **cached read** and only attempt the atomic operation when the lock looks free (test-and-test-and-set), to avoid flooding the bus with invalidations.
+
+### Cache coherence
+
+With private caches, two cores can hold different values for the same address. A **coherence protocol** ensures that writes to the same location are seen in the same order by all cores and that a read returns the latest write.
+
+- **Snooping**: every cache watches a shared bus (or broadcast network) and reacts to other cores' requests. Simple; doesn't scale beyond tens of cores.
+- **Directory-based**: a directory (at each memory/home node) records which caches hold each block and sends invalidations only to them. Scales to many cores and NUMA systems.
+- **Write-invalidate** (invalidate other copies on a write; almost universal) vs **write-update** (broadcast the new value).
+
+**MESI** states for a line in one cache:
+
+| State | Meaning | Clean w.r.t. memory? | Other copies? |
+|---|---|---|---|
+| **M**odified | Only copy, has been written | No (dirty) | None |
+| **E**xclusive | Only copy, unmodified | Yes | None |
+| **S**hared | May be in other caches | Yes | Possibly |
+| **I**nvalid | Not usable | | |
+
+<Callout type="exam" title="MESI trace for one block, three cores (simulated)">
+| Event | Bus action | P1 | P2 | P3 |
+|---|---|---|---|---|
+| P1 reads | BusRd, memory supplies, no sharers | E | I | I |
+| P1 writes | None: E → M silently (the benefit of E) | M | I | I |
+| P2 reads | BusRd; P1 supplies the dirty data (and writes it back) | S | S | I |
+| P3 reads | BusRd | S | S | S |
+| P3 writes | Invalidate (upgrade) | I | I | M |
+| P1 reads | BusRd; P3 supplies the data | S | I | S |
+| P2 writes | BusRdX (read for ownership) | I | M | I |
+</Callout>
+
+MOESI (AMD) adds **Owned**: a dirty line that can be shared without writing it back first. MESIF (Intel) adds **Forward**: one designated sharer answers requests.
+
+**False sharing**: two cores write *different* variables that happen to sit in the same cache line (a 64-byte line holds 8 `long`s). The line ping-pongs between caches though no data is shared. Fix by padding or aligning per-thread data to separate lines.
+
+**Memory consistency** is a different question: in what order do writes to *different* addresses become visible? **Sequential consistency** is intuitive but slow; real machines use relaxed models (x86 TSO, ARM weaker still) and **memory fences/barriers** restore ordering where code needs it.
+
+### SIMD, vector processors and GPUs
+
+- **Vector processors** (Cray) operate on whole vector registers with one instruction (`vadd v1, v2, v3`), pipelined deeply; strided and gather/scatter loads.
+- **SIMD extensions** (SSE, AVX-512, NEON) pack 4–16 values in a wide register. Compilers **auto-vectorize** loops without dependences between iterations.
+- **GPUs** run thousands of lightweight threads. Threads are grouped in **warps** (32 threads in NVIDIA terms) that execute the same instruction; **branch divergence** within a warp serializes both paths. GPUs hide memory latency by switching among many warps instead of relying on big caches, and need **coalesced** memory accesses (neighbouring threads reading neighbouring addresses) for bandwidth.
+
+<Callout type="interview">
+"Why did we move to multicore?" Single-core speed stopped scaling around 2005: higher clocks hit the power wall (dynamic power grows with $V^2 f$, and voltage could no longer drop), and extracting more ILP gave diminishing returns. Transistors kept coming (Moore's law), so designers spent them on more cores, which only help if software is parallel, and Amdahl's law limits that.
+</Callout>
