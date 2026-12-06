@@ -1,0 +1,225 @@
+---
+---
+
+Every answer here was computed or checked by script. Unless a problem says otherwise, KB/MB/GB on storage are decimal and Mbps is $10^6$ bits per second.
+
+## 1. Decimal to binary, octal and hex
+
+Convert $156_{10}$ to binary, octal and hexadecimal. Then convert $2F7_{16}$ to decimal, binary and octal.
+
+<Solution>
+Divide 156 by 2 and read remainders bottom-up:
+
+| n | n ÷ 2 | remainder |
+|---|---|---|
+| 156 | 78 | 0 |
+| 78 | 39 | 0 |
+| 39 | 19 | 1 |
+| 19 | 9 | 1 |
+| 9 | 4 | 1 |
+| 4 | 2 | 0 |
+| 2 | 1 | 0 |
+| 1 | 0 | 1 |
+
+$156_{10} = 10011100_2$. Group in 3s from the right: 10 011 100 = $234_8$. Group in 4s: 1001 1100 = $9C_{16}$.
+
+$2F7_{16} = 2 \cdot 16^2 + 15 \cdot 16 + 7 = 512 + 240 + 7 = 759_{10}$. Each hex digit becomes 4 bits: 0010 1111 0111 = $1011110111_2$. Regroup in 3s: 1 011 110 111 = $1367_8$.
+</Solution>
+
+## 2. Fractions in binary
+
+Convert $13.375_{10}$ to binary, and $101.101_2$ to decimal. What happens with $0.1_{10}$?
+
+<Solution>
+Integer part: $13 = 1101_2$. Fraction: multiply by 2 and take integer parts top-down: $0.375 \times 2 = 0.75$ → 0; $0.75 \times 2 = 1.5$ → 1; $0.5 \times 2 = 1.0$ → 1, stop. So $13.375_{10} = 1101.011_2$.
+
+$101.101_2 = 4 + 1 + \tfrac12 + \tfrac18 = 5.625$.
+
+$0.1_{10}$ never reaches zero: $0.1 = 0.0\overline{0011}_2$ = 0.000110011001… The stored value is rounded, which is why `0.1 + 0.2 == 0.3` is false in floating point.
+</Solution>
+
+## 3. Signed integers in 8 bits
+
+Write −45 in sign-magnitude, 1's complement and 2's complement (8 bits). Then compute $-45 + 20$ and $100 + 50$ in 8-bit 2's complement.
+
+<Solution>
+$45 = 00101101$.
+
+- Sign-magnitude: set the MSB → `10101101`.
+- 1's complement: invert all bits → `11010010`.
+- 2's complement: 1's complement + 1 → `11010011`.
+
+$-45 + 20$: `11010011` + `00010100` = `11100111`. MSB is 1, so it's negative: invert and add 1 → `00011001` = 25, so the result is **−25**. Correct, no overflow (operands had different signs).
+
+$100 + 50$: `01100100` + `00110010` = `10010110`, which reads as **−106**. Two positives gave a negative, so this is **overflow**: 150 is outside the range −128 to +127.
+</Solution>
+
+## 4. IEEE 754 single precision
+
+Encode −6.75 as a 32-bit IEEE 754 float. Give the hex.
+
+<Solution>
+$6.75 = 110.11_2 = 1.1011_2 \times 2^2$.
+
+- Sign = 1 (negative).
+- Exponent = $2 + 127 = 129$ = `10000001`.
+- Fraction = bits after the leading 1: `1011` followed by 19 zeros.
+
+`1 10000001 10110000000000000000000` → regroup in 4s: 1100 0000 1101 1000 0000 … = **C0D80000**.
+</Solution>
+
+## 5. Storage units
+
+(a) A "1 TB" hard disk is plugged into Windows. About how much does Windows report? (b) How many 4 MB photos fit on a 64 GB memory card?
+
+<Solution>
+(a) The maker means $10^{12}$ bytes. Windows divides by $2^{30}$: $10^{12} / 1{,}073{,}741{,}824 \approx 931.3$, shown as "931 GB" (really GiB). Nothing is missing; the units differ.
+
+(b) Decimal throughout: $64 \times 10^9 / (4 \times 10^6) = 16{,}000$ photos. If the exam uses binary units for both (64 GiB and 4 MiB), the answer is $2^{36} / 2^{22} = 2^{14} = 16{,}384$. Use the same convention for both quantities. (In practice the file system takes some space, so slightly fewer fit.)
+</Solution>
+
+## 6. Address lines and memory size
+
+(a) A byte-addressable memory has a 16-bit address bus. What is the maximum memory? (b) How many address lines are needed for 4 GiB? (c) The Intel 8086 had 20 address lines. How much memory could it address?
+
+<Solution>
+$n$ address lines select one of $2^n$ locations.
+
+(a) $2^{16} = 65{,}536$ bytes = **64 KiB**.
+
+(b) $4 \text{ GiB} = 2^2 \times 2^{30} = 2^{32}$ bytes → **32** lines. This is the 4 GiB limit of 32-bit systems.
+
+(c) $2^{20} = 1{,}048{,}576$ bytes = **1 MiB**.
+</Solution>
+
+## 7. Hard disk access time
+
+A 7200 RPM disk has an average seek time of 9 ms and transfers data at 150 MB/s. Find the average time to read one 4 KB block.
+
+<Solution>
+- One rotation: $60 / 7200$ s = 8.333 ms. Average rotational latency = half a rotation = **4.167 ms**.
+- Transfer: $4000 / (150 \times 10^6)$ s = 0.0267 ms (0.0273 ms if 4 KB means 4096 bytes).
+- Total ≈ $9 + 4.167 + 0.027$ = **13.19 ms**.
+
+Seek and rotation dominate, which is why SSDs (no moving parts) are so much faster for small random reads.
+</Solution>
+
+## 8. Download time
+
+(a) How long does a 2 GB file take to download at 20 Mbps? (b) A 700 MB file downloads in how long at 8 Mbps?
+
+<Solution>
+Convert bytes to bits first.
+
+(a) $2 \times 10^9 \times 8 = 1.6 \times 10^{10}$ bits; $1.6 \times 10^{10} / (20 \times 10^6)$ = **800 s** = 13 min 20 s.
+
+(b) $700 \times 10^6 \times 8 / (8 \times 10^6)$ = **700 s** = 11 min 40 s.
+
+A quick check: $x$ Mbps moves $x/8$ MB per second, so 8 Mbps is 1 MB/s and 700 MB takes 700 s. Real downloads take longer because of protocol overhead.
+</Solution>
+
+## 9. Image and audio size
+
+(a) Uncompressed size of a 1920 × 1080 image with 24-bit colour? (b) Size of 3 minutes of uncompressed CD-quality audio (44.1 kHz, 16-bit, stereo)?
+
+<Solution>
+(a) $1920 \times 1080 \times 24 / 8$ = **6,220,800 bytes** ≈ 6.22 MB ≈ 5.93 MiB. It can show $2^{24}$ = 16,777,216 colours.
+
+(b) Bit rate = $44{,}100 \times 16 \times 2$ = 1,411,200 bits/s. For 180 s: $1{,}411{,}200 \times 180 / 8$ = **31,752,000 bytes** ≈ 31.75 MB ≈ 30.28 MiB. MP3 at 128 kbps would need about one eleventh of that, by discarding detail (lossy).
+</Solution>
+
+## 10. UTF-8 encoding
+
+(a) Encode অ (U+0985) in UTF-8 by hand. (b) How many bytes does the string `Hi অ` take in UTF-8, UTF-16 and UTF-32?
+
+<Solution>
+(a) U+0985 is between U+0800 and U+FFFF, so it takes 3 bytes with the template `1110xxxx 10xxxxxx 10xxxxxx`.
+
+$0985_{16}$ = `0000 100110 000101` (split as 4, 6, 6 bits) → `11100000 10100110 10000101` = **E0 A6 85**.
+
+(b) Four characters: H, i, space (ASCII, 1 byte each in UTF-8) and অ (3 bytes). UTF-8 = 1 + 1 + 1 + 3 = **6 bytes**. UTF-16: all four are in the Basic Multilingual Plane, 2 bytes each = **8 bytes**. UTF-32: 4 × 4 = **16 bytes** (all without a byte-order mark).
+
+Similarly বাংলাদেশ is 8 code points and 24 bytes in UTF-8, so "string length" depends on whether you count characters or bytes.
+</Solution>
+
+## 11. Pseudocode trace
+
+Trace this pseudocode for `n = 4728`. What is printed?
+
+```
+s ← 0
+while n > 0 do
+    d ← n mod 10
+    s ← s + d
+    n ← n div 10
+print s
+```
+
+<Solution>
+| d | s | n |
+|---|---|---|
+| – | 0 | 4728 |
+| 8 | 8 | 472 |
+| 2 | 10 | 47 |
+| 7 | 17 | 4 |
+| 4 | 21 | 0 |
+
+The loop ends when n = 0 and prints **21**, the sum of the digits. `mod 10` extracts the last digit; `div 10` removes it.
+</Solution>
+
+## 12. Loop with continue and break
+
+What does this print?
+
+```
+total ← 0
+for i ← 1 to 10 do
+    if i mod 3 = 0 then continue      // skip multiples of 3
+    if i > 8 then break               // leave the loop
+    total ← total + i
+print total
+```
+
+<Solution>
+i = 1, 2 added; 3 skipped; 4, 5 added; 6 skipped; 7, 8 added; 9 skipped (the `continue` test comes first); i = 10 is not a multiple of 3 and is greater than 8, so the loop breaks.
+
+total = 1 + 2 + 4 + 5 + 7 + 8 = **27**.
+</Solution>
+
+## 13. Flowchart trace
+
+<Mermaid code={`flowchart TD
+  A([Start]) --> B["x = 1, c = 0"]
+  B --> D{"x ≤ 99 ?"}
+  D -->|Yes| E["x = x × 3"]
+  E --> F["c = c + 1"]
+  F --> D
+  D -->|No| G[/Print x, c/]
+  G --> H([End])`} caption="Repeated tripling" />
+
+What does the flowchart print?
+
+<Solution>
+| x | c | x less than 100? |
+|---|---|---|
+| 1 | 0 | yes |
+| 3 | 1 | yes |
+| 9 | 2 | yes |
+| 27 | 3 | yes |
+| 81 | 4 | yes |
+| 243 | 5 | no |
+
+It prints **243, 5**: $c$ is the smallest power with $3^c \ge 100$.
+</Solution>
+
+## 14. Counting links, keys and passwords
+
+(a) How many cables does a full mesh of 6 computers need? (b) 10 people each want to talk privately with every other. How many keys are needed with symmetric and with public-key cryptography? (c) How many 4-digit PINs and 8-letter lowercase passwords exist?
+
+<Solution>
+(a) Every pair is linked: $\binom{6}{2} = 6 \cdot 5 / 2$ = **15** cables, and each computer needs 5 ports.
+
+(b) Symmetric: one shared key per pair, $10 \cdot 9 / 2$ = **45** keys. Public-key: one key pair per person, **20** keys (10 public + 10 private).
+
+(c) PINs: $10^4$ = **10,000**. Passwords: $26^8$ = **208,827,064,576** (about $2.1 \times 10^{11}$). At $10^{10}$ guesses per second an offline attacker tries them all in about 21 seconds, which is why length and a larger alphabet matter.
+</Solution>
