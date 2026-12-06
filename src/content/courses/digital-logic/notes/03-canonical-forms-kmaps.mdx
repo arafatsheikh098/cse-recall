@@ -1,0 +1,80 @@
+---
+title: Canonical forms and Karnaugh maps
+order: 3
+---
+
+### Minterms, maxterms and canonical forms
+
+For n variables, a **minterm** $m_i$ is an AND of all n literals that is 1 for exactly one input row i; a **maxterm** $M_i$ is an OR of all n literals that is 0 for exactly row i. For row 5 = 101 of (A, B, C): $m_5 = AB'C$ and $M_5 = A' + B + C'$, and $M_i = m_i'$.
+
+- **Canonical SOP** (sum of minterms): $F = \Sigma m(\text{rows where } F = 1)$.
+- **Canonical POS** (product of maxterms): $F = \Pi M(\text{rows where } F = 0)$.
+- The two lists are complementary: if $F(A,B,C) = \Sigma m(1,3,5,6,7)$ then $F = \Pi M(0,2,4)$ and $F' = \Sigma m(0,2,4)$.
+- To expand a term to canonical form, AND it with $(X + X')$ for each missing variable X: $A = A(B + B') = AB + AB'$.
+
+**Standard** (non-canonical) forms are any SOP or POS, like $F = AB + C$, which is the minimal SOP of the example above; its minimal POS is $(A + C)(B + C)$.
+
+### Karnaugh maps
+
+A K-map lays the truth table out so that **adjacent cells differ in one variable** (rows and columns follow Gray order 00, 01, 11, 10). The map wraps around: the left and right edges are adjacent, and so are top and bottom, so the four corners form a group.
+
+| AB \ CD | 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| **00** | m0 | m1 | m3 | m2 |
+| **01** | m4 | m5 | m7 | m6 |
+| **11** | m12 | m13 | m15 | m14 |
+| **10** | m8 | m9 | m11 | m10 |
+
+Grouping rules:
+1. Groups are rectangles of $2^k$ cells (1, 2, 4, 8, 16). A group of $2^k$ cells eliminates k variables.
+2. Make each group as **large** as possible, and use as **few** groups as possible.
+3. Every 1 must be covered; cells may be reused in several groups.
+4. For **POS**, group the 0s to get F' in SOP, then apply De Morgan (or read each group of 0s directly as a sum term with literals complemented).
+
+### Implicants
+
+- **Implicant**: a product term that implies F (any valid group of 1s).
+- **Prime implicant (PI)**: an implicant that can't be enlarged (not contained in a bigger group).
+- **Essential prime implicant (EPI)**: a PI that covers some minterm no other PI covers. Every minimal SOP contains all EPIs.
+
+Procedure: find all PIs, take all EPIs, then cover the remaining 1s with as few (and as large) of the other PIs as possible.
+
+**Example**: $F(A,B,C,D) = \Sigma m(0,1,2,5,8,9,10)$.
+
+| AB \ CD | 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| **00** | 1 | 1 | 0 | 1 |
+| **01** | 0 | 1 | 0 | 0 |
+| **11** | 0 | 0 | 0 | 0 |
+| **10** | 1 | 1 | 0 | 1 |
+
+PIs: B'C' (m0, 1, 8, 9: two columns, top and bottom rows), B'D' (the four corners), A'C'D (m1, 5). All three are essential (m9, m10 and m5 respectively), so $F = B'C' + B'D' + A'C'D$. Grouping the 0s gives $F' = CD + BD' + AB$ (BC is also a PI of the 0s but is redundant), so the minimal POS is $F = (C' + D')(B' + D)(A' + B')$.
+
+<Callout type="warn" title="A prime implicant can be redundant">
+In $\Sigma m(1,5,6,7,11,12,13,15)$, BD (m5, 7, 13, 15) is a prime implicant, but the four essential PIs A'C'D, A'BC, ACD and ABC' already cover all of its cells. Taking the biggest group first gives a non-minimal answer; take EPIs first.
+</Callout>
+
+**Cyclic maps** have no EPIs at all: $\Sigma m(0,1,2,5,6,7)$ has six 2-cell PIs arranged in a ring, and two equally minimal answers, $A'B' + BC' + AC$ and $A'C' + B'C + AB$. Exams often ask "how many minimal forms" or "how many PIs / EPIs" (here 6 and 0).
+
+### Don't-care conditions
+
+Input combinations that never occur (BCD 1010 to 1111) or whose output doesn't matter are marked **x** (written $d(\dots)$). Treat an x as 1 if it makes a group bigger, otherwise as 0. Don't-cares never need to be covered, and they never make an implicant essential.
+
+$F = \Sigma m(1,3,7,11,15) + d(0,2,5)$:
+
+| AB \ CD | 00 | 01 | 11 | 10 |
+|---|---|---|---|---|
+| **00** | x | 1 | 1 | x |
+| **01** | 0 | x | 1 | 0 |
+| **11** | 0 | 0 | 1 | 0 |
+| **10** | 0 | 0 | 1 | 0 |
+
+CD (the whole third column) is essential. m1 can be covered by A'B' (using x0, x2) or A'D (using x5), so $F = CD + A'B'$ or $F = CD + A'D$, both with two terms and four literals. The SOP and POS minimal forms can treat the same don't-care differently, so they may not be equal on don't-care inputs.
+
+### Five-variable maps
+
+Use two 4-variable maps, one for A = 0 and one for A = 1, placed side by side. A cell is also adjacent to the **same position** in the other map. A group spanning both maps drops A.
+
+$F(A,B,C,D,E) = \Sigma m(0,2,4,6,9,13,21,23,25,29,31)$ gives three essential PIs: $A'B'E'$ (m0, 2, 4, 6 in the A = 0 map), $BD'E$ (m9, 13, 25, 29, one quad spanning both maps) and $ACE$ (m21, 23, 29, 31), so $F = A'B'E' + BD'E + ACE$.
+
+Beyond 5 or 6 variables, K-maps become error-prone; use the tabular Quine–McCluskey method or software.

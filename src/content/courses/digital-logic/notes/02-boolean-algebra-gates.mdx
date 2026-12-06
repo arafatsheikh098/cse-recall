@@ -1,0 +1,89 @@
+---
+title: Boolean algebra and logic gates
+order: 2
+---
+
+Boolean algebra works on the values 0 and 1 with AND (·), OR (+) and NOT ('). Precedence: NOT, then AND, then OR. Every identity can be checked with a truth table, which is the fallback when algebra gets stuck.
+
+### Postulates and theorems
+
+| Law | OR form | AND form |
+|---|---|---|
+| Identity | A + 0 = A | A · 1 = A |
+| Null (domination) | A + 1 = 1 | A · 0 = 0 |
+| Idempotent | A + A = A | A · A = A |
+| Complement | A + A' = 1 | A · A' = 0 |
+| Involution | (A')' = A | |
+| Commutative, associative | A + B = B + A | A(BC) = (AB)C |
+| Distributive | A + BC = (A + B)(A + C) | A(B + C) = AB + AC |
+| Absorption | A + AB = A | A(A + B) = A |
+| Redundant literal | A + A'B = A + B | A(A' + B) = AB |
+| De Morgan | (A + B)' = A'B' | (AB)' = A' + B' |
+| Consensus | AB + A'C + BC = AB + A'C | (A + B)(A' + C)(B + C) = (A + B)(A' + C) |
+
+Note the second distributive law, A + BC = (A + B)(A + C), which has no counterpart in ordinary arithmetic.
+
+**Duality**: swap + with ·, and 0 with 1 (leave variables and complements alone). The dual of every theorem is a theorem. Dual of A + BC is A(B + C). A function is **self-dual** if it equals its own dual; for n variables there are $2^{2^{n-1}}$ self-dual functions among the $2^{2^n}$ total (16 of 256 for n = 3). Majority AB + BC + CA is self-dual.
+
+**Complement of a function**: apply De Morgan, which is the dual with every literal complemented. $(AB' + C)' = (A' + B)C'$.
+
+**Consensus**: in AB + A'C, the term BC (the "consensus" of the two terms on variable A) is redundant, because whenever B = C = 1 one of AB or A'C is already 1.
+
+### Algebraic simplification examples
+
+- A + A'B + A'B'C = A + B + A'B'C = A + B + C (redundant literal twice).
+- AB + A'C + BC = AB + A'C (consensus).
+- (A + B)(A + C) = A + BC (distributive).
+- A'B'C + A'BC + AB'C + ABC = C(A'B' + A'B + AB' + AB) = C.
+
+### Gates
+
+| Gate | Expression | Output is 1 when |
+|---|---|---|
+| AND | AB | all inputs are 1 |
+| OR | A + B | any input is 1 |
+| NOT | A' | input is 0 |
+| NAND | (AB)' | any input is 0 |
+| NOR | (A + B)' | all inputs are 0 |
+| XOR | A ⊕ B = AB' + A'B | inputs differ (odd number of 1s for many inputs) |
+| XNOR | (A ⊕ B)' = AB + A'B' | inputs are equal (equivalence) |
+
+XOR facts used constantly: A ⊕ 0 = A, A ⊕ 1 = A', A ⊕ A = 0, A ⊕ A' = 1, and XOR is commutative and associative. A multi-input XOR is the **odd-parity** function; XNOR of two bits is a 1-bit equality comparator. A ⊕ B ⊕ C has no simplification in a K-map (a checkerboard).
+
+**Positive vs negative logic**: under negative logic (low = 1) a physical AND gate behaves as OR, and NAND as NOR, which is duality in hardware.
+
+### Universal gates
+
+NAND alone (or NOR alone) can build NOT, AND and OR, so it can build anything.
+
+| Function | NAND gates | NOR gates |
+|---|---|---|
+| NOT | 1 (tie inputs) | 1 |
+| AND | 2 | 3 |
+| OR | 3 | 2 |
+| XOR | 4 | 5 |
+| XNOR | 5 | 4 |
+
+(Minimum counts for 2-input gates, confirmed by exhaustive search.)
+
+<Mermaid code={`graph LR
+  A[A] --> G1[NAND1]
+  B[B] --> G1
+  A --> G2[NAND2]
+  G1 --> G2
+  B --> G3[NAND3]
+  G1 --> G3
+  G2 --> G4[NAND4]
+  G3 --> G4
+  G4 --> Y["Y = A xor B"]`} caption="XOR from four NAND gates: G1 = (AB)', and G4 combines A·G1 and B·G1" />
+
+**Two-level conversions**:
+- A **SOP** (AND-OR) circuit becomes **NAND-NAND** by replacing every gate with NAND (the bubbles cancel by De Morgan). Single-literal terms feeding the OR level get inverted.
+- A **POS** (OR-AND) circuit becomes **NOR-NOR** the same way.
+- AND-OR-INVERT and OR-AND-INVERT forms come from implementing F' and inverting.
+
+### Counting
+
+- There are $2^{2^n}$ Boolean functions of n variables: 16 for n = 2, 256 for n = 3.
+- Of the 16 two-variable functions, only NAND and NOR are universal by themselves.
+- A function's truth table has $2^n$ rows; a sum of all minterms is 1.

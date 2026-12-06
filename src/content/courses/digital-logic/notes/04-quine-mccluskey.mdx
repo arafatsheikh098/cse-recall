@@ -1,0 +1,71 @@
+---
+title: Quine–McCluskey (tabular) minimization
+order: 4
+---
+
+The Quine–McCluskey (QM) method finds the same answer as a K-map but systematically, so it works for any number of variables and is easy to program. It is the K-map idea (combine terms that differ in one bit) done as a table.
+
+### Steps
+
+1. Write each minterm (and don't-care) in binary and **group by the number of 1s**.
+2. Compare every term in group i with every term in group i + 1. If they differ in exactly one bit, combine them, replacing that bit with **–**, and tick both. Two terms can only combine if their dashes are in the same positions.
+3. Repeat on the new column until nothing combines. Terms that were never ticked are the **prime implicants**.
+4. Build the **prime implicant chart**: rows are PIs, columns are minterms (not don't-cares). A column with a single mark identifies an **essential PI**.
+5. Take the EPIs, delete the columns they cover, then choose a minimal cover of what's left (by row/column dominance, by inspection, or with **Petrick's method**).
+
+### Worked example
+
+$F(A,B,C,D) = \Sigma m(0,1,2,5,6,7,8,9,10,14)$.
+
+**Column 1** (minterms grouped by number of 1s): group 0: 0 (0000); group 1: 1, 2, 8; group 2: 5, 6, 9, 10; group 3: 7, 14.
+
+**Column 2** (pairs):
+
+| Group | Pair | Pattern | |
+|---|---|---|---|
+| 0 | 0,1 · 0,2 · 0,8 | 000– · 00–0 · –000 | ticked |
+| 1 | 1,5 | 0–01 | **PI** |
+| 1 | 1,9 · 2,6 · 2,10 · 8,9 · 8,10 | –001 · 0–10 · –010 · 100– · 10–0 | ticked |
+| 2 | 5,7 | 01–1 | **PI** |
+| 2 | 6,7 | 011– | **PI** |
+| 2 | 6,14 · 10,14 | –110 · 1–10 | ticked |
+
+**Column 3** (quads): 0,1,8,9 = –00– ; 0,2,8,10 = –0–0 ; 2,6,10,14 = ––10. Each appears twice (0,1 + 8,9 and 0,8 + 1,9 give the same quad); keep one copy. Nothing in column 3 combines further.
+
+**Prime implicants** (6):
+
+| PI | Pattern | Term | Covers |
+|---|---|---|---|
+| P1 | 0–01 | A'C'D | 1, 5 |
+| P2 | 01–1 | A'BD | 5, 7 |
+| P3 | 011– | A'BC | 6, 7 |
+| P4 | –00– | B'C' | 0, 1, 8, 9 |
+| P5 | –0–0 | B'D' | 0, 2, 8, 10 |
+| P6 | ––10 | CD' | 2, 6, 10, 14 |
+
+**PI chart**: minterm 9 is covered only by P4, and 14 only by P6, so **B'C' and CD' are essential**. Together they cover 0, 1, 2, 6, 8, 9, 10, 14, leaving 5 and 7. P2 (A'BD) covers both; P1 + P3 would need two terms. So
+
+$$F = B'C' + CD' + A'BD$$
+
+This is the unique minimal SOP (checked against the truth table and an exhaustive search over PI subsets).
+
+### Covering the rest
+
+- **Row dominance**: if PI X covers every remaining minterm that PI Y covers (and costs no more), drop Y.
+- **Column dominance**: if every PI covering minterm a also covers minterm b, drop column b (covering a covers b automatically).
+- **Petrick's method**: write, for each remaining minterm, the sum of PIs covering it; multiply these sums into SOP form, and pick the product with the fewest PIs (then fewest literals). Here: $(P1 + P2)(P2 + P3) = P2 + P1P3$, so the cheapest is P2 alone.
+
+### With don't-cares
+
+Include don't-cares in steps 1–3 (they help form bigger groups), but **leave them out of the PI chart**, since they need not be covered.
+
+### QM vs K-map
+
+| | K-map | Quine–McCluskey |
+|---|---|---|
+| Variables | Practical up to 5 (6 at a push) | Any number |
+| Method | Visual pattern spotting | Mechanical, programmable |
+| Risk | Missing a wrap-around group | Long tables by hand |
+| Cost | Fast by hand | Number of PIs can grow exponentially; exact cover is NP-hard |
+
+Tools like Espresso use heuristics instead of exact QM for large functions.
