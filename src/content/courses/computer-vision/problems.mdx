@@ -1,0 +1,171 @@
+---
+---
+
+Every number here was computed by script with NumPy: projections, focal lengths and fields of view, vanishing points, homography mappings, depths and errors, epipolar checks, RANSAC counts, line fits, Harris responses, Lucas-Kanade solutions, Kalman updates, IoU, NMS and AP, integral-image sums, cascade rates and histogram similarities.
+
+## 1. Projecting a point
+
+A camera has $f_x = f_y = 500$ and principal point (320, 240). It's rotated 90° about its Z axis, R = rows (0, −1, 0), (1, 0, 0), (0, 0, 1), with t = (0, 0, 5). Project the world points (1, 0, 0) and (0, 1, −1).
+
+<Solution>
+(1, 0, 0): camera coordinates RX + t = (0, 1, 0) + (0, 0, 5) = (0, 1, 5). Pixel: u = 500 × 0/5 + 320 = **320**, v = 500 × 1/5 + 240 = **340**.
+
+(0, 1, −1): RX = (−1, 0, −1), plus t → (−1, 0, 4). Pixel: u = 500 × (−1/4) + 320 = **195**, v = **240**.
+
+Always divide by the camera-frame depth (5 and 4 here).
+</Solution>
+
+## 2. Focal length and field of view
+
+A phone camera has a 4 mm lens and 2 µm pixels on a sensor 4000 pixels wide. What is the focal length in pixels and the horizontal field of view? What if the sensor were 6000 pixels wide?
+
+<Solution>
+f = 4 mm / 2 µm = **2000 pixels**. Half the width is 2000 pixels, so the horizontal FOV is 2 atan(2000 / 2000) = **90°**. With 6000 pixels: 2 atan(3000 / 2000) = **112.6°**.
+</Solution>
+
+## 3. Vanishing point
+
+With K = [1000 0 640; 0 1000 360; 0 0 1] and R = I, where do lines with 3-D direction d = (1, 0, 1) vanish?
+
+<Solution>
+A direction is a point at infinity (d, 0), which projects to K d = (1000 + 640, 360, 1) → **(1640, 360)**. All parallel lines with that direction, wherever they are, converge to this pixel. It's on the horizon row (y = 360) because the direction has no vertical component.
+</Solution>
+
+## 4. Applying a homography
+
+H = [1 0.2 10; 0 1.1 −5; 0 0.001 1]. Where does the pixel (100, 50) map? How many point correspondences determine a homography?
+
+<Solution>
+H (100, 50, 1)ᵀ = (100 + 10 + 10, 55 − 5, 0.05 + 1) = (120, 50, 1.05). Divide by 1.05: **(114.3, 47.6)**. The non-zero bottom row makes the mapping projective (not just affine), so the scale factor varies across the image.
+
+H has 9 entries but is defined up to scale: **8 degrees of freedom**; each correspondence gives 2 equations, so **4 points** (no three collinear) are needed.
+</Solution>
+
+## 5. Stereo depth and design
+
+A stereo rig has f = 1000 px and baseline 5 cm. (a) What depths correspond to disparities of 40 and 4 pixels, and what is the depth error from a 1-pixel disparity error at each? (b) What baseline gives 1 cm depth accuracy at 1 m with 0.5-pixel disparity accuracy?
+
+<Solution>
+(a) Z = fB/d: d = 40 → **1.25 m**; d = 4 → **12.5 m**. Error ≈ Z² Δd / (fB): **3.1 cm** at 1.25 m, but **3.1 m** at 12.5 m.
+
+(b) B = Z² Δd / (f ΔZ) = 1 × 0.5 / (1000 × 0.01) = **5 cm**.
+</Solution>
+
+## 6. The epipolar constraint
+
+Camera 2 has the same orientation as camera 1 but is displaced so that $\mathbf X' = \mathbf X - (0, 1, 0)$ (t = (0, −1, 0)). Give E, check the constraint for X = (2, 1, 4), and describe the epipolar lines.
+
+<Solution>
+E = $[\mathbf t]_\times$ with rows (0, 0, −1), (0, 0, 0), (1, 0, 0).
+
+Normalized coordinates: x = (2/4, 1/4) = (0.5, 0.25); X′ = (2, 0, 4) → x′ = (0.5, 0). E x = (−1, 0, 0.5), and x′ · (−1, 0, 0.5) = −0.5 + 0.5 = **0** ✓.
+
+E x is the line −x′ + 0.5 = 0, i.e. **x′ = 0.5**: a vertical line. With purely vertical camera displacement, all epipolar lines are vertical, so matches are searched along columns.
+</Solution>
+
+## 7. RANSAC iterations
+
+(a) How many RANSAC iterations are needed for 99 % confidence when fitting a 3-point model (an affine transform) and a 4-point model (homography) with 60 % inliers? (b) With 4-point samples and 60 % inliers, what is the success probability after 20 and after 100 iterations?
+
+<Solution>
+(a) N = log(0.01) / log(1 − 0.6ˢ): s = 3 → log 0.01 / log 0.784 = **19**; s = 4 → log 0.01 / log 0.8704 = **34**.
+
+(b) A sample is all-inlier with probability 0.6⁴ = 0.1296. After 20 iterations: 1 − 0.8704²⁰ = **0.938**. After 100: **0.999999**.
+</Solution>
+
+## 8. Least squares vs RANSAC
+
+Points (0, 0.1), (1, 1.0), (2, 2.1), (3, 2.9), (4, 4.0), (5, 15). Fit a line by least squares to all of them, and to the five that RANSAC would keep as inliers.
+
+<Solution>
+All six: **y = 2.41x − 1.84**: the outlier (5, 15) more than doubles the slope.
+
+Inliers only (first five): **y = 0.97x + 0.08**, close to the true y ≈ x. RANSAC with threshold ~0.5 finds these five because any line through two of them leaves (5, 15) about 10 units away.
+</Solution>
+
+## 9. Harris corner response
+
+Classify windows with structure tensors (a) [60 5; 5 55], (b) [80 0; 0 2], (c) [1 0; 0 1], using $R = \det M - 0.05(\text{tr } M)^2$.
+
+<Solution>
+- (a) det = 3300 − 25 = 3275, trace = 115: R = 3275 − 0.05 × 13225 = **2614** (large positive) → **corner** (eigenvalues 51.9 and 63.1, both large).
+- (b) det = 160, trace = 82: R = 160 − 336.2 = **−176** (negative) → **edge** (eigenvalues 80 and 2).
+- (c) R = 1 − 0.2 = **0.8** (tiny) → **flat**.
+</Solution>
+
+## 10. Lucas-Kanade
+
+Over a window, $\sum I_x^2 = 10$, $\sum I_y^2 = 8$, $\sum I_x I_y = 4$, $\sum I_x I_t = -6$, $\sum I_y I_t = 4$. Find the flow. What happens if $\sum I_x^2 = 9$ and the other gradient sums are 0?
+
+<Solution>
+Solve [10 4; 4 8] (u, v) = (6, −4): determinant 64, so u = (8 × 6 − 4 × (−4)) / 64 = **1**, v = (10 × (−4) − 4 × 6) / 64 = **−1**. The patch moves 1 pixel right and 1 pixel up per frame.
+
+With [9 0; 0 0] the matrix is **singular**: all gradients are horizontal (a vertical edge), so only the horizontal flow is determined. That's the aperture problem.
+</Solution>
+
+## 11. Kalman filter
+
+A 1-D tracker has estimate x = 10 with variance P = 4, process noise Q = 1, measurement noise R = 2, and a static motion model. Process measurements z = 12 and then z = 11.
+
+<Solution>
+| Step | P⁻ = P + Q | K = P⁻/(P⁻ + R) | x | P = (1 − K)P⁻ |
+|---|---|---|---|---|
+| z = 12 | 5 | 0.714 | 10 + 0.714 × 2 = **11.43** | 1.43 |
+| z = 11 | 2.43 | 0.548 | 11.43 + 0.548 × (−0.43) = **11.19** | 1.10 |
+
+The first measurement gets high weight because the prior was uncertain; as P shrinks, each new measurement moves the estimate less.
+</Solution>
+
+## 12. IoU and non-maximum suppression
+
+Detections (x₁, y₁, x₂, y₂, score): A (0, 0, 10, 10, 0.9), B (1, 1, 11, 11, 0.8), C (20, 20, 30, 30, 0.7), D (2, 0, 12, 10, 0.6). Apply NMS with IoU threshold 0.5.
+
+<Solution>
+IoU(A, B) = 81/119 = **0.68**; IoU(A, D) = 80/120 = **0.67**; C overlaps nothing.
+
+Keep A (highest score); suppress B and D (IoU above 0.5 with A); keep C. Result: **A and C**.
+</Solution>
+
+## 13. Average precision
+
+There are 3 ground-truth objects. Five detections, sorted by score, are TP, TP, FP, TP, FP. Compute the precision-recall points and the (all-points interpolated) AP.
+
+<Solution>
+| Rank | Result | Precision | Recall |
+|---|---|---|---|
+| 1 | TP | 1.00 | 0.33 |
+| 2 | TP | 1.00 | 0.67 |
+| 3 | FP | 0.67 | 0.67 |
+| 4 | TP | 0.75 | 1.00 |
+| 5 | FP | 0.60 | 1.00 |
+
+Interpolated precision (the best precision at any recall at least this high): 1.0 up to recall 0.67, then 0.75 up to 1.0. AP = 0.667 × 1.0 + 0.333 × 0.75 = **0.917**.
+</Solution>
+
+## 14. Integral image
+
+For the image rows (3, 1, 4, 1), (5, 9, 2, 6), (5, 3, 5, 8), (9, 7, 9, 3), compute the integral image and use it to sum rows 2–4, columns 3–4 (1-based).
+
+<Solution>
+Integral image S (cumulative sums down and across): rows (3, 4, 8, 9), (8, 18, 24, 31), (13, 26, 37, 52), (22, 42, 62, 80).
+
+Rectangle sum = S(4, 4) − S(1, 4) − S(4, 2) + S(1, 2) = 80 − 9 − 42 + 4 = **33**. Check directly: 2 + 6 + 5 + 8 + 9 + 3 = 33. Any rectangle costs 4 lookups regardless of size.
+</Solution>
+
+## 15. Detector cascade
+
+A Viola-Jones cascade has 20 stages, each with detection rate 0.998 and false-positive rate 0.4. What are the overall rates? What if 10 stages each had detection rate 0.98?
+
+<Solution>
+Rates multiply: detection 0.998²⁰ = **0.961**; false positives 0.4²⁰ = **1.1 × 10⁻⁸**. Each stage can be weak (40 % false positives) because the cascade multiplies them away; but each stage's detection rate must be very close to 1. With 0.98 over 10 stages, detection falls to **0.817**.
+</Solution>
+
+## 16. Bag of visual words
+
+With a 4-word vocabulary, image A has histogram (3, 0, 1, 2), B has (2, 1, 0, 2) and C has (0, 3, 2, 0). Which is more similar to A by cosine similarity? What is the histogram intersection of A and B?
+
+<Solution>
+cos(A, B) = (6 + 0 + 0 + 4) / (√14 × 3) = **0.89**; cos(A, C) = (0 + 0 + 2 + 0) / (√14 × √13) = **0.15**. B is far more similar.
+
+Histogram intersection Σ min(Aᵢ, Bᵢ) = 2 + 0 + 0 + 2 = **4**.
+</Solution>
