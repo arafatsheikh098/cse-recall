@@ -1,0 +1,428 @@
+questions:
+  - q: The Turing test evaluates a machine's ability to
+    options: ["Act humanly in conversation", "Think rationally", "Prove theorems correctly", "Learn from data"]
+    answer: 0
+    explanation: |-
+      It judges only behaviour: whether an interrogator can tell the machine from a person by text conversation. It says nothing about how the machine reasons.
+    difficulty: easy
+    tags: [agents]
+  - q: A chess game played with a clock is best described as
+    options: ["Semi-dynamic", "Continuous", "Static", "Fully dynamic"]
+    answer: 0
+    explanation: |-
+      The board doesn't change while you think, but your score (time) does, which makes it semi-dynamic. Chess states are discrete.
+    difficulty: medium
+    tags: [agents]
+  - q: Which agent type keeps an internal state to handle partial observability but has no explicit goals?
+    options: ["Utility-based agent", "Goal-based agent", "Simple reflex agent", "Model-based reflex agent"]
+    answer: 3
+    explanation: |-
+      A model-based reflex agent tracks the unobserved parts of the world with a model, but still acts by condition-action rules rather than by reasoning about goals.
+    difficulty: easy
+    tags: [agents]
+  - q: Poker is
+    options: ["Fully observable and deterministic", "Partially observable and stochastic", "Single-agent and episodic", "Fully observable and stochastic"]
+    answer: 1
+    explanation: |-
+      Opponents' cards are hidden (partial observability) and the deal is random (stochastic). It's also multi-agent and sequential.
+    difficulty: easy
+    tags: [agents]
+  - q: In a production system, the control strategy must be
+    options: ["Deterministic and greedy", "Exhaustive and optimal", "Systematic and cause motion", "Random and fast"]
+    answer: 2
+    explanation: |-
+      It must lead to new states (cause motion) and avoid revisiting the same states pointlessly (be systematic). Exhaustive and optimal are desirable but not required.
+    difficulty: medium
+    tags: [problems]
+  - q: Chess, where moves can't be taken back, is which kind of problem?
+    options: ["Decomposable", "Irrecoverable", "Recoverable", "Ignorable"]
+    answer: 1
+    explanation: |-
+      Once a move is made it can't be undone, so steps must be planned carefully. The 8-puzzle is recoverable; theorem proving is ignorable.
+    difficulty: easy
+    tags: [problems]
+  - q: How many states of the 8-puzzle are reachable from a given start state?
+    options: ["9", "40,320", "181,440", "362,880"]
+    answer: 2
+    explanation: |-
+      9! = 362,880 arrangements exist, but a parity invariant splits them into two halves, so only 9!/2 = 181,440 are reachable from any one state.
+    difficulty: medium
+    tags: [problems]
+  - q: Which data structure holds the frontier in breadth-first search?
+    options: ["Priority queue on g", "LIFO stack", "FIFO queue", "Priority queue on h"]
+    answer: 2
+    explanation: |-
+      BFS expands the oldest (shallowest) node first. DFS uses a stack; uniform-cost and A* use priority queues.
+    difficulty: easy
+    tags: [search]
+  - q: With branching factor 2, how many nodes does BFS generate to reach depth 3 (excluding the root)?
+    options: ["8", "14", "15", "6"]
+    answer: 1
+    explanation: |-
+      2 + 4 + 8 = 14. Including the root it would be 15.
+    difficulty: easy
+    tags: [search]
+  - q: Which uninformed strategy has space complexity O(bd) and is complete and optimal for unit step costs?
+    options: ["Breadth-first search", "Uniform-cost search", "Depth-first search", "Iterative deepening search"]
+    answer: 3
+    explanation: |-
+      IDS repeats depth-limited DFS with growing limits: DFS-like memory, BFS-like guarantees. BFS needs O(b^d) space; DFS isn't complete or optimal.
+    difficulty: easy
+    tags: [search]
+  - q: BFS on a graph with different step costs returns
+    options: ["The longest path", "The cheapest path", "The path with the fewest edges", "A random path"]
+    answer: 2
+    explanation: |-
+      BFS ignores costs. In the course example it found S → A → C → G (3 edges, cost 14) while the cheapest path costs 11.
+    difficulty: easy
+    tags: [search]
+  - q: Uniform-cost search is equivalent to A* with
+    options: ["h(n) = 0 for every node", "An admissible heuristic", "h(n) = 1", "h(n) = g(n)"]
+    answer: 0
+    explanation: |-
+      With h = 0, f = g, so A* expands by path cost exactly like uniform-cost search (Dijkstra).
+    difficulty: medium
+    tags: [search, heuristic]
+  - q: For b = 10 and d = 5, IDS generates 123,450 nodes versus 111,110 for BFS. The overhead is about
+    options: ["50 %", "11 %", "400 %", "100 %"]
+    answer: 1
+    explanation: |-
+      123,450 / 111,110 ≈ 1.11. Most nodes are on the deepest level, which IDS generates only once.
+    difficulty: medium
+    tags: [search]
+  - q: Bidirectional search reduces the time complexity to
+    options: ["O(b^d)", "O(bd)", "O(d^b)", "O(b^(d/2))"]
+    answer: 3
+    explanation: |-
+      Each search goes only half the depth, and b^(d/2) + b^(d/2) is far smaller than b^d.
+    difficulty: easy
+    tags: [search]
+  - q: Greedy best-first search expands the node with the lowest
+    options: ["h(n)", "Depth", "g(n) + h(n)", "g(n)"]
+    answer: 0
+    explanation: |-
+      It looks only at the estimated distance to the goal, which makes it fast but not optimal. A* uses g + h.
+    difficulty: easy
+    tags: [heuristic]
+  - q: A heuristic is admissible if
+    options: ["It satisfies h(n) ≥ c(n, n′) + h(n′)", "It never underestimates the true cost", "It is always zero", "It never overestimates the true cost to the goal"]
+    answer: 3
+    explanation: |-
+      h(n) ≤ h*(n) for all n. Underestimating is allowed (h = 0 is admissible but useless).
+    difficulty: easy
+    tags: [heuristic]
+  - q: Which condition guarantees that A* graph search is optimal?
+    options: ["A consistent heuristic", "A heuristic equal to the depth", "A heuristic that overestimates slightly", "Any heuristic"]
+    answer: 0
+    explanation: |-
+      With a consistent heuristic f never decreases along a path, so the first time a node is expanded its cheapest path has been found. Admissibility alone suffices for tree search.
+    difficulty: medium
+    tags: [heuristic]
+  - q: For the 8-puzzle start 2 8 3 / 1 6 4 / 7 _ 5 and goal 1 2 3 / 8 _ 4 / 7 6 5, the misplaced-tiles and Manhattan heuristics are
+    options: ["4 and 4", "4 and 5", "3 and 6", "5 and 4"]
+    answer: 1
+    explanation: |-
+      Tiles 2, 8, 1 and 6 are misplaced (h1 = 4); their distances are 1 + 2 + 1 + 1 = 5 (h2). Manhattan is never smaller than misplaced tiles.
+    difficulty: medium
+    tags: [heuristic]
+  - q: If h2(n) ≥ h1(n) for all n and both are admissible, then
+    options: ["h2 dominates h1 and A* with h2 expands no more nodes", "Neither can be used with A*", "A* with h2 may be suboptimal", "h1 is better because it is smaller"]
+    answer: 0
+    explanation: |-
+      A larger admissible heuristic is closer to the true cost, so it prunes more. Optimality is preserved because h2 is still admissible.
+    difficulty: medium
+    tags: [heuristic]
+  - q: When should A* terminate?
+    options: ["After d expansions", "When a goal node is selected for expansion", "When the frontier has one node", "When a goal node is first generated"]
+    answer: 1
+    explanation: |-
+      A goal generated through an expensive path might later be reached more cheaply; only when it's popped as the lowest-f node is its cost guaranteed optimal.
+    difficulty: medium
+    tags: [heuristic]
+  - q: The AO* algorithm searches
+    options: ["Bayesian networks", "Game trees with alpha-beta", "AND-OR graphs for problem reduction", "Constraint graphs"]
+    answer: 2
+    explanation: |-
+      AO* finds the cheapest solution graph when a problem decomposes into subproblems that must all be solved (AND arcs) or alternatives (OR arcs).
+    difficulty: easy
+    tags: [heuristic]
+  - q: The General Problem Solver (GPS) used
+    options: ["Means-ends analysis", "Minimax search", "Genetic algorithms", "Backpropagation"]
+    answer: 0
+    explanation: |-
+      GPS reduced differences between the current state and the goal using operators from a difference table, setting up subgoals for their preconditions.
+    difficulty: easy
+    tags: [heuristic]
+  - q: Hill climbing on 8-queens with no sideways moves succeeds on about what fraction of random starts?
+    options: ["50 %", "94 %", "14 %", "100 %"]
+    answer: 2
+    explanation: |-
+      Steepest ascent gets stuck at local minima of attacking pairs about 86 % of the time. Allowing up to 100 sideways moves raises success to about 94 %.
+    difficulty: medium
+    tags: [local-search]
+  - q: A flat region of the landscape where all neighbours have the same value is a
+    options: ["Plateau", "Global maximum", "Local maximum", "Ridge"]
+    answer: 0
+    explanation: |-
+      On a plateau hill climbing has no direction to move. A ridge is a sloping sequence of local maxima.
+    difficulty: easy
+    tags: [local-search]
+  - q: In simulated annealing with ΔE = −5 and T = 10, a worse move is accepted with probability about
+    options: ["0.61", "0.0067", "0.95", "0.5"]
+    answer: 0
+    explanation: |-
+      e^(−5/10) = e^(−0.5) ≈ 0.607. At T = 1 it would be e^(−5) ≈ 0.0067.
+    difficulty: medium
+    tags: [local-search]
+  - q: As the temperature in simulated annealing approaches zero, the algorithm behaves like
+    options: ["A random walk", "Breadth-first search", "A genetic algorithm", "Hill climbing"]
+    answer: 3
+    explanation: |-
+      The probability of accepting a worse move goes to zero, so only improving moves are taken. At very high T it's close to a random walk.
+    difficulty: easy
+    tags: [local-search]
+  - q: In a genetic algorithm with fitness values 169, 576, 64 and 361, the probability of selecting the 576 individual by roulette wheel is about
+    options: ["0.36", "0.49", "0.58", "0.25"]
+    answer: 1
+    explanation: |-
+      576 / (169 + 576 + 64 + 361) = 576 / 1170 ≈ 0.49.
+    difficulty: medium
+    tags: [local-search]
+  - q: The minimum remaining values heuristic in CSPs chooses
+    options: ["The variable with the most constraints", "The value that rules out the fewest options", "The first unassigned variable", "The variable with the fewest legal values left"]
+    answer: 3
+    explanation: |-
+      MRV ("fail first") picks the most constrained variable so failures show up early. Ruling out the fewest options is LCV, for choosing values.
+    difficulty: easy
+    tags: [csp]
+  - q: In the Australia map-colouring problem with three colours, which variable does the degree heuristic choose first?
+    options: ["T", "SA", "WA", "V"]
+    answer: 1
+    explanation: |-
+      South Australia borders five regions, more than any other. Tasmania borders none.
+    difficulty: easy
+    tags: [csp]
+  - q: Compared with forward checking, arc consistency
+    options: ["Detects fewer failures", "Detects failures earlier by also checking pairs of unassigned variables", "Only works on trees", "Needs no domains"]
+    answer: 1
+    explanation: |-
+      Forward checking only prunes neighbours of the variable just assigned. AC-3 propagates between unassigned variables too, e.g. noticing that NT and SA are both forced to blue.
+    difficulty: medium
+    tags: [csp]
+  - q: In SEND + MORE = MONEY, the letter M must equal
+    options: ["5", "1", "9", "0"]
+    answer: 1
+    explanation: |-
+      The sum of two 4-digit numbers is below 20,000, so the fifth digit M is 1. The full solution is 9567 + 1085 = 10652.
+    difficulty: easy
+    tags: [csp]
+  - q: In the game tree with MIN nodes over leaves (3, 12, 8), (2, 4, 6) and (14, 5, 2), the root (MAX) value is
+    options: ["2", "12", "14", "3"]
+    answer: 3
+    explanation: |-
+      MIN values are 3, 2 and 2; MAX picks the largest, 3.
+    difficulty: easy
+    tags: [games]
+  - q: In that same tree, which leaves does alpha-beta prune (left to right)?
+    options: ["4 and 6", "12 and 8", "None", "5 and 2"]
+    answer: 0
+    explanation: |-
+      After the first MIN node, α = 3. The second MIN node's first leaf is 2 ≤ α, so its remaining leaves 4 and 6 can't matter.
+    difficulty: medium
+    tags: [games]
+  - q: Alpha-beta pruning
+    options: ["Returns the same value as minimax", "Only works for depth 2", "Requires an evaluation function", "Can return a worse move than minimax"]
+    answer: 0
+    explanation: |-
+      It skips only branches proven irrelevant, so the root value and best move are unchanged.
+    difficulty: easy
+    tags: [games]
+  - q: With perfect move ordering, alpha-beta examines about
+    options: ["O(m^b) nodes", "O(b^(m/2)) nodes", "O(b^m) nodes", "O(bm) nodes"]
+    answer: 1
+    explanation: |-
+      Effectively the branching factor drops to √b, so the search can go twice as deep for the same cost.
+    difficulty: medium
+    tags: [games]
+  - q: Continuing the search in positions with pending captures before evaluating is called
+    options: ["Quiescence search", "Forward pruning", "Transposition", "Iterative deepening"]
+    answer: 0
+    explanation: |-
+      It avoids evaluating "noisy" positions in the middle of an exchange, a cause of the horizon effect.
+    difficulty: easy
+    tags: [games]
+  - q: Games with dice are handled by
+    options: ["Plain minimax", "Breadth-first search", "Expectiminimax with chance nodes", "Alpha-beta only"]
+    answer: 2
+    explanation: |-
+      Chance nodes take the probability-weighted average of their children's values.
+    difficulty: easy
+    tags: [games]
+  - q: Which sentence is valid?
+    options: ["P", "P ∨ ¬P", "P → ¬P", "P ∧ ¬P"]
+    answer: 1
+    explanation: |-
+      P ∨ ¬P is true in every model. P ∧ ¬P is unsatisfiable; the others are satisfiable but not valid.
+    difficulty: easy
+    tags: [logic]
+  - q: KB entails α exactly when
+    options: ["α is valid", "KB ∧ α is satisfiable", "KB ∧ ¬α is unsatisfiable", "KB is valid"]
+    answer: 2
+    explanation: |-
+      If no model makes KB true and α false, then every model of KB satisfies α. This is the basis of resolution refutation.
+    difficulty: medium
+    tags: [logic]
+  - q: From {A → B, B}, can you conclude A?
+    options: ["Yes, by modus ponens", "No, that is affirming the consequent", "Yes, by resolution", "Yes, by modus tollens"]
+    answer: 1
+    explanation: |-
+      The model A false, B true satisfies both premises, so A isn't entailed. Modus ponens needs A → B and A.
+    difficulty: medium
+    tags: [logic]
+  - q: The CNF of A → (B ∧ C) is
+    options: ["(¬A ∧ B) ∨ C", "¬A ∧ B ∧ C", "(A ∨ B) ∧ (A ∨ C)", "(¬A ∨ B) ∧ (¬A ∨ C)"]
+    answer: 3
+    explanation: |-
+      A → (B ∧ C) ≡ ¬A ∨ (B ∧ C); distributing ∨ over ∧ gives (¬A ∨ B) ∧ (¬A ∨ C).
+    difficulty: medium
+    tags: [logic]
+  - q: Resolving (P ∨ Q) with (¬Q ∨ R) gives
+    options: ["Q", "P ∧ R", "P ∨ R", "¬P ∨ R"]
+    answer: 2
+    explanation: |-
+      The complementary literals Q and ¬Q cancel, leaving the disjunction of the rest.
+    difficulty: easy
+    tags: [logic]
+  - q: The sentence "Some students failed" is correctly written as
+    options: ["∀x student(x) → failed(x)", "∃x student(x) ∧ failed(x)", "∃x student(x) → failed(x)", "∀x student(x) ∧ failed(x)"]
+    answer: 1
+    explanation: |-
+      ∃ goes with ∧. The → version is true if anything at all isn't a student, which isn't what the sentence means.
+    difficulty: medium
+    tags: [logic]
+  - q: Skolemizing ∀x ∃y loves(x, y) gives
+    options: ["loves(x, f(x))", "loves(x, A)", "loves(A, B)", "loves(f(y), y)"]
+    answer: 0
+    explanation: |-
+      The y that exists may depend on x, so it becomes a function of x. A constant would claim everyone loves the same one.
+    difficulty: medium
+    tags: [logic]
+  - q: Do P(x, x) and P(A, B) unify?
+    options: ["Yes with x/A and x/B", "No", "Yes with x/A", "Yes with x/B"]
+    answer: 1
+    explanation: |-
+      x would have to equal both A and B, which are different constants.
+    difficulty: easy
+    tags: [logic]
+  - q: Unifying x with f(x) fails because of
+    options: ["The closed world assumption", "Skolemization", "The occurs check", "Standardizing apart"]
+    answer: 2
+    explanation: |-
+      Binding x to a term containing x would create an infinite term.
+    difficulty: easy
+    tags: [logic]
+  - q: First-order logic entailment is
+    options: ["Decidable in exponential time", "Undefined", "Decidable in polynomial time", "Semi-decidable"]
+    answer: 3
+    explanation: |-
+      Resolution finds a proof whenever one exists, but may run forever when the sentence isn't entailed.
+    difficulty: medium
+    tags: [logic]
+  - q: Which inference style does Prolog use?
+    options: ["Model checking", "Backward chaining with depth-first search", "Forward chaining with breadth-first search", "Resolution with set of support"]
+    answer: 1
+    explanation: |-
+      Prolog starts from the query and works back through clauses left to right, depth first, backtracking on failure.
+    difficulty: easy
+    tags: [rules]
+  - q: Forward chaining is best suited to
+    options: ["Proving a theorem from axioms by refutation", "Answering one specific question", "Monitoring and configuration where data arrives and conclusions follow", "Playing chess"]
+    answer: 2
+    explanation: |-
+      Data-driven reasoning reacts to new facts. Backward chaining suits specific questions such as diagnosis.
+    difficulty: easy
+    tags: [rules]
+  - q: In Prolog, \+ member(x, L) succeeds when
+    options: ["member(x, L) has two solutions", "L is empty", "member(x, L) is false in every model", "member(x, L) cannot be proved"]
+    answer: 3
+    explanation: |-
+      Negation as failure assumes anything not provable is false (closed world assumption), which differs from logical negation.
+    difficulty: medium
+    tags: [rules]
+  - q: A disease affects 1 % of people; a test has 99 % sensitivity and a 5 % false-positive rate. P(disease | positive) is about
+    options: ["0.95", "0.5", "0.99", "0.17"]
+    answer: 3
+    explanation: |-
+      0.99 × 0.01 / (0.99 × 0.01 + 0.05 × 0.99) = 0.0099 / 0.0594 ≈ 0.167. False positives from the 99 % healthy majority dominate.
+    difficulty: medium
+    tags: [uncertainty]
+  - q: Naive Bayes assumes that features are
+    options: ["Independent of the class", "Conditionally independent given the class", "Normally distributed", "Mutually exclusive"]
+    answer: 1
+    explanation: |-
+      It factors P(features | class) into a product of per-feature terms. The features may still depend on the class.
+    difficulty: easy
+    tags: [uncertainty]
+  - q: The burglary network has five Boolean variables. How many numbers does its CPTs need, compared with the full joint?
+    options: ["10 vs 31", "5 vs 32", "16 vs 32", "31 vs 10"]
+    answer: 0
+    explanation: |-
+      1 (B) + 1 (E) + 4 (A given B, E) + 2 (J given A) + 2 (M given A) = 10, versus 2⁵ − 1 = 31 for the full joint.
+    difficulty: medium
+    tags: [uncertainty]
+  - q: Learning that an earthquake happened lowers the probability of a burglary given the alarm rang. This is called
+    options: ["Conditional independence", "Explaining away", "The base-rate fallacy", "Marginalization"]
+    answer: 1
+    explanation: |-
+      Burglary and earthquake are independent causes, but given their common effect (the alarm), evidence for one reduces belief in the other.
+    difficulty: medium
+    tags: [uncertainty]
+  - q: In fuzzy logic, the degree of "tall AND heavy" for memberships 0.5 and 0.8 is
+    options: ["1.3", "0.8", "0.5", "0.4"]
+    answer: 2
+    explanation: |-
+      Fuzzy AND is the minimum. OR would be the maximum, 0.8; 0.4 is the product, which is a different (probabilistic) operator.
+    difficulty: easy
+    tags: [uncertainty]
+  - q: A STRIPS operator is described by
+    options: ["A probability table", "A utility function", "Preconditions, an add list and a delete list", "A cost and a heuristic"]
+    answer: 2
+    explanation: |-
+      Everything not in the add or delete list stays the same, which avoids listing frame axioms.
+    difficulty: easy
+    tags: [planning]
+  - q: The Sussman anomaly shows that
+    options: ["Partial-order planners are incomplete", "Linear planners fail when subgoals interact", "STRIPS can't represent blocks", "Goal stacks always find optimal plans"]
+    answer: 1
+    explanation: |-
+      Achieving ON(A, B) or ON(B, C) first undoes the other; the optimal plan interleaves them (6 actions).
+    difficulty: medium
+    tags: [planning]
+  - q: In case grammar, the hammer in "John broke the window with a hammer" plays the role of
+    options: ["Agent", "Instrument", "Location", "Object"]
+    answer: 1
+    explanation: |-
+      John is the agent, the window the object (patient), and the hammer the instrument.
+    difficulty: easy
+    tags: [language]
+  - q: Understanding "Can you pass the salt?" as a request is an example of processing at which level?
+    options: ["Pragmatic", "Lexical", "Syntactic", "Morphological"]
+    answer: 0
+    explanation: |-
+      The literal meaning is a question about ability; recognizing the speaker's intent (an indirect speech act) is pragmatics.
+    difficulty: easy
+    tags: [language]
+  - q: The component of an expert system that answers WHY and HOW questions is the
+    options: ["Explanation facility", "Inference engine", "Knowledge acquisition module", "Working memory"]
+    answer: 0
+    explanation: |-
+      It traces the rules used: WHY explains the current question, HOW explains how a conclusion was reached.
+    difficulty: easy
+    tags: [expert-systems]
+  - q: EMYCIN is an example of
+    options: ["An expert system shell", "A neural network", "A planning language", "A search algorithm"]
+    answer: 0
+    explanation: |-
+      "Empty MYCIN": MYCIN's inference engine and explanation facility without the medical knowledge, reusable for other domains.
+    difficulty: easy
+    tags: [expert-systems]
