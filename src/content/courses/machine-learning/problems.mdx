@@ -1,0 +1,280 @@
+---
+---
+
+Every number here was computed by script with NumPy, SciPy and scikit-learn: version-space boundaries, entropies and gains, metrics and tests, sample-complexity bounds, regression fits, perceptron and gradient steps, SVM solutions, naive Bayes scores, distances, TF-IDF cosines, clustering traces and eigenvalues.
+
+## 1. Framing a learning problem
+
+Give T, P and E for a system that predicts whether a bank customer will default on a loan, and say what type of learning it is.
+
+<Solution>
+- **T**: classify loan applications as likely to default or not.
+- **P**: recall on defaulters at a fixed false-alarm rate, or expected money lost; plain accuracy is misleading because defaults are rare.
+- **E**: historical applications with their features (income, debt, history) and whether each customer defaulted.
+
+It's **supervised classification**. Watch for class imbalance and for leakage (features recorded after the loan decision).
+</Solution>
+
+## 2. Candidate elimination
+
+Attributes Size ∈ `{Small, Large}`, Color ∈ `{Red, Blue, Green}`, Shape ∈ `{Circle, Square}`. Examples: (Small, Red, Circle) +, (Large, Red, Circle) +, (Small, Blue, Square) −, (Large, Green, Circle) −. Trace S and G.
+
+<Solution>
+| After | S | G |
+|---|---|---|
+| start | ⟨∅, ∅, ∅⟩ | ⟨?, ?, ?⟩ |
+| 1 (+) | ⟨Small, Red, Circle⟩ | ⟨?, ?, ?⟩ |
+| 2 (+) | ⟨?, Red, Circle⟩ | ⟨?, ?, ?⟩ |
+| 3 (−) | ⟨?, Red, Circle⟩ | ⟨?, Red, ?⟩, ⟨?, ?, Circle⟩ |
+| 4 (−) | ⟨?, Red, Circle⟩ | ⟨?, Red, ?⟩ |
+
+At step 3, ⟨Large, ?, ?⟩ also excludes the negative but isn't more general than S (S allows Small), so it's dropped. At step 4, ⟨?, ?, Circle⟩ covers the negative (Large, Green, Circle); its only specialization consistent with S is ⟨?, Red, Circle⟩, which is already below ⟨?, Red, ?⟩. The version space is `{⟨?, Red, Circle⟩, ⟨?, Red, ?⟩}`: one more example (a red square) would decide between them.
+</Solution>
+
+## 3. Information gain
+
+| Age | Income | Student | Buys |
+|---|---|---|---|
+| Young | High | No | No |
+| Young | High | Yes | No |
+| Middle | High | No | Yes |
+| Senior | Medium | No | Yes |
+| Senior | Low | Yes | No |
+| Middle | Low | Yes | Yes |
+| Young | Medium | No | No |
+| Young | Low | Yes | Yes |
+| Senior | Medium | Yes | Yes |
+| Middle | Medium | No | Yes |
+
+Which attribute does ID3 choose at the root? Also give its gain ratio and the weighted Gini after the split.
+
+<Solution>
+6 Yes, 4 No: H(S) = −0.6 log₂ 0.6 − 0.4 log₂ 0.4 = **0.971**.
+
+- **Age**: Young 1 Yes / 3 No (H = 0.811), Middle 3 / 0 (H = 0), Senior 2 / 1 (H = 0.918). Gain = 0.971 − 0.4(0.811) − 0.3(0) − 0.3(0.918) = **0.371**.
+- **Income**: High 1/2, Medium 3/1, Low 2/1 → Gain = **0.096**.
+- **Student**: Yes 3/2, No 3/2 → identical to the parent, Gain = **0**.
+
+ID3 picks **Age**. Its split information is −(0.4 log₂ 0.4 + 2 × 0.3 log₂ 0.3) = 1.571, so the gain ratio is 0.371 / 1.571 = **0.236**. Gini drops from 0.48 at the root to **0.283** after splitting on Age.
+</Solution>
+
+## 4. Confusion-matrix metrics
+
+A fraud model on 1,000 transactions: TP = 90, FN = 10, FP = 30, TN = 870. Compute accuracy, precision, recall, F1, specificity, and the accuracy of always predicting "not fraud".
+
+<Solution>
+- Accuracy = 960/1000 = **0.96**
+- Precision = 90/120 = **0.75**
+- Recall = 90/100 = **0.90**
+- F1 = 2(0.75)(0.9)/(1.65) = **0.818**
+- Specificity = 870/900 = **0.967** (false-positive rate 0.033)
+- "Never fraud" scores 900/1000 = **0.90** accuracy with zero recall, which is why accuracy alone is useless here.
+</Solution>
+
+## 5. Confidence interval and sample size
+
+A classifier makes 40 errors on 500 test examples. Give a 95 % confidence interval for its error, and estimate how many test examples would give a ± 0.01 interval.
+
+<Solution>
+e = 40/500 = 0.08. Interval: 0.08 ± 1.96 √(0.08 × 0.92 / 500) = 0.08 ± **0.024**, i.e. error between 5.6 % and 10.4 %.
+
+For a half-width of 0.01: n = 1.96² × 0.08 × 0.92 / 0.01² ≈ **2,828** examples. Halving the interval needs four times the data.
+</Solution>
+
+## 6. Comparing two models
+
+On the same 5 folds, model A scores 0.81, 0.79, 0.83, 0.80, 0.82 and model B 0.78, 0.79, 0.80, 0.79, 0.80. Is A significantly better at the 5 % level?
+
+<Solution>
+Differences: 0.03, 0.00, 0.03, 0.01, 0.02. Mean $\bar d$ = 0.018, standard deviation $s_d$ = 0.01304.
+
+$t = 0.018 / (0.01304 / \sqrt 5) = $ **3.09**, with 4 degrees of freedom. The two-sided critical value is 2.776, so the difference is **significant** (barely). With only 5 folds, this is weak evidence; repeated cross-validation would be more convincing.
+</Solution>
+
+## 7. PAC sample complexity
+
+A consistent learner uses a hypothesis space of size 1,000. How many examples guarantee, with probability 0.99, a hypothesis with error at most 0.05? What if |H| = $2^{30}$?
+
+<Solution>
+$m \ge \frac{1}{\epsilon}(\ln |H| + \ln \frac1\delta)$ with ε = 0.05, δ = 0.01:
+
+- |H| = 1,000: 20 × (6.91 + 4.61) = **231** examples.
+- |H| = $2^{30}$ (about a billion): 20 × (20.79 + 4.61) = **508** examples.
+
+A million-fold larger hypothesis space only roughly doubles the data needed, because the dependence on |H| is logarithmic.
+</Solution>
+
+## 8. VC dimension
+
+What is the VC dimension of (a) closed intervals [a, b] on the real line, (b) unions of two intervals?
+
+<Solution>
+(a) **2**. Any two points can be labelled every way (both in, both out, either one). Three points x₁ below x₂ below x₃ can't be labelled +, −, + because an interval containing x₁ and x₃ contains x₂.
+
+(b) **4**. Four points can be shattered (any labelling has at most two runs of + points, each covered by one interval). Five points labelled +, −, +, −, + need three intervals.
+</Solution>
+
+## 9. Least-squares line
+
+Fit y = w₀ + w₁x to (1, 3), (2, 5), (3, 6), (4, 8), predict y at x = 5, and give R².
+
+<Solution>
+$\bar x = 2.5$, $\bar y = 5.5$. $\sum (x - \bar x)(y - \bar y) = 8$ and $\sum (x - \bar x)^2 = 5$, so **w₁ = 1.6**, **w₀ = 5.5 − 1.6 × 2.5 = 1.5**.
+
+ŷ(5) = 1.5 + 8 = **9.5**. Residual sum of squares 0.2, total 13, so **R² = 0.985**.
+</Solution>
+
+## 10. Logistic regression step
+
+A model predicts passing an exam from hours studied: P(pass) = σ(−4 + 1 × hours). (a) Give P(pass) at 3 and 6 hours. (b) A student who studied 3 hours passed. Compute the log loss and one gradient step with learning rate 0.1.
+
+<Solution>
+(a) 3 hours: σ(−1) = **0.269**. 6 hours: σ(2) = **0.881**. Each extra hour multiplies the odds of passing by $e^1$ = 2.72.
+
+(b) Loss = −ln 0.269 = **1.313**. Gradient of log loss: (p − y)x, so for the bias (p − 1) × 1 = −0.731 and for the weight (p − 1) × 3 = −2.193. Update: w₀ = −4 − 0.1(−0.731) = **−3.927**, w₁ = 1 − 0.1(−2.193) = **1.219**. Both move to raise the probability for this student.
+</Solution>
+
+## 11. Perceptron on OR
+
+Train a perceptron on OR with η = 1, weights (w₀, w₁, w₂) = (0, 0, 0), output 1 if w₀ + w₁x₁ + w₂x₂ > 0, examples in order 00, 01, 10, 11.
+
+<Solution>
+| Epoch | Example | Target | Sum | Output | Weights after |
+|---|---|---|---|---|---|
+| 1 | 01 | 1 | 0 | 0 | (1, 0, 1) |
+| 2 | 00 | 0 | 1 | 1 | (0, 0, 1) |
+| 2 | 10 | 1 | 0 | 0 | (1, 1, 1) |
+| 3 | 00 | 0 | 1 | 1 | (0, 1, 1) |
+| 4 | all four | correct | | | (0, 1, 1) |
+
+(Rows with no error are omitted.) It converges in epoch 4 to x₁ + x₂ > 0, which is OR. OR is linearly separable, so convergence is guaranteed; XOR would never converge.
+</Solution>
+
+## 12. Gradient step for a sigmoid unit
+
+A single sigmoid unit has weights (0.2, −0.1), bias 0.1, input (1, 2), target 1, learning rate 1, squared error. Do one forward and one backward pass.
+
+<Solution>
+z = 0.2(1) − 0.1(2) + 0.1 = **0.1**; o = σ(0.1) = **0.525**; error ½(1 − 0.525)² = 0.113.
+
+δ = (t − o) o (1 − o) = 0.475 × 0.525 × 0.475 = **0.1185**.
+
+New weights: w₁ = 0.2 + 0.1185 × 1 = **0.318**, w₂ = −0.1 + 0.1185 × 2 = **0.137**, bias = 0.1 + 0.1185 = **0.218**. The new output is σ(0.811) = 0.692, much closer to 1.
+</Solution>
+
+## 13. SVM geometry
+
+(a) A hard-margin SVM trained on (1, 1) labelled −1 and (3, 3) labelled +1. Find w, b and the margin. (b) The SVM with w = (1, 0), b = −2 classifies (2.5, 3), (1.5, −1) and (2, 0) how?
+
+<Solution>
+(a) The optimal hyperplane is the perpendicular bisector of the two points: **w = (0.5, 0.5), b = −2** (x₁ + x₂ = 4). Check: (3, 3) gives 3 − 2 = 1 and (1, 1) gives 1 − 2 = −1, both exactly on the margin, so both are support vectors (α = 0.25 each). Margin = 2 / ‖w‖ = 2 / 0.707 = **2.83**, the distance between the points.
+
+(b) f(x) = x₁ − 2: (2.5, 3) → 0.5, **positive**; (1.5, −1) → −0.5, **negative**; (2, 0) → 0, exactly **on the boundary** (inside the margin, so unconfident).
+</Solution>
+
+## 14. Naive Bayes with smoothing
+
+| Outlook | Temp | Play |
+|---|---|---|
+| Sunny | Hot | No |
+| Sunny | Mild | No |
+| Rainy | Mild | Yes |
+| Rainy | Cool | Yes |
+| Overcast | Hot | Yes |
+| Sunny | Cool | Yes |
+| Rainy | Hot | No |
+| Overcast | Mild | Yes |
+
+Classify (Overcast, Cool) with and without Laplace smoothing (each attribute has 3 values).
+
+<Solution>
+Priors: Yes 5/8, No 3/8.
+
+**Without smoothing**: Yes: 5/8 × 2/5 × 2/5 = **0.100**. No: Overcast and Cool never occur with No, so 3/8 × 0/3 × 0/3 = **0**. Predict Yes, but with false certainty.
+
+**Laplace**: Yes: 5/8 × (2 + 1)/(5 + 3) × (2 + 1)/(5 + 3) = 5/8 × 3/8 × 3/8 = **0.0879**. No: 3/8 × 1/6 × 1/6 = **0.0104**. Still Yes, now with P(Yes | x) = 0.0879 / 0.0983 = **0.894** instead of 1.
+</Solution>
+
+## 15. k-nearest neighbours
+
+Training points: X at (1, 5), (2, 2), (5, 6); Y at (4, 4), (6, 1). Classify (4, 2) with k = 3 using Euclidean and Manhattan distance.
+
+<Solution>
+| Point | Class | Euclidean | Manhattan |
+|---|---|---|---|
+| (2, 2) | X | 2.000 | 2 |
+| (4, 4) | Y | 2.000 | 2 |
+| (6, 1) | Y | 2.236 | 3 |
+| (5, 6) | X | 4.123 | 5 |
+| (1, 5) | X | 4.243 | 6 |
+
+The three nearest are the same under both metrics: two Y and one X, so the answer is **Y**. (With k = 1 there's a tie at distance 2, one reason to avoid k = 1 and to break ties by distance weighting or by a fixed rule.)
+</Solution>
+
+## 16. TF-IDF retrieval
+
+Documents: d₁ "machine learning is fun", d₂ "deep learning and machine vision", d₃ "cooking is fun". Rank them for the query "machine learning" with TF-IDF (idf = log₁₀ N/df) and cosine similarity.
+
+<Solution>
+idf: machine, learning, is, fun each occur in 2 documents → log(3/2) = **0.176**; deep, and, vision, cooking occur once → log 3 = **0.477**.
+
+Cosine with the query vector (machine and learning, each weighted 0.176):
+- d₁: **0.707** (it shares both query terms, plus two weak terms "is" and "fun")
+- d₂: **0.289** (shares both, but its three rare words dominate its vector length)
+- d₃: **0** (no shared terms)
+
+Ranking: **d₁, d₂, d₃**.
+</Solution>
+
+## 17. k-means in two dimensions
+
+Points (1, 1), (1.5, 2), (3, 4), (5, 7), (3.5, 5), (4.5, 5), (3.5, 4.5). Run k-means with k = 2 starting from centroids (1, 1) and (5, 7).
+
+<Solution>
+| Iteration | Cluster 1 | Cluster 2 | New centroids |
+|---|---|---|---|
+| 1 | (1, 1), (1.5, 2), (3, 4) | the other four | (1.83, 2.33), (4.125, 5.375) |
+| 2 | (1, 1), (1.5, 2) | (3, 4) moves to cluster 2 | **(1.25, 1.5), (3.9, 5.1)** |
+| 3 | unchanged | unchanged | converged |
+
+Final SSE = **8.525**. The point (3, 4) switched clusters once the second centroid moved toward the dense group.
+</Solution>
+
+## 18. Hierarchical clustering
+
+Cluster the 1-D points 1, 2, 4, 7, 11 with single and complete linkage. Give the merge heights.
+
+<Solution>
+| Step | Single link | Complete link |
+|---|---|---|
+| 1 | `{1, 2}` at 1 | `{1, 2}` at 1 |
+| 2 | `{1, 2}` + 4 at 2 | `{1, 2}` + 4 at 3 |
+| 3 | + 7 at 3 | `{7, 11}` at 4 |
+| 4 | + 11 at 4 | everything at 10 |
+
+Single link chains points on one by one (each new point is close to the nearest member); complete link keeps clusters compact, forming `{1, 2, 4}` and `{7, 11}` before the final merge.
+</Solution>
+
+## 19. Principal components
+
+A centred dataset has covariance matrix $\begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix}$. Find the principal components and the variance explained by the first.
+
+<Solution>
+Characteristic equation: λ² − 7λ + (10 − 4) = 0 → λ² − 7λ + 6 = 0 → **λ₁ = 6, λ₂ = 1**.
+
+For λ = 6: (5 − 6)x + 2y = 0 → y = x/2, so PC1 ∝ (2, 1), normalized **(0.894, 0.447)**. PC2 is perpendicular: **(−0.447, 0.894)**.
+
+PC1 explains 6 / 7 = **85.7 %** of the variance.
+</Solution>
+
+## 20. FOIL gain
+
+A rule covers 12 positive and 12 negative bindings. Literal L₁ leaves 8 positive and 2 negative; L₂ leaves 11 positive and 7 negative. Which does FOIL add?
+
+<Solution>
+FoilGain = t (log₂ p₁/(p₁ + n₁) − log₂ p₀/(p₀ + n₀)), with log₂(12/24) = −1.
+- L₁: 8 × (log₂ 0.8 + 1) = 8 × (−0.322 + 1) = **5.42**.
+- L₂: 11 × (log₂ 0.611 + 1) = 11 × (−0.711 + 1) = **3.18**.
+
+FOIL adds **L₁**: it is much purer, which outweighs keeping three fewer positives.
+</Solution>
