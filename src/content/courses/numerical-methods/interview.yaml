@@ -1,0 +1,99 @@
+questions:
+  - q: Why does 0.1 + 0.2 not equal 0.3 in JavaScript or Python, and how should code compare floats?
+    a: |-
+      Floats are stored in binary as $\pm m \times 2^e$ with a 52-bit fraction (doubles). 0.1 is $1/10$, and 10 has a factor of 5, so it has an infinite binary expansion, just as 1/3 does in decimal. 0.1, 0.2 and 0.3 are each rounded to the nearest double, and the rounded sum lands one unit in the last place above the double nearest 0.3, giving 0.30000000000000004.
+
+      To compare, use a tolerance: `abs(a - b) <= rel_tol * max(abs(a), abs(b))`, plus an absolute tolerance when values can be near zero (`math.isclose` does both). For money, don't use floats at all: store integer cents or use a decimal type.
+    followUp: |-
+      What is machine epsilon and why can't you use it directly as the tolerance? (ε ≈ 2.2 × 10⁻¹⁶ is the relative gap at 1. Errors accumulate over many operations and scale with magnitude, so the tolerance must be relative and usually much larger than ε.)
+    tags: [errors]
+
+  - q: Summing a million floats gives a slightly different answer depending on order. Why, and how do you get an accurate sum?
+    a: |-
+      Floating-point addition isn't associative. Each addition rounds to about 16 significant digits, so once the running total is large, adding a small term loses its low digits (or the whole term). The error of naive summation grows roughly with n.
+
+      Fixes:
+      - **Kahan (compensated) summation**: carry a correction variable holding the low-order bits lost in each addition; error becomes nearly independent of n.
+      - **Pairwise summation** (what NumPy does): add in a tree, so error grows like log n.
+      - Sort and add smallest magnitudes first, or use `math.fsum`, which is exactly rounded.
+    followUp: |-
+      Why might a parallel sum on a GPU not be bit-for-bit reproducible? (Threads combine partial sums in a non-deterministic order, and since addition isn't associative, different orders round differently.)
+    tags: [errors]
+
+  - q: How would you find a root of an equation in production code, and why not just use Newton's method?
+    a: |-
+      Newton converges quadratically near a simple root, but it needs the derivative, can diverge or cycle from a poor start, jumps wildly when f′ ≈ 0, and slows to linear at multiple roots. Bisection is guaranteed once you have a sign change but only gains one bit per step.
+
+      In practice I'd use a bracketing hybrid such as **Brent's method** (`scipy.optimize.brentq`): it keeps a bracket for safety and takes secant or inverse quadratic interpolation steps when they stay inside it, so it's both robust and fast. If derivatives are cheap and a good starting point is known (e.g. from the previous time step), safeguarded Newton is fine. Always set both a tolerance and a maximum iteration count.
+    followUp: |-
+      How does Newton's method relate to gradient-based optimization? (Minimizing g means finding a root of g′; Newton's update becomes x − g′/g″, and in many dimensions x − H⁻¹∇g, which is Newton's method in optimization. Gradient descent replaces H⁻¹ with a step size.)
+    tags: [roots]
+
+  - q: How does a computer calculate a square root?
+    a: |-
+      Hardware and libraries typically use Newton's method on $f(x) = x^2 - N$, which gives $x_{n+1} = \frac12(x_n + N/x_n)$ (the Babylonian method), or on $1/\sqrt N$ to avoid division. A good initial guess comes from the exponent bits (halve the exponent) or a small lookup table, and quadratic convergence then reaches full double precision in a few iterations. For √10 from 3: 3.16667, 3.162281, 3.16227766.
+
+      The famous "fast inverse square root" from Quake used a bit-level hack on the float's representation for the initial guess, then one Newton step.
+    followUp: |-
+      Why compute 1/√N instead of √N? (Newton's iteration for 1/√N, $y(3 - Ny^2)/2$, needs no division, and normalizing vectors in graphics needs 1/√N anyway.)
+    tags: [roots]
+
+  - q: When would you use interpolation, and when least-squares fitting?
+    a: |-
+      **Interpolation** when the data is exact and you need values between samples: lookup tables, resampling images or audio, keyframe animation, filling in a smooth path through control points. Use low-degree piecewise methods (linear, cubic splines), not one high-degree polynomial, which oscillates near the ends (Runge's phenomenon).
+
+      **Least-squares fitting** when the data is noisy and you want the underlying trend: calibration curves, trend lines, estimating parameters of a model. Passing exactly through noisy points just fits the noise (overfitting). Choose the simplest model the data supports and check residuals.
+    followUp: |-
+      How would you fit $y = ae^{bx}$? (Take logs: ln y = ln a + bx is linear, so fit a line to (x, ln y). This weights errors in ln y; for errors in y itself, use non-linear least squares such as `scipy.optimize.curve_fit`.)
+    tags: [interpolation, fitting]
+
+  - q: How do you compute a derivative numerically, and what goes wrong?
+    a: |-
+      Use finite differences: the central difference $\frac{f(x+h) - f(x-h)}{2h}$ has O(h²) error, better than the O(h) forward difference. Two errors compete: truncation error falls as h shrinks, but round-off error grows like ε/h because you subtract nearly equal values and divide by a tiny number. So there is an optimal h, about $\sqrt\varepsilon \approx 10^{-8}$ (forward) or $\varepsilon^{1/3} \approx 10^{-5}$ (central), scaled by |x|.
+
+      For noisy measured data, differentiation amplifies the noise, so smooth or fit first. In ML and scientific code, use **automatic differentiation**, which gives derivatives exact to round-off with no step size, by applying the chain rule to the program's operations.
+    followUp: |-
+      How would you check that a hand-written gradient is correct? (Gradient checking: compare it against central differences at random points, using relative error, which should be around 10⁻⁷ or smaller.)
+    tags: [calculus]
+
+  - q: Compare the trapezoidal and Simpson's rules. Which would you use?
+    a: |-
+      The trapezoidal rule joins samples with straight lines: global error O(h²), exact for linear functions, works with any number of intervals. Simpson's 1/3 rule fits parabolas over pairs of intervals: O(h⁴), exact even for cubics, but needs an even number of intervals. For $\int_0^1 \frac{dx}{1+x^2}$ with 6 intervals, trapezoidal is off by 1.2 × 10⁻³ and Simpson's by 2.2 × 10⁻⁷.
+
+      For smooth functions, Simpson's (or Romberg/Gaussian quadrature) gets far more accuracy for the same samples. The trapezoidal rule is excellent for smooth periodic functions over a full period and is the simplest for irregular tabulated data. In a library I'd use adaptive quadrature (`scipy.integrate.quad`), which refines only where the function changes quickly and reports an error estimate.
+    followUp: |-
+      How can you estimate the error without knowing the true answer? (Compute with h and h/2 and compare; for an O(hᵖ) method the error in the finer result is about the difference divided by 2ᵖ − 1. This is Richardson extrapolation, the idea behind Romberg integration.)
+    tags: [calculus]
+
+  - q: A physics simulation using Euler's method gains energy and blows up. What's happening and how do you fix it?
+    a: |-
+      Explicit Euler follows the slope at the start of each step. For oscillating systems (springs, orbits) that always overshoots outward, so energy grows every step and the simulation eventually explodes. It's also only first order, so errors accumulate quickly, and stiff systems (very stiff springs) need tiny steps to stay stable.
+
+      Fixes:
+      - **Semi-implicit (symplectic) Euler**: update velocity first, then position with the new velocity. Same cost, but energy stays bounded; most game engines use it.
+      - **Smaller or fixed time steps** (run physics at a fixed rate independent of frame rate).
+      - **Higher-order methods** such as RK4 for accuracy, or velocity Verlet for long-term energy behaviour.
+      - **Implicit methods** for stiff systems.
+    followUp: |-
+      Why does RK4 cost 4 function evaluations per step but still beat Euler? (Its error is O(h⁴) instead of O(h): to match RK4's accuracy, Euler needs a far smaller step, which means many more than 4× the evaluations.)
+    tags: [odes]
+
+  - q: When would you use an iterative method like Gauss–Seidel instead of Gaussian elimination?
+    a: |-
+      Gaussian elimination (LU) costs about $\frac23n^3$ operations and fills in zeros, so it is ideal for small or medium dense systems but impossible for a system with millions of unknowns. Systems from meshes, PDEs, circuits and graphs are huge and **sparse**: each equation involves only a few unknowns.
+
+      Iterative methods cost only O(non-zeros) per sweep, keep the matrix sparse, and can stop at whatever tolerance you need. Jacobi computes all new values from the old vector (easy to parallelize); Gauss–Seidel uses new values immediately and converges about twice as fast. Both are guaranteed to converge for strictly diagonally dominant matrices. Modern codes use conjugate gradient or GMRES with a preconditioner, which converge much faster.
+    followUp: |-
+      What would you do if Gauss–Seidel diverges? (Reorder equations to make the matrix diagonally dominant if possible, or switch to a method suited to the matrix: CG for symmetric positive-definite, GMRES otherwise, or a direct sparse solver.)
+    tags: [systems]
+
+  - q: What is linear programming, and how does the simplex method find the optimum?
+    a: |-
+      An LP maximizes or minimizes a linear objective subject to linear inequality constraints, e.g. choosing production quantities to maximize profit within limited machine hours and materials. The feasible region is a convex polygon (polytope), and a linear objective is best at a **vertex**.
+
+      Simplex adds slack variables, starts at a vertex (usually the origin), and repeatedly moves to an adjacent vertex that improves the objective: the entering variable has the most negative objective-row coefficient, and the leaving variable comes from the minimum ratio test so everything stays feasible. It stops when no improving direction remains. It's exponential in the worst case but fast in practice; interior-point methods are polynomial.
+
+      Uses: production planning, transportation, diet and blending, scheduling, network flow, and as the relaxation inside integer programming (branch and bound).
+    followUp: |-
+      What is a shadow price? (How much the optimal objective would improve per extra unit of a constraint's resource: the dual variable for that constraint. A constraint with slack left over has a shadow price of 0.)
+    tags: [lp]
