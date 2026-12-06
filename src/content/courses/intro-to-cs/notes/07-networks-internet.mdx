@@ -1,0 +1,96 @@
+---
+title: Networks and the Internet
+order: 7
+---
+
+A **computer network** is two or more devices connected to share data and resources (files, printers, Internet access). The Computer Networks course goes deep; this is the overview exams expect.
+
+### Types by area
+
+| Type | Span | Example |
+|---|---|---|
+| **PAN** | A few metres around one person | Bluetooth headset, phone hotspot |
+| **LAN** | A room, building or campus; one owner; high speed | Office or lab Ethernet and Wi-Fi |
+| **MAN** | A city | Cable TV network, city-wide fibre |
+| **WAN** | Countries and continents; uses leased/public links | **The Internet** (the largest WAN), bank branch networks |
+
+Related: **Internet** (public global network of networks), **intranet** (private network using Internet technology, for an organization's staff), **extranet** (intranet opened to selected outsiders such as suppliers), **VPN** (encrypted tunnel over a public network).
+
+### Topologies
+
+| Topology | Layout | Pros / cons |
+|---|---|---|
+| **Bus** | All devices on one backbone cable | Cheap; one cable fault brings down the network; collisions |
+| **Star** | All devices to a central hub/switch | Easy to manage, one device failing doesn't matter; the centre is a single point of failure. **Most common** in LANs |
+| **Ring** | Each device to two neighbours in a loop | Data travels in one direction (token passing); one break can stop it |
+| **Mesh** | Every device to every other | Very reliable; $n(n-1)/2$ links, so expensive |
+| **Tree** | Hierarchy of stars | Scalable |
+| **Hybrid** | Mix of the above | Real networks |
+
+**Transmission modes**: **simplex** (one way only: keyboard to computer, TV broadcast), **half-duplex** (both ways, one at a time: walkie-talkie), **full-duplex** (both ways simultaneously: telephone).
+
+### Media and devices
+
+**Wired media**: twisted pair (UTP, Ethernet cable with RJ-45), coaxial cable (cable TV), **optical fibre** (light pulses; highest bandwidth, immune to electromagnetic interference). **Wireless**: radio (Wi-Fi, Bluetooth, cellular), microwave, infrared (TV remote), satellite.
+
+| Device | Layer | Role |
+|---|---|---|
+| **Repeater** | Physical | Regenerates a weak signal to extend range |
+| **Hub** | Physical | Copies incoming data to **all** ports |
+| **Bridge** | Data link | Connects two LAN segments, filters by MAC address |
+| **Switch** | Data link | Sends a frame only to the port of the destination **MAC address** |
+| **Router** | Network | Forwards packets between **different networks** using **IP addresses**; picks routes |
+| **Gateway** | Up to application | Connects networks that use different protocols |
+| **Modem** | Physical | **Mo**dulates digital data to analog signals and **dem**odulates back |
+| **Access point** | Data link | Connects wireless devices to a wired LAN |
+| **NIC** | Data link | Network interface card; has a unique MAC address |
+
+### Layers and protocols
+
+A **protocol** is a set of rules for communication (format, order, actions). Networks are built in **layers**, each using the one below; the **OSI** model has 7, the practical **TCP/IP** model has 4 or 5.
+
+| OSI layer | Job | Examples |
+|---|---|---|
+| 7 Application | Services for applications | HTTP, SMTP, DNS, FTP |
+| 6 Presentation | Format, encryption, compression | TLS, JPEG, ASCII |
+| 5 Session | Open and close dialogues | |
+| 4 **Transport** | **End-to-end** (process to process) delivery, reliability | **TCP**, **UDP** |
+| 3 Network | Addressing and routing across networks | **IP**, ICMP |
+| 2 Data link | **Point-to-point** (hop to hop) delivery of frames on one link, MAC addressing | Ethernet, Wi-Fi |
+| 1 Physical | Bits as signals on the medium | Cables, radio |
+
+Mnemonic (top to bottom): **All People Seem To Need Data Processing**. TCP/IP merges 5–7 into Application and 1–2 into Link (or Network access).
+
+- **Point-to-point** communication is between two directly connected nodes (one link). **End-to-end** communication is between the original sender and final receiver across many links and routers; TCP's reliability works end to end.
+- **TCP**: connection-oriented (three-way handshake), reliable, ordered, flow and congestion control. Used for web, email, file transfer. **UDP**: connectionless, no guarantees, low overhead. Used for DNS queries, streaming, VoIP, games.
+- **Packet switching** (Internet): data split into packets that may take different routes. **Circuit switching** (classic telephone): a dedicated path is reserved for the call.
+
+### Addresses
+
+- **IPv4**: 32 bits, written as four decimal octets (192.168.1.10), about 4.3 billion addresses. **IPv6**: **128 bits**, written in hex groups (`2001:db8::1`).
+- **Private** IPv4 ranges (used inside LANs, translated by **NAT** at the router): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. 127.0.0.1 is **localhost** (loopback).
+- **MAC address**: 48-bit hardware address burned into the NIC (`00:1A:2B:3C:4D:5E`). IP identifies a host on the internetwork; MAC identifies an interface on the local link.
+- **DHCP** gives devices an IP address automatically. **DNS** translates domain names (www.cu.ac.bd) to IP addresses, like a phone book.
+- A **port** number identifies the application on a host.
+
+| Protocol | Port | Purpose |
+|---|---|---|
+| HTTP | 80 | Web pages (plain) |
+| **HTTPS** | **443** | Web over TLS (encrypted) |
+| FTP | 20, 21 | File transfer |
+| SSH | 22 | Secure remote login |
+| Telnet | 23 | Insecure remote login |
+| **SMTP** | 25 | **Sending** email |
+| DNS | 53 | Name resolution |
+| POP3 | 110 | Downloading email (usually removes it from the server) |
+| IMAP | 143 | Accessing email kept on the server (synced across devices) |
+
+### The Web and email
+
+- The **Internet** is the infrastructure; the **World Wide Web** is one service on it: hypertext documents linked by URLs, invented by **Tim Berners-Lee** at CERN in 1989. The Internet grew from **ARPANET** (1969).
+- **URL** parts: `https://www.example.com:443/path/page.html?id=7#top` = scheme, host (domain), port, path, query, fragment. The **TLD** is `.com`; country code TLDs include `.bd`.
+- **HTML** structures pages, **CSS** styles them, **JavaScript** makes them interactive. A **browser** (client) requests pages from a **web server** with HTTP; the response has a status code (200 OK, 404 Not Found, 500 Server Error).
+- **Email** address `user@domain`. The sender's client uses **SMTP** to send; the receiver's client uses **POP3** or **IMAP** to fetch. **CC** sends visible copies; **BCC** sends copies whose recipients are hidden from the others.
+- **Search engine**: crawls, indexes and ranks web pages. **Cloud computing** delivers computing over the Internet: **IaaS** (virtual machines: AWS EC2), **PaaS** (platform to deploy code: Google App Engine), **SaaS** (finished software: Gmail, Microsoft 365). **IoT**: everyday objects with sensors connected to the Internet.
+
+**Bandwidth** is the maximum data rate, in bits per second (bps, Kbps, Mbps, Gbps, decimal multiples). Download time = file size in bits ÷ rate. A 2 GB file at 20 Mbps takes $2 \times 10^9 \times 8 / (20 \times 10^6) = 800$ s, about 13 minutes 20 seconds.

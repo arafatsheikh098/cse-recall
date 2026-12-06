@@ -1,0 +1,71 @@
+---
+title: Security, privacy and ethics
+order: 8
+---
+
+### Goals: the CIA triad
+
+| Goal | Means | Threat example | Defence |
+|---|---|---|---|
+| **Confidentiality** | Only authorized people can read data | Eavesdropping, data leak | Encryption, access control |
+| **Integrity** | Data is not altered undetected | Tampering with a transaction | Hashes, digital signatures |
+| **Availability** | Systems work when needed | DoS attack, ransomware, disk failure | Backups, redundancy |
+
+**Authentication** proves who you are (password, fingerprint); **authorization** decides what you may do (permissions). **Multi-factor authentication** (MFA, 2FA) combines factors from different kinds: something you **know** (password, PIN), something you **have** (phone, token), something you **are** (biometrics). A password plus a PIN is still one factor type.
+
+### Malware
+
+| Type | Defining trait |
+|---|---|
+| **Virus** | Attaches to a host file or program; spreads when the infected file is **run** by a user |
+| **Worm** | **Self-replicating**, standalone; spreads over networks **without** a host file or user action |
+| **Trojan horse** | Pretends to be useful software; does harm in the background; does not replicate |
+| **Ransomware** | Encrypts the victim's files and demands payment for the key |
+| **Spyware** | Secretly collects information about the user |
+| **Keylogger** | Records keystrokes to steal passwords and card numbers |
+| **Adware** | Shows unwanted advertisements |
+| **Rootkit** | Hides deep in the OS to give an attacker hidden, privileged access |
+| **Logic bomb** / time bomb | Triggers when a condition or date is met |
+| **Botnet** | Network of infected "zombie" machines controlled remotely, often for DDoS or spam |
+
+### Attacks
+
+- **Phishing**: fake emails, messages or websites that trick users into revealing passwords or card data. Spear phishing targets one person; **smishing** uses SMS; **vishing** uses voice calls.
+- **Social engineering**: manipulating people rather than hacking machines (pretending to be IT support, a bank officer). Banks never ask for a PIN or OTP.
+- **Denial of service** (DoS) floods a server so real users can't reach it; **DDoS** does it from many machines (a botnet).
+- **Man-in-the-middle**: the attacker secretly relays and possibly alters traffic between two parties (common on open Wi-Fi without HTTPS).
+- **Brute-force** tries every password; a **dictionary attack** tries common words and leaked passwords first.
+- **Spoofing** fakes an identity (email sender, IP address). **SQL injection** puts database commands into input fields of a badly written website.
+- **Hackers**: **white hat** (ethical, authorized testing), **black hat** (malicious, criminal), **grey hat** (in between).
+
+### Defences
+
+- Keep the OS and apps **updated** (patches close known holes); use antivirus/anti-malware.
+- A **firewall** (hardware or software) filters network traffic by rules, blocking unauthorized connections.
+- **Strong passwords**: long beats complex. The number of possible passwords is $(\text{alphabet size})^{\text{length}}$; 8 lowercase letters give $26^8 \approx 2.1 \times 10^{11}$ (seconds to crack offline at $10^{10}$ guesses per second), while 12 characters from the 94 printable ASCII symbols give $94^{12} \approx 4.8 \times 10^{23}$ (over a million years). Use a different password for each site, a **password manager**, and MFA.
+- Systems should store passwords as salted **hashes** (one-way functions), never in plain text.
+- **Backups**: the **3-2-1 rule**: 3 copies of data, on 2 different media, 1 off-site (or offline, which also defeats ransomware). **Full** backup copies everything; **incremental** copies changes since the **last backup of any kind** (fast backup, slow restore); **differential** copies changes since the **last full** backup.
+
+### Cryptography
+
+**Encryption** turns **plaintext** into **ciphertext** with a key; decryption reverses it.
+
+| | Symmetric (secret key) | Asymmetric (public key) |
+|---|---|---|
+| Keys | **One shared key** for both encrypt and decrypt | A **key pair**: public (shared openly) and private (kept secret) |
+| Speed | Fast | Slow |
+| Problem | Key distribution: how to share the key safely; $n$ people need $n(n-1)/2$ keys | Solves key distribution; $n$ people need only $2n$ keys |
+| Examples | **AES**, DES (obsolete), Caesar cipher | **RSA**, ECC, Diffie–Hellman (key exchange) |
+
+- **Confidentiality**: encrypt with the receiver's **public** key; only their **private** key decrypts.
+- **Digital signature**: the sender signs (a hash of the message) with **their own private** key; anyone verifies with the sender's public key. This gives authenticity, integrity and **non-repudiation** (the sender can't deny sending it).
+- A **digital certificate**, issued by a **certificate authority** (CA), binds a public key to an identity (a website's domain).
+- **HTTPS** (TLS) uses public-key cryptography to authenticate the server and agree on a session key, then fast symmetric encryption for the data. The browser's padlock means the connection is encrypted, not that the site is honest.
+- **RSA** security rests on the difficulty of factoring the product of two large primes. Toy example: $p = 3$, $q = 11$, $n = 33$, $\varphi(n) = 20$, $e = 3$, $d = 7$ (since $3 \times 7 = 21 \equiv 1 \pmod{20}$). Encrypt $m = 4$: $4^3 \bmod 33 = 31$. Decrypt: $31^7 \bmod 33 = 4$.
+
+### Privacy and ethics
+
+- **Privacy**: control over your personal data. Risks include tracking **cookies**, data brokers, oversharing on social media and data breaches. Your **digital footprint** is the trail of data you leave online.
+- **Intellectual property**: **copyright** protects original works (software code, text, music) automatically; **patents** protect inventions; **trademarks** protect brand names and logos. **Plagiarism** is presenting others' work as your own; **software piracy** is copying or distributing software against its licence.
+- **Computer ethics**: don't access systems or data without authorization, respect privacy, credit others' work, consider the social impact of the software you build (bias, accessibility, safety). Unauthorized access, fraud and online harassment are crimes under cyber laws in most countries, including Bangladesh.
+- **Green computing**: energy-efficient hardware, proper e-waste recycling.
