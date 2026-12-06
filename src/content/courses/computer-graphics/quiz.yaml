@@ -1,0 +1,351 @@
+questions:
+  - q: A 1920 × 1080 frame buffer with 24 bits per pixel needs about
+    options: ["2 MB", "24 MB", "1 MB", "5.9 MB"]
+    answer: 3
+    explanation: |-
+      1920 × 1080 × 3 bytes = 6,220,800 bytes ≈ 5.93 MiB.
+    difficulty: easy
+    tags: [display]
+  - q: An 8-bit frame buffer with a colour lookup table can show how many colours at once?
+    options: ["16.7 million", "8", "65,536", "256"]
+    answer: 3
+    explanation: |-
+      2⁸ indices, each mapped to any of 16.7 million 24-bit colours.
+    difficulty: easy
+    tags: [display]
+  - q: Which display type draws lines directly from a display list rather than sweeping every row?
+    options: ["Random-scan (vector)", "Raster-scan", "OLED", "LCD"]
+    answer: 0
+    explanation: |-
+      Vector displays move the beam along each line; raster displays scan the whole screen row by row.
+    difficulty: easy
+    tags: [display]
+  - q: Double buffering is used to
+    options: ["Double the resolution", "Prevent flicker and tearing from showing partially drawn frames", "Store depth values", "Speed up texture lookups"]
+    answer: 1
+    explanation: |-
+      The program draws into a hidden buffer and swaps it in when the frame is complete.
+    difficulty: easy
+    tags: [display]
+  - q: The main advantage of Bresenham's line algorithm over DDA is that it
+    options: ["Uses only integer additions and comparisons", "Draws thicker lines", "Works only for vertical lines", "Needs no decision parameter"]
+    answer: 0
+    explanation: |-
+      DDA accumulates floating-point increments and rounds each step; Bresenham's integer decision parameter avoids both.
+    difficulty: easy
+    tags: [raster]
+  - q: For a line from (0, 0) to (8, 5), Bresenham's initial decision parameter p₀ is
+    options: ["−3", "5", "10", "2"]
+    answer: 3
+    explanation: |-
+      p₀ = 2Δy − Δx = 10 − 8 = 2.
+    difficulty: medium
+    tags: [raster]
+  - q: In Bresenham's algorithm, when pₖ is negative the next pixel is
+    options: ["(x − 1, y)", "(x + 1, y + 1)", "(x + 1, y)", "(x, y + 1)"]
+    answer: 2
+    explanation: |-
+      The true line is closer to the lower pixel; p then increases by 2Δy.
+    difficulty: easy
+    tags: [raster]
+  - q: DDA from (1, 1) to (6, 4) increments y by how much per step?
+    options: ["1.67", "1", "0.6", "0.75"]
+    answer: 2
+    explanation: |-
+      x is the major axis with 5 steps, so y increases by 3/5 = 0.6 each step.
+    difficulty: medium
+    tags: [raster]
+  - q: The midpoint circle algorithm starts with decision parameter
+    options: ["2r", "0", "1 − r", "r − 1"]
+    answer: 2
+    explanation: |-
+      p₀ = 5/4 − r, rounded to 1 − r for integer radii.
+    difficulty: easy
+    tags: [raster]
+  - q: The midpoint circle algorithm computes one octant because a circle has
+    options: ["8-way symmetry", "2-way symmetry", "4-way symmetry", "No symmetry"]
+    answer: 0
+    explanation: |-
+      Each point (x, y) gives seven more by swapping and negating coordinates. Ellipses have only 4-way symmetry.
+    difficulty: easy
+    tags: [raster]
+  - q: Which fill algorithm recolours all connected pixels that share the original interior colour?
+    options: ["Z-buffer", "Flood fill", "Boundary fill", "Scan-line fill"]
+    answer: 1
+    explanation: |-
+      Boundary fill instead stops at a specified boundary colour.
+    difficulty: easy
+    tags: [raster]
+  - q: Homogeneous coordinates allow which transformation to be expressed as a matrix multiplication that otherwise could not?
+    options: ["Reflection", "Scaling", "Translation", "Rotation"]
+    answer: 2
+    explanation: |-
+      Rotation, scaling and reflection are linear on (x, y); translation needs the extra coordinate.
+    difficulty: easy
+    tags: [transform]
+  - q: Rotating the point (4, 3) by 90° counter-clockwise about (2, 3) gives
+    options: ["(−3, 4)", "(2, 1)", "(4, 5)", "(2, 5)"]
+    answer: 3
+    explanation: |-
+      Relative to the centre the point is (2, 0); rotating gives (0, 2); adding the centre back gives (2, 5).
+    difficulty: medium
+    tags: [transform]
+  - q: To scale an object about a fixed point P, the composite matrix is
+    options: ["T(−P) · S · T(P)", "S only", "T(P) · S · T(−P)", "S · T(P)"]
+    answer: 2
+    explanation: |-
+      Move P to the origin, scale, move back; matrices apply right to left.
+    difficulty: easy
+    tags: [transform]
+  - q: Reflection about the line y = x maps the point (2, 0) to
+    options: ["(0, −2)", "(2, 0)", "(0, 2)", "(−2, 0)"]
+    answer: 2
+    explanation: |-
+      It swaps the coordinates.
+    difficulty: easy
+    tags: [transform]
+  - q: Window (0, 0)–(100, 100) is mapped to viewport (0, 0)–(400, 300). The point (30, 60) maps to
+    options: ["(120, 240)", "(120, 180)", "(90, 180)", "(30, 60)"]
+    answer: 1
+    explanation: |-
+      Scale factors 4 and 3: (30 × 4, 60 × 3).
+    difficulty: medium
+    tags: [transform]
+  - q: In Cohen-Sutherland clipping, a line whose endpoint outcodes have a non-zero bitwise AND is
+    options: ["Trivially accepted", "Split into two lines", "Always clipped twice", "Trivially rejected"]
+    answer: 3
+    explanation: |-
+      Both endpoints lie outside the same window edge, so no part can be inside.
+    difficulty: easy
+    tags: [clipping]
+  - q: With window 0 ≤ x, y ≤ 10 and bits TBRL, the outcode of (12, 15) is
+    options: ["1001", "1010", "0110", "0101"]
+    answer: 1
+    explanation: |-
+      Above the top (y above 10) and right of the right edge (x above 10).
+    difficulty: medium
+    tags: [clipping]
+  - q: Liang-Barsky clips the line (−5, 3)–(15, 9) against 0 ≤ x, y ≤ 10 to the parameter range
+    options: ["0 to 1", "0.5 to 1", "0.25 to 0.75", "0.1 to 0.9"]
+    answer: 2
+    explanation: |-
+      The left edge gives u₁ = 5/20 = 0.25 and the right edge u₂ = 15/20 = 0.75, giving (0, 4.5) to (10, 7.5).
+    difficulty: medium
+    tags: [clipping]
+  - q: In Sutherland-Hodgman clipping, an edge going from inside to outside outputs
+    options: ["The intersection and the outside vertex", "Nothing", "Only the inside vertex", "Only the intersection point"]
+    answer: 3
+    explanation: |-
+      The inside start vertex was already output with the previous edge; the outside end is dropped.
+    difficulty: medium
+    tags: [clipping]
+  - q: In perspective projection with the eye at the origin and plane z = 2, the point (4, 6, 8) projects to
+    options: ["(4, 6)", "(1, 1.5)", "(2, 3)", "(0.5, 0.75)"]
+    answer: 1
+    explanation: |-
+      x_p = 2 × 4/8 = 1, y_p = 2 × 6/8 = 1.5.
+    difficulty: medium
+    tags: [3d]
+  - q: Which projection preserves the relative sizes of objects regardless of depth?
+    options: ["Three-point perspective", "One-point perspective", "Two-point perspective", "Orthographic"]
+    answer: 3
+    explanation: |-
+      Parallel projectors don't converge, so depth doesn't change size; that's why engineering drawings use it.
+    difficulty: easy
+    tags: [3d]
+  - q: A cabinet projection draws receding depth lines at
+    options: ["Zero length", "Half their true length", "Double length", "Full length"]
+    answer: 1
+    explanation: |-
+      Cavalier projection uses full length, which looks too deep.
+    difficulty: easy
+    tags: [3d]
+  - q: Rotating (1, 0, 0) by 90° about the z-axis gives
+    options: ["(0, 0, 1)", "(0, 1, 0)", "(−1, 0, 0)", "(1, 0, 0)"]
+    answer: 1
+    explanation: |-
+      Counter-clockwise rotation in the xy-plane takes the x-axis to the y-axis.
+    difficulty: easy
+    tags: [3d]
+  - q: Surface normals should be transformed by
+    options: ["The identity", "The model matrix itself", "The inverse transpose of the model matrix", "The projection matrix"]
+    answer: 2
+    explanation: |-
+      Under non-uniform scaling the model matrix would tilt normals away from perpendicular.
+    difficulty: medium
+    tags: [3d]
+  - q: Which statement about Bezier curves is true?
+    options: ["Moving one control point affects only one segment", "They may leave the convex hull of their control points", "They pass through the first and last control points", "They pass through every control point"]
+    answer: 2
+    explanation: |-
+      Inner control points pull the curve without being reached; the curve stays in the convex hull and every point affects it globally.
+    difficulty: easy
+    tags: [representation]
+  - q: The quadratic Bezier curve with control points (0, 0), (2, 4), (4, 0) at t = 0.5 is at
+    options: ["(2, 1)", "(2, 2)", "(2, 4)", "(1, 1.5)"]
+    answer: 1
+    explanation: |-
+      0.25(0, 0) + 0.5(2, 4) + 0.25(4, 0) = (2, 2).
+    difficulty: medium
+    tags: [representation]
+  - q: The main advantage of B-splines over Bezier curves is
+    options: ["Lower memory", "Local control", "Exact circles without weights", "Passing through all control points"]
+    answer: 1
+    explanation: |-
+      Moving a control point changes only nearby segments. Exact circles need rational (NURBS) weights.
+    difficulty: easy
+    tags: [representation]
+  - q: An octree subdivides each cell into
+    options: ["8 children", "16 children", "4 children", "2 children"]
+    answer: 0
+    explanation: |-
+      Halving a cube along x, y and z gives 8 octants; quadtrees use 4 in 2-D.
+    difficulty: easy
+    tags: [representation]
+  - q: The fractal dimension of the Koch curve is
+    options: ["2", "log 4 / log 3 ≈ 1.26", "log 3 / log 2 ≈ 1.58", "1"]
+    answer: 1
+    explanation: |-
+      Each segment becomes 4 copies scaled by 1/3.
+    difficulty: medium
+    tags: [representation]
+  - q: A BSP tree helps visible-surface determination because it
+    options: ["Removes all back faces", "Stores a depth value per pixel", "Gives a back-to-front order from any viewpoint without re-sorting", "Computes shadows directly"]
+    answer: 2
+    explanation: |-
+      Traversal order depends only on which side of each node's plane the eye is on.
+    difficulty: medium
+    tags: [visibility]
+  - q: A polygon is culled as a back face when (N = outward normal, V = direction toward the viewer)
+    options: ["N · V ≤ 0", "N × V = 0", "‖N‖ = 0", "N · V greater than 0"]
+    answer: 0
+    explanation: |-
+      The face points away from the viewer, so it can't be seen on a closed opaque object.
+    difficulty: easy
+    tags: [visibility]
+  - q: A depth (z) buffer for a 1920 × 1080 screen at 32 bits per pixel needs about
+    options: ["32 MB", "1 MB", "2 MB", "7.9 MB"]
+    answer: 3
+    explanation: |-
+      1920 × 1080 × 4 bytes ≈ 7.9 MiB.
+    difficulty: medium
+    tags: [visibility]
+  - q: Surfaces at depths 0.7, 0.3 and 0.5 (smaller is nearer) are drawn into one pixel in that order with a z-buffer. Which is visible?
+    options: ["The last one drawn", "The one at depth 0.5", "The one at depth 0.3", "The one at depth 0.7"]
+    answer: 2
+    explanation: |-
+      The z-buffer keeps the nearest regardless of drawing order.
+    difficulty: easy
+    tags: [visibility]
+  - q: The painter's algorithm draws polygons
+    options: ["In random order", "From back to front", "Only if front-facing", "From front to back"]
+    answer: 1
+    explanation: |-
+      Nearer polygons paint over farther ones; cyclic overlaps need splitting.
+    difficulty: easy
+    tags: [visibility]
+  - q: Flickering between two nearly coplanar surfaces is called
+    options: ["Aliasing", "Ringing", "Z-fighting", "Mach banding"]
+    answer: 2
+    explanation: |-
+      Limited depth precision makes their depths compare inconsistently.
+    difficulty: easy
+    tags: [visibility]
+  - q: In the Phong model, the diffuse term depends on
+    options: ["N · L", "The ambient light only", "The shininess exponent", "R · V"]
+    answer: 0
+    explanation: |-
+      Lambertian reflection is proportional to the cosine of the angle between the normal and the light; R · V and the exponent belong to the specular term.
+    difficulty: easy
+    tags: [shading]
+  - q: With kd = 0.6, light intensity 1 and N · L = 0.577, the diffuse contribution is about
+    options: ["0.577", "0.346", "0.6", "1.177"]
+    answer: 1
+    explanation: |-
+      0.6 × 1 × 0.577 ≈ 0.346.
+    difficulty: medium
+    tags: [shading]
+  - q: Increasing the specular exponent n makes highlights
+    options: ["Disappear completely", "Smaller and sharper", "Change colour", "Larger and blurrier"]
+    answer: 1
+    explanation: |-
+      (R · V)ⁿ falls off faster from the mirror direction for larger n, as on polished metal.
+    difficulty: easy
+    tags: [shading]
+  - q: Gouraud shading interpolates
+    options: ["Texture coordinates only", "Depth only", "Normals across the polygon", "Colours computed at the vertices"]
+    answer: 3
+    explanation: |-
+      Phong shading interpolates normals and lights every pixel, so it captures highlights that Gouraud misses.
+    difficulty: easy
+    tags: [shading]
+  - q: Mach bands are most noticeable with
+    options: ["Gouraud shading", "Ray tracing", "Texture mapping", "Phong shading"]
+    answer: 0
+    explanation: |-
+      Linear colour interpolation changes slope at polygon edges, which the eye exaggerates.
+    difficulty: medium
+    tags: [shading]
+  - q: Shadow mapping first renders the scene
+    options: ["From the light's viewpoint, storing depth", "Without a depth buffer", "From the camera with colours only", "As a wireframe"]
+    answer: 0
+    explanation: |-
+      Pixels farther from the light than the stored depth are in shadow.
+    difficulty: easy
+    tags: [shading]
+  - q: In Whitted ray tracing, a shadow ray is sent from a hit point toward
+    options: ["The background", "The camera", "Each light source", "The reflected direction"]
+    answer: 2
+    explanation: |-
+      If an object blocks it, that light doesn't illuminate the point.
+    difficulty: easy
+    tags: [raytracing]
+  - q: Light passing from air into glass (n = 1.5) at 45° to the normal refracts to about
+    options: ["45°", "28°", "60°", "15°"]
+    answer: 1
+    explanation: |-
+      sin θ₂ = sin 45° / 1.5 = 0.471, so θ₂ ≈ 28.1°.
+    difficulty: medium
+    tags: [raytracing]
+  - q: A ray from the origin along +z hits the unit sphere centred at (0, 0, 5) first at
+    options: ["t = 6", "t = 1", "t = 4", "t = 5"]
+    answer: 2
+    explanation: |-
+      Solving the quadratic gives t = 4 (entry) and t = 6 (exit).
+    difficulty: medium
+    tags: [raytracing]
+  - q: Which effect does basic Whitted ray tracing NOT produce?
+    options: ["Mirror reflections", "Refraction", "Soft shadows and diffuse inter-reflection", "Hard shadows"]
+    answer: 2
+    explanation: |-
+      Those need distributed ray tracing, path tracing or radiosity.
+    difficulty: medium
+    tags: [raytracing]
+  - q: A height map cannot represent
+    options: ["Valleys", "Overhangs and caves", "Mountains", "Slopes"]
+    answer: 1
+    explanation: |-
+      It stores one height per (x, z) position, so a surface can't fold back over itself.
+    difficulty: easy
+    tags: [textures]
+  - q: Bilinear filtering of texels 10, 20 (top) and 30, 40 (bottom) at u = 0.25, v = 0.5 gives
+    options: ["25", "22.5", "12.5", "32.5"]
+    answer: 1
+    explanation: |-
+      Top row 12.5, bottom row 32.5, halfway between them 22.5.
+    difficulty: medium
+    tags: [textures]
+  - q: A full mipmap chain adds about how much memory to a texture?
+    options: ["Double", "One half", "One third", "Nothing"]
+    answer: 2
+    explanation: |-
+      1/4 + 1/16 + … = 1/3 of the base level.
+    difficulty: easy
+    tags: [textures]
+  - q: Bump mapping changes
+    options: ["Surface normals used for lighting", "The actual geometry and silhouette", "The depth buffer", "The texture coordinates"]
+    answer: 0
+    explanation: |-
+      Silhouettes stay smooth; displacement mapping is needed to move geometry.
+    difficulty: easy
+    tags: [textures]
