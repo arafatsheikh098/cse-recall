@@ -1,0 +1,245 @@
+cards:
+  - q: What is simulation?
+    a: |-
+      Imitating the operation of a real-world process over time with a model, generating artificial histories to draw conclusions about the real system.
+    tags: [intro]
+  - q: Give three situations where simulation is NOT appropriate.
+    a: |-
+      The problem can be solved by common sense or analytically; direct experiments are easier; costs exceed savings or there's no time, data or way to validate the model.
+    tags: [intro]
+  - q: Two advantages and two disadvantages of simulation.
+    a: |-
+      Advantages: test policies without disturbing the real system; compress or expand time; find bottlenecks. Disadvantages: needs training; results are hard to interpret (randomness); can be expensive and slow to build.
+    tags: [intro]
+  - q: Give bank examples of an entity, attribute, activity, event and state.
+    a: |-
+      Entity: customer. Attribute: account balance. Activity: making a deposit (service). Event: arrival or departure. State: number of busy tellers and customers waiting.
+    tags: [intro]
+  - q: Discrete vs continuous systems?
+    a: |-
+      Discrete: state changes only at separated points in time (number in a queue). Continuous: state changes continuously (water level in a dam), modelled with differential equations.
+    tags: [intro]
+  - q: What kind of model is Monte Carlo simulation?
+    a: |-
+      Static and stochastic: repeated random sampling to estimate a quantity at one point in time, with no time evolution.
+    tags: [intro]
+  - q: List the main steps of a simulation study.
+    a: |-
+      Problem formulation; objectives and plan; model conceptualization; data collection; model translation; verification; validation; experimental design; production runs and analysis; more runs?; documentation and reporting; implementation.
+    tags: [intro]
+  - q: Endogenous vs exogenous activities?
+    a: |-
+      Endogenous happen within the system (service); exogenous come from the environment and affect the system (customer arrivals).
+    tags: [intro]
+  - q: In a single-server hand simulation, when does service begin?
+    a: |-
+      At max(arrival time, previous customer's end time).
+    tags: [des]
+  - q: How is server utilization computed from a hand simulation?
+    a: |-
+      Total busy (service) time divided by total simulated time.
+    tags: [des]
+  - q: What is the future event list?
+    a: |-
+      The list of scheduled future events ordered by event time; the simulation repeatedly removes the earliest, advances the clock to it and executes it.
+    tags: [des]
+  - q: What is next-event time advance?
+    a: |-
+      The clock jumps directly to the time of the next event instead of ticking in fixed steps, since nothing changes between events.
+    tags: [des]
+  - q: In event scheduling for a single-server queue, what does an arrival event do?
+    a: |-
+      Schedules the next arrival; if the server is idle, starts service and schedules a departure, otherwise joins the queue.
+    tags: [des]
+  - q: Name the three world views of discrete-event simulation.
+    a: |-
+      Event scheduling, process interaction (follow each entity's life cycle) and activity scanning.
+    tags: [des]
+  - q: Activity vs delay?
+    a: |-
+      An activity's duration is known when it starts (service time); a delay's duration depends on the system state (waiting in a queue).
+    tags: [des]
+  - q: What is an (s, S) inventory policy?
+    a: |-
+      When the inventory position drops to the reorder point s or below, order enough to bring it up to the level S.
+    tags: [des]
+  - q: Which simulation language introduced classes and objects?
+    a: |-
+      SIMULA (1960s), the origin of object-oriented programming. GPSS (IBM, 1961) was the first widely used simulation language.
+    tags: [software]
+  - q: What should you consider when selecting simulation software?
+    a: |-
+      Model-building flexibility, runtime speed and model size, animation, statistical tools (input fitting, output analysis, optimization), vendor support and documentation, cost, and the team's skills. Don't choose by animation alone.
+    tags: [software]
+  - q: Mean and variance of a Poisson(λ) random variable?
+    a: |-
+      Both equal λ.
+    tags: [stats]
+  - q: What is the memoryless property?
+    a: |-
+      P(X greater than s + t given X greater than s) = P(X greater than t): the remaining time doesn't depend on time already elapsed. The exponential (continuous) and geometric (discrete) are memoryless.
+    tags: [stats]
+  - q: What's the relationship between the Poisson process and the exponential distribution?
+    a: |-
+      In a Poisson process with rate λ, counts in an interval of length t are Poisson(λt) and the times between arrivals are independent exponentials with mean 1/λ.
+    tags: [stats]
+  - q: What happens when you split or merge Poisson processes?
+    a: |-
+      Random splitting with probability p gives Poisson processes with rates λp; merging independent Poisson processes gives a Poisson process with the summed rate.
+    tags: [stats]
+  - q: When would you use Weibull, triangular and Erlang distributions?
+    a: |-
+      Weibull: time to failure (shape controls a decreasing, constant or increasing failure rate). Triangular: rough expert estimates (min, most likely, max). Erlang: sum of k exponential phases.
+    tags: [stats]
+  - q: What does Kendall notation M/M/c/N/K mean?
+    a: |-
+      Exponential interarrival times / exponential service / c servers / system capacity N / calling population K. D = deterministic, G = general, E_k = Erlang.
+    tags: [queueing]
+  - q: State Little's law.
+    a: |-
+      L = λw (and L_Q = λw_Q): average number in the system equals the arrival rate times the average time in the system. Holds for any stable system.
+    tags: [queueing]
+  - q: M/M/1 formulas for L, L_Q, w and w_Q.
+    a: |-
+      ρ = λ/μ; L = ρ/(1 − ρ); L_Q = ρ²/(1 − ρ); w = 1/(μ − λ); w_Q = ρ/(μ − λ).
+    tags: [queueing]
+  - q: For M/M/1 with λ = 2 and μ = 3 per hour, find L and w.
+    a: |-
+      ρ = 0.667, L = 2 customers, w = 1 hour.
+    tags: [queueing]
+  - q: When does a queueing system have a steady state?
+    a: |-
+      When ρ = λ/(cμ) is below 1; otherwise the queue grows without bound.
+    tags: [queueing]
+  - q: What does the Pollaczek-Khinchine formula show?
+    a: |-
+      For M/G/1, L_Q = (ρ² + λ²σ²)/(2(1 − ρ)): waiting depends on service-time variance, not just the mean. Constant service (M/D/1) halves M/M/1's queue.
+    tags: [queueing]
+  - q: Why is one shared queue for c servers better than c separate queues?
+    a: |-
+      No server sits idle while customers wait in another line, so waiting times are lower for the same capacity.
+    tags: [queueing]
+  - q: What is special about a finite-population queueing model?
+    a: |-
+      The arrival rate depends on how many are already in the system (broken machines can't break again), so the effective rate is λ_e = Σ(K − n)λP_n.
+    tags: [queueing]
+  - q: What is a Jackson network?
+    a: |-
+      A network of queues with Poisson external arrivals, exponential service and probabilistic routing; each station behaves like an independent M/M/c queue with rates from the traffic equations.
+    tags: [queueing]
+  - q: Two essential properties of random numbers?
+    a: |-
+      Uniformity on [0, 1] (mean 1/2, variance 1/12) and independence.
+    tags: [rng]
+  - q: Give the linear congruential generator formula.
+    a: |-
+      X_(i+1) = (aX_i + c) mod m, R_i = X_i/m, with seed X_0.
+    tags: [rng]
+  - q: Conditions for a mixed LCG to have full period m?
+    a: |-
+      c and m coprime; a − 1 divisible by every prime factor of m; a − 1 divisible by 4 if m is.
+    tags: [rng]
+  - q: Why is reproducibility important in pseudo-random generators?
+    a: |-
+      The same seed recreates the same run for debugging and verification, and lets alternative designs be compared under identical inputs (common random numbers).
+    tags: [rng]
+  - q: How does the Kolmogorov-Smirnov test for uniformity work?
+    a: |-
+      Sort the numbers; D⁺ = max(i/N − R_(i)), D⁻ = max(R_(i) − (i − 1)/N); D = max of the two. Reject uniformity if D exceeds the critical value.
+    tags: [rng]
+  - q: Chi-square test for uniformity?
+    a: |-
+      Split [0, 1] into n classes, χ² = Σ(O − E)²/E with n − 1 degrees of freedom; reject if above the critical value. Needs about 5 or more expected per class.
+    tags: [rng]
+  - q: What does the runs-up-and-down test check, and its mean?
+    a: |-
+      Independence. For N numbers the number of runs has mean (2N − 1)/3 and variance (16N − 29)/90; too few suggests trends, too many oscillation.
+    tags: [rng]
+  - q: Explain the inverse-transform technique.
+    a: |-
+      Set R = F(X) and solve: X = F⁻¹(R). For exponential, X = −(1/λ) ln(1 − R).
+    tags: [variates]
+  - q: How does acceptance-rejection work?
+    a: |-
+      Generate a candidate Y from an easy envelope t(x) ≥ f(x), then accept it if R ≤ f(Y)/t(Y); otherwise try again. Efficiency is 1 over the area under t.
+    tags: [variates]
+  - q: How do you generate an Erlang(k, λ) variate?
+    a: |-
+      Convolution: X = −(1/λ) ln(R₁R₂⋯R_k), the sum of k exponentials.
+    tags: [variates]
+  - q: What does Box-Muller produce?
+    a: |-
+      Two independent standard normals from two uniforms: Z₁ = √(−2 ln R₁) cos(2πR₂), Z₂ = √(−2 ln R₁) sin(2πR₂).
+    tags: [variates]
+  - q: How do you generate a discrete random variate by inverse transform?
+    a: |-
+      Compute cumulative probabilities and return the first value whose cumulative probability is at least R.
+    tags: [variates]
+  - q: What are the steps of input modelling?
+    a: |-
+      Collect data, identify a candidate distribution family (histograms, summary statistics, physical reasoning), estimate parameters (usually MLE), test goodness of fit.
+    tags: [input]
+  - q: Degrees of freedom in a chi-square goodness-of-fit test?
+    a: |-
+      k − s − 1, with k classes and s parameters estimated from the data.
+    tags: [input]
+  - q: How do you model input when there's no data?
+    a: |-
+      Use expert or engineering estimates: triangular (min, most likely, max), uniform (bounds only) or beta; then check sensitivity.
+    tags: [input]
+  - q: How do you generate a non-stationary Poisson process?
+    a: |-
+      Thinning: generate arrivals at the maximum rate λ* and keep each with probability λ(t)/λ*.
+    tags: [input]
+  - q: Verification vs validation?
+    a: |-
+      Verification: did we build the model right (code matches the conceptual model)? Validation: did we build the right model (it represents the real system adequately)?
+    tags: [validation]
+  - q: Name three verification techniques.
+    a: |-
+      Code walkthroughs, event traces, animation, comparing simple cases with queueing formulas, Little's law checks, assertions.
+    tags: [validation]
+  - q: What is Naylor and Finger's three-step validation approach?
+    a: |-
+      Build a model with high face validity; validate model assumptions; compare the model's input-output transformations with the real system's.
+    tags: [validation]
+  - q: Terminating vs steady-state simulation?
+    a: |-
+      Terminating has natural start and end events (a bank's day); steady-state studies long-run behaviour of a continuously running system, so initial conditions must be removed.
+    tags: [output]
+  - q: Confidence interval from R independent replications?
+    a: |-
+      Ȳ ± t(α/2, R − 1) S/√R.
+    tags: [output]
+  - q: How many more replications to halve the confidence interval's half-width?
+    a: |-
+      About four times as many, because the half-width shrinks with 1/√R.
+    tags: [output]
+  - q: What is the initialization bias and how do you remove it?
+    a: |-
+      Starting empty and idle biases steady-state estimates. Delete a warm-up period chosen with Welch's plot, or start in a typical state.
+    tags: [output]
+  - q: What is the batch means method?
+    a: |-
+      Split one long steady-state run (after warm-up) into k batches large enough to be nearly independent and treat their averages as i.i.d. observations.
+    tags: [output]
+  - q: Why not treat observations within one run as independent?
+    a: |-
+      They're autocorrelated (successive customers' waits are related), so the naive standard error is too small and intervals too narrow.
+    tags: [output]
+  - q: What are common random numbers and why use them?
+    a: |-
+      Driving alternative designs with the same random-number streams, so differences reflect the designs not the randomness. Positive correlation reduces the variance of the difference; analyse with paired-t intervals.
+    tags: [output]
+  - q: How do you keep overall confidence when making several comparisons?
+    a: |-
+      Bonferroni: with m intervals at overall 1 − α, make each at 1 − α/m.
+    tags: [output]
+  - q: Key performance measures in manufacturing simulation?
+    a: |-
+      Throughput, cycle time, work in process, utilization, queue lengths, and bottleneck identification. WIP = throughput × cycle time (Little's law).
+    tags: [applications]
+  - q: Describe the random waypoint mobility model.
+    a: |-
+      Each node picks a random destination and speed, moves there, pauses, and repeats. Nodes concentrate in the middle and average speed decays, so a warm-up period is needed.
+    tags: [applications]
