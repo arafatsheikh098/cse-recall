@@ -1,0 +1,393 @@
+questions:
+  - q: A software vendor publishes signed update packages on a public mirror. Which security goal matters most for the packages?
+    options: ["Confidentiality", "Availability only", "Anonymity", "Integrity and authenticity"]
+    answer: 3
+    explanation: |-
+      The packages are public, so there is nothing to keep secret, but a tampered package would compromise every installer. Signatures give integrity and authenticity; encryption would add cost and no protection.
+    difficulty: easy
+    tags: [basics]
+  - q: A logged-in user requests an admin page they are not permitted to see. Which HTTP status code fits?
+    options: ["403 Forbidden", "500 Internal Server Error", "401 Unauthorized", "302 Found"]
+    answer: 0
+    explanation: |-
+      403 means the server knows who you are but you lack permission (authorization failure). 401 means authentication is missing or failed. Some apps return 404 to hide the page's existence, but 403 is the standard meaning.
+    difficulty: easy
+    tags: [basics, web]
+  - q: The Mirai botnet that attacked Dyn in 2016 mainly recruited devices by
+    options: ["SQL injection in router firmware", "Phishing device owners", "Logging in with factory-default passwords", "Exploiting a TLS bug"]
+    answer: 2
+    explanation: |-
+      Mirai scanned for IoT devices with Telnet open and tried a short list of default credentials, a textbook case of insecure defaults.
+    difficulty: easy
+    tags: [basics, vulnerabilities]
+  - q: The API behind a hidden "Delete" button doesn't check the caller's role. Which principle is violated?
+    options: ["Complete mediation", "Open design", "Least common mechanism", "Economy of mechanism"]
+    answer: 0
+    explanation: |-
+      Complete mediation requires every access to be checked. Hiding the button is a UI choice; anyone can call the endpoint directly.
+    difficulty: easy
+    tags: [principles]
+  - q: A door-access system unlocks all doors when its controller loses power. Which principle does this violate?
+    options: ["Psychological acceptability", "Fail-safe defaults", "Separation of privilege", "Open design"]
+    answer: 1
+    explanation: |-
+      Fail-safe defaults says deny by default and fail closed. (Life-safety exits are a deliberate exception, decided as a trade-off, not by accident.)
+    difficulty: medium
+    tags: [principles]
+  - q: Kerckhoffs's principle says a cryptosystem should be secure even if
+    options: ["The key is public", "The algorithm is kept secret", "The ciphertext is never intercepted", "Everything except the key is public"]
+    answer: 3
+    explanation: |-
+      All secrecy belongs in the key, which is small and easy to change. Algorithms leak and benefit from public review (open design).
+    difficulty: easy
+    tags: [principles, crypto]
+  - q: A reference monitor must be
+    options: ["Always invoked, tamper-proof and small enough to verify", "Fast, cheap and distributed", "Encrypted, signed and replicated", "Optional for administrators"]
+    answer: 0
+    explanation: |-
+      These three properties correspond to complete mediation, integrity of the mechanism and economy of mechanism.
+    difficulty: medium
+    tags: [principles, access-control]
+  - q: An asset worth 400,000 Tk loses 25 % of its value per incident, with 2 incidents expected per year. What is the ALE?
+    options: ["200,000 Tk", "50,000 Tk", "800,000 Tk", "100,000 Tk"]
+    answer: 0
+    explanation: |-
+      SLE = 400,000 × 0.25 = 100,000 Tk; ALE = SLE × ARO = 100,000 × 2 = 200,000 Tk per year.
+    difficulty: medium
+    tags: [risk]
+  - q: A control costs 30,000 Tk a year and reduces ALE from 90,000 to 40,000 Tk. What is its annual value?
+    options: ["50,000 Tk", "60,000 Tk", "−10,000 Tk", "20,000 Tk"]
+    answer: 3
+    explanation: |-
+      Value = ALE before − ALE after − cost = 90,000 − 40,000 − 30,000 = 20,000 Tk, so it is worth buying.
+    difficulty: medium
+    tags: [risk]
+  - q: In STRIDE, a user claiming "I never made that transfer" is
+    options: ["Spoofing", "Repudiation", "Tampering", "Elevation of privilege"]
+    answer: 1
+    explanation: |-
+      Repudiation threats are countered by trustworthy, signed audit logs and digital signatures.
+    difficulty: easy
+    tags: [risk]
+  - q: In a fault tree, independent events A (0.1) and B (0.2) feed an OR gate. The probability of the output is
+    options: ["0.02", "0.28", "0.20", "0.30"]
+    answer: 1
+    explanation: |-
+      OR = 1 − (1 − 0.1)(1 − 0.2) = 1 − 0.72 = 0.28. Adding (0.30) double-counts the case where both occur; 0.02 is the AND gate.
+    difficulty: medium
+    tags: [risk]
+  - q: Events with probabilities 0.1, 0.05 and 0.2 all feed one AND gate. The output probability is
+    options: ["0.05", "0.001", "0.35", "0.316"]
+    answer: 1
+    explanation: |-
+      AND multiplies independent probabilities, 0.1 × 0.05 × 0.2 = 0.001. That is why requiring several independent failures (defence in depth) cuts risk sharply.
+    difficulty: medium
+    tags: [risk]
+  - q: Under GDPR, a personal-data breach must normally be reported to the supervisory authority within
+    options: ["60 days", "24 hours", "72 hours", "30 days"]
+    answer: 2
+    explanation: |-
+      GDPR Article 33 requires notification within 72 hours of becoming aware, where feasible. 60 days is HIPAA's outer limit for notifying individuals.
+    difficulty: medium
+    tags: [law]
+  - q: Which HIPAA rule requires administrative, physical and technical safeguards for electronic health data?
+    options: ["The Privacy Rule", "The Enforcement Rule", "The Breach Notification Rule", "The Security Rule"]
+    answer: 3
+    explanation: |-
+      The Security Rule covers safeguards for ePHI. The Privacy Rule governs uses and disclosures; the Breach Notification Rule covers notifying people after a breach.
+    difficulty: medium
+    tags: [law]
+  - q: The FREAK and Logjam attacks (2015) were a legacy of
+    options: ["1990s export restrictions on cryptography", "GDPR data-minimization rules", "Software patents on AES", "The DMCA"]
+    answer: 0
+    explanation: |-
+      Export-grade 512-bit RSA and DH suites, created to satisfy export controls, were still supported, and attackers downgraded connections to them.
+    difficulty: medium
+    tags: [law, tls]
+  - q: Why should a forensic investigator capture RAM before shutting down a running suspect machine?
+    options: ["Disks are always encrypted", "Shutting down is illegal", "RAM is easier to hash than disks", "RAM is volatile and may hold keys, processes and malware that never reach disk"]
+    answer: 3
+    explanation: |-
+      The order of volatility puts memory before disk. Disk-encryption keys and fileless malware may exist only in RAM.
+    difficulty: medium
+    tags: [law]
+  - q: Which question is hardest to answer with capability lists?
+    options: ["Can this process read file X with the capability it holds?", "What can this user access?", "Who can access this file?", "Which capabilities does this process hold?"]
+    answer: 2
+    explanation: |-
+      Capabilities are stored with subjects, so finding everyone who can access one object means searching all subjects. It also makes revocation hard.
+    difficulty: medium
+    tags: [access-control]
+  - q: A Trojan horse run by a user copies the user's secret file into a world-readable file. Which model is vulnerable to this by design?
+    options: ["Biba", "Bell-LaPadula mandatory access control", "Discretionary access control", "Clark-Wilson"]
+    answer: 2
+    explanation: |-
+      Under DAC the program inherits the user's rights, and the owner can grant access to anyone, so information flow is uncontrolled. BLP's no-write-down rule blocks exactly this flow.
+    difficulty: medium
+    tags: [access-control]
+  - q: In Bell-LaPadula, a Secret subject may
+    options: ["Read and write only Secret objects with no exceptions", "Write Confidential objects", "Read Confidential objects and write Top Secret objects", "Read Top Secret objects"]
+    answer: 2
+    explanation: |-
+      No read up and no write down: reading lower and writing higher (blind write-up) are allowed. Writing down could leak secrets.
+    difficulty: medium
+    tags: [access-control]
+  - q: The Biba integrity model's rules are
+    options: ["Read and write only at your own level", "No read down and no write up", "No read up and no write up", "No read up and no write down"]
+    answer: 1
+    explanation: |-
+      Biba is BLP flipped: don't consume less trustworthy data (no read down) and don't corrupt more trustworthy objects (no write up).
+    difficulty: easy
+    tags: [access-control]
+  - q: A subject (Secret, NUC) and an object (Confidential, NUC and EUR). Under BLP, the subject may
+    options: ["Neither read nor write the object", "Write the object only", "Read the object only", "Both read and write the object"]
+    answer: 0
+    explanation: |-
+      Dominance needs a level at least as high AND a superset of categories. The subject lacks EUR and the object's level is lower, so neither label dominates: they are incomparable.
+    difficulty: hard
+    tags: [access-control]
+  - q: Which limitation of Bell-LaPadula is most often cited?
+    options: ["It can't express security levels", "It doesn't protect integrity and can't stop covert channels", "It allows reading up", "It requires public-key cryptography"]
+    answer: 1
+    explanation: |-
+      BLP only controls confidentiality: low subjects can blindly overwrite high objects, and timing or storage covert channels bypass its rules.
+    difficulty: medium
+    tags: [access-control]
+  - q: Non-executable stack and heap (NX/DEP) are typically bypassed by
+    options: ["SQL injection", "Return-oriented programming", "Heap spraying a JPEG", "Brute-forcing the canary"]
+    answer: 1
+    explanation: |-
+      ROP chains existing executable code fragments (gadgets) ending in `ret`, so no injected code needs to run. ASLR makes finding gadgets harder.
+    difficulty: medium
+    tags: [vulnerabilities]
+  - q: Coverage-guided fuzzing with AddressSanitizer is LEAST likely to find
+    options: ["A use-after-free in a protocol decoder", "A missing ownership check that lets users read others' orders", "A heap buffer overflow in an image parser", "An infinite loop on malformed input"]
+    answer: 1
+    explanation: |-
+      Fuzzers detect misbehaviour such as crashes, sanitizer reports and hangs. An authorization flaw returns a valid-looking response, so nothing signals a bug; code review and access-control tests find those.
+    difficulty: medium
+    tags: [vulnerabilities]
+  - q: Anyone can encrypt messages with your public key. So public-key encryption must resist at least
+    options: ["No attacks, since the key is public", "Chosen-plaintext attacks", "Only known-plaintext attacks", "Only ciphertext-only attacks"]
+    answer: 1
+    explanation: |-
+      With the public key, every attacker can encrypt chosen plaintexts, so CPA security is the baseline. This is also why public-key encryption must be randomized.
+    difficulty: medium
+    tags: [crypto]
+  - q: About how long does an exhaustive search of a 56-bit key space take at 10^12 keys per second?
+    options: ["About 2,000 years", "About 20 years", "About 20 hours", "About 20 seconds"]
+    answer: 2
+    explanation: |-
+      2^56 ≈ 7.2 × 10^16 keys ÷ 10^12 per second ≈ 72,000 s ≈ 20 hours (10 hours on average). That's why DES is dead.
+    difficulty: medium
+    tags: [crypto]
+  - q: Which RSA modulus size gives roughly 128-bit security?
+    options: ["2048 bits", "1024 bits", "3072 bits", "128 bits"]
+    answer: 2
+    explanation: |-
+      NIST SP 800-57 equates RSA-3072 with 128-bit symmetric security; RSA-2048 is about 112 bits and RSA-1024 about 80 bits. A 256-bit elliptic curve also gives 128 bits.
+    difficulty: medium
+    tags: [crypto]
+  - q: Why is 3DES deprecated even though its 112-bit effective key resists brute force?
+    options: ["Its 64-bit block causes birthday collisions after about 32 GiB under one key", "It is a stream cipher", "It has no decryption function", "Its key is only 56 bits"]
+    answer: 0
+    explanation: |-
+      Block size matters separately from key size: 2^32 blocks of 8 bytes is 32 GiB, after which CBC blocks collide and leak plaintext XORs (Sweet32).
+    difficulty: hard
+    tags: [crypto, modes]
+  - q: A large quantum computer running Grover's algorithm would reduce AES-128 to roughly
+    options: ["64-bit security", "120-bit security", "Zero security", "128-bit security, no effect"]
+    answer: 0
+    explanation: |-
+      Grover gives a square-root speed-up on key search, halving the effective bits. AES-256 stays strong. Shor's algorithm, by contrast, breaks RSA and ECC entirely.
+    difficulty: medium
+    tags: [crypto]
+  - q: Encrypting a bitmap image with AES in ECB mode
+    options: ["Leaves the outline visible because equal blocks encrypt identically", "Fails because ECB needs an IV", "Doubles the file size", "Is perfectly secure with a 256-bit key"]
+    answer: 0
+    explanation: |-
+      ECB is deterministic per block, so regions of identical colour produce identical ciphertext blocks (the ECB penguin). Key length doesn't help.
+    difficulty: easy
+    tags: [modes]
+  - q: In CBC mode, an attacker flips one bit in ciphertext block C3. After decryption
+    options: ["All later blocks are garbled", "Only the same bit of P3 flips", "P3 is garbled and the same bit flips in P4", "Decryption always fails"]
+    answer: 2
+    explanation: |-
+      P3 = D(C3) ⊕ C2 becomes random, and P4 = D(C4) ⊕ C3 gets exactly the flipped bit. This controlled change in P4 is the bit-flipping attack.
+    difficulty: medium
+    tags: [modes]
+  - q: Which mode allows both parallel encryption and random-access decryption without padding?
+    options: ["CBC", "CFB", "CTR", "OFB"]
+    answer: 2
+    explanation: |-
+      CTR's keystream block i is E(nonce ‖ i), computable independently. CBC and CFB encryption are serial; OFB's keystream is a serial chain.
+    difficulty: medium
+    tags: [modes]
+  - q: Two messages are encrypted with AES-CTR using the same key and nonce. An eavesdropper learns
+    options: ["The XOR of the two plaintexts", "Only the message lengths", "The key", "Nothing, since AES is secure"]
+    answer: 0
+    explanation: |-
+      The keystream S is identical, so C1 ⊕ C2 = (P1 ⊕ S) ⊕ (P2 ⊕ S) = P1 ⊕ P2. Known or guessable text in one reveals the other.
+    difficulty: medium
+    tags: [modes]
+  - q: CBC mode requires its IV to be
+    options: ["Secret and shared like the key", "Unpredictable (random) and sent with the ciphertext", "Always zero", "A counter that increments by one"]
+    answer: 1
+    explanation: |-
+      The IV need not be secret, but a predictable IV lets a chosen-plaintext attacker test guesses (the BEAST attack on TLS 1.0).
+    difficulty: medium
+    tags: [modes]
+  - q: A padding-oracle attack exploits
+    options: ["Reuse of a CTR nonce", "Short RSA keys", "A server that reveals whether CBC padding was valid", "MD5 collisions"]
+    answer: 2
+    explanation: |-
+      Error differences (or timing) on bad padding let the attacker decrypt CBC ciphertext byte by byte. Encrypt-then-MAC or AEAD prevents it, since tampered ciphertext is rejected before padding is checked.
+    difficulty: hard
+    tags: [modes, hashing]
+  - q: For an n-bit ideal hash, finding any collision takes about
+    options: ["2^(n/2) operations", "n^2 operations", "2^(n−1) operations", "2^n operations"]
+    answer: 0
+    explanation: |-
+      By the birthday bound, after about 2^(n/2) random hashes a repeat is likely. Preimages still take about 2^n.
+    difficulty: easy
+    tags: [hashing]
+  - q: To match the 128-bit security of AES-128 against collision attacks, a hash should output at least
+    options: ["128 bits", "64 bits", "160 bits", "256 bits"]
+    answer: 3
+    explanation: |-
+      Collision security is half the output length, so 256 bits are needed. SHA-1's 160 bits give only 80-bit collision security even in theory.
+    difficulty: medium
+    tags: [hashing]
+  - q: With 23 people in a room, the probability that two share a birthday is closest to
+    options: ["23 %", "99 %", "6 %", "50 %"]
+    answer: 3
+    explanation: |-
+      Exactly 50.7 %. There are 253 pairs, each with a 1/365 chance of matching, which is why repeats come so soon; 70 people give 99.9 %.
+    difficulty: easy
+    tags: [hashing]
+  - q: Why is MAC = SHA-256(key ‖ message) insecure?
+    options: ["SHA-256 has known collisions", "SHA-256 is too slow", "Length extension lets an attacker compute a valid tag for an extended message", "The key is revealed in the output"]
+    answer: 2
+    explanation: |-
+      Merkle-Damgård hashes expose their internal state as the digest, so the attacker continues hashing from it. HMAC's nested construction avoids this.
+    difficulty: hard
+    tags: [hashing]
+  - q: Which provides non-repudiation?
+    options: ["A SHA-256 digest", "HMAC-SHA256", "AES-GCM", "A digital signature"]
+    answer: 3
+    explanation: |-
+      Only the private-key holder can sign, and anyone can verify. HMAC and GCM tags use a shared key, so either party could have made them; a bare digest has no key at all.
+    difficulty: easy
+    tags: [hashing]
+  - q: Which is the best way to store user passwords?
+    options: ["Argon2id with a unique random salt per user", "SHA-256 with one global salt", "AES-256 encryption with a key in the config file", "MD5 applied twice"]
+    answer: 0
+    explanation: |-
+      A slow, memory-hard hash with per-user salts makes each guess expensive and forces per-user attacks. Encryption is reversible; fast hashes run billions of guesses per second.
+    difficulty: easy
+    tags: [authentication]
+  - q: What is the entropy of a random 8-character password over the 95 printable ASCII characters?
+    options: ["About 52.6 bits", "About 64 bits", "About 37.6 bits", "About 95 bits"]
+    answer: 0
+    explanation: |-
+      8 × log2(95) = 8 × 6.57 ≈ 52.6 bits. 37.6 bits is 8 lowercase letters; 64 bits would need 8 random bytes.
+    difficulty: medium
+    tags: [authentication]
+  - q: Which MFA method resists phishing best?
+    options: ["SMS one-time codes", "FIDO2 security keys or passkeys", "TOTP authenticator codes", "Email magic links"]
+    answer: 1
+    explanation: |-
+      FIDO2 signs a challenge bound to the site's origin, so a look-alike site gets nothing useful. Codes from SMS, TOTP or email can be typed into a phishing page and relayed in real time.
+    difficulty: medium
+    tags: [authentication]
+  - q: Perfect forward secrecy in TLS is achieved by
+    options: ["Longer certificate validity", "Using RSA key transport", "Pinning the server certificate", "Ephemeral Diffie-Hellman keys discarded after each handshake"]
+    answer: 3
+    explanation: |-
+      Session keys come from per-session ECDHE secrets, so stealing the long-term signing key later doesn't decrypt recorded sessions. RSA key transport is exactly what lacks PFS.
+    difficulty: medium
+    tags: [tls]
+  - q: In TLS 1.3, how does the server prove it owns the certificate's private key?
+    options: ["The CA signs each session", "It sends the private key encrypted", "It signs the handshake transcript in CertificateVerify", "By responding on port 443"]
+    answer: 2
+    explanation: |-
+      The CertificateVerify message is a signature over the transcript hash with the certificate's private key; the Finished MACs then confirm both sides saw the same handshake.
+    difficulty: medium
+    tags: [tls]
+  - q: Which firewall topology places public servers between an outer and an inner firewall?
+    options: ["Screened host", "Dual-homed host", "Screening router", "Screened subnet (DMZ)"]
+    answer: 3
+    explanation: |-
+      The DMZ is a perimeter network; a compromised public server still faces the inner firewall before reaching internal systems.
+    difficulty: easy
+    tags: [network]
+  - q: A firewall allows only TCP 443 to the web server. Which attack can it still NOT stop?
+    options: ["Telnet brute-forcing from the Internet", "SQL injection through the web application", "Direct connections to the database port", "SMB worm propagation from the Internet"]
+    answer: 1
+    explanation: |-
+      SQL injection travels inside allowed HTTPS requests. Port-based filtering blocks the other three; application-layer defences (parameterized queries, a WAF) are needed for the first.
+    difficulty: easy
+    tags: [network, web]
+  - q: SYN cookies defend against
+    options: ["SYN floods exhausting the half-open connection table", "ARP spoofing", "Cross-site scripting", "DNS amplification"]
+    answer: 0
+    explanation: |-
+      The server encodes connection state in its initial sequence number instead of storing it, so spoofed SYNs consume no memory.
+    difficulty: medium
+    tags: [network]
+  - q: Which cookie attribute stops JavaScript from reading the session cookie?
+    options: ["Secure", "Path=/", "SameSite=Lax", "HttpOnly"]
+    answer: 3
+    explanation: |-
+      HttpOnly hides the cookie from document.cookie, limiting XSS theft. Secure restricts it to HTTPS; SameSite controls cross-site sending (CSRF).
+    difficulty: easy
+    tags: [web]
+  - q: A cookie set without Expires or Max-Age is
+    options: ["A persistent cookie valid for one year", "Rejected by browsers", "Sent only over HTTPS", "A session cookie, discarded when the browser session ends"]
+    answer: 3
+    explanation: |-
+      Without an expiry the cookie lives only for the browser session. Expires or Max-Age makes it persistent.
+    difficulty: easy
+    tags: [web]
+  - q: Why should the session ID be regenerated when a user logs in?
+    options: ["To speed up the server", "To satisfy CORS", "To prevent session fixation", "To prevent SQL injection"]
+    answer: 2
+    explanation: |-
+      If the pre-login ID survives, an attacker who planted it (via a link or subdomain cookie) shares the authenticated session.
+    difficulty: medium
+    tags: [web]
+  - q: A search page prints the q parameter back without encoding, and a crafted link runs script in victims' browsers. This is
+    options: ["Stored XSS", "SQL injection", "Reflected XSS", "CSRF"]
+    answer: 2
+    explanation: |-
+      The script comes from the request and is echoed in the response. Stored XSS would be saved on the server and served to every viewer.
+    difficulty: easy
+    tags: [web]
+  - q: What makes the input ' OR '1'='1 bypass a password check?
+    options: ["It comments out the rest of the query", "AND binds tighter than OR, so the WHERE clause becomes true for every row", "It overflows the password buffer", "It causes a database error that grants access"]
+    answer: 1
+    explanation: |-
+      The query becomes WHERE name = 'x' AND pw = '' OR '1'='1', i.e. (name = 'x' AND pw = '') OR TRUE, which matches all rows. Comments (--) are a different trick.
+    difficulty: medium
+    tags: [web]
+  - q: Which defence stops CSRF but NOT XSS?
+    options: ["Auto-escaping templates", "An anti-CSRF token in each form", "Contextual output encoding", "Content Security Policy"]
+    answer: 1
+    explanation: |-
+      The token stops other sites forging requests. It doesn't stop injected script on your own origin, which can read the token, so XSS also defeats CSRF defences.
+    difficulty: hard
+    tags: [web]
+  - q: HTTP Digest authentication's response value prevents
+    options: ["Eavesdropping on the page content", "Offline dictionary attacks on captured traffic", "Man-in-the-middle downgrades to Basic", "Sending the password in clear text"]
+    answer: 3
+    explanation: |-
+      The client sends an MD5 hash over the password, nonce and request instead of the password. A captured response still allows offline guessing, a MITM can request Basic, and nothing is encrypted.
+    difficulty: hard
+    tags: [web]
+  - q: Which risk is ranked first in the OWASP Top 10?
+    options: ["Cross-site request forgery", "Buffer overflow", "Injection", "Broken access control"]
+    answer: 3
+    explanation: |-
+      Broken access control (such as IDOR) tops both the 2021 and 2025 lists; injection fell from first in 2017. CSRF and buffer overflows are not separate categories.
+    difficulty: easy
+    tags: [web]
