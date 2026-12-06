@@ -1,0 +1,131 @@
+---
+title: Addressing modes and the MIPS ISA
+order: 4
+---
+
+### Addressing modes
+
+The **effective address (EA)** is the memory address an operand is actually read from or written to.
+
+| Mode | Operand is | EA | Typical use |
+|---|---|---|---|
+| **Immediate** | The constant in the instruction | none | Constants: `addi $t0, $t0, 4` |
+| **Register** | A register's contents | none | Fast operands |
+| **Direct (absolute)** | M[A] | A | Global variables |
+| **Indirect** | M[M[A]] | M[A] | Pointers (two memory accesses) |
+| **Register indirect** | M[R] | R | Pointer held in a register |
+| **Displacement / base** | M[R + A] | R + A | Locals on the stack, struct fields: `lw $t0, 8($sp)` |
+| **Indexed** | M[A + Rx] | A + Rx | Array with a fixed base A and index register |
+| **PC-relative** | M[PC + A] | PC + A | Branches; position-independent code |
+| **Autoincrement** | M[R], then R ← R + d | R | Walking an array, stack pop |
+| **Autodecrement** | R ← R − d, then M[R] | R − d | Stack push |
+
+In PC-relative mode, "PC" means the **updated** PC (the address of the next instruction), because the PC has already been incremented during fetch.
+
+<Callout type="exam" title="Effective address table">
+A two-word instruction at addresses 300–301 has address field A = 600. R1 = 450, index register XR = 50. Memory: M[449] = 17, M[450] = 333, M[600] = 900, M[650] = 40, M[900] = 120, M[902] = 75. The next instruction is at 302.
+
+| Mode | EA | Operand |
+|---|---|---|
+| Immediate | (the field itself) | 600 |
+| Direct | 600 | 900 |
+| Indirect | M[600] = 900 | 120 |
+| PC-relative | 302 + 600 = 902 | 75 |
+| Indexed | 600 + 50 = 650 | 40 |
+| Register | none | 450 |
+| Register indirect | 450 | 333 |
+| Autoincrement | 450 (R1 becomes 451 after) | 333 |
+| Autodecrement | 449 (R1 becomes 449 first) | 17 |
+</Callout>
+
+### MIPS: a model RISC ISA
+
+32 registers of 32 bits, byte-addressed memory, 32-bit fixed-length instructions, load-store. Register conventions:
+
+| Number | Name | Use |
+|---|---|---|
+| 0 | `$zero` | Always 0 |
+| 2–3 | `$v0`–`$v1` | Return values |
+| 4–7 | `$a0`–`$a3` | Arguments |
+| 8–15, 24–25 | `$t0`–`$t9` | Temporaries (caller-saved) |
+| 16–23 | `$s0`–`$s7` | Saved (callee-saved) |
+| 29 | `$sp` | Stack pointer |
+| 31 | `$ra` | Return address (set by `jal`) |
+
+### The three instruction formats
+
+| Format | Fields (bits) | Used by |
+|---|---|---|
+| **R** | op (6) · rs (5) · rt (5) · rd (5) · shamt (5) · funct (6) | Register arithmetic: `add`, `sub`, `and`, `slt`, `sll`, `jr` |
+| **I** | op (6) · rs (5) · rt (5) · immediate (16) | `addi`, `lw`, `sw`, `beq`, `bne`, `lui` |
+| **J** | op (6) · address (26) | `j`, `jal` |
+
+All formats keep `rs` and `rt` in the same position so the register file can be read while the instruction is still being decoded. R-format instructions share opcode 0 and are distinguished by `funct`.
+
+Encodings (computed by script):
+
+| Instruction | Fields | Hex |
+|---|---|---|
+| `add $t0, $s1, $s2` | op 0, rs 17, rt 18, rd 8, shamt 0, funct 32 | `0x02324020` |
+| `sub $s0, $t1, $t2` | op 0, rs 9, rt 10, rd 16, shamt 0, funct 34 | `0x012A8022` |
+| `lw $t0, 32($s3)` | op 35, rs 19, rt 8, imm 32 | `0x8E680020` |
+| `sw $t1, -4($sp)` | op 43, rs 29, rt 9, imm 0xFFFC | `0xAFA9FFFC` |
+| `addi $s0, $s0, -1` | op 8, rs 16, rt 16, imm 0xFFFF | `0x2210FFFF` |
+
+Note the operand order: in assembly the destination comes first (`add rd, rs, rt`), but in the R-format the `rd` field comes third. For `lw`, `rt` is the destination.
+
+### MIPS addressing modes
+
+1. **Immediate**: `addi` (16-bit signed constant, sign-extended). `lui` loads the upper 16 bits so two instructions build any 32-bit constant.
+2. **Register**: R-format operands.
+3. **Base (displacement)**: `lw $t0, 32($s3)` → EA = `$s3` + 32.
+4. **PC-relative**: `beq`/`bne`. Target = (PC + 4) + (sign-extended offset × 4). The offset counts **words**, so a branch reaches ±2¹⁵ instructions.
+5. **Pseudo-direct**: `j`/`jal`. Target = upper 4 bits of (PC + 4) concatenated with the 26-bit field × 4 (shifted left 2).
+
+Example: `beq` at 0x00400020 with offset 3 branches to 0x00400024 + 12 = **0x00400030**; with offset −5 to 0x00400024 − 20 = **0x00400010**.
+
+### Translating C to MIPS
+
+`A[12] = h + A[8];` with h in `$s2`, base of A in `$s3` (words are 4 bytes, so A[8] is at offset 32):
+
+```asm
+lw   $t0, 32($s3)      # t0 = A[8]
+add  $t0, $s2, $t0     # t0 = h + A[8]
+sw   $t0, 48($s3)      # A[12] = t0
+```
+
+`if (i == j) f = g + h; else f = g - h;` with f, g, h, i, j in `$s0`–`$s4`:
+
+```asm
+      bne  $s3, $s4, Else   # branch on the opposite condition
+      add  $s0, $s1, $s2
+      j    Exit
+Else: sub  $s0, $s1, $s2
+Exit:
+```
+
+Sum of an n-element array (base in `$a0`, n in `$a1`, result in `$v0`):
+
+```asm
+      add  $v0, $zero, $zero   # sum = 0
+      add  $t0, $zero, $zero   # i = 0
+Loop: slt  $t1, $t0, $a1       # t1 = (i < n)
+      beq  $t1, $zero, Done
+      sll  $t2, $t0, 2         # byte offset = i * 4
+      add  $t2, $t2, $a0       # address of A[i]
+      lw   $t3, 0($t2)
+      add  $v0, $v0, $t3
+      addi $t0, $t0, 1
+      j    Loop
+Done:
+```
+
+For n = 10 this executes 2 + 10 × 8 + 2 = **84** instructions (checked with a small interpreter).
+
+### Procedure calls
+
+1. Caller puts arguments in `$a0`–`$a3` (more go on the stack) and executes `jal Proc`, which saves PC + 4 in `$ra` and jumps.
+2. Callee allocates a **stack frame** (`addi $sp, $sp, -framesize`), saves `$ra` if it calls others and any `$s` registers it uses.
+3. Callee computes, puts the result in `$v0`, restores saved registers and `$sp`, and returns with `jr $ra`.
+
+The stack grows toward lower addresses. Leaf procedures (that call nothing) often need no stack frame at all.

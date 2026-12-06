@@ -1,0 +1,78 @@
+---
+title: Instruction set design, RISC and CISC
+order: 3
+---
+
+An instruction specifies an **opcode** (what to do), **source operands**, a **destination**, and implicitly the **next instruction** (PC + length, unless it branches).
+
+### Where operands live: ISA classes
+
+How each class computes `C = A + B`:
+
+| Stack (0-address) | Accumulator (1-address) | Register-memory (2-address) | Load-store (3-address) |
+|---|---|---|---|
+| `PUSH A` | `LOAD A` | `MOV R1, A` | `LW R1, A` |
+| `PUSH B` | `ADD B` | `ADD R1, B` | `LW R2, B` |
+| `ADD` | `STORE C` | `MOV C, R1` | `ADD R3, R1, R2` |
+| `POP C` | | | `SW R3, C` |
+
+- **0-address**: operands are on top of a stack (JVM bytecode, old HP calculators). Short instructions, but every value goes through the stack.
+- **1-address**: one operand is the implicit accumulator (early machines, 8085's A register).
+- **2-address**: the destination is also a source (`ADD R1, B` means R1 ← R1 + B). x86.
+- **3-address**: two sources and a separate destination. MIPS, ARM, RISC-V.
+
+Fewer addresses → shorter instructions but more of them. Expression `X = (A + B) * (C - D)` takes 3 instructions in a memory-to-memory 3-address machine (`ADD T1, A, B` · `SUB T2, C, D` · `MUL X, T1, T2`) and 8 in a stack machine (`PUSH A`, `PUSH B`, `ADD`, `PUSH C`, `PUSH D`, `SUB`, `MUL`, `POP X`).
+
+### RISC vs CISC
+
+| | RISC | CISC |
+|---|---|---|
+| Instructions | Few, simple, mostly one cycle each when pipelined | Many, some very complex (string copy, polynomial evaluate) |
+| Instruction length | Fixed (32 bits in MIPS, ARM A32, RISC-V base) | Variable (x86: 1 to 15 bytes) |
+| Memory access | Only load and store (**load-store architecture**) | ALU instructions can take memory operands |
+| Addressing modes | Few | Many |
+| Registers | Many (32) | Fewer (8 in classic x86, 16 in x86-64) |
+| Control | Hardwired | Often microprogrammed |
+| Code size | Larger | Smaller (denser) |
+| Pipelining | Easy (uniform format, decode in one step) | Harder |
+| Examples | MIPS, ARM, RISC-V, SPARC, PowerPC | x86, VAX, IBM 360/370, Motorola 68000 |
+
+The modern picture is a hybrid: x86 front ends **decode CISC instructions into RISC-like micro-ops** and execute those on a pipelined, out-of-order core. ARM added some complex instructions. The RISC ideas (simple fixed formats, load-store, many registers, compiler-friendly) won inside the core.
+
+<Callout type="interview">
+Why did RISC win for pipelining? Fixed-length instructions make fetching and decoding uniform, register operands are read in a fixed field position, and only loads and stores touch memory, so each instruction moves through the same stages in the same order.
+</Callout>
+
+### Instruction format design
+
+Trade-offs: more registers need more bits per register field; more opcodes need a longer opcode; longer instructions cost memory and fetch bandwidth.
+
+**Expanding opcodes** let instructions with fewer address fields use the leftover bits as extra opcode bits.
+
+<Callout type="exam" title="Expanding opcode">
+16-bit instructions, 4-bit register/address fields. Three-address instructions use 4 opcode bits + 3 × 4, so at most 16. If 14 three-address instructions are defined, 2 opcode patterns remain, each extended by the next 4-bit field: 2 × 16 = 32 two-address codes. If 30 of those are used, 2 remain, each extended by 4 bits: **2 × 16 = 32** one-address instructions are possible.
+</Callout>
+
+General rule: free patterns at one level × $2^{\text{bits of the field given up}}$ = patterns available at the next level.
+
+### Endianness and alignment
+
+Storing the 32-bit word `0x12345678` at address 0x100:
+
+| Address | 0x100 | 0x101 | 0x102 | 0x103 |
+|---|---|---|---|---|
+| Big-endian | 12 | 34 | 56 | 78 |
+| Little-endian | 78 | 56 | 34 | 12 |
+
+Big-endian stores the most significant byte at the lowest address (network byte order, older SPARC, PowerPC by default). Little-endian stores the least significant byte first (x86, and ARM and RISC-V as normally used).
+
+**Alignment**: an object of size s is aligned if its address is a multiple of s. MIPS requires aligned words (address divisible by 4); x86 allows unaligned access at a speed cost. Compilers insert padding in structs to keep fields aligned.
+
+### Types of instructions
+
+- **Data transfer**: load, store, move, push, pop, I/O in/out.
+- **Arithmetic and logic**: add, sub, mul, div, and, or, xor, not, compare, shifts (logical, arithmetic) and rotates.
+- **Control transfer**: unconditional jump, conditional branch, call, return, trap/system call.
+- **System**: interrupt enable/disable, halt, privileged instructions for the OS.
+
+Conditional branches are designed either with **condition codes** (flags set by the previous instruction, as in x86 and ARM) or with **compare-and-branch** in one instruction (MIPS `beq`, RISC-V `blt`), which avoids hidden state between instructions.
