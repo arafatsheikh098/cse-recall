@@ -50,8 +50,8 @@ The full catalog (32 modules) lives in `src/data/catalog.ts`. Modules without co
 - ✅ Batch A: Algorithms · Object-Oriented Programming · Computer Networks · Structured Programming in C · Software Engineering & Design Patterns
 - ✅ Batch B: Discrete Mathematics · Theory of Computation · Compilers · Graph Theory · Probability & Statistics · Linear Algebra · Numerical Methods
 - ✅ Batch C: Digital Logic · Computer Architecture · Microprocessors · Data Communication · Intro to CS
-- ✅ Batch D: Artificial Intelligence · Machine Learning · Digital Image Processing · Computer Vision · NLP
-- ⏳ Batch D (rest): Graphics, Modeling & Simulation
+- ✅ Batch D: Artificial Intelligence · Machine Learning · Digital Image Processing · Computer Vision · NLP · Computer Graphics
+- ⏳ Batch D (rest): Modeling & Simulation
 - ⏳ Batch E: Information Security, Cryptography, Distributed & Cloud, Web Engineering, Mobile Apps
 
 ## Adding or editing a course
