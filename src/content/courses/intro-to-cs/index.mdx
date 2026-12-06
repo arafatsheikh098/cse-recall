@@ -1,0 +1,47 @@
+---
+summary: The big picture of computing. History and generations, how the CPU, memory and I/O work together, storage and units, how numbers and text are stored, software and operating systems, algorithms and programming languages, networks and the Internet, and security basics. Bank and government IT exams draw heavily on this material as fact-based MCQs.
+prereqs:
+  - None. This is a first-semester course.
+focus:
+  - Generations of computers by technology, and analog/digital/hybrid classification
+  - CPU parts (ALU, CU, registers), buses and the fetch–decode–execute cycle
+  - Von Neumann vs Harvard architecture
+  - RAM vs ROM, SRAM vs DRAM, the ROM family, cache and the memory hierarchy
+  - Storage units (KB vs KiB) and size and transfer-time calculations
+  - Number-base conversions, 2's complement, ASCII, Unicode and UTF-8
+  - System vs application software, OS functions, compiler vs interpreter, linker and loader
+  - Algorithm properties, flowchart symbols, pseudocode traces, language generations and paradigms
+  - LAN/WAN, topologies, network devices, OSI layers, common ports, DNS, email protocols
+  - Malware types, symmetric vs public-key cryptography, passwords and backups
+pitfalls:
+  - mistake: Thinking ROM can never be written.
+    fix: Only mask ROM is fixed. PROM is written once, EPROM is erased with UV light, EEPROM and flash are erased electrically. "Read-only" describes normal operation.
+  - mistake: Mixing up bits and bytes in transfer-time questions.
+    fix: Network speeds are in bits per second (Mbps), file sizes in bytes. Multiply the file size by 8 before dividing by the rate.
+  - mistake: Using 1024 when the question means 1000, or the other way round.
+    fix: Traditional exams treat 1 KB = 1024 bytes. Disk capacities and network speeds are decimal. KiB, MiB and GiB are always powers of 2.
+  - mistake: Calling DRAM faster than SRAM because main memory is "bigger".
+    fix: SRAM (flip-flops, no refresh) is faster and is used for cache. DRAM (capacitors, needs refresh) is denser and cheaper, so it is used for main memory.
+  - mistake: Saying a virus and a worm are the same.
+    fix: A virus needs a host file and a user to run it; a worm is standalone and spreads over the network by itself. A trojan does not replicate at all.
+  - mistake: Thinking the Internet and the World Wide Web are the same.
+    fix: The Internet is the global network infrastructure (1969, ARPANET). The Web (1989, Tim Berners-Lee) is one service on it, alongside email, FTP and others.
+  - mistake: Signing a message with the receiver's public key.
+    fix: You encrypt with the receiver's public key (only they can decrypt), but you sign with your own private key (anyone can verify with your public key).
+  - mistake: Assuming the 8-bit 2's complement range is symmetric.
+    fix: It is −128 to +127. Sign-magnitude and 1's complement are −127 to +127 with two zeros.
+---
+
+## Why this course matters
+
+Introduction to Computer Science is the map of the whole degree: each topic here is the first look at a later course (Digital Logic, Computer Architecture, Operating Systems, Compilers, Networks, Security). In interviews it appears as "explain how a computer runs a program" or "what happens when you type a URL". In Bangladeshi bank, government and public-service IT exams it appears as short factual MCQs: generations, memory types, devices, ports, units and abbreviations.
+
+<Mermaid code={`graph LR
+  P[Problem] --> A["Algorithm (flowchart / pseudocode)"]
+  A --> HL[High-level program]
+  HL -->|compiler / interpreter| MC[Machine code]
+  MC -->|loader| RAM[Main memory]
+  RAM -->|fetch-decode-execute| CPU
+  CPU --> IO[Output / network]`} caption="From a problem to a running program" />
+
+Every numerical answer in this course (base conversions, 2's complement, IEEE 754 bits, UTF-8 bytes, storage, disk and transfer times, image and audio sizes, password counts, the RSA toy example and the pseudocode traces) was computed by script. Historical dates vary between textbooks; the notes give the commonly accepted versions.
