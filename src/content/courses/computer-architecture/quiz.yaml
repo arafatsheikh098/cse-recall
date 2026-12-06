@@ -1,0 +1,386 @@
+questions:
+  - q: Which is an architectural (not organizational) feature?
+    options: ["The number of general-purpose registers", "The cache size", "The pipeline depth", "Whether multiply uses a hardware multiplier"]
+    answer: 0
+    explanation: |-
+      Registers are visible to the programmer as part of the ISA. Cache size, pipeline depth and how multiply is implemented are organization: they affect speed, not what programs mean.
+    difficulty: easy
+    tags: [basics]
+  - q: Modern CPUs use split L1 instruction and data caches over a unified main memory. This is called
+    options: ["NUMA", "Modified Harvard architecture", "VLIW", "Pure von Neumann architecture"]
+    answer: 1
+    explanation: |-
+      Separate I and D paths at L1 (Harvard-like) let a pipeline fetch and load in the same cycle, while main memory stays shared (von Neumann).
+    difficulty: easy
+    tags: [basics]
+  - q: A program executes 10⁹ instructions with CPI 1.5 on a 2 GHz processor. Its CPU time is
+    options: ["1.33 s", "0.75 s", "3 s", "1.5 s"]
+    answer: 1
+    explanation: |-
+      CPU time = IC × CPI ÷ f = 10⁹ × 1.5 ÷ (2 × 10⁹) = 0.75 s.
+    difficulty: easy
+    tags: [performance]
+  - q: A mix is 40 % ALU (CPI 1), 25 % loads (CPI 3), 15 % stores (CPI 2) and 20 % branches (CPI 2). The average CPI is
+    options: ["2.25", "1.75", "1.85", "2.0"]
+    answer: 2
+    explanation: |-
+      0.4 × 1 + 0.25 × 3 + 0.15 × 2 + 0.2 × 2 = 0.4 + 0.75 + 0.3 + 0.4 = 1.85. 2.0 is the unweighted mean of the four CPIs.
+    difficulty: easy
+    tags: [performance]
+  - q: A 3 GHz processor with average CPI 1.5 has a MIPS rating of
+    options: ["2000", "4500", "3000", "1500"]
+    answer: 0
+    explanation: |-
+      MIPS = f ÷ (CPI × 10⁶) = 3 × 10⁹ ÷ 1.5 × 10⁶ = 2000.
+    difficulty: easy
+    tags: [performance]
+  - q: Why can a compiler that raises a program's MIPS rating still make it slower?
+    options: ["Higher MIPS always means slower", "MIPS ignores the clock rate", "It may execute more (simpler) instructions in total", "MIPS only measures floating point"]
+    answer: 2
+    explanation: |-
+      More cheap instructions can raise instructions per second while total time rises. Execution time is the only fair measure.
+    difficulty: medium
+    tags: [performance]
+  - q: Half of a program's time is sped up 2×. The overall speedup is
+    options: ["1.25", "1.5", "2", "1.33"]
+    answer: 3
+    explanation: |-
+      1 / (0.5 + 0.5/2) = 1 / 0.75 = 1.33. The untouched half still takes the same time.
+    difficulty: easy
+    tags: [performance]
+  - q: If 80 % of a program can be parallelized, the maximum speedup with unlimited cores is
+    options: ["1.25", "80", "5", "8"]
+    answer: 2
+    explanation: |-
+      Amdahl's limit is 1/(1 − f) = 1/0.2 = 5; the serial 20 % always remains.
+    difficulty: easy
+    tags: [performance]
+  - q: Which feature is typical of RISC rather than CISC?
+    options: ["Only load and store instructions access memory", "Many complex addressing modes", "Variable-length instructions", "Microprogrammed control"]
+    answer: 0
+    explanation: |-
+      RISC is a load-store architecture with fixed-length instructions and hardwired control. The other three describe CISC designs like x86 and VAX.
+    difficulty: easy
+    tags: [isa]
+  - q: A machine whose ADD instruction has no explicit operands uses
+    options: ["An accumulator", "A stack (0-address) architecture", "A load-store architecture", "A register-memory architecture"]
+    answer: 1
+    explanation: |-
+      ADD pops two operands from the stack and pushes the result, as in the JVM. An accumulator machine names one operand (ADD B).
+    difficulty: easy
+    tags: [isa]
+  - q: The 32-bit word 0xAABBCCDD is stored little-endian at address 0x200. The byte at 0x200 is
+    options: ["AA", "BB", "DD", "CC"]
+    answer: 2
+    explanation: |-
+      Little-endian stores the least significant byte at the lowest address. Big-endian would put AA there.
+    difficulty: easy
+    tags: [isa]
+  - q: In "lw $t0, 8($sp)", the addressing mode is
+    options: ["Indirect", "Displacement (base)", "Immediate", "PC-relative"]
+    answer: 1
+    explanation: |-
+      EA = contents of $sp + 8: a base register plus a constant displacement.
+    difficulty: easy
+    tags: [isa]
+  - q: Indirect addressing with address field A reads the operand from
+    options: ["M[A]", "A itself", "M[M[A]]", "M[PC + A]"]
+    answer: 2
+    explanation: |-
+      Memory location A holds the address of the operand, so two memory reads are needed. M[A] is direct addressing.
+    difficulty: medium
+    tags: [isa]
+  - q: A MIPS beq at address 0x1000 has offset field 4. If taken, it branches to
+    options: ["0x1004", "0x1010", "0x1014", "0x1008"]
+    answer: 2
+    explanation: |-
+      Target = (PC + 4) + offset × 4 = 0x1004 + 16 = 0x1014. The offset counts words from the next instruction.
+    difficulty: medium
+    tags: [isa]
+  - q: In the MIPS I-format, the immediate field is
+    options: ["5 bits", "16 bits", "32 bits", "26 bits"]
+    answer: 1
+    explanation: |-
+      op (6) + rs (5) + rt (5) + immediate (16) = 32. The 26-bit field belongs to the J-format.
+    difficulty: easy
+    tags: [isa]
+  - q: The range of an 8-bit two's complement number is
+    options: ["−127 to 127", "0 to 255", "−128 to 127", "−128 to 128"]
+    answer: 2
+    explanation: |-
+      −2⁷ to 2⁷ − 1. Two's complement has one zero, so the negative side gets one extra value.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: Adding two two's complement numbers overflows only when
+    options: ["The result is zero", "The operands have different signs", "There is a carry out of the MSB", "Both have the same sign and the result's sign differs"]
+    answer: 3
+    explanation: |-
+      Opposite-sign additions can't overflow. A carry out signals unsigned overflow, which is a different condition.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: Using Booth recoding, the multiplier 0011 1100 needs how many add/subtract operations?
+    options: ["4", "6", "8", "2"]
+    answer: 3
+    explanation: |-
+      The single run of 1s (bits 2–5) becomes one subtraction at bit 2 and one addition at bit 6: 64 − 4 = 60. Shift-and-add would need 4 additions.
+    difficulty: medium
+    tags: [arithmetic]
+  - q: The main advantage of a carry-lookahead adder is
+    options: ["It uses fewer gates", "It detects overflow", "It needs no full adders", "Carry delay grows logarithmically rather than linearly with width"]
+    answer: 3
+    explanation: |-
+      Generate and propagate signals compute carries in parallel. The price is more gates; a ripple adder is smaller but its delay grows linearly.
+    difficulty: easy
+    tags: [arithmetic]
+  - q: "In IEEE 754 single precision, 0x3F000000 represents"
+    options: ["−0.5", "1.0", "2.0", "0.5"]
+    answer: 3
+    explanation: |-
+      S = 0, E = 0111 1110 = 126 → exponent −1, F = 0 → 1.0 × 2⁻¹ = 0.5. 1.0 would be 0x3F800000.
+    difficulty: medium
+    tags: [floating-point]
+  - q: "The single-precision pattern 0xC0000000 is"
+    options: ["−1.0", "−2.0", "−0.0", "2.0"]
+    answer: 1
+    explanation: |-
+      S = 1, E = 1000 0000 = 128 → exponent 1, F = 0 → −1.0 × 2¹ = −2.0.
+    difficulty: medium
+    tags: [floating-point]
+  - q: An IEEE 754 value with exponent bits all 1s and a nonzero fraction is
+    options: ["The largest normal number", "A denormal", "Infinity", "NaN"]
+    answer: 3
+    explanation: |-
+      E = 255 with F = 0 is ±∞; with F ≠ 0 it's NaN. Denormals have E = 0.
+    difficulty: easy
+    tags: [floating-point]
+  - q: The IEEE 754 single-precision exponent bias is
+    options: ["1023", "128", "127", "255"]
+    answer: 2
+    explanation: |-
+      Stored exponent = true exponent + 127. 1023 is the double-precision bias.
+    difficulty: easy
+    tags: [floating-point]
+  - q: Floating-point addition is not associative because
+    options: ["The hidden bit is not stored", "Each intermediate result is rounded", "Exponents are biased", "Signs are stored separately"]
+    answer: 1
+    explanation: |-
+      (1e20 + −1e20) + 1 = 1, but 1e20 + (−1e20 + 1) = 0: the 1 is lost when rounded into −1e20.
+    difficulty: medium
+    tags: [floating-point]
+  - q: The clock period of a single-cycle datapath is set by
+    options: ["The slowest instruction (usually lw)", "The fastest instruction", "The ALU delay alone", "The average instruction"]
+    answer: 0
+    explanation: |-
+      Every instruction gets one cycle, so the cycle must fit the longest path: instruction memory, register read, ALU, data memory and register write.
+    difficulty: easy
+    tags: [datapath]
+  - q: Microprogrammed control is most associated with
+    options: ["GPUs", "Vector processors", "Simple RISC pipelines", "Classic CISC processors"]
+    answer: 3
+    explanation: |-
+      Microcode makes complex instruction sets easier to implement and patch. RISC designs use fast hardwired control.
+    difficulty: easy
+    tags: [datapath]
+  - q: Three mutually exclusive groups of 3, 7 and 15 control signals are encoded vertically (allowing "none"). How many bits do they need?
+    options: ["8", "25", "6", "9"]
+    answer: 3
+    explanation: |-
+      ⌈log₂(n + 1)⌉ per group: 2 + 3 + 4 = 9 bits, versus 25 bits for horizontal (one bit per signal).
+    difficulty: medium
+    tags: [datapath]
+  - q: A 5-stage pipeline with no stalls runs 20 instructions in
+    options: ["20 cycles", "24 cycles", "25 cycles", "100 cycles"]
+    answer: 1
+    explanation: |-
+      k + n − 1 = 5 + 20 − 1 = 24: 5 cycles for the first instruction, then one more per instruction.
+    difficulty: easy
+    tags: [pipelining]
+  - q: Pipeline stages take 300, 200 and 250 ps, and each pipeline register adds 10 ps. The clock period is
+    options: ["250 ps", "760 ps", "300 ps", "310 ps"]
+    answer: 3
+    explanation: |-
+      The slowest stage plus the register delay: 300 + 10 = 310 ps.
+    difficulty: easy
+    tags: [pipelining]
+  - q: Pipelining mainly improves
+    options: ["Throughput", "Instruction count", "The latency of each instruction", "Cache hit rate"]
+    answer: 0
+    explanation: |-
+      Several instructions are in flight at once, so more complete per unit time. A single instruction takes as long or slightly longer.
+    difficulty: easy
+    tags: [pipelining]
+  - q: Separate instruction and data caches mainly remove which hazard?
+    options: ["Control", "WAW", "Data", "Structural"]
+    answer: 3
+    explanation: |-
+      With one memory port, an instruction fetch and a load in the same cycle conflict over the same hardware.
+    difficulty: easy
+    tags: [hazards]
+  - q: With full forwarding, a lw followed immediately by an instruction that uses its result causes
+    options: ["One stall cycle", "No stall", "Two stall cycles", "Three stall cycles"]
+    answer: 0
+    explanation: |-
+      The loaded value exists only after MEM, one cycle too late for the next instruction's EX. Without forwarding it would be two stalls.
+    difficulty: easy
+    tags: [hazards]
+  - q: In the classic in-order 5-stage pipeline, which data hazards can occur?
+    options: ["RAW and WAW", "Only RAW", "Only WAR", "RAW, WAR and WAW"]
+    answer: 1
+    explanation: |-
+      Registers are read in ID and written in WB in program order, so later writes can't overtake earlier reads or writes. WAR and WAW appear with out-of-order execution.
+    difficulty: medium
+    tags: [hazards]
+  - q: 25 % of instructions are branches, the predictor is 90 % accurate and a misprediction costs 3 cycles. The CPI (base 1) is
+    options: ["1.3", "1.025", "1.075", "1.75"]
+    answer: 2
+    explanation: |-
+      1 + 0.25 × 0.1 × 3 = 1.075.
+    difficulty: medium
+    tags: [hazards]
+  - q: For a loop branch executed many times, a 2-bit saturating predictor mispredicts how often per loop execution?
+    options: ["Once, at the exit", "Never", "Twice", "On every iteration"]
+    answer: 0
+    explanation: |-
+      One not-taken outcome moves it from strongly to weakly taken, so it still predicts taken when the loop restarts. A 1-bit predictor mispredicts twice.
+    difficulty: medium
+    tags: [hazards]
+  - q: A branch target buffer supplies
+    options: ["The predicted target address during fetch", "The branch condition result", "The return address on the stack", "The instruction's opcode"]
+    answer: 0
+    explanation: |-
+      Indexed by the branch's PC, it lets the fetch stage redirect immediately on a predicted-taken branch without waiting for decode.
+    difficulty: medium
+    tags: [hazards]
+  - q: A 16 KB direct-mapped cache has 32-byte blocks and 32-bit addresses. The tag is
+    options: ["27 bits", "17 bits", "19 bits", "18 bits"]
+    answer: 3
+    explanation: |-
+      Offset = 5, lines = 512 → index = 9, tag = 32 − 9 − 5 = 18.
+    difficulty: medium
+    tags: [cache]
+  - q: The same 16 KB cache made 2-way set associative has an index of
+    options: ["10 bits", "9 bits", "0 bits", "8 bits"]
+    answer: 3
+    explanation: |-
+      Sets = 512 / 2 = 256 → 8 index bits; the tag grows to 19. Each doubling of associativity moves one bit from index to tag.
+    difficulty: medium
+    tags: [cache]
+  - q: A fully associative cache has how many index bits?
+    options: ["0", "1", "Equal to the offset bits", "log₂(lines)"]
+    answer: 0
+    explanation: |-
+      There is only one set, so nothing selects a set; the whole block address is the tag.
+    difficulty: easy
+    tags: [cache]
+  - q: Byte address 1200 is accessed in a 16-line direct-mapped cache with 64-byte blocks. Which line does it map to?
+    options: ["0", "12", "18", "2"]
+    answer: 3
+    explanation: |-
+      Block number = ⌊1200 / 64⌋ = 18; line = 18 mod 16 = 2.
+    difficulty: medium
+    tags: [cache]
+  - q: Hit time 2 cycles, miss rate 10 %, miss penalty 50 cycles. AMAT is
+    options: ["52 cycles", "7 cycles", "7.2 cycles", "5 cycles"]
+    answer: 1
+    explanation: |-
+      AMAT = 2 + 0.1 × 50 = 7.
+    difficulty: easy
+    tags: [cache]
+  - q: L1 miss rate is 5 % and the L2 local miss rate is 40 %. The global L2 miss rate is
+    options: ["8 %", "40 %", "45 %", "2 %"]
+    answer: 3
+    explanation: |-
+      Global = L1 miss rate × L2 local miss rate = 0.05 × 0.4 = 0.02. L2's local rate looks high because L1 already caught the easy hits.
+    difficulty: medium
+    tags: [cache]
+  - q: Increasing associativity mainly reduces
+    options: ["Coherence misses", "Conflict misses", "Compulsory misses", "Capacity misses"]
+    answer: 1
+    explanation: |-
+      More ways let blocks that map to the same set coexist. Compulsory misses need prefetching or bigger blocks; capacity misses need a bigger cache.
+    difficulty: easy
+    tags: [cache]
+  - q: A write-back cache needs which extra bit per line?
+    options: ["Sign bit", "Sticky bit", "Dirty bit", "Parity bit"]
+    answer: 2
+    explanation: |-
+      The dirty bit marks lines modified since they were loaded, so only those are written to memory on eviction.
+    difficulty: easy
+    tags: [cache]
+  - q: A flat page table for 32-bit virtual addresses, 4 KB pages and 4-byte entries is
+    options: ["4 KB", "16 MB", "1 MB", "4 MB"]
+    answer: 3
+    explanation: |-
+      2³² / 2¹² = 2²⁰ entries × 4 B = 4 MB per process, which is why multi-level tables are used.
+    difficulty: medium
+    tags: [virtual-memory]
+  - q: A TLB with 128 entries and 4 KB pages has a reach of
+    options: ["4 MB", "32 KB", "128 KB", "512 KB"]
+    answer: 3
+    explanation: |-
+      Reach = entries × page size = 128 × 4 KB = 512 KB.
+    difficulty: easy
+    tags: [virtual-memory]
+  - q: A page fault is an example of
+    options: ["A bus arbitration", "A hardware interrupt", "A DMA transfer", "A synchronous exception"]
+    answer: 3
+    explanation: |-
+      It's caused by the current instruction and must be restartable, so the pipeline needs precise exceptions. Interrupts are asynchronous, from devices.
+    difficulty: easy
+    tags: [virtual-memory, io]
+  - q: The main advantage of DMA over interrupt-driven I/O for large transfers is that
+    options: ["It works without an OS", "The CPU is interrupted once per block instead of once per word", "It needs no device controller", "It never uses the memory bus"]
+    answer: 1
+    explanation: |-
+      The DMA controller moves the data itself and signals completion once. It still uses the memory bus, sometimes by cycle stealing.
+    difficulty: easy
+    tags: [io]
+  - q: With memory-mapped I/O, device registers are accessed using
+    options: ["Ordinary load and store instructions", "Special IN and OUT instructions", "Only DMA", "Interrupt vectors"]
+    answer: 0
+    explanation: |-
+      Device registers occupy memory addresses (marked uncacheable). IN and OUT belong to isolated (port-mapped) I/O.
+    difficulty: easy
+    tags: [io]
+  - q: The ideal CPI of a 4-wide superscalar processor is
+    options: ["0.25", "0.5", "4", "1"]
+    answer: 0
+    explanation: |-
+      Issuing 4 instructions per cycle gives IPC 4, CPI 0.25. Dependences and misses keep real CPI higher.
+    difficulty: easy
+    tags: [parallel]
+  - q: Register renaming in Tomasulo's algorithm eliminates
+    options: ["WAR and WAW hazards", "Structural hazards", "Control hazards", "RAW hazards"]
+    answer: 0
+    explanation: |-
+      WAR and WAW are name dependences; giving each result a fresh tag or physical register removes them. RAW is a true dependence and must wait.
+    difficulty: medium
+    tags: [parallel]
+  - q: AVX vector instructions are an example of which class in Flynn's taxonomy?
+    options: ["SISD", "MIMD", "SIMD", "MISD"]
+    answer: 2
+    explanation: |-
+      One instruction operates on many data elements packed in a wide register.
+    difficulty: easy
+    tags: [parallel]
+  - q: In MESI, a core holding a line in state E writes to it. What happens?
+    options: ["It broadcasts an invalidate", "It writes through to memory", "It moves to M with no bus transaction", "It moves to S"]
+    answer: 2
+    explanation: |-
+      Exclusive means no other cache has a copy, so it can be modified silently. That's the benefit of E over S.
+    difficulty: medium
+    tags: [parallel]
+  - q: Two threads update different counters that sit in the same cache line, and performance collapses. This is
+    options: ["True sharing", "False sharing", "A TLB miss", "A capacity miss"]
+    answer: 1
+    explanation: |-
+      The coherence protocol works on whole lines, so each write invalidates the other core's copy even though the data isn't shared. Padding fixes it.
+    difficulty: medium
+    tags: [parallel]
+  - q: A crossbar connecting 16 processors to 16 memories needs how many crosspoint switches?
+    options: ["256", "16", "64", "32"]
+    answer: 0
+    explanation: |-
+      n × n = 256. A multistage Omega network would use log₂ 16 = 4 stages of 8 switches (32), at the cost of possible blocking.
+    difficulty: medium
+    tags: [parallel]
