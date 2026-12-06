@@ -1,0 +1,105 @@
+---
+title: Datapath and control unit design
+order: 7
+---
+
+The processor has two parts: the **datapath** (registers, ALU, memories, multiplexers and the wires between them) moves and transforms data; the **control unit** generates the signals that tell each datapath element what to do in each cycle.
+
+### Single-cycle datapath (MIPS subset)
+
+Every instruction completes in one long clock cycle. Elements: PC, instruction memory, register file (two read ports, one write port), sign-extender, ALU, data memory, adders for PC + 4 and the branch target, and multiplexers to choose between sources.
+
+<Mermaid code={`graph LR
+  PC --> IM[Instruction memory]
+  IM --> RF[Register file]
+  IM --> SE[Sign-extend]
+  RF --> ALU
+  SE -->|ALUSrc mux| ALU
+  ALU --> DM[Data memory]
+  DM -->|MemtoReg mux| RF
+  ALU -->|MemtoReg mux| RF
+  PC --> ADD4["PC + 4"]
+  ADD4 --> BR["Branch adder: PC+4 + offset×4"]
+  SE --> BR
+  BR -->|PCSrc mux| PC
+  ADD4 -->|PCSrc mux| PC`} caption="Single-cycle MIPS datapath (simplified)" />
+
+### Main control signals
+
+| Instruction | RegDst | ALUSrc | MemtoReg | RegWrite | MemRead | MemWrite | Branch | ALUOp |
+|---|---|---|---|---|---|---|---|---|
+| R-type | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 10 |
+| `lw` | 0 | 1 | 1 | 1 | 1 | 0 | 0 | 00 |
+| `sw` | X | 1 | X | 0 | 0 | 1 | 0 | 00 |
+| `beq` | X | 0 | X | 0 | 0 | 0 | 1 | 01 |
+
+- **RegDst**: write register is `rd` (R-type) or `rt` (`lw`).
+- **ALUSrc**: second ALU input is a register or the sign-extended immediate.
+- **MemtoReg**: value written back comes from the ALU or from memory.
+- **PCSrc** = Branch AND Zero: take the branch target only for `beq` when the ALU's subtraction gives zero.
+- X = don't care (that value isn't used, because nothing is written).
+- **ALUOp** (2 bits) plus the `funct` field drive a small **ALU control** unit: 00 → add (address calculation), 01 → subtract (compare for `beq`), 10 → look at `funct`. This **multi-level decoding** keeps the main control small.
+
+### Why single-cycle is slow
+
+The clock period must fit the slowest instruction. With instruction memory 200 ps, register read 100 ps, ALU 200 ps, data memory 200 ps and register write 100 ps:
+
+| Instruction | Path | Time |
+|---|---|---|
+| `lw` | IM + Reg + ALU + DM + Reg write | **800 ps** |
+| `sw` | IM + Reg + ALU + DM | 700 ps |
+| R-type | IM + Reg + ALU + Reg write | 600 ps |
+| `beq` | IM + Reg + ALU | 500 ps |
+
+Clock = 800 ps for every instruction. Each functional unit is used once per instruction, so separate instruction and data memories and extra adders are needed.
+
+### Multicycle datapath
+
+Break each instruction into steps of one functional-unit delay each, so the clock period is one step (200 ps here). Instructions take different numbers of cycles:
+
+| Step | R-type | `lw` | `sw` | `beq` |
+|---|---|---|---|---|
+| 1. IF | IR ← M[PC], PC ← PC + 4 | same | same | same |
+| 2. ID | Read registers, compute branch target | same | same | same |
+| 3. EX | ALUOut ← A op B | ALUOut ← A + imm | ALUOut ← A + imm | if A = B, PC ← target (done) |
+| 4. MEM | Reg[rd] ← ALUOut (done) | MDR ← M[ALUOut] | M[ALUOut] ← B (done) | |
+| 5. WB | | Reg[rt] ← MDR (done) | | |
+| Cycles | **4** | **5** | **4** | **3** |
+
+Benefits: one memory and one ALU can be shared across steps (with internal registers IR, MDR, A, B, ALUOut holding values between steps), and fast instructions take fewer cycles. Control becomes a **finite-state machine**.
+
+With the mix 25% `lw`, 10% `sw`, 45% R-type, 15% branch, 5% jump (3 cycles), CPI = **4.05**, so the average time is 4.05 × 200 = 810 ps, slightly *worse* than the 800 ps single-cycle clock here. Multicycle wins when step times are balanced and some instructions are much longer than others (multiply, floating point); its real successor is the pipeline, which overlaps these steps.
+
+### Hardwired vs microprogrammed control
+
+**Hardwired control**: the control signals are produced by combinational logic (decoders, gates) from the opcode and a step counter or FSM state. Fast, but hard to change and design for a large instruction set.
+
+**Microprogrammed control**: each machine instruction is carried out by a **microprogram**, a sequence of **microinstructions** stored in a **control memory** (ROM). A microinstruction holds the control signals for one cycle plus information about which microinstruction comes next.
+
+<Mermaid code={`graph LR
+  IR[Opcode in IR] --> MAP[Mapping logic]
+  MAP --> CAR["Control address register (μPC)"]
+  SEQ["Sequencer: next-address logic"] --> CAR
+  CAR --> CM["Control memory (ROM)"]
+  CM --> CDR[Control data register]
+  CDR -->|control signals| DP[Datapath]
+  CDR -->|next-address field, condition select| SEQ
+  FLAGS[Status flags] --> SEQ`} caption="Microprogrammed control unit" />
+
+| | Hardwired | Microprogrammed |
+|---|---|---|
+| Speed | Faster | Slower (a control memory read per step) |
+| Flexibility | Changing it means redesigning logic | Change the microcode (even patch it after shipping) |
+| Design effort for complex ISAs | High | Lower, systematic |
+| Typical in | RISC processors | CISC processors (classic x86, VAX, IBM 360) |
+
+### Microinstruction formats
+
+- **Horizontal**: one bit per control signal. Wide words, no decoding delay, many operations in parallel.
+- **Vertical**: signals that are never active together are grouped and **encoded** into fields, then decoded. Narrower words, less parallelism, extra decoding delay.
+
+<Callout type="exam" title="Control word width">
+A datapath has 50 control signals in four mutually exclusive groups of 7, 15, 3 and 25 signals. Encoding a group of n signals (allowing "none active") needs ⌈log₂(n + 1)⌉ bits: 3 + 4 + 2 + 5 = **14 bits** instead of 50 horizontal bits. Add a 2-bit condition-select field and an 8-bit next-address field (256 microinstructions): the vertical word is 24 bits and the control memory holds 256 × 24 = **6144 bits**.
+</Callout>
+
+**Next-address sequencing**: increment the μPC, branch on a condition to the address field, or jump to the start of an instruction's microroutine via the **mapping** from the opcode. **Nanoprogramming** (two-level control store) stores each distinct wide control word once in a nanomemory and has the microprogram index it, saving space when many microinstructions repeat.
