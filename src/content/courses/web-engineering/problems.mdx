@@ -1,0 +1,355 @@
+---
+---
+
+Exam and interview exercises. Specificity values were computed with a script, every JavaScript output was produced by running the code in Node, the RDF and SPARQL answers were checked with rdflib, and the arithmetic was done in Python.
+
+## 1. Which colour wins? (CSS specificity)
+
+```html
+<body>
+  <nav id="main">
+    <ul class="menu">
+      <li class="item active"><a href="/" class="link">Home</a></li>
+    </ul>
+  </nav>
+</body>
+```
+
+```css
+#main a                    { color: red; }
+.menu .item.active .link   { color: blue; }
+nav ul li a[href]          { color: green; }
+:is(#main, .menu) li > a   { color: orange; }
+body nav#main ul.menu li a { color: purple; }
+:where(#main) .link        { color: gray; }
+```
+
+(a) Compute each selector's specificity and the link's colour. (b) Which colour if the `purple` rule is deleted? (c) Then someone adds `.link { color: black !important; }` at the top of the file. Now?
+
+<Solution>
+| Selector | (IDs, classes/attributes/pseudo-classes, types) |
+|---|---|
+| `#main a` | (1, 0, 1) |
+| `.menu .item.active .link` | (0, 4, 0) |
+| `nav ul li a[href]` | (0, 1, 4) |
+| `:is(#main, .menu) li > a` | (1, 0, 2): `:is()` counts its most specific argument, `#main` |
+| `body nav#main ul.menu li a` | (1, 1, 5) |
+| `:where(#main) .link` | (0, 1, 0): `:where()` always counts zero |
+
+(a) All rules match. Compare the first column: three selectors have one ID. Among them the second column decides: only the purple rule has a class, so **purple** (1, 1, 5) wins.
+
+(b) Without it, the one-ID selectors are (1, 0, 1) and (1, 0, 2); the third column decides: **orange**. The four classes of the blue rule never beat a single ID.
+
+(c) **Black**. An `!important` author declaration beats every normal author declaration regardless of specificity or source order.
+</Solution>
+
+## 2. Box model arithmetic
+
+```css
+.card { width: 300px; padding: 20px; border: 5px solid; margin: 10px; }
+```
+
+(a) What is the rendered (border-box) width and the total horizontal space the card takes with the default `box-sizing`? (b) The same with `box-sizing: border-box`: how wide is the content area? (c) Two cards are stacked in normal block flow; the first has `margin-bottom: 10px`, the second `margin-top: 30px`. How far apart are their borders?
+
+<Solution>
+(a) content-box: width is the content only. Rendered width = 300 + 2·20 + 2·5 = **350 px**; with margins it occupies 350 + 2·10 = **370 px**.
+
+(b) border-box: the 300 px includes padding and border, so content = 300 − 40 − 10 = **250 px**; it occupies 300 + 20 = 320 px with margins.
+
+(c) Adjacent vertical margins collapse to the larger one: **30 px**, not 40 px. (In a flex or grid container they wouldn't collapse, giving 40 px.)
+</Solution>
+
+## 3. Predict the output (event loop)
+
+```js
+console.log('1');
+setTimeout(() => console.log('2'), 0);
+async function f() {
+  console.log('3');
+  await null;
+  console.log('4');
+}
+f();
+new Promise(resolve => {
+  console.log('5');
+  resolve();
+}).then(() => console.log('6'))
+  .then(() => console.log('7'));
+Promise.resolve().then(() => setTimeout(() => console.log('8'), 0));
+console.log('9');
+```
+
+<Solution>
+Output: **1 3 5 9 4 6 7 2 8**.
+
+- Synchronous: `1`; the timer for `2` is queued as a macrotask; `f()` runs synchronously up to the `await`, printing `3`; the promise executor runs synchronously, printing `5`; then `9`.
+- Microtask queue after the script, in order: resume `f` (prints `4`), the first `then` (prints `6`, which queues the second `then`), the callback that schedules timer `8`. Then the newly queued `7` runs. All microtasks drain before any timer.
+- Macrotasks in the order they were scheduled: `2` (scheduled during the script), then `8` (scheduled during the microtask phase).
+</Solution>
+
+## 4. Predict the output (this and closures)
+
+Run as an ES module (strict mode, top-level `this` is `undefined`).
+
+```js
+const obj = {
+  name: 'obj',
+  regular: function () { return this?.name; },
+  arrow: () => this?.name,
+  nested: function () {
+    const inner = () => this.name;
+    function plain() { return this?.name; }
+    return [inner(), plain()];
+  },
+};
+const { regular } = obj;
+console.log(obj.regular(), regular(), obj.arrow(), obj.nested());
+console.log(regular.call({ name: 'other' }), obj.regular.bind({ name: 'bound' }).call({ name: 'x' }));
+
+function makeCounter() {
+  let n = 0;
+  return { inc: () => ++n, get: () => n };
+}
+const a = makeCounter(), b = makeCounter();
+a.inc(); a.inc(); b.inc();
+console.log(a.get(), b.get());
+
+const fns = [];
+for (var i = 0; i < 3; i++) fns.push(() => i);
+const gns = [];
+for (let j = 0; j < 3; j++) gns.push(() => j);
+console.log(fns.map(f => f()), gns.map(g => g()));
+```
+
+<Solution>
+```text
+obj undefined undefined [ 'obj', undefined ]
+other bound
+2 1
+[ 3, 3, 3 ] [ 0, 1, 2 ]
+```
+
+- `obj.regular()` is a method call, so `this` is `obj`. The destructured `regular()` is a plain call: `this` is `undefined` in strict mode, and `?.` turns that into `undefined` instead of a TypeError.
+- `obj.arrow` captured the module's top-level `this` (`undefined`); being an object property doesn't change that.
+- Inside `nested`, the arrow `inner` uses `nested`'s `this` (`obj`); the inner `function plain` is a plain call, so `undefined`.
+- `call` sets `this` to its argument; a **bound** function ignores a later `call`, so `bound`.
+- Each `makeCounter()` call creates a new `n`: `a` reached 2, `b` reached 1.
+- `var i` is one function-scoped variable that ends at 3; `let j` creates a new binding per iteration.
+</Solution>
+
+## 5. HTTP cache decisions
+
+A browser fetches `/api/rates` at 10:00:00 and gets:
+
+```http
+HTTP/1.1 200 OK
+Date: Sat, 05 Dec 2026 10:00:00 GMT
+Cache-Control: max-age=600
+ETag: "r42"
+```
+
+(a) What happens on a request at 10:05:00? (b) At 10:12:00, and the data hasn't changed? (c) What if the response had `Cache-Control: no-cache` instead? (d) `no-store`? (e) A CDN response says `Cache-Control: public, max-age=60, s-maxage=3600`. How long may the browser and the CDN reuse it? (f) A response arrives through a cache with `Age: 500` and `max-age=600`. How long is it still fresh? (g) A response has no `Cache-Control` or `Expires`, and `Last-Modified` is 10 days before `Date`. How long might a browser treat it as fresh?
+
+<Solution>
+(a) Age 300 s is less than 600 s: **fresh**. Served from the cache with no network request at all.
+
+(b) Age 720 s: **stale**. The browser sends a conditional `GET` with `If-None-Match: "r42"`. The server answers **304 Not Modified** with no body; the browser reuses its stored body and the response is fresh again for another 600 s (until 10:22:00). This saves bandwidth, not the round trip.
+
+(c) `no-cache`: the browser may store it but must **revalidate on every use**, so every request is a conditional GET (usually a cheap 304).
+
+(d) `no-store`: nothing is stored; every request is a full `GET` with a full `200` response.
+
+(e) Browser: **60 s** (`max-age`). CDN (shared cache): **3600 s**, because `s-maxage` overrides `max-age` for shared caches.
+
+(f) Remaining freshness = 600 − 500 = **100 s**. The `Age` header counts time already spent in caches upstream.
+
+(g) With no explicit lifetime, caches may use a **heuristic**; the common one is 10 % of the time since last modification: 0.1 × 10 days = **24 hours**. To avoid guessing, always send explicit `Cache-Control`.
+</Solution>
+
+## 6. Design a REST API
+
+A library system has books, members and loans. Members borrow and return books; librarians add books. Design the endpoints and give the status code for each situation: (a) list available books by an author, page 2; (b) a librarian adds a book; (c) a member borrows book 17; (d) book 17 is already on loan; (e) a member returns it; (f) the request body is missing the ISBN; (g) no login token; (h) a member tries to add a book; (i) book 999 doesn't exist; (j) the client sends 300 requests a minute; (k) the database is down.
+
+<Solution>
+```text
+GET    /books?author=Humayun+Ahmed&available=true&page=2   → 200 OK (list + paging links)
+POST   /books                                              → 201 Created, Location: /books/18
+GET    /books/17                                           → 200 OK
+POST   /loans        {"bookId": 17, "memberId": 5}         → 201 Created, Location: /loans/903
+PATCH  /loans/903    {"returnedAt": "2026-12-06"}          → 200 OK (or 204)
+GET    /members/5/loans                                    → 200 OK
+```
+
+(a) **200** with a page of results; filters and paging are query parameters, not new paths. (b) **201 Created** with a `Location` header. (c) A loan is a resource, so borrowing creates one: **201**. (d) **409 Conflict**: the request is valid but clashes with the current state. (e) Update the loan (`PATCH`, **200** or **204**); deleting the loan would lose the history. (f) **400 Bad Request** or **422 Unprocessable Content** with a body naming the missing field. (g) **401 Unauthorized**. (h) **403 Forbidden**: authenticated but not allowed. (i) **404 Not Found**. (j) **429 Too Many Requests** with `Retry-After`. (k) **503 Service Unavailable** (or 500 for an unexpected error).
+
+Avoid verbs in paths (`/borrowBook?id=17`) and returning 200 with an error message in the body.
+</Solution>
+
+## 7. Description to RDF triples
+
+Write in Turtle, using `schema.org` terms where possible: "The University of Chittagong, located in Chittagong, Bangladesh, offers the course CSE 615 Web Engineering, worth 3 credits. Dr. Karim teaches it; his email is karim@cu.ac.bd. The course has an assignment titled REST API, due on 2026-12-20." How many triples is it?
+
+<Solution>
+```turtle
+@prefix ex:     <http://example.org/cu#> .
+@prefix schema: <https://schema.org/> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+
+ex:cu      a schema:CollegeOrUniversity ;
+           schema:name "University of Chittagong" ;
+           schema:address [ schema:addressLocality "Chittagong" ;
+                            schema:addressCountry  "BD" ] .
+
+ex:cse615  a schema:Course ;
+           schema:courseCode "CSE 615" ;
+           schema:name "Web Engineering"@en ;
+           ex:credits 3 ;
+           schema:provider ex:cu ;
+           ex:hasAssignment [ schema:name "REST API" ;
+                              ex:dueDate "2026-12-20"^^xsd:date ] .
+
+ex:karim   a schema:Person ;
+           schema:name "Dr. Karim" ;
+           schema:email "karim@cu.ac.bd" ;
+           ex:teaches ex:cse615 .
+```
+
+**17 triples**: university 3 + address 2 + course 6 + assignment 2 + Dr. Karim 4. The address and the assignment have no identity of their own here, so they're **blank nodes** (`[ ... ]`); give them IRIs if other data must link to them. `3` is shorthand for `"3"^^xsd:integer`, and the date carries an explicit datatype so it compares as a date, not a string. One triple in N-Triples form:
+
+```text
+<http://example.org/cu#karim> <http://example.org/cu#teaches> <http://example.org/cu#cse615> .
+```
+</Solution>
+
+## 8. Write SPARQL queries
+
+Using the university data from the Semantic Web note (prefixes `ex:`, `foaf:`, `rdfs:` as declared there), write queries for: (a) names of students enrolled in the course labelled "Web Engineering"; (b) the number of students in each course; (c) students who aren't enrolled in anything; (d) the students' average age; (e) the total credits Rahim is taking.
+
+<Solution>
+```sparql
+# (a)  → Rahim, Sumi
+SELECT ?name WHERE {
+  ?c rdfs:label "Web Engineering" .
+  ?s ex:enrolledIn ?c ; foaf:name ?name .
+} ORDER BY ?name
+
+# (b)  → Web Engineering 2, Information Security 1
+SELECT ?title (COUNT(?s) AS ?students) WHERE {
+  ?c a ex:Course ; rdfs:label ?title .
+  ?s ex:enrolledIn ?c .
+} GROUP BY ?title ORDER BY DESC(?students)
+
+# (c)  → Arif
+SELECT ?name WHERE {
+  ?s a ex:Student ; foaf:name ?name .
+  FILTER NOT EXISTS { ?s ex:enrolledIn ?c }
+}
+
+# (d)  → 22.33  ((22 + 21 + 24) / 3)
+SELECT (AVG(?age) AS ?avg) WHERE { ?s a ex:Student ; foaf:age ?age . }
+
+# (e)  → 6
+SELECT (SUM(?cr) AS ?total) WHERE { ex:rahim ex:enrolledIn ?c . ?c ex:credits ?cr . }
+```
+
+In (b), a course with no students would be missing; to list it with 0, wrap the enrolment pattern in `OPTIONAL` and count `?s` (COUNT ignores unbound values). `MINUS { ?s ex:enrolledIn ?c }` would also work for (c).
+</Solution>
+
+## 9. Page-load arithmetic
+
+RTT is 100 ms and bandwidth 8 Mbit/s (1 MB/s, with 1 KB = 1000 B). Ignore server time and TCP slow start. (a) How many round trips before the first byte of the HTML arrives on a new HTTPS connection with HTTP/2 over TCP and TLS 1.3, and with HTTP/3? (b) The page then loads 30 images of 20 KB each. Estimate the time with HTTP/1.1 (6 connections, one request at a time each) and with HTTP/2 multiplexing. (c) Brotli shrinks a 200 KB script to 60 KB. How much time does that save at 1 MB/s and on a 1.6 Mbit/s connection?
+
+<Solution>
+(a) HTTP/2: TCP handshake (1 RTT) + TLS 1.3 handshake (1 RTT) + request/response (1 RTT) = **3 RTT = 300 ms**. HTTP/3: QUIC combines the transport and TLS handshakes, so **2 RTT = 200 ms** (1 RTT = 100 ms with 0-RTT resumption). DNS lookup would add more.
+
+(b) Bytes: 30 × 20 KB = 600 KB → 0.6 s at 1 MB/s in both cases.
+HTTP/1.1: ⌈30 / 6⌉ = 5 request rounds × 100 ms = 0.5 s of latency → about **1.1 s**.
+HTTP/2: all 30 requests go out at once on one connection: 1 RTT + 0.6 s ≈ **0.7 s**.
+
+(c) 140 KB fewer bytes: **0.14 s** at 1 MB/s; at 1.6 Mbit/s (0.2 MB/s) it saves **0.7 s**. Compression matters most on slow networks.
+</Solution>
+
+## 10. Capacity with Little's law
+
+A PHP-FPM site receives 400 requests/s; the average response time is 150 ms. (a) How many requests are in progress on average? (b) Each PHP worker handles one request at a time and uses 40 MB. What pool size and memory do you need? (c) Each request uses 20 ms of CPU and the server has 8 cores. What is the CPU utilization, and how many cores keep it at 70 %? (d) Model one service as an M/M/1 queue with service rate 500 req/s. Find the mean response time at 400, 450 and 480 req/s.
+
+<Solution>
+(a) $L = \lambda W = 400 \times 0.15 =$ **60 requests** in the system.
+
+(b) At least **60 workers** (plus headroom for bursts), using 60 × 40 MB = **2.4 GB** of RAM.
+
+(c) CPU demand = 400 × 0.020 = 8 core-seconds per second on 8 cores: **utilization 100 %**, so queues grow without bound under any burst. For 70 %: 8 / 0.7 ≈ 11.4, so **12 cores** (or cache responses to cut CPU per request).
+
+(d) $W = 1/(\mu - \lambda)$: 400 → **10 ms** ($\rho = 0.8$); 450 → **20 ms** ($\rho = 0.9$); 480 → **50 ms** ($\rho = 0.96$). Response time explodes as utilization approaches 1, which is why servers are sized well below 100 %.
+</Solution>
+
+## 11. CDN hit ratio
+
+A site serves 10,000 requests/s through a CDN. A cache hit takes 20 ms; a miss takes 20 ms to the edge plus 180 ms to the origin. Responses average 50 KB. Compare a 90 % and a 98 % hit ratio: origin requests per second, average latency, and origin bandwidth.
+
+<Solution>
+| Hit ratio | Origin req/s | Average latency | Origin egress |
+|---|---|---|---|
+| 90 % | 10,000 × 0.10 = **1,000** | 0.9 × 20 + 0.1 × 200 = **38 ms** | 1,000 × 50 KB = 50 MB/s = **400 Mbit/s** |
+| 98 % | **200** | 0.98 × 20 + 0.02 × 200 = **23.6 ms** | **80 Mbit/s** |
+
+Raising the hit ratio by 8 points cuts origin load fivefold. Ways to raise it: longer `s-maxage` with hashed asset names, normalizing cache keys (ignore irrelevant query parameters), `stale-while-revalidate`, and avoiding `Vary: Cookie` on public content.
+</Solution>
+
+## 12. Will the browser send a preflight?
+
+A page at `https://app.shop.com` calls `https://api.shop.com`. For each request say whether there's a CORS preflight and whether JS can read the response.
+
+(a) `fetch(url)` (a GET), server sends `Access-Control-Allow-Origin: https://app.shop.com`. (b) POST with `Content-Type: application/json`. (c) POST of a form with `application/x-www-form-urlencoded`. (d) `DELETE /items/3`. (e) GET with an `Authorization: Bearer ...` header. (f) GET with `credentials: 'include'`, server replies `Access-Control-Allow-Origin: *`. (g) The page calls `https://app.shop.com/api/items`. (h) The page calls `http://app.shop.com/api/items`.
+
+<Solution>
+(a) Simple request, **no preflight**; readable because the origin is allowed.
+(b) **Preflight**: `application/json` isn't one of the three "simple" content types.
+(c) **No preflight** (simple method and content type). The request reaches the server even if CORS later blocks reading the response, which is why CSRF defences are still needed.
+(d) **Preflight**: DELETE isn't a simple method.
+(e) **Preflight**: `Authorization` isn't a CORS-safelisted header.
+(f) The request is sent, but the browser **blocks reading** it: with credentials the server must echo the exact origin and send `Access-Control-Allow-Credentials: true`.
+(g) **Same origin** (scheme, host and port match): no CORS involved.
+(h) **Different origin** (http vs https, port 80 vs 443), so CORS applies; an HTTPS page fetching HTTP is also blocked as mixed content.
+</Solution>
+
+## 13. Sequential vs parallel awaits
+
+`getUser()` takes 300 ms, `getOrders()` 500 ms and `getAds()` 200 ms. How long does each version take, and what does it return?
+
+```js
+// A
+const u = await getUser(); const o = await getOrders(); const a = await getAds();
+// B
+const [u, o, a] = await Promise.all([getUser(), getOrders(), getAds()]);
+// C: same as B but getAds() rejects after 200 ms
+// D: Promise.allSettled with the rejecting getAds()
+// E: Promise.race([...]) and F: Promise.any([...]) with the rejecting getAds()
+```
+
+<Solution>
+| Version | Time | Result |
+|---|---|---|
+| A, sequential awaits | 300 + 500 + 200 = **1000 ms** | All three values |
+| B, `Promise.all` | max = **500 ms** | All three values |
+| C, `all` with a rejection | **200 ms** | Rejects with getAds' error (fail fast; the others keep running but are ignored) |
+| D, `allSettled` | **500 ms** | fulfilled, fulfilled, rejected |
+| E, `race` | **200 ms** | Rejects: the first promise to *settle* was the rejection |
+| F, `any` | **300 ms** | getUser's value: the first to *fulfil* |
+
+Version A is the common performance bug: the calls are independent, so start them together. (Measured with real timers in Node.)
+</Solution>
+
+## 14. Cumulative Layout Shift
+
+A phone viewport is 400 × 800 px. An article block 400 px tall spans the full width from y = 100 to y = 500. A 200 px ad loads above it and pushes it down by 200 px. Compute this shift's layout-shift score and rate it. How would you fix it?
+
+<Solution>
+**Impact fraction**: the union of the block's area before (100–500) and after (300–700) is 100–700, 600 px of the 800 px viewport height (full width) = **0.75**.
+
+**Distance fraction**: the largest move (200 px) divided by the viewport's largest dimension (800 px) = **0.25**.
+
+Score = 0.75 × 0.25 = **0.1875**. That's above 0.1 (good) and at most 0.25, so **"needs improvement"** if it's the page's whole CLS.
+
+Fix: reserve the ad slot's space in CSS (`min-height` or `aspect-ratio`) before the ad loads, give images `width` and `height`, and insert late content below the viewport or in response to a user action (shifts within 500 ms of an input don't count).
+</Solution>
