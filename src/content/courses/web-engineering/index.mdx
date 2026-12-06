@@ -1,0 +1,61 @@
+---
+summary: How web applications are specified, designed, built, tested and kept fast, usable and secure, from HTTP, HTML, CSS and JavaScript to REST APIs, server-side code and the Semantic Web (RDF, OWL, SPARQL, Linked Data). The practical half is asked in nearly every web, full-stack and backend interview.
+prereqs:
+  - Software Engineering (process models, requirements, architecture, testing)
+  - Computer Networks (TCP, DNS, TLS basics)
+  - Database Systems (SQL, for server-side work)
+focus:
+  - HTTP methods (safe vs idempotent), status codes, headers, caching (Cache-Control, ETag), HTTP/1.1 vs 2 vs 3
+  - CSS box model, specificity and the cascade, flexbox vs grid, positioning
+  - "JavaScript: closures, `this`, hoisting, `==` vs `===`, prototypes, the event loop (microtasks vs macrotasks), promises and async/await"
+  - The DOM, event bubbling and delegation, the critical rendering path, reflow vs repaint, `defer` vs `async`
+  - REST design (resources, verbs, status codes), REST vs GraphQL, JSON vs XML, MVC, SPA vs SSR
+  - Cookies vs sessions vs JWT, CORS, and the OWASP basics (XSS, CSRF, SQL injection)
+  - Web performance (Core Web Vitals, CDN, compression, lazy loading) and usability/accessibility
+  - "Semantic Web: RDF triples, RDFS/OWL, SPARQL, ontologies and Linked Open Data"
+pitfalls:
+  - mistake: Saying PUT and POST are interchangeable.
+    fix: PUT replaces the resource at a known URI and is **idempotent** (repeat it, same result). POST asks the server to process or create something (usually under a collection) and is **not** idempotent.
+  - mistake: |-
+      Thinking `Cache-Control: no-cache` means "never cache".
+    fix: "`no-cache` means store it but **revalidate** with the server before every reuse. `no-store` means never store it at all."
+  - mistake: Expecting `setTimeout(fn, 0)` to run before a resolved promise's `.then`.
+    fix: Promise callbacks are **microtasks** and run as soon as the current script finishes; timers are **macrotasks** and wait for the next turn of the event loop, after all microtasks.
+  - mistake: Believing CORS protects your server from attackers.
+    fix: CORS is enforced by **browsers** and relaxes the same-origin policy for reading responses. `curl` or a server ignores it. Protect APIs with authentication, authorization and CSRF defences.
+  - mistake: Adding `!important` or more IDs to win a CSS conflict.
+    fix: Understand specificity (ID, class, type counts) and source order; prefer low-specificity class selectors, or cascade layers, so styles stay overridable.
+  - mistake: Storing a JWT and assuming you can log the user out by deleting it client-side.
+    fix: A JWT stays valid until it expires. Keep access tokens short-lived, use refresh tokens, and keep a server-side deny list (or use sessions) when you need instant revocation.
+  - mistake: Returning `200 OK` with an error message in the body.
+    fix: Use the status code that matches the outcome (400, 401, 403, 404, 409, 422, 500) so clients, caches and monitoring understand it without parsing the body.
+  - mistake: Treating RDF as an XML format.
+    fix: RDF is a graph **data model** (subject, predicate, object triples). RDF/XML is just one serialization; Turtle, N-Triples and JSON-LD are others.
+---
+
+## Why this course matters
+
+Web engineering is software engineering applied to systems that run in a browser and talk HTTP. The textbook side (Kappel et al.) asks what makes web applications different, how to model them, which architectures fit, and how to test, maintain and secure them. Interviewers mostly ask the practical side: what happens when you type a URL, how caching works, why some JavaScript prints in a surprising order, how you'd design an API, and how you'd make a slow page fast.
+
+<Mermaid code={`graph LR
+  C["Client: HTML, CSS, JS"] -->|"HTTP request"| S[Web server / app server]
+  S -->|"HTTP response"| C
+  S --> DB[(Database)]
+  C --> R["Rendering: DOM, CSSOM, layout, paint"]
+  S --> API[REST / GraphQL APIs]
+  API --> SW["Semantic Web: RDF, SPARQL, LOD"]`} caption="Topic map: client, protocol, server, data" />
+
+## Topic map
+
+| Area | Notes |
+|---|---|
+| Discipline | Web engineering, web app categories, requirements and modeling |
+| Protocol | HTTP methods, status codes, headers, caching, HTTP/2 and HTTP/3 |
+| Front end | HTML and CSS, JavaScript core, the event loop and async, DOM and rendering |
+| Back end | Architectures (MVC, SPA, SSR), REST and GraphQL, server-side (LAMP, PHP, Node), sessions and tokens |
+| Quality | Testing and maintenance, usability and performance, security overview |
+| Semantic Web | RDF, RDFS, SPARQL, OWL, ontology engineering, Linked Open Data |
+
+<Callout type="interview" title="The classic opener">
+"What happens when you type a URL and press Enter?" touches almost every note here: DNS, TCP and TLS, the HTTP request, caching, the server building a response, then parsing, the DOM and CSSOM, JavaScript, layout and paint. Practise telling it in about two minutes.
+</Callout>
