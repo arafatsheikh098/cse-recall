@@ -1,0 +1,74 @@
+---
+title: I/O, interrupts, DMA and buses
+order: 13
+---
+
+I/O devices are slow, varied and asynchronous. An **I/O module** (controller) sits between the device and the system bus, with **data**, **status** and **control** registers that the CPU reads and writes.
+
+### Addressing devices
+
+| | Memory-mapped I/O | Isolated (port-mapped) I/O |
+|---|---|---|
+| Device registers | Occupy part of the memory address space | A separate I/O address space |
+| Instructions | Ordinary loads and stores | Special `IN` / `OUT` instructions |
+| Pros | Any instruction and addressing mode works; no extra instructions | Doesn't use memory addresses |
+| Used by | ARM, MIPS, RISC-V, most modern devices | x86 (legacy ports), alongside memory-mapped I/O |
+
+Device registers must not be cached (marked uncacheable), because their values change on their own and reads can have side effects.
+
+### Three ways to transfer data
+
+**1. Programmed I/O (polling)**: the CPU repeatedly reads the status register until the device is ready, then moves each word itself. Simple, but the CPU **busy-waits**.
+
+**2. Interrupt-driven I/O**: the device raises an **interrupt request (IRQ)** when ready; the CPU runs other work meanwhile. The CPU still moves every word, and each interrupt costs saving state and running a handler.
+
+**3. Direct memory access (DMA)**: the CPU tells the DMA controller the memory address, byte count and direction, then continues. The controller moves the whole block between device and memory and interrupts the CPU **once** at the end.
+
+<Callout type="exam" title="Overhead comparison">
+CPU at 500 MHz; each poll costs 400 cycles.
+
+- Mouse polled 30 times per second: 30 × 400 = 12,000 cycles/s = **0.0024%** of the CPU. Polling is fine.
+- Disk at 4 MB/s (2²⁰ bytes per MB) moving 16-byte units: 262,144 polls/s × 400 = 104.9M cycles/s = **≈21%** of the CPU, even with no wasted polls. Interrupts at 500 cycles per 16-byte transfer cost **≈26%** while the disk is busy (but nothing when it is idle, unlike polling).
+- DMA in 8 KB blocks with 1000 cycles of setup and 500 for the completion interrupt: 512 blocks/s × 1500 = 768,000 cycles/s = **≈0.15%**.
+</Callout>
+
+**DMA and the CPU**: the DMA controller needs the memory bus. In **burst mode** it holds the bus for a whole block; in **cycle stealing** it takes one bus cycle at a time, slowing the CPU slightly; in **transparent** mode it uses only cycles the CPU isn't using. DMA transfers must be **coherent** with the caches (hardware snooping, or the OS flushes/invalidates the buffer). An **IOMMU** translates and restricts device addresses.
+
+### Interrupts
+
+Sequence: the device asserts IRQ → the CPU finishes the current instruction → checks that interrupts are enabled → saves PC and status → **acknowledges** and identifies the source → jumps to the **interrupt service routine (ISR)** → ISR runs and clears the device's request → **return from interrupt** restores PC and status.
+
+Identifying the source:
+- **Polling the devices** in software (slow).
+- **Daisy chaining**: the acknowledge signal passes through devices in order; the first requesting device takes it. Priority is fixed by position.
+- **Vectored interrupts**: the device supplies a vector number that indexes an **interrupt vector table** of handler addresses.
+- A **priority interrupt controller** (8259 PIC, APIC) arbitrates among lines and supports **masking** and **nesting** (a higher-priority interrupt can interrupt a lower one's handler).
+
+| Term | Meaning |
+|---|---|
+| **Interrupt** (hardware, asynchronous) | Raised by a device, unrelated to the current instruction |
+| **Exception / trap** (synchronous) | Caused by the instruction itself: overflow, page fault, illegal opcode, divide by zero |
+| **Software interrupt / system call** | Deliberate trap (`syscall`, `int 0x80`) to enter the OS |
+| **Maskable vs non-maskable (NMI)** | NMI can't be disabled; used for hardware failures and watchdogs |
+
+**Precise exceptions** in a pipeline: all instructions before the faulting one complete, none after it changes state, so the handler can restart cleanly.
+
+### Buses
+
+A **bus** is a shared communication path. Types: **processor–memory** (short, fast, design-specific), **I/O buses** (long, many devices, standardized), and **backplane** buses.
+
+**Timing**:
+- **Synchronous**: a shared clock; every transfer follows a fixed protocol in clock cycles. Fast, simple, but every device must keep up and the bus must be short (clock skew).
+- **Asynchronous**: a **handshake** (request/acknowledge) with no clock; adapts to devices of any speed, at the cost of extra signalling.
+
+**Arbitration** (who becomes the bus master):
+- **Centralized**: daisy chain (simple, unfair, priority by position), centralized parallel arbitration with separate request/grant lines (an arbiter picks one, can be fair).
+- **Distributed**: devices arbitrate among themselves, e.g. self-selection by priority code or collision detection.
+
+**Bandwidth**: a 64-bit bus at 100 MHz with one transfer per cycle peaks at 8 B × 100 M = **800 MB/s**. Overheads (address cycles, arbitration, wait states) lower the effective rate.
+
+### Bus standards in brief
+
+- **PCI**: 32/64-bit parallel shared bus with multiplexed address and data lines, 33/66 MHz, centralized arbitration, plug-and-play configuration registers.
+- **PCI Express**: replaced the shared parallel bus with **point-to-point serial lanes** (x1, x4, x16) through switches; each lane is a full-duplex differential pair. Parallel buses hit skew and crosstalk limits; serial links scale by adding lanes.
+- **USB**, **SATA**, **NVMe** (SSDs over PCIe) are serial as well. The trend everywhere: shared parallel buses replaced by point-to-point serial links and on-chip networks.

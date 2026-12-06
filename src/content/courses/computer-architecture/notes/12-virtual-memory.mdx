@@ -1,0 +1,74 @@
+---
+title: Virtual memory hardware and the TLB
+order: 12
+---
+
+This note covers the hardware side: how addresses are translated quickly and how translation interacts with caches. Page replacement, thrashing and frame allocation are in the Operating Systems course.
+
+### Virtual memory as a cache
+
+Main memory acts as a cache for disk. The vocabulary changes: a block is a **page** (typically 4 KB), a miss is a **page fault**. Because a fault costs millions of cycles, the design choices are the opposite of a hardware cache:
+
+| | CPU cache | Virtual memory |
+|---|---|---|
+| Unit | Block, 32–128 B | Page, 4 KB–1 GB |
+| Miss penalty | 10–100s of cycles | Millions of cycles (disk/SSD) |
+| Placement | Direct or set associative | **Fully associative** (any page in any frame) |
+| Miss handled by | Hardware | OS software (page-fault handler) |
+| Write policy | Write-through or write-back | Always **write-back** (dirty bit) |
+| Replacement | LRU-like, in hardware | LRU approximation in the OS (reference bits) |
+
+### Address translation
+
+Virtual address = virtual page number (VPN) | page offset. Physical address = physical frame number (PFN) | the same offset. Offset bits = log₂(page size).
+
+Example: 4 KB pages, VA `0x00403ABC` → VPN `0x403`, offset `0xABC`. If the page table maps page `0x403` to frame `0x2A`, the physical address is `0x2AABC`.
+
+A **page table entry** holds the frame number plus: **valid** (present), **dirty** (modified), **referenced/accessed**, **protection** bits (read/write/execute, user/supervisor). The **page table base register** (CR3 on x86, `satp` on RISC-V) points to the current process's table.
+
+### Page table size and multi-level tables
+
+A flat table for a 32-bit address space with 4 KB pages and 4-byte entries needs $2^{20}$ entries × 4 B = **4 MB per process**, mostly for unused addresses.
+
+**Two-level** (classic 32-bit x86): 10 bits index the page directory, 10 bits index a page table, 12 bits of offset. Each table is 1024 entries × 4 B = one 4 KB page, and second-level tables exist only for regions in use.
+
+**x86-64**: 48-bit virtual addresses, 4 KB pages, 8-byte entries → each table page holds 512 entries (9 bits), so 48 = 9 + 9 + 9 + 9 + 12, a **4-level** walk (5 levels with 57-bit addresses). A flat table would need $2^{36}$ × 8 B = 512 GB.
+
+<Mermaid code={`graph LR
+  VA["VA: L4 | L3 | L2 | L1 | offset"] --> P4[PML4 table]
+  CR3[CR3 register] --> P4
+  P4 --> P3[Page directory pointer table]
+  P3 --> P2[Page directory]
+  P2 --> P1[Page table]
+  P1 --> PA["PA: frame | offset"]`} caption="x86-64 four-level page walk: four memory reads on a TLB miss" />
+
+### The TLB
+
+Without help, every load would need extra memory accesses for the page table. The **translation lookaside buffer** is a small cache of recent VPN → PFN translations (plus protection bits), usually **fully associative** or highly set associative, 32–128 entries for L1 and 1–2K entries for an L2 TLB.
+
+- **TLB hit**: translation in about a cycle, in parallel with or before the cache access.
+- **TLB miss**: walk the page table. x86 and ARM use a **hardware page-table walker**; MIPS used a **software-managed TLB** (a trap to an OS handler that fills the entry).
+- If the walk finds the page not present → **page fault** exception, handled by the OS. The faulting instruction must be restartable, so the pipeline needs **precise exceptions**.
+
+Effective access time (one page-table level):
+$$\text{EAT} = h\,(t_{TLB} + t_{mem}) + (1-h)\,(t_{TLB} + 2\,t_{mem})$$
+
+TLB 1 ns, memory 100 ns, h = 98%: EAT = 0.98 × 101 + 0.02 × 201 = **103 ns**. With a 4-level table each miss needs 4 extra reads: h = 99% gives 0.99 × 101 + 0.01 × 501 = **105 ns**. (Page-table entries are often cached, which makes real walks cheaper.)
+
+**TLB reach** = entries × page size. 64 entries × 4 KB = 256 KB; with 2 MB **huge pages**, 64 entries cover 128 MB. Databases and VMs use huge pages to cut TLB misses.
+
+**Context switches**: the TLB is flushed unless entries carry an **ASID/PCID** (address-space identifier) tag.
+
+### Caches and translation
+
+| Design | Index with | Tag with | Pros / cons |
+|---|---|---|---|
+| **PIPT** (physically indexed, physically tagged) | Physical | Physical | Simple; translation is on the critical path before the cache |
+| **VIVT** (virtual, virtual) | Virtual | Virtual | No translation on a hit, but **synonyms/aliases** (two VAs for one PA) and flushing on context switch |
+| **VIPT** (virtual index, physical tag) | Virtual (offset bits) | Physical | TLB and cache lookups in parallel; the common L1 design |
+
+VIPT works without aliasing if the index and offset bits fit inside the page offset (they are identical in VA and PA). That limits the L1 size to **page size × associativity**: with 4 KB pages, an 8-way L1 can be at most 32 KB. This is one reason L1 caches have stayed around 32–48 KB with high associativity.
+
+<Callout type="interview">
+"What happens on a memory access, start to finish?" VA → TLB lookup (in parallel with the L1 index). TLB hit: compare the physical tag in L1; hit returns data, miss goes to L2, L3, then DRAM. TLB miss: hardware page walk (whose reads may hit in the caches) and retry. If the PTE is not present, a page fault traps to the OS, which loads the page from disk, updates the PTE and restarts the instruction.
+</Callout>
