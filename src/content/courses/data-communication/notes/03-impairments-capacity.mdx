@@ -1,0 +1,86 @@
+---
+title: Impairments, decibels and channel capacity
+order: 3
+---
+
+A signal arrives different from how it left. The three causes are **attenuation**, **distortion** and **noise**.
+
+### Attenuation and the decibel
+
+**Attenuation** is loss of energy as the signal travels (resistance turns some of it into heat). **Amplifiers** (analog) or **repeaters/regenerators** (digital) restore it.
+
+The **decibel** measures the relative strength of two signals:
+
+$$\text{dB} = 10\log_{10}\frac{P_2}{P_1} \qquad \text{or, for voltages,} \qquad \text{dB} = 20\log_{10}\frac{V_2}{V_1}$$
+
+| Change | dB |
+|---|---|
+| Power halves | −3 dB (more precisely −3.01) |
+| Power ×10 | +10 dB |
+| Power ×100 | +20 dB |
+| Power ÷ 100,000 | −50 dB |
+| Voltage halves | −6 dB (power drops to a quarter) |
+
+Decibels **add** along a path, which is why engineers use them. A link that loses 3 dB, has a 7 dB amplifier, then loses 3 dB has a net gain of −3 + 7 − 3 = **+1 dB**.
+
+Example: a cable loses 0.3 dB/km. Over 5 km the loss is 1.5 dB, so 2 mW in gives $2 \times 10^{-0.15} \approx$ **1.42 mW** out.
+
+**dBm** expresses absolute power relative to 1 mW: $P_{dBm} = 10\log_{10}(P / 1\,\text{mW})$. So 1 W = 30 dBm, 1 mW = 0 dBm and −30 dBm = 1 µW.
+
+### Distortion
+
+The signal changes **shape**. In a composite signal, each frequency component travels at a slightly different speed, so components arrive with different delays and phases. This is the main reason bits smear into each other (**intersymbol interference**) on long copper and multimode fibre.
+
+### Noise
+
+| Type | Cause |
+|---|---|
+| **Thermal** (white) | Random motion of electrons; present in every conductor, cannot be eliminated |
+| **Induced** | Motors, appliances acting as transmitting antennas |
+| **Crosstalk** | One wire's signal coupling into a neighbouring wire |
+| **Impulse** | Spikes from lightning, power lines; short bursts, cause burst errors |
+
+**Signal-to-noise ratio**: $\text{SNR} = \dfrac{\text{average signal power}}{\text{average noise power}}$ and $\text{SNR}_{dB} = 10\log_{10}\text{SNR}$.
+
+Example: signal 10 mW, noise 1 µW → SNR = 10,000 → SNR_dB = **40 dB**. A noiseless channel has infinite SNR.
+
+### Nyquist bit rate (noiseless channel)
+
+$$\text{BitRate} = 2B\log_2 L$$
+
+B = bandwidth in Hz, L = number of signal levels.
+
+- B = 3000 Hz, L = 2 → **6000 bps**; L = 4 → **12,000 bps**.
+- Need 265 kbps over 20 kHz: $\log_2 L = 265000/40000 = 6.625$, so L ≈ 98.7. Levels should be a power of 2: use 128 levels (280 kbps) or settle for 64 levels (240 kbps).
+
+Nyquist suggests unlimited speed by adding levels. In practice more levels are closer together and noise confuses them, which is what Shannon quantifies.
+
+### Shannon capacity (noisy channel)
+
+$$C = B\log_2(1 + \text{SNR})$$
+
+C is the theoretical maximum error-free rate, whatever the number of levels. SNR here is the **ratio**, not dB.
+
+- Telephone line: B = 3000 Hz, SNR_dB = 35 → SNR ≈ 3162 → $C = 3000\log_2 3163 \approx$ **34.9 kbps**. That's why dial-up modems topped out near 33.6 kbps (56k modems used a digital trick on one side).
+- B = 4 kHz, SNR_dB = 30 (SNR = 1000) → C ≈ **39.9 kbps**.
+- SNR = 0 (signal swamped by noise) → C = 0, however wide the channel.
+- For high SNR, $\log_2(1+\text{SNR}) \approx \text{SNR}_{dB}/3$, so $C \approx B \times \text{SNR}_{dB}/3$. B = 2 MHz, SNR_dB = 36 gives about 24 Mbps (exact: 23.92 Mbps).
+
+### Using both together
+
+Shannon gives the **ceiling**; Nyquist tells you **how many levels** to use for a chosen rate below it.
+
+Example: B = 1 MHz, SNR = 63. Shannon: C = 10⁶ × log₂ 64 = **6 Mbps**. Choose 4 Mbps for safety. Nyquist: 4 × 10⁶ = 2 × 10⁶ × log₂ L → **L = 4** levels.
+
+<Callout type="exam">
+Read the question for "noiseless" (Nyquist) vs "SNR given" (Shannon). If both bandwidth/levels and SNR are given, the achievable rate is the **smaller** of the two results.
+</Callout>
+
+### Performance terms (brief)
+
+- **Throughput**: what is actually delivered, at most the bandwidth in bps; limited by the slowest link.
+- **Latency** = propagation + transmission + queuing + processing delay. Propagation = distance / speed; transmission = size / rate.
+- **Bandwidth-delay product**: bits that fill the link; the number of bits "in flight".
+- **Jitter**: variation in delay between packets; a problem for real-time audio and video.
+
+These are worked in detail in the Computer Networks course.
