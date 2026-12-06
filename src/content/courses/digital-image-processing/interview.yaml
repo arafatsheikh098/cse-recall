@@ -1,0 +1,137 @@
+questions:
+  - q: What is convolution in image processing, and how does it relate to CNNs?
+    a: |-
+      Convolution slides a small kernel over the image; each output pixel is the weighted sum of the input neighbourhood under the kernel (strictly, convolution flips the kernel; correlation doesn't). Different kernels do different jobs: averaging kernels blur, Gaussian kernels smooth without artifacts, Laplacian and Sobel kernels respond to edges. It's linear and shift-invariant, and by the convolution theorem it equals multiplication in the frequency domain.
+
+      A **convolutional neural network** uses exactly this operation, but the kernel weights are **learned** instead of designed, many kernels are stacked in layers with nonlinearities between them, and early layers typically learn edge- and blob-detectors that look like Sobel and Gabor filters. (Frameworks actually compute correlation, which doesn't matter since the weights are learned.)
+    followUp: |-
+      Why are CNN kernels small, like 3 × 3? (Stacking two 3 × 3 layers covers a 5 × 5 receptive field with fewer weights (18 vs 25) and an extra nonlinearity; small kernels are efficient and composable.)
+    tags: [spatial]
+
+  - q: How would you remove noise from an image without destroying edges?
+    a: |-
+      First identify the noise:
+      - **Salt-and-pepper** (isolated black and white pixels): a **median filter**. Impulses never become the median, and step edges stay sharp. For dense noise, an adaptive median.
+      - **Gaussian** sensor noise: a Gaussian blur removes it but also blurs edges. Edge-preserving alternatives: the **bilateral filter** (weights neighbours by both distance and intensity similarity, so it doesn't average across edges), **non-local means** (averages similar patches from anywhere in the image), anisotropic diffusion, or wavelet thresholding.
+      - **Periodic** interference: a notch filter in the frequency domain.
+      - Multiple frames of a static scene: average them (noise variance drops by the number of frames).
+
+      Today learned denoisers (DnCNN-style networks) often win, but the classical filters are fast and need no training data.
+    followUp: |-
+      Why does a mean filter make salt-and-pepper noise look worse in a sense? (It doesn't remove the impulse; it spreads it into a grey blob over the whole window and blurs the edges around it.)
+    tags: [spatial]
+
+  - q: Explain histogram equalization. When is it a bad idea?
+    a: |-
+      It maps each grey level through the scaled cumulative histogram, $s = (L - 1) \cdot \text{CDF}(r)$, so frequently occurring levels get spread across more of the output range. Low-contrast images with a narrow histogram become much clearer, automatically, with no parameters.
+
+      It's a bad idea when:
+      - A large uniform background dominates the histogram: equalization devotes most levels to the background and can wash out the object (use histogram matching or local methods).
+      - The image is noisy: stretching dark flat regions amplifies noise (use **CLAHE**, which clips local histograms).
+      - Colour images processed per channel: hues shift (equalize the intensity channel of HSI or the L channel of Lab instead).
+      - Measurements must stay quantitative (medical or scientific intensities).
+    followUp: |-
+      Why isn't the output histogram flat? (Discrete levels can't be split: all pixels at one input level map to one output level, and several levels can merge.)
+    tags: [intensity]
+
+  - q: What does the Fourier transform of an image tell you, and when would you filter in the frequency domain?
+    a: |-
+      The 2-D DFT expresses the image as a sum of sinusoids. The magnitude spectrum shows how much of each spatial frequency and orientation is present: smooth images concentrate energy near the centre (low frequencies); sharp edges and texture spread it outward; a dominant edge orientation shows up as a line perpendicular to it; periodic noise appears as bright isolated spots. The phase carries the structure: an image rebuilt from its phase with a flat magnitude is still recognizable.
+
+      Filter in the frequency domain when the filter is large (FFT convolution is faster), when you need precise control over which frequencies pass (low-, high-, band-pass, Butterworth or Gaussian), or when removing periodic interference with notch filters. Small kernels like 3 × 3 are cheaper directly in the spatial domain.
+    followUp: |-
+      Why do ideal low-pass filters cause ringing? (A hard cutoff in frequency is a sinc function in space, whose side lobes create ripples next to edges; Gaussian filters avoid it.)
+    tags: [frequency]
+
+  - q: How does JPEG compression work, and why does it create blocky artifacts?
+    a: |-
+      1. Convert RGB to YCbCr and subsample the chroma channels (the eye sees colour detail poorly).
+      2. Split each channel into 8 × 8 blocks and apply the **DCT**, which packs most of a smooth block's energy into a few low-frequency coefficients.
+      3. **Quantize**: divide each coefficient by a table entry (large for high frequencies) and round. Most high-frequency coefficients become 0. This is the only lossy step, controlled by the quality setting.
+      4. **Zig-zag** scan, run-length code the zeros, and Huffman code the result; DC coefficients are coded as differences between neighbouring blocks.
+
+      Each block is quantized independently, so at high compression neighbouring blocks lose different low-frequency information and their edges no longer match: the 8 × 8 **blocking**. Coarse quantization of high frequencies near sharp edges causes **ringing** (mosquito noise). JPEG 2000 uses wavelets over the whole image to avoid blocking; modern formats (WebP, AVIF) add in-loop deblocking filters.
+    followUp: |-
+      Why is JPEG a poor choice for screenshots and line art? (Sharp edges and flat colours need high frequencies that quantization destroys, causing ringing, while PNG compresses such images losslessly and often smaller.)
+    tags: [compression]
+
+  - q: Lossless vs lossy compression. Explain entropy and Huffman coding.
+    a: |-
+      **Lossless** compression reconstructs the original exactly, by removing statistical redundancy (PNG, GIF, FLAC, ZIP). **Lossy** compression discards information people won't notice (JPEG, MP3, video codecs), achieving much higher ratios.
+
+      **Entropy** $H = -\sum p_i \log_2 p_i$ is the average information per symbol and the lower bound on average code length for lossless coding of independent symbols. **Huffman coding** builds an optimal prefix code by repeatedly merging the two least likely symbols: frequent symbols get short codewords. For probabilities 0.4, 0.3, 0.1, 0.1, 0.06, 0.04 it averages 2.2 bits/symbol vs an entropy of 2.14 and 3 bits for fixed-length codes. Arithmetic coding gets closer to the entropy because it isn't limited to whole bits per symbol.
+
+      Images also have **spatial** redundancy (neighbours are similar), which entropy coding alone doesn't exploit: predictive coding or transforms are applied first.
+    followUp: |-
+      Why can't you compress random data? (Random data already have maximum entropy; any lossless code that shortens some inputs must lengthen others.)
+    tags: [compression]
+
+  - q: How would you detect edges in an image? Compare Sobel, LoG and Canny.
+    a: |-
+      - **Sobel**: convolve with two 3 × 3 derivative kernels (with built-in smoothing), compute gradient magnitude and direction, threshold. Fast and simple, but gives thick edges and is sensitive to noise and threshold choice.
+      - **Laplacian of Gaussian** (Marr-Hildreth): smooth with a Gaussian, take the second derivative, mark **zero crossings**. Gives thin, closed contours at a chosen scale σ, but responds to noise and to gradual changes, and loses direction information.
+      - **Canny**: Gaussian smoothing → gradient → **non-maximum suppression** (thin to one pixel) → **hysteresis** thresholding (strong edges, plus weak edges connected to strong ones). It gives thin, continuous, well-localized edges with few false detections, which is why it's the default (OpenCV `Canny`).
+
+      For object boundaries in natural images, learned edge detectors (HED) or segmentation networks now outperform all three.
+    followUp: |-
+      How do you choose Canny's thresholds? (Often high ≈ 2–3 × low, set from the gradient magnitude distribution, e.g. relative to the median intensity, then tuned on sample images.)
+    tags: [segmentation]
+
+  - q: Explain the Hough transform. Why is it robust to gaps and noise?
+    a: |-
+      Parameterize the shape: a line as $\rho = x\cos\theta + y\sin\theta$. Each edge pixel votes for every (ρ, θ) of a line that could pass through it, incrementing cells of an accumulator array. Points on the same line all vote for the same cell, so peaks in the accumulator are the lines in the image.
+
+      It's robust because it's a global voting scheme: missing edge pixels just reduce a peak's height rather than breaking the line, and noise pixels scatter votes across many cells without forming a peak. It finds multiple lines at once. Costs: memory and time grow with the number of parameters (circles need a 3-D accumulator), and accuracy depends on quantization. The probabilistic Hough transform samples points to run faster.
+    followUp: |-
+      Why not use slope-intercept y = mx + c? (Vertical lines have infinite slope; ρ and θ stay bounded for every orientation.)
+    tags: [segmentation]
+
+  - q: How would you segment objects from the background in an image?
+    a: |-
+      Start simple and escalate:
+      1. If object and background differ in brightness: global threshold with **Otsu** (maximizes between-class variance). Under uneven lighting: **adaptive** local thresholding.
+      2. If they differ in colour: threshold in HSV/Lab (hue is robust to shading).
+      3. Clean up with **morphology**: opening removes specks, closing fills holes; then connected-component labelling.
+      4. Touching objects (cells, coins): **distance transform** plus **marker-controlled watershed**.
+      5. Texture or complex scenes: region growing, graph cuts (GrabCut with a user box), superpixels, or clustering on colour and position.
+      6. When classical methods fail or there's labelled data: semantic or instance segmentation networks (U-Net, Mask R-CNN, Segment Anything).
+
+      Evaluate against hand-labelled masks with intersection-over-union.
+    followUp: |-
+      Why does plain watershed over-segment? (Every local minimum of the gradient, many caused by noise, floods into its own region; markers restrict flooding to one seed per object.)
+    tags: [segmentation]
+
+  - q: Why are there so many colour spaces? When would you use RGB, HSV and YCbCr?
+    a: |-
+      Each suits a different job:
+      - **RGB** matches how cameras sense and screens emit light; it's the default storage format but mixes brightness and colour, so a shadow changes all three channels.
+      - **HSV/HSI** separates hue, saturation and brightness, close to how people describe colour. Good for colour-based segmentation and thresholding (track a red ball robustly under lighting changes by thresholding hue) and for editing (change brightness without shifting hue).
+      - **YCbCr / YUV** separates luma from chroma for compression and broadcasting: chroma can be subsampled with little visible loss. Y is the right greyscale conversion.
+      - **CMYK** for printing (subtractive inks).
+      - **Lab** is roughly perceptually uniform: Euclidean distance approximates perceived colour difference, useful for colour matching and quality measurement.
+    followUp: |-
+      Why is hue unreliable for dark or grey pixels? (When saturation or intensity is near zero, small noise changes the hue arbitrarily, so mask out low-saturation pixels before thresholding hue.)
+    tags: [color]
+
+  - q: What is aliasing in images and how do you prevent it when resizing?
+    a: |-
+      Sampling can only represent frequencies up to half the sampling rate (the Nyquist limit). Finer detail **aliases**: it reappears as false, lower-frequency patterns, such as moiré on striped shirts or jagged "staircase" edges, and it can't be removed afterwards.
+
+      When downscaling, first **low-pass filter** (blur) so frequencies above the new Nyquist limit are removed, then subsample. Good resizers (area averaging, Lanczos, or Gaussian pyramids) do this; naive nearest-neighbour subsampling doesn't. Cameras have an optical anti-aliasing filter for the same reason, and rendering engines use supersampling or multisample anti-aliasing.
+    followUp: |-
+      Why does an image look worse after being shrunk by dropping every other pixel? (Fine textures and edges alias into moiré and jaggies because nothing removed the frequencies the smaller image can't represent.)
+    tags: [fundamentals]
+
+  - q: What are wavelets and why are they useful in image processing?
+    a: |-
+      The Fourier and cosine transforms describe **which** frequencies are present but not **where**. Wavelets use small, localized basis functions at different scales, so each coefficient describes a frequency band at a particular place. One level of a 2-D wavelet transform splits an image into a half-size approximation (LL) and three detail bands (horizontal, vertical, diagonal); repeating gives a multiresolution pyramid.
+
+      Uses:
+      - **Compression** (JPEG 2000): most detail coefficients are near zero and can be quantized away, with no 8 × 8 blocking, plus progressive and region-of-interest decoding.
+      - **Denoising**: shrink small detail coefficients (mostly noise) toward zero.
+      - Edge and texture analysis at multiple scales, image fusion, watermarking.
+
+      The Haar wavelet (averages and differences) is the simplest; smoother wavelets (Daubechies, CDF 9/7) give better compression.
+    followUp: |-
+      Haar-transform 9, 7, 3, 5 by one level. (Averages 8, 4; details 1, −1.)
+    tags: [transforms]
