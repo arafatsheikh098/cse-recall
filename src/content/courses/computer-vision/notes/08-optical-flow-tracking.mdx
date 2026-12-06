@@ -1,0 +1,71 @@
+---
+title: Optical flow and tracking
+order: 8
+---
+
+### Optical flow
+
+**Optical flow** is the apparent motion of brightness patterns between frames: a 2-D vector (u, v) per pixel. It reflects the projection of 3-D motion (the **motion field**), though they can differ (a rotating uniform sphere has no flow; a moving light source creates flow without motion).
+
+**Brightness constancy**: a moving point keeps its intensity, $I(x + u, y + v, t + 1) = I(x, y, t)$. A first-order Taylor expansion gives the **optical flow constraint equation**
+
+$$I_x u + I_y v + I_t = 0$$
+
+where $I_x, I_y$ are spatial gradients and $I_t$ the temporal difference.
+
+**The aperture problem**: one equation, two unknowns. Only the flow component **along the gradient** (perpendicular to the edge) is determined: $(u, v) \cdot \nabla I = -I_t$. Through a small aperture, a moving edge looks the same whether it slides along itself or not (the barber-pole illusion).
+
+### Lucas-Kanade
+
+Assume the flow is **constant in a small window** (say 5 × 5). Each pixel gives one equation, so solve the over-determined system $A\mathbf d = -\mathbf b$ by least squares:
+
+$$\begin{pmatrix} \sum I_x^2 & \sum I_x I_y \\ \sum I_x I_y & \sum I_y^2 \end{pmatrix}\begin{pmatrix} u \\ v \end{pmatrix} = -\begin{pmatrix} \sum I_x I_t \\ \sum I_y I_t \end{pmatrix}$$
+
+The matrix is the **structure tensor** from Harris: it's invertible (well conditioned) only where gradients point in two directions, i.e. at **corners and textured** regions. Edges and flat areas give singular or ill-conditioned systems: the aperture problem again.
+
+**Example**: four pixels with $(I_x, I_y, I_t)$ = (1, 0, −2), (2, 1, −4), (0, 2, −2), (1, 1, −3). Then $\sum I_x^2 = 6$, $\sum I_y^2 = 6$, $\sum I_x I_y = 3$, $-\sum I_x I_t = 13$, $-\sum I_y I_t = 11$. Solving $\begin{pmatrix} 6 & 3 \\ 3 & 6 \end{pmatrix}\begin{pmatrix} u \\ v \end{pmatrix} = \begin{pmatrix} 13 \\ 11 \end{pmatrix}$ gives **u = 1.67, v = 1.0** pixels per frame.
+
+Large motions violate the small-motion (Taylor) assumption, so use a **pyramid**: estimate flow at coarse resolution, upsample, warp and refine at finer levels (**pyramidal Lucas-Kanade**). Iterate a few times per level.
+
+**Horn-Schunck** computes **dense** flow by minimizing the constraint error plus a global **smoothness** term $\alpha^2(\|\nabla u\|^2 + \|\nabla v\|^2)$, filling in flow where the image has no texture. Modern dense methods (TV-L1, and deep networks like FlowNet and RAFT) handle large motions and occlusions far better.
+
+Uses: video stabilization, frame interpolation (slow motion), motion segmentation, action recognition, visual odometry, video compression.
+
+### Feature tracking (KLT)
+
+The **Kanade-Lucas-Tomasi** tracker detects good features (Shi-Tomasi corners, where Lucas-Kanade is well conditioned), tracks each with pyramidal LK from frame to frame, and drops features whose appearance changes too much or that drift (checked by an affine fit to the first frame). It's fast and still standard for visual odometry.
+
+### Tracking as state estimation
+
+Tracking an object means estimating its **state** (position, velocity, size) over time from noisy measurements. The general **Bayes filter** (Thrun, Burgard and Fox, *Probabilistic Robotics*) alternates:
+- **Predict**: propagate the belief through a motion model.
+- **Update**: combine it with the new measurement using Bayes' rule.
+
+**Kalman filter**: the Bayes filter when the motion and measurement models are **linear** with **Gaussian** noise; the belief stays Gaussian (mean and covariance).
+- Predict: $\hat x^- = F\hat x$, $P^- = F P F^\top + Q$.
+- Gain: $K = P^- H^\top (H P^- H^\top + R)^{-1}$.
+- Update: $\hat x = \hat x^- + K(z - H\hat x^-)$, $P = (I - KH)P^-$.
+
+Q is the process noise (how much the object can deviate from the model), R the measurement noise. A large K trusts the measurement; a small K trusts the prediction.
+
+**1-D example** (a static model, F = H = 1): start at x = 0 with variance P = 1; Q = 0.1, R = 0.5.
+
+| Step | Predicted P | Gain K | Measurement z | New estimate x | New P |
+|---|---|---|---|---|---|
+| 1 | 1 + 0.1 = 1.1 | 1.1 / 1.6 = **0.688** | 1.0 | 0 + 0.688(1.0) = **0.688** | 0.344 |
+| 2 | 0.344 + 0.1 = 0.444 | 0.444 / 0.944 = **0.470** | 1.2 | 0.688 + 0.470(1.2 − 0.688) = **0.928** | 0.235 |
+
+Uncertainty shrinks as measurements accumulate, and the gain falls as the filter becomes more confident. A **constant-velocity** model (state = position and velocity) predicts where the object will be, which also narrows the search region in the next frame and bridges short occlusions.
+
+Variants: the **extended** and **unscented** Kalman filters for nonlinear models; **particle filters** represent arbitrary (multi-modal) beliefs with weighted samples, useful under clutter (the condensation algorithm).
+
+### Other trackers
+
+- **Mean-shift tracking**: represent the target by a colour histogram and climb to the location whose histogram is most similar (Bhattacharyya coefficient). Fast, robust to deformation, confused by similar colours.
+- **Correlation filters** (MOSSE, KCF): learn a filter whose correlation peaks on the target, updated online; hundreds of frames per second.
+- **Tracking by detection** for many objects: run a detector every frame, predict each track with a Kalman filter, and assign detections to tracks with the **Hungarian algorithm** on IoU or appearance distance (SORT, DeepSORT).
+- Siamese-network trackers compare a template embedding with the search region.
+
+<Callout type="interview" title="Why does a Kalman filter help tracking?">
+Detections are noisy and sometimes missing. The Kalman filter fuses a motion model's prediction with each measurement, weighting them by their uncertainties, which smooths jitter, estimates velocity, predicts where to search next and carries the track through brief occlusions. Its gain automatically balances trust between the model and the sensor.
+</Callout>

@@ -1,0 +1,69 @@
+---
+title: Feature detectors and descriptors
+order: 7
+---
+
+Many vision tasks (panoramas, 3-D reconstruction, tracking, recognizing a specific object) start by finding **local features**: distinctive points that can be found again in another image, described by vectors that can be compared.
+
+A good feature is **repeatable** (found again despite viewpoint, scale, rotation and lighting changes), **distinctive** (its descriptor differs from others), **local** (robust to occlusion and clutter), **numerous** and **efficient**.
+
+### Where are good points? Corners
+
+A small window is a good feature if shifting it in **any** direction changes its contents a lot. In a flat region nothing changes; along an edge only shifts across the edge change it; at a **corner** every shift does.
+
+**Harris corner detector**: the change for a small shift (u, v) is approximately $[u\ v]\,M\,[u\ v]^\top$ with the **structure tensor**
+
+$$M = \sum_{\text{window}} w(x, y)\begin{pmatrix} I_x^2 & I_x I_y \\ I_x I_y & I_y^2 \end{pmatrix}$$
+
+Its eigenvalues λ₁, λ₂ measure change along the two principal directions:
+- both small → **flat**; one large → **edge**; both large → **corner**.
+
+Instead of computing eigenvalues, Harris uses $R = \det M - k\,(\text{trace } M)^2 = \lambda_1\lambda_2 - k(\lambda_1 + \lambda_2)^2$ with k ≈ 0.04–0.06.
+
+| Window | Sums $(\Sigma I_x^2, \Sigma I_y^2, \Sigma I_x I_y)$ | R (k = 0.04) | Verdict |
+|---|---|---|---|
+| Flat | (1, 1, 0) | 0.84 (tiny) | flat |
+| Edge | (100, 1, 0) | **−308** (negative) | edge |
+| Corner | (100, 90, 10) | **7,456** (large positive) | corner |
+
+Keep local maxima of R above a threshold (non-maximum suppression). **Shi-Tomasi** uses min(λ₁, λ₂) instead ("good features to track"). Harris corners are rotation invariant but **not scale invariant**: a corner at one scale looks like an edge when zoomed in.
+
+### Scale invariance
+
+Find features at their **characteristic scale**: search scale space for extrema of a scale-normalized blob response such as the Laplacian of Gaussian, approximated by the **difference of Gaussians (DoG)** between neighbouring blur levels. A point is kept if it's an extremum compared with its 26 neighbours (8 in its own level, 9 in each of the levels above and below).
+
+### SIFT
+
+**Scale-invariant feature transform** (Lowe, 2004):
+1. **Detect** DoG extrema across scale space; refine location and scale; drop low-contrast points and edge responses (with a Hessian ratio test).
+2. **Assign an orientation**: the dominant direction of gradients around the point (a 36-bin histogram), so the descriptor can be rotated to a canonical frame.
+3. **Describe**: in a 16 × 16 region (scaled and rotated to the keypoint), compute gradient orientation histograms with 8 bins over a 4 × 4 grid of cells: **4 × 4 × 8 = 128** numbers, normalized (and clipped at 0.2, renormalized) for lighting invariance.
+
+SIFT is invariant to scale, rotation and brightness changes, and robust to moderate viewpoint change and noise.
+
+### Faster alternatives
+
+| Feature | Detector | Descriptor | Notes |
+|---|---|---|---|
+| SIFT | DoG | 128 floats (gradient histograms) | Robust, slower; patent expired in 2020 |
+| SURF | Hessian with box filters (integral images) | 64 floats | Faster SIFT-like |
+| **ORB** | FAST corners + Harris ranking, image pyramid | 256-bit binary (rotated BRIEF) | Very fast, free; used in ORB-SLAM, mobile AR |
+| BRISK, AKAZE | | Binary | Other fast options |
+| Learned (SuperPoint, D2-Net) | CNN | CNN | Best on hard cases |
+
+**FAST** labels a pixel as a corner if a contiguous arc of pixels on a circle of 16 around it are all brighter or all darker than it by a threshold: extremely fast. **BRIEF** compares the intensities of random pixel pairs in a smoothed patch to get a bit string. Binary descriptors are compared by **Hamming distance** (XOR and popcount), much faster than Euclidean distance on floats.
+
+### Matching
+
+- For each descriptor in image 1, find its **nearest neighbour** in image 2 (k-d trees or approximate search for floats; brute force Hamming for binary).
+- **Ratio test** (Lowe): accept a match only if the nearest distance is less than about 0.7–0.8 × the second-nearest. Ambiguous matches (repetitive texture) have similar first and second distances and get rejected.
+- **Cross-check**: keep matches that are mutual nearest neighbours.
+- **Geometric verification**: fit a homography or fundamental matrix with RANSAC; inliers are the trustworthy matches.
+
+### Single-object recognition
+
+Recognizing a **specific** object (this book cover, this building) works well with local features: match the model image's features to the scene, then use the **generalized Hough transform** to vote for consistent object poses (Lowe) or RANSAC to fit a transform, and accept if enough geometrically consistent matches agree. Robust to clutter and partial occlusion. For large collections, quantize descriptors into **visual words** and use an inverted index (next notes).
+
+<Callout type="interview" title="Why are corners better features than edges?">
+An edge looks the same when you slide along it, so its position along the edge is ambiguous (the aperture problem). A corner changes appearance in every direction, so it can be localized precisely in both x and y, which is what matching and tracking need. Harris measures exactly this with the two eigenvalues of the structure tensor.
+</Callout>
