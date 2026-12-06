@@ -1,0 +1,247 @@
+---
+---
+
+Every answer here was computed or simulated by script: performance figures, encodings, Booth and division traces, IEEE 754 bit patterns, pipeline cycle counts, predictor and cache traces.
+
+## 1. Clock rate vs CPI
+
+Machine A runs at 2 GHz with average CPI 2.0. Machine B implements the same ISA at 3 GHz with CPI 3.5. (a) Which is faster for the same program, and by how much? (b) A new compiler for A cuts the instruction count by 20 % but raises A's CPI to 2.4. Is it worth using?
+
+<Solution>
+(a) Time per instruction: A = 2.0 / 2 GHz = **1.0 ns**; B = 3.5 / 3 GHz = **1.167 ns**. A is 1.167 / 1.0 = **1.17× faster**, despite the slower clock.
+
+(b) New time ÷ old time = (0.8 × 2.4) / (1 × 2.0) = 1.92 / 2.0 = **0.96**. The program runs 4 % less time (speedup 1.04), so yes, but only just. Judging by MIPS alone would have said the opposite: MIPS falls from 1000 to 833.
+</Solution>
+
+## 2. Amdahl's law
+
+A program spends 40 % of its time in floating-point code and 30 % in memory-bound code. (a) Which is better: making FP 4× faster or making the memory-bound part 10× faster? (b) What is the best possible speedup from each? (c) If 90 % of a program parallelizes perfectly, how many cores give a 5× speedup?
+
+<Solution>
+(a) FP: $1 / (0.6 + 0.4/4) = 1/0.7$ = **1.43**. Memory: $1/(0.7 + 0.3/10) = 1/0.73$ = **1.37**. The FP improvement wins because it touches a larger fraction.
+
+(b) Infinite speedup of the part: FP limit $1/0.6$ = **1.67**; memory limit $1/0.7$ = **1.43**.
+
+(c) $1/(0.1 + 0.9/N) = 5$ → $0.1 + 0.9/N = 0.2$ → **N = 9**. Even infinitely many cores can't exceed 10×.
+</Solution>
+
+## 3. Expanding opcodes
+
+A 12-bit instruction set has 4-bit address fields. Two-address instructions use opcode + 2 fields. If 13 two-address instructions are defined, how many one-address instructions are possible? If 45 one-address instructions are then defined, how many zero-address instructions are possible?
+
+<Solution>
+Two-address: 4-bit opcode, 16 patterns; 13 used, **3** free.
+
+One-address: each free pattern extends into the next 4-bit field: 3 × 16 = **48** one-address instructions.
+
+Zero-address: 48 − 45 = 3 free patterns, each extended by the last 4-bit field: 3 × 16 = **48** zero-address instructions.
+</Solution>
+
+## 4. Effective addresses
+
+An instruction occupies addresses 200–201 with address field 500. Register R = 400, index register X = 100. Memory: M[399] = 11, M[400] = 700, M[500] = 800, M[600] = 900, M[702] = 30, M[800] = 300. Give the effective address and operand for each mode.
+
+<Solution>
+The PC after fetch is 202.
+
+| Mode | EA | Operand |
+|---|---|---|
+| Immediate | none | 500 |
+| Direct | 500 | 800 |
+| Indirect | M[500] = 800 | 300 |
+| Register | none | 400 |
+| Register indirect | 400 | 700 |
+| Indexed | 500 + 100 = 600 | 900 |
+| PC-relative | 202 + 500 = 702 | 30 |
+| Autodecrement | R becomes 399 first, EA 399 | 11 |
+</Solution>
+
+## 5. MIPS encoding and branch targets
+
+(a) Encode `addi $t1, $s0, -8` and `lw $s1, 12($t2)` in hex. (b) Decode `0x02119820`. (c) A `beq` at address `0x00400100` has offset field −6. Where does it branch? (d) A `j` at the same address has address field `0x0100050`. Where does it jump?
+
+<Solution>
+(a) `addi`: op 8, rs 16 (`$s0`), rt 9 (`$t1`), imm `0xFFF8` → **`0x2209FFF8`**. `lw`: op 35, rs 10 (`$t2`), rt 17 (`$s1`), imm 12 → **`0x8D51000C`**.
+
+(b) `0000 00 | 10000 | 10001 | 10011 | 00000 | 100000`: op 0 (R-type), rs 16, rt 17, rd 19, shamt 0, funct 32 → **`add $s3, $s0, $s1`**.
+
+(c) Target = (PC + 4) + offset × 4 = `0x00400104` − 24 = **`0x004000EC`**.
+
+(d) Target = top 4 bits of PC + 4 (0) joined with the field × 4: `0x0100050` × 4 = **`0x00400140`**.
+</Solution>
+
+## 6. Booth's algorithm
+
+Multiply (−5) × 6 with 4-bit Booth's algorithm (M = −5, Q = 6).
+
+<Solution>
+M = 1011, −M = 0101, Q = 0110, A = 0000, $Q_{-1}$ = 0.
+
+| Step | $Q_0Q_{-1}$ | Operation | A | Q | $Q_{-1}$ |
+|---|---|---|---|---|---|
+| Init | | | 0000 | 0110 | 0 |
+| 1 | 00 | shift only | 0000 | 0011 | 0 |
+| 2 | 10 | A − M = 0101, shift | 0010 | 1001 | 1 |
+| 3 | 11 | shift only | 0001 | 0100 | 1 |
+| 4 | 01 | A + M = 1100, shift | 1110 | 0010 | 0 |
+
+A:Q = 1110 0010 = **−30**. The multiplier 0110 is one run of 1s, so Booth needs just one subtraction and one addition.
+</Solution>
+
+## 7. Restoring division
+
+Divide 11 by 4 with 4-bit restoring division.
+
+<Solution>
+A = 0000, Q = 1011, M = 0100. Each step: shift A:Q left, A ← A − M, and if A goes negative restore it and set $Q_0$ = 0, else set $Q_0$ = 1.
+
+| Step | A after shift | A − M | Action | A | Q |
+|---|---|---|---|---|---|
+| 1 | 0001 | −3 | restore, $Q_0$ = 0 | 0001 | 0110 |
+| 2 | 0010 | −2 | restore, $Q_0$ = 0 | 0010 | 1100 |
+| 3 | 0101 | 1 | keep, $Q_0$ = 1 | 0001 | 1001 |
+| 4 | 0011 | −1 | restore, $Q_0$ = 0 | 0011 | 0010 |
+
+Quotient Q = 0010 = **2**, remainder A = 0011 = **3**. Check: 4 × 2 + 3 = 11.
+</Solution>
+
+## 8. IEEE 754 single precision
+
+(a) Encode −0.8125. (b) Decode `0x41A40000`. (c) What happens when 16,777,217 is stored in a `float`?
+
+<Solution>
+(a) 0.8125 = 0.1101₂ = 1.101 × 2⁻¹. S = 1, E = −1 + 127 = 126 = 0111 1110, F = 101 0…0. Bits 1 01111110 10100000000000000000000 → **`0xBF500000`**.
+
+(b) 0100 0001 1010 0100 0…: S = 0, E = 1000 0011 = 131 → exponent 4, F = 01001 → 1.01001₂ × 2⁴ = 10100.1₂ = **20.5**.
+
+(c) $2^{24} + 1$ needs 25 significant bits but a float has 24, so it rounds (ties to even) to **16,777,216** (`0x4B800000`). Above $2^{24}$, floats can't represent every integer.
+</Solution>
+
+## 9. Single-cycle vs pipelined
+
+Stage delays are IF 250 ps, ID 350 ps, EX 150 ps, MEM 300 ps, WB 200 ps; pipeline registers add 25 ps. Compare the time to run 10⁶ instructions on a single-cycle design and on a 5-stage pipeline (no hazards).
+
+<Solution>
+- Single-cycle clock = sum of stages = **1250 ps**; 10⁶ instructions take **1.25 ms**.
+- Pipelined clock = slowest stage + register = 350 + 25 = **375 ps**; time = (5 + 10⁶ − 1) × 375 ps ≈ **0.375 ms**.
+- Speedup ≈ 1250 / 375 = **3.33**, not 5, because ID is much slower than EX and the registers add overhead. Each instruction's latency rises from 1250 to 5 × 375 = 1875 ps.
+</Solution>
+
+## 10. Hazards, forwarding and scheduling
+
+Count cycles for this code on the 5-stage pipeline (register file writes in the first half of a cycle, reads in the second) without forwarding, with forwarding, and with forwarding after reordering.
+
+```asm
+lw   $t1, 0($a0)
+lw   $t2, 4($a0)
+add  $t3, $t1, $t2
+sw   $t3, 8($a0)
+addi $a0, $a0, 12
+```
+
+<Solution>
+**Without forwarding**: `add` needs `$t2` from the load right before it (2 stalls), and `sw` needs `$t3` from `add` (2 stalls). 5 + 4 + 4 stalls = **13 cycles**.
+
+**With forwarding**: `add` still waits 1 cycle for the load (load-use hazard); `sw` gets `$t3` forwarded. 5 + 4 + 1 = **10 cycles**.
+
+**Reordered** (move the independent `addi` between the second load and `add`, adjusting the store's offset because `$a0` has already changed):
+
+```asm
+lw   $t1, 0($a0)
+lw   $t2, 4($a0)
+addi $a0, $a0, 12
+add  $t3, $t1, $t2
+sw   $t3, -4($a0)
+```
+
+No stalls: **9 cycles**, the ideal 5 + 4.
+</Solution>
+
+## 11. Branch prediction
+
+(a) An inner loop runs 3 iterations, so its branch goes T, T, N, and the loop runs 3 times (9 branches). Count mispredictions for a 1-bit predictor starting at T and a 2-bit counter starting strongly taken. (b) 20 % of instructions are branches with a 2-cycle misprediction penalty. Find the CPI with predict-not-taken (70 % of branches taken) and with a 92 %-accurate predictor.
+
+<Solution>
+(a) 1-bit: the first T, T are right; the N mispredicts; then the next loop's first T mispredicts again (the bit says N). That gives misses at branches 3, 4, 6, 7, 9 → **5**. 2-bit: the counter drops only to weakly taken on each N, so it still predicts T next time; only the three N outcomes miss → **3**.
+
+(b) Predict-not-taken mispredicts every taken branch: CPI = 1 + 0.2 × 0.7 × 2 = **1.28**. With 92 % accuracy: 1 + 0.2 × 0.08 × 2 = **1.032**, so the predictor makes the program 1.24× faster.
+</Solution>
+
+## 12. Cache address split
+
+A 32 KB, 4-way set-associative cache has 32-byte blocks and 32-bit byte addresses. Find the tag, index and offset widths, then split address `0xABCD1234`.
+
+<Solution>
+Offset = log₂ 32 = **5** bits. Sets = 32 KB / (32 × 4) = 256 → index = **8** bits. Tag = 32 − 8 − 5 = **19** bits.
+
+`0xABCD1234`: offset = low 5 bits = **20** (`0x14`); index = next 8 bits = **145**; tag = remaining bits = **`0x55E68`**.
+</Solution>
+
+## 13. Cache trace: effect of associativity
+
+A cache holds 8 blocks of 16 bytes. Trace the byte addresses `0x000, 0x080, 0x010, 0x004, 0x090, 0x084, 0x110, 0x01C` for direct mapped, 2-way set associative (LRU) and fully associative (LRU).
+
+<Solution>
+Block numbers (address ÷ 16): 0, 8, 1, 0, 9, 8, 17, 1.
+
+| Organization | Sets | Set of each block | Result | Misses |
+|---|---|---|---|---|
+| Direct mapped | 8 | 0, 0, 1, 0, 1, 0, 1, 1 | M M M M M M M M | **8** |
+| 2-way | 4 | 0, 0, 1, 0, 1, 0, 1, 1 | M M M H M H M M | **6** |
+| Fully associative | 1 | all | M M M H M H M H | **5** |
+
+Direct mapped: blocks 0 and 8 fight for line 0, and 1, 9 and 17 for line 1, so every access misses. 2-way keeps 0 and 8 together, but three blocks (1, 9, 17) share set 1, so 17 evicts 1 and the last access misses. Fully associative suffers only the 5 compulsory misses.
+</Solution>
+
+## 14. Two-level cache and CPI
+
+L1: hit time 1 cycle, miss rate 5 %. L2: hit time 12 cycles, local miss rate 20 %. Memory: 150 cycles. The base CPI is 1.2 and there are 1.3 memory references per instruction (including instruction fetch). Find AMAT and CPI with and without L2, and the global L2 miss rate.
+
+<Solution>
+With L2: L1 miss penalty = 12 + 0.2 × 150 = 42. AMAT = 1 + 0.05 × 42 = **3.1 cycles**. Stall cycles per instruction = 1.3 × 0.05 × 42 = 2.73, so CPI = 1.2 + 2.73 = **3.93**.
+
+Without L2: AMAT = 1 + 0.05 × 150 = **8.5 cycles**; CPI = 1.2 + 1.3 × 0.05 × 150 = **10.95**.
+
+Global L2 miss rate = 0.05 × 0.2 = **1 %**. Adding L2 makes the machine 10.95 / 3.93 = 2.8× faster.
+</Solution>
+
+## 15. Paging hardware
+
+32-bit virtual addresses, 8 KB pages, 4-byte page-table entries, memory access 80 ns, TLB access 1 ns, TLB hit rate 97 %, three-level page table. (a) How big is a flat page table? (b) What is the effective access time? (c) An 8-way VIPT L1 cache must avoid aliasing. What is its maximum size?
+
+<Solution>
+(a) Offset = 13 bits, so $2^{19}$ = 524,288 pages × 4 B = **2 MB** per process.
+
+(b) Hit: 1 + 80 = 81 ns. Miss: 1 + 3 × 80 (walk) + 80 = 321 ns. EAT = 0.97 × 81 + 0.03 × 321 = **88.2 ns**, only 10 % above a bare memory access.
+
+(c) Index + offset must fit in the 13-bit page offset, so each way is at most one page: 8 × 8 KB = **64 KB**.
+</Solution>
+
+## 16. Interrupts vs DMA
+
+A 1 GHz CPU handles a device transferring 2 MB/s (decimal). (a) With interrupt-driven I/O, each 4-byte transfer costs a 400-cycle interrupt. (b) With DMA in 4 KB (4096-byte) blocks, each block costs 2000 cycles of setup plus completion interrupt. What fraction of the CPU does each use?
+
+<Solution>
+(a) 2 × 10⁶ / 4 = 500,000 interrupts/s × 400 = 2 × 10⁸ cycles/s = **20 %** of the CPU.
+
+(b) 2 × 10⁶ / 4096 ≈ 488 blocks/s × 2000 ≈ 976,600 cycles/s ≈ **0.1 %**.
+
+DMA cuts the overhead 200-fold because the CPU is involved once per block instead of once per word. The remaining cost is memory-bus contention (cycle stealing).
+</Solution>
+
+## 17. MESI coherence
+
+Two cores share a bus with MESI caches. Give each cache's state for block X after each event, and the bus transaction: P1 reads, P2 reads, P2 writes, P1 reads, P1 writes, P2 writes.
+
+<Solution>
+| Event | Bus | P1 | P2 |
+|---|---|---|---|
+| P1 reads | BusRd (no sharers) | E | I |
+| P2 reads | BusRd | S | S |
+| P2 writes | Invalidate (upgrade) | I | M |
+| P1 reads | BusRd; P2 supplies data, writes back | S | S |
+| P1 writes | Invalidate | M | I |
+| P2 writes | BusRdX; P1 supplies data, writes back | I | M |
+
+Five of six events need the bus, and every write by one core invalidates the other. If P1 and P2 were writing **different** variables in the same 64-byte line, the same ping-pong would happen: that is **false sharing**, fixed by padding the variables onto separate lines.
+</Solution>
