@@ -1,0 +1,73 @@
+---
+title: "Segmentation II: thresholding, regions, watershed and motion"
+order: 7
+---
+
+### Global thresholding
+
+If objects and background have distinct intensity ranges, the histogram is **bimodal** and a single threshold T separates them: g(x, y) = 1 if f(x, y) > T, else 0. Success depends on the separation of the peaks relative to their spread, on noise (which widens the peaks), on illumination (uneven lighting skews the histogram) and on the relative sizes of object and background.
+
+**Basic iterative algorithm**:
+1. Start with T = the mean intensity.
+2. Split pixels into $G_1$ (≤ T) and $G_2$ (> T); compute their means $m_1$, $m_2$.
+3. Set $T = (m_1 + m_2)/2$; repeat until T changes less than a small amount.
+
+### Otsu's method
+
+Choose the threshold that **maximizes the between-class variance**
+
+$$\sigma_B^2(t) = \omega_0(t)\,\omega_1(t)\,[\mu_0(t) - \mu_1(t)]^2$$
+
+where $\omega_0, \omega_1$ are the fractions of pixels below and at-or-above t, and $\mu_0, \mu_1$ their mean levels. Equivalently it minimizes the within-class variance. It uses only the histogram, needs no parameters and is optimal for two classes in this sense.
+
+**Example**: an 8-level histogram with counts 0, 5, 15, 10, 2, 8, 20, 6 (66 pixels). Class 0 holds levels below t:
+
+| t | $\omega_0$ | $\mu_0$ | $\mu_1$ | $\sigma_B^2$ |
+|---|---|---|---|---|
+| 3 | 0.303 | 1.75 | 5.22 | 2.539 |
+| 4 | 0.455 | 2.17 | 5.83 | 3.333 |
+| **5** | **0.485** | **2.28** | **5.94** | **3.346** |
+| 6 | 0.606 | 2.83 | 6.23 | 2.769 |
+
+The maximum is at **t = 5**: levels 0–4 are background, 5–7 object. The basic iterative method on the same histogram starts at the mean 4.17 and converges to T = 4.11, which gives the same split.
+
+### Variants
+
+- **Multiple thresholds**: Otsu extends to k classes (maximize the between-class variance over k − 1 thresholds).
+- **Smoothing first** reduces noise that fills the valley between peaks.
+- **Edge-guided thresholding**: compute the histogram only from pixels near strong edges, where object and background are equally represented.
+- **Variable (adaptive) thresholding**: compute a threshold per pixel from local statistics, e.g. $T_{xy} = a\,\sigma_{xy} + b\,m_{xy}$ in a window, or partition the image into blocks. Essential under uneven illumination (scanned documents).
+
+### Region-based segmentation
+
+**Region growing**: start from **seed** points and repeatedly add neighbouring pixels that satisfy a **similarity criterion** (e.g. |f − seed value| ≤ T, or within k standard deviations of the region mean), until no more can be added. Choosing seeds (from histogram peaks, user clicks) and the stopping rule matter; it produces connected regions.
+
+**Region splitting and merging**: define a **predicate** Q(R) that is true when region R is uniform (e.g. variance below a threshold).
+1. **Split** any region with Q false into four quadrants (a **quadtree**), recursively.
+2. **Merge** adjacent regions $R_j, R_k$ whenever $Q(R_j \cup R_k)$ is true.
+3. Stop when no split or merge is possible.
+
+### The watershed transform
+
+Treat the image (usually the **gradient magnitude**) as a topographic surface. Flood it from its regional **minima**; where water from different basins would meet, build **dams**: those dam lines are the segmentation boundaries (watershed lines). It always gives closed, connected boundaries.
+
+Plain watershed **over-segments** badly because every noise minimum becomes a basin. **Marker-controlled watershed** fixes this: choose internal markers (one per object, e.g. from thresholding or the distance transform) and external markers (background), and flood only from them. Classic use: separating touching objects such as cells or coins, with markers at peaks of the **distance transform** of a binary mask.
+
+### Morphological clean-up
+
+Binary segmentations are usually cleaned with **morphology** using a structuring element B:
+- **Erosion** shrinks objects (removes small specks); **dilation** grows them (fills small holes and gaps).
+- **Opening** (erosion then dilation) removes small objects and smooths contours; **closing** (dilation then erosion) fills small holes and joins nearby parts.
+- The **morphological gradient** (dilation − erosion) outlines boundaries.
+
+### Use of motion in segmentation
+
+In a fixed camera's video, moving objects differ between frames.
+- **Difference images**: $d_{ij}(x, y) = 1$ if $|f(x, y, t_i) - f(x, y, t_j)| \gt T$. Noise causes isolated false pixels; remove regions smaller than a minimum size.
+- **Accumulative difference images (ADI)**: compare every frame with a **reference** frame and count, per pixel, how often it differed. Absolute, **positive** and **negative** ADIs reveal where a moving object is and its direction and speed; the positive ADI stops growing once the object has fully left its starting position, which lets the static background be reconstructed.
+- **Background subtraction**: maintain a background model (running average, or a Gaussian mixture per pixel to handle swaying trees and lighting), and mark pixels that differ from it.
+- **Optical flow** (covered in Computer Vision) estimates motion vectors per pixel.
+
+<Callout type="interview" title="When does a single global threshold fail?">
+Under uneven illumination (one side of a page darker than the other), when objects are small relative to the background so their histogram peak disappears, when noise fills the valley between peaks, or when object and background intensities overlap. Then use adaptive (local) thresholds, edge-guided histograms, smoothing, or region-based and learned segmentation methods.
+</Callout>

@@ -1,0 +1,78 @@
+---
+title: "Segmentation I: discontinuities, edges and the Hough transform"
+order: 6
+---
+
+**Segmentation** partitions an image into regions that correspond to objects or parts. Two approaches:
+- **Discontinuity**: find abrupt intensity changes (points, lines, edges), then link them into boundaries. This note.
+- **Similarity**: group pixels with similar properties (thresholding, region growing, watershed). Next note.
+
+### Detecting points and lines
+
+**Isolated points**: apply the Laplacian (with diagonals, −8 centre) and mark pixels whose absolute response exceeds a threshold T.
+
+**Lines** (one pixel thick) in four directions use these masks, each summing to zero:
+
+```
+Horizontal      +45°          Vertical       −45°
+-1 -1 -1     2 -1 -1       -1  2 -1     -1 -1  2
+ 2  2  2    -1  2 -1       -1  2 -1     -1  2 -1
+-1 -1 -1    -1 -1  2       -1  2 -1      2 -1 -1
+```
+
+At each pixel the mask with the strongest response indicates the line direction.
+
+### Edge models and detection
+
+Edges are modelled as a **step** (ideal), a **ramp** (blurred, the realistic case) or a **roof** (a thin line). On a ramp:
+- the **first derivative** is non-zero along the ramp, so its **magnitude** detects edges;
+- the **second derivative** has a positive and a negative spike at the two ends, so its **zero crossing** locates the edge centre, and its sign tells which side is dark.
+
+Both derivatives are very sensitive to **noise**, so detectors smooth first.
+
+**Gradient-based detection**: compute $g_x$, $g_y$ with Sobel or Prewitt, the magnitude $M = \sqrt{g_x^2 + g_y^2}$ (or $|g_x| + |g_y|$) and the direction $\tan^{-1}(g_y/g_x)$ (perpendicular to the edge), then threshold M. Thick edges and noise responses are typical problems.
+
+**Marr-Hildreth (Laplacian of Gaussian, LoG)**: smooth with a Gaussian of scale σ and apply the Laplacian (combined into one "Mexican hat" kernel), then find **zero crossings**. Larger σ finds coarser edges. The difference of two Gaussians approximates the LoG.
+
+**Canny edge detector** (the standard), designed for good detection, good localization and a single response per edge:
+1. Smooth with a Gaussian.
+2. Compute gradient magnitude and direction.
+3. **Non-maximum suppression**: keep a pixel only if its magnitude is a local maximum along the gradient direction, thinning edges to one pixel.
+4. **Double threshold with hysteresis**: pixels above a high threshold are strong edges; pixels between low and high are kept only if connected to a strong edge. This removes isolated noise while keeping continuous edges.
+
+### Edge linking and boundary detection
+
+Edge pixels rarely form closed boundaries (noise, gaps, uneven lighting), so they must be linked.
+
+**Local processing**: link neighbouring edge pixels whose gradient **magnitudes** and **directions** are similar (within thresholds). Simple, but only fills small gaps.
+
+**Regional processing**: when points belong to a known curve shape (e.g. a polygon), fit it: the iterative end-point fit splits a segment at the point farthest from the line joining its ends until all points are within a tolerance.
+
+**Global processing: the Hough transform** finds curves of a given shape anywhere in the image, even with gaps and noise.
+
+### The Hough transform for lines
+
+A line written as $\rho = x\cos\theta + y\sin\theta$ (ρ = perpendicular distance from the origin, θ = angle of the normal) has finite parameters for every orientation (the slope-intercept form fails for vertical lines).
+
+Each edge pixel (x, y) **votes** for all (ρ, θ) consistent with it, which traces a sinusoid in the parameter space. Use an **accumulator array** over quantized ρ and θ; collinear points' sinusoids **intersect** at the line's parameters, so peaks in the accumulator are lines.
+
+**Example**: points (1, 1), (2, 2), (3, 3) lie on y = x.
+
+| θ | ρ for the three points |
+|---|---|
+| 0° | 1, 2, 3 |
+| 45° | 1.41, 2.83, 4.24 |
+| 90° | 1, 2, 3 |
+| **135°** | **0, 0, 0** |
+
+All three agree only at **θ = 135°, ρ = 0**: the line through the origin whose normal points at 135°. Points (0, 2), (1, 1), (2, 0) on x + y = 2 all give ρ = **1.414** at θ = 45°.
+
+Generalizations: circles need three parameters (a, b, r), so a 3-D accumulator; the **generalized Hough transform** finds arbitrary shapes with a lookup table. The Hough transform is robust to gaps and noise but memory grows exponentially with the number of parameters, and quantization choices matter.
+
+### Boundary following
+
+Given a binary region, trace its outer boundary pixel by pixel (Moore boundary tracing: start at the top-left pixel and repeatedly search the 8-neighbours clockwise starting from the previous background pixel). The result feeds chain codes, polygonal approximations and shape descriptors.
+
+<Callout type="interview" title="Why is Canny better than just thresholding the Sobel magnitude?">
+Thresholding the gradient gives thick, broken edges and keeps noise. Canny smooths first, thins edges to one pixel with non-maximum suppression, and uses hysteresis so weak edge pixels survive only when connected to strong ones, giving thin, continuous edges with fewer false detections.
+</Callout>
