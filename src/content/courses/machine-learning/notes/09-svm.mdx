@@ -1,0 +1,67 @@
+---
+title: Support vector machines and kernels
+order: 9
+---
+
+If data are linearly separable, infinitely many hyperplanes separate them. An **SVM** picks the one with the **maximum margin**: the largest distance to the nearest training points of either class. A wide margin generalizes better (it's the structural-risk-minimization idea from learning theory) and is robust to small perturbations.
+
+### The maximum-margin separator
+
+A hyperplane $\mathbf w^\top \mathbf x + b = 0$ classifies by the sign of $\mathbf w^\top \mathbf x + b$, with labels $y_i \in \{-1, +1\}$. Scale w and b so the closest points satisfy $y_i(\mathbf w^\top \mathbf x_i + b) = 1$; then the margin (distance between the two parallel boundary lines) is $2 / \|\mathbf w\|$. Maximizing it means:
+
+$$\min_{\mathbf w, b} \frac12 \|\mathbf w\|^2 \quad \text{subject to} \quad y_i(\mathbf w^\top \mathbf x_i + b) \ge 1 \text{ for all } i$$
+
+This is a **quadratic programming** problem (quadratic objective, linear constraints) with a unique global optimum.
+
+### The dual and support vectors
+
+Using Lagrange multipliers $\alpha_i \ge 0$, the **dual** problem is
+
+$$\max_{\alpha} \sum_i \alpha_i - \frac12 \sum_i \sum_j \alpha_i \alpha_j y_i y_j\,\mathbf x_i^\top \mathbf x_j \quad \text{s.t.} \quad \sum_i \alpha_i y_i = 0, \; \alpha_i \ge 0$$
+
+and $\mathbf w = \sum_i \alpha_i y_i \mathbf x_i$. Only the points **on the margin** get $\alpha_i > 0$: these are the **support vectors**. Every other training point could be deleted without changing the classifier. Prediction: $\text{sign}\left(\sum_i \alpha_i y_i\,\mathbf x_i^\top \mathbf x + b\right)$, a sum over support vectors only.
+
+**Example** (computed with scikit-learn, linear kernel, very large C): positives (3, 1), (3, −1), (6, 1), (6, −1); negatives (1, 0), (0, 1), (0, −1), (−1, 0).
+- Hyperplane: **w = (1, 0), b = −2**, i.e. the vertical line $x_1 = 2$.
+- Margin = 2 / ‖w‖ = **2** (from $x_1 = 1$ to $x_1 = 3$).
+- Support vectors: (1, 0) with α = 0.5, and (3, 1), (3, −1) with α = 0.25 each.
+- Check: $\sum \alpha_i y_i = -0.5 + 0.25 + 0.25 = 0$, and $\mathbf w = -0.5(1, 0) + 0.25(3, 1) + 0.25(3, -1) = (1, 0)$.
+
+### Soft margin
+
+Real data overlap. **Slack variables** $\xi_i \ge 0$ allow violations:
+
+$$\min \frac12 \|\mathbf w\|^2 + C \sum_i \xi_i \quad \text{s.t.} \quad y_i(\mathbf w^\top \mathbf x_i + b) \ge 1 - \xi_i$$
+
+- **Large C**: violations are expensive → narrow margin, fits training data closely (low bias, high variance).
+- **Small C**: tolerate violations → wide margin, smoother boundary (more bias, less variance).
+
+Equivalently, the SVM minimizes the **hinge loss** $\max(0, 1 - y_i f(\mathbf x_i))$ plus an L2 penalty, which is why it's often grouped with regularized linear models.
+
+### Kernels
+
+In the dual, data appear **only through dot products** $\mathbf x_i^\top \mathbf x_j$. Replace them with a **kernel** $K(\mathbf x, \mathbf z) = \phi(\mathbf x)^\top \phi(\mathbf z)$ and the SVM finds a linear separator in the (possibly huge) feature space φ without ever computing φ: the **kernel trick**.
+
+| Kernel | Formula | Feature space |
+|---|---|---|
+| Linear | $\mathbf x^\top \mathbf z$ | Original |
+| **Polynomial** | $(\mathbf x^\top \mathbf z + c)^p$ | All monomials up to degree p |
+| **RBF (Gaussian)** | $\exp(-\gamma \|\mathbf x - \mathbf z\|^2)$ | Infinite-dimensional |
+| Sigmoid | $\tanh(\kappa\,\mathbf x^\top \mathbf z + c)$ | Like a neural network (not always valid) |
+
+**Check the trick**: x = (1, 2), z = (3, 1). With $K = (\mathbf x^\top \mathbf z + 1)^2 = (3 + 2 + 1)^2 = 36$. The explicit map $\phi(\mathbf v) = (1, \sqrt2 v_1, \sqrt2 v_2, v_1^2, v_2^2, \sqrt2 v_1 v_2)$ gives the same dot product, 36, but needed 6 dimensions. With γ = 0.5 the RBF kernel gives $e^{-0.5 \times 5} = 0.082$ (the points are 2.24 apart).
+
+A valid kernel must correspond to a dot product (**Mercer's condition**: the kernel matrix is positive semi-definite for any set of points). Sums and products of kernels are kernels; string and graph kernels let SVMs work on non-vector data.
+
+**RBF hyperparameters**: large γ makes each point's influence local (wiggly boundary, overfitting); small γ gives smooth boundaries. Tune C and γ together with a cross-validated grid search, on standardized features.
+
+### Practical notes
+
+- **Multi-class**: one-vs-rest or one-vs-one (LIBSVM uses one-vs-one).
+- Outputs are scores, not probabilities (Platt scaling calibrates them).
+- Training cost grows between $O(n^2)$ and $O(n^3)$ in the number of examples, so kernel SVMs suit small and medium data (up to about 10⁵ examples); linear SVMs scale to millions.
+- **Support vector regression** fits a tube of width ε around the data and ignores errors inside it.
+
+<Callout type="interview" title="Why maximize the margin?">
+Among all separators that fit the training data, the one farthest from every point is least sensitive to noise and small shifts in new data, and learning theory bounds its error by the margin rather than by the dimension of the space. That's why SVMs work well even with many features, and with kernels in effectively infinite dimensions.
+</Callout>

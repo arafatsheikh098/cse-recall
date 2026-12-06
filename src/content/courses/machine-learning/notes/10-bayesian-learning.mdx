@@ -1,0 +1,79 @@
+---
+title: Bayesian learning and naive Bayes
+order: 10
+---
+
+Bayesian learning treats hypotheses probabilistically: each training example raises or lowers our belief in each hypothesis, and prior knowledge enters through prior probabilities.
+
+### Bayes' rule for hypotheses
+
+$$P(h \mid D) = \frac{P(D \mid h)\,P(h)}{P(D)}$$
+
+- **Prior** P(h): belief before seeing data.
+- **Likelihood** P(D | h): how probable the data are if h is true.
+- **Posterior** P(h | D): belief after seeing data.
+
+**MAP hypothesis** (maximum a posteriori): $h_{MAP} = \arg\max_h P(D \mid h)\,P(h)$.
+**ML hypothesis** (maximum likelihood): $h_{ML} = \arg\max_h P(D \mid h)$, which is MAP with a uniform prior.
+
+Coin example: 7 heads in 10 tosses. ML estimate of P(heads) = 7/10 = 0.7. With a uniform Beta(1, 1) prior and taking the posterior mean (Laplace's rule of succession), (7 + 1)/(10 + 2) = 0.667: the prior pulls small-sample estimates toward 0.5.
+
+Connections:
+- Minimizing **squared error** gives the ML hypothesis when targets have Gaussian noise; minimizing **cross-entropy** gives it for probabilistic (Bernoulli) targets. Many learning algorithms are implicitly Bayesian.
+- **Regularization** is a prior: L2 corresponds to a Gaussian prior on weights, L1 to a Laplace prior.
+- **Minimum description length**: choose the hypothesis minimizing bits to describe h plus bits to describe the data given h, which is MAP in information-theory terms (and a form of Occam's razor).
+
+**Bayes optimal classifier**: don't commit to one hypothesis; weight every hypothesis's prediction by its posterior: $\arg\max_v \sum_h P(v \mid h)\,P(h \mid D)$. No method using the same H and prior does better on average, but it's usually too expensive; the **Gibbs algorithm** samples one hypothesis by its posterior and has at most twice the Bayes-optimal error.
+
+### Naive Bayes
+
+Classify $\mathbf x = (a_1, \dots, a_n)$ as
+
+$$v_{NB} = \arg\max_{v} P(v) \prod_i P(a_i \mid v)$$
+
+assuming attributes are **conditionally independent given the class**. Each probability is a simple count, so training is one pass over the data.
+
+**PlayTennis**: classify ⟨Sunny, Cool, High, Strong⟩ (9 Yes, 5 No).
+
+| | Yes | No |
+|---|---|---|
+| Prior | 9/14 | 5/14 |
+| P(Sunny \| class) | 2/9 | 3/5 |
+| P(Cool \| class) | 3/9 | 1/5 |
+| P(High \| class) | 3/9 | 4/5 |
+| P(Strong \| class) | 3/9 | 3/5 |
+| **Product** | **0.0053** | **0.0206** |
+
+Predict **No**; normalized, P(No | x) = 0.0206 / (0.0053 + 0.0206) = **0.795**.
+
+### Parameter smoothing
+
+If a value never occurs with a class in training (Outlook = Overcast never has No), its estimate is 0 and wipes out the whole product. Smooth the counts:
+
+- **Laplace (add-one)**: $P(a \mid v) = \frac{n_{a,v} + 1}{n_v + k}$ for an attribute with k values. P(Overcast | No) = (0 + 1)/(5 + 3) = **0.125** instead of 0.
+- **m-estimate**: $\frac{n_{a,v} + m p}{n_v + m}$ with prior estimate p and equivalent sample size m.
+
+Use **log-probabilities** and sum them, since products of many small numbers underflow. For continuous attributes, use a Gaussian per class (**Gaussian naive Bayes**) or discretize.
+
+### Generative vs discriminative
+
+| | Generative | Discriminative |
+|---|---|---|
+| Models | The joint P(x, y) = P(y) P(x \| y) | P(y \| x) directly (or just a boundary) |
+| Examples | Naive Bayes, Gaussian discriminant analysis, HMMs, Bayes nets | Logistic regression, SVMs, neural networks, CRFs |
+| Strengths | Learns from little data; handles missing features; can generate samples; trains fast | Usually more accurate with enough data; fewer assumptions |
+| Weakness | Wrong independence assumptions hurt calibration | Needs more data; can't use unlabelled data as easily |
+
+**Naive Bayes and logistic regression are a generative-discriminative pair**: for binary features, naive Bayes' posterior has exactly the logistic form $\sigma(\mathbf w^\top \mathbf x)$, but its weights are set by counting under the independence assumption, while logistic regression fits the weights directly. Ng and Jordan showed naive Bayes reaches its (higher) asymptotic error with fewer examples, and logistic regression overtakes it as data grow.
+
+### Bayes nets and Markov nets
+
+When full independence is too strong, represent the dependencies that matter.
+- **Bayesian network** (directed acyclic graph): each node has a conditional probability table given its parents; the joint is $\prod_i P(x_i \mid \text{parents}(x_i))$. Edges often follow causality. (Worked examples are in the AI course.)
+- **Markov network** (Markov random field, undirected): the joint is a normalized product of **potential functions** over cliques, $P(\mathbf x) = \frac1Z \prod_c \psi_c(\mathbf x_c)$. Suited to symmetric relationships: neighbouring pixels in an image, words in a sentence (CRFs are the conditional, discriminative version).
+
+Learning them: with complete data, CPTs are counts (with smoothing); with hidden variables, use **EM**; learning the **structure** is a search over graphs scored by likelihood with a complexity penalty (BIC).
+
+<Callout type="interview" title="When would you pick naive Bayes?">
+For a fast, strong baseline on high-dimensional sparse data such as text (spam, sentiment, topic), when training data are small, when you need online updates by just incrementing counts, or when you need something explainable. Expect its probabilities to be overconfident; if calibrated probabilities matter, calibrate or use logistic regression.
+</Callout>
