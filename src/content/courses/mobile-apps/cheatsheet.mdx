@@ -1,0 +1,110 @@
+---
+---
+
+## Platform and build
+
+- Stack: Linux kernel → HAL → ART + native libs (SQLite, OpenGL) → API framework → apps · one process + Linux UID per app (sandbox) · Binder IPC
+- Kotlin → bytecode → D8 → DEX · R8 shrinks/obfuscates · DEX limit 65,536 method refs → multidex (native from API 21)
+- ART: AOT (5.0) → hybrid JIT + profile-guided AOT (7.0+) · Baseline Profiles speed startup · Zygote forks app processes
+- Cold start (new process) · warm (process alive) · hot (activity brought forward)
+- minSdk (lowest install) · compileSdk (APIs visible) · targetSdk (behaviour changes opted into) · Play target: API 36 from 31 Aug 2026
+- APK = DEX + resources + manifest + native libs, signed · AAB required on Play (since Aug 2021) → per-device split APKs
+- px = dp × dpi / 160 · mdpi 1×, hdpi 1.5×, xhdpi 2×, xxhdpi 3×, xxxhdpi 4× · 48 dp touch target = 144 px at xxhdpi · sp = dp × font scale (non-linear for large text since Android 14)
+- Qualifiers: `values-night`, `values-bn`, `layout-sw600dp`, `drawable-xxhdpi`
+
+## Lifecycle (API 28+)
+
+- Launch: onCreate → onStart → onResume
+- Home: onPause → onStop → onSaveInstanceState · back: onRestart → onStart → onResume
+- Rotate: onPause → onStop → onSaveInstanceState → onDestroy → (new) onCreate(bundle) → onStart → onRestoreInstanceState → onResume
+- A starts B: A.onPause → B.onCreate → B.onStart → B.onResume → A.onStop → A.onSaveInstanceState
+- Back B → A: B.onPause → A.onRestart → A.onStart → A.onResume → B.onStop → B.onDestroy
+- Dialog-themed activity on top: onPause only · AlertDialog: nothing · Back on root launcher activity (Android 12+): onPause → onStop, no destroy
+- Before API 28 onSaveInstanceState ran before onStop · onDestroy not guaranteed (process kill)
+- Fragment: onAttach → onCreate → onCreateView → onViewCreated → onViewStateRestored → onStart → onResume … onPause → onStop → onSaveInstanceState → onDestroyView → onDestroy → onDetach · observe with `viewLifecycleOwner`
+- Launch modes: standard · singleTop (onNewIntent if on top) · singleTask (one per task, clears above) · singleInstance
+
+## What survives
+
+| Holder | Rotation | Process death | Back/finish |
+|---|---|---|---|
+| Field, `remember` | ✗ | ✗ | ✗ |
+| ViewModel | ✓ | ✗ | cleared |
+| Bundle, `SavedStateHandle`, `rememberSaveable` | ✓ | ✓ | ✗ |
+| Room, DataStore, files | ✓ | ✓ | ✓ |
+
+Keep Bundles small (Binder buffer about 1 MB) · test death with `adb shell am kill <package>`
+
+## Components and intents
+
+- Activity · Service (started, bound, foreground) · BroadcastReceiver · ContentProvider (`content://`, ContentResolver)
+- Explicit intent (class) vs implicit (action + data + category → intent filters) · `createChooser`
+- `exported` required with intent filters (API 31) · `<queries>` for package visibility (API 30) · PendingIntent `FLAG_IMMUTABLE` (API 31)
+- Activity Result API: `registerForActivityResult` / `rememberLauncherForActivityResult` · contracts: RequestPermission, TakePicture, PickVisualMedia, GetContent
+- Implicit broadcasts limited (API 26) · runtime receivers need `RECEIVER_EXPORTED` / `RECEIVER_NOT_EXPORTED` (API 34)
+
+## Background work
+
+| Need | API |
+|---|---|
+| Screen work | `viewModelScope.launch` |
+| Guaranteed, deferrable, constraints, survives reboot | WorkManager (periodic ≥ 15 min) |
+| Urgent short user work | WorkManager expedited |
+| Ongoing, user-visible | Foreground service + notification + type (API 34) |
+| Exact time | AlarmManager exact (`SCHEDULE_EXACT_ALARM` / `USE_EXACT_ALARM`) |
+| Server-triggered | FCM push |
+
+Service runs on the main thread · no background `startService` (API 26) · no FGS start from background (API 31) · Doze, App Standby buckets
+
+## UI
+
+- Views: measure → layout → draw · View Binding · `invalidate` vs `requestLayout` · ConstraintLayout for flat trees · only main thread touches views
+- Compose: UI = f(state) · `mutableStateOf` read → recomposed · `remember` (recomposition) vs `rememberSaveable` (+ recreation, process death)
+- Hoisting: value down, lambda up (UDF) · composables fast, idempotent, side-effect free · strong skipping default (Kotlin 2.0.20+)
+- Phases: composition → layout → drawing · Modifier order matters
+- Effects: `LaunchedEffect(key)`, `rememberCoroutineScope`, `DisposableEffect`, `SideEffect`, `derivedStateOf`, `rememberUpdatedState`, `collectAsStateWithLifecycle`
+- RecyclerView: Adapter, ViewHolder, LayoutManager, recycling · DiffUtil (Myers): `areItemsTheSame` (ID) then `areContentsTheSame` (equals) · ListAdapter diffs off-thread, submit a new list · Paging 3
+- LazyColumn: `items(list, key = { it.id })` · no nesting in a vertical scroll · `Modifier.animateItem()`
+- Frame budget: 16.7 ms (60 Hz), 11.1 ms (90 Hz), 8.3 ms (120 Hz) · ANR after 5 s without handling input
+- Bitmap bytes = w × h × 4 (ARGB_8888): 4000 × 3000 = 48,000,000 B ≈ 45.8 MiB · downsample with inSampleSize powers of 2
+
+## Coroutines and networking
+
+- Dispatchers: Main (UI) · IO (blocking I/O, up to 64 threads) · Default (CPU, one per core) · `withContext` to switch
+- Scopes: `viewModelScope` (cancelled in onCleared) · `lifecycleScope` (on destroy) · never GlobalScope · rethrow CancellationException
+- `launch` → Job · `async`/`await` → parallel results · cancellation is cooperative
+- Flow cold · StateFlow hot with value (UI state) · SharedFlow (events) · `stateIn(viewModelScope, WhileSubscribed(5_000), initial)`
+- Operators: map, filter, combine, debounce, distinctUntilChanged, flatMapLatest/mapLatest, catch, flowOn
+- Retrofit: `@GET`, `@POST`, `@Path`, `@Query`, `@Body`, suspend funs (main-safe) · OkHttp interceptors, timeouts · kotlinx.serialization with `ignoreUnknownKeys`
+- Errors: HttpException (non-2xx), IOException (network) · DTO ≠ entity ≠ domain model
+- `NetworkOnMainThreadException` · cleartext blocked (API 28) · INTERNET is a normal permission · Coil/Glide for images
+
+## Persistence
+
+- Settings → Preferences DataStore (Flow + suspend `edit`) · typed → Proto DataStore · legacy SharedPreferences (`apply` async, `commit` sync)
+- Records → Room: `@Entity`, `@Dao` (suspend, Flow), `@Database(version)` · compile-time SQL checks · migrations · main-thread query throws
+- filesDir (private) · cacheDir (deletable) · MediaStore (shared media) · SAF (user documents) · FileProvider to share · scoped storage (API 29/30)
+
+## Architecture and testing
+
+- MVC (activity does all) · MVP (presenter + view interface) · MVVM (observable state, no view ref) · MVI (single state + reducer)
+- Layers: UI (screens + ViewModels) → domain (use cases, optional) → data (repositories + data sources)
+- SSOT (repository, Room) · UDF (state down, events up) · offline-first: UI observes Room, refresh writes to Room
+- ViewModel: no Activity/View/Context refs · `SavedStateHandle` for process death · one UiState StateFlow per screen
+- Hilt: `@HiltAndroidApp`, `@AndroidEntryPoint`, `@HiltViewModel` + `@Inject constructor`, `@Module` / `@Provides` / `@Binds`, `@Singleton`
+- Tests: local JVM (JUnit, `runTest`, Turbine, fakes) · Robolectric · instrumented (in-memory Room, Espresso, `createComposeRule`) · UI Automator, Macrobenchmark · pyramid
+
+## Permissions, security, release
+
+- Normal (install) · signature · runtime/dangerous (API 23) · special (Settings toggle)
+- Flow: manifest → `checkSelfPermission` → rationale if `shouldShowRequestPermissionRationale` → request → handle both · deny twice (API 30+) → settings only
+- API 30: one-time, auto-reset, background location separate · API 31: approximate location, Bluetooth perms · API 33: POST_NOTIFICATIONS, READ_MEDIA_* · API 34: selected photos
+- Permission-free: photo picker, camera intent, SAF
+- Security: minimal exported components, validate intents, HTTPS, no secrets in APK, Keystore-encrypted tokens (EncryptedSharedPreferences deprecated), BiometricPrompt, Credential Manager, Play Integrity, no PII in logs
+- Release: R8 + shrinkResources, bump versionCode, upload key + Play App Signing, AAB, Data safety, tracks internal (≤ 100) → closed → open → production, staged rollout, vitals (crash 1.09 %, ANR 0.47 %)
+- New personal accounts: closed test, 12 testers, 14 days
+
+## Cross-platform
+
+- Flutter: Dart, own renderer (Impeller), plugins via platform channels · React Native: JS/TS, native views (JSI, Fabric) · KMP: shared Kotlin logic, native or Compose Multiplatform UI
+- Native wins: newest APIs, deep integration, size, performance · cross-platform wins: one team, two platforms, standard UI
