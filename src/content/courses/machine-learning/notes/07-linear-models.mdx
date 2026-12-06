@@ -1,0 +1,74 @@
+---
+title: Linear regression, logistic regression and gradient descent
+order: 7
+---
+
+Linear models are the workhorse of ML: fast, interpretable, hard to beat with good features, and the building block of neural networks.
+
+### Linear regression
+
+Predict a number as a weighted sum of features: $\hat y = w_0 + w_1 x_1 + \dots + w_d x_d = \mathbf w^\top \mathbf x$. Fit by minimizing the **mean squared error**
+
+$$J(\mathbf w) = \frac1n \sum_i (y_i - \hat y_i)^2$$
+
+**Simple regression** (one feature) has a closed form: $w_1 = \frac{\sum (x_i - \bar x)(y_i - \bar y)}{\sum (x_i - \bar x)^2}$, $w_0 = \bar y - w_1 \bar x$.
+
+**Example**: x = 1, 2, 3, 4, 5 and y = 2, 4, 5, 4, 5. Means $\bar x = 3$, $\bar y = 4$. $\sum (x - \bar x)(y - \bar y) = 6$ and $\sum (x - \bar x)^2 = 10$, so $w_1 = 0.6$, $w_0 = 4 - 0.6 \times 3 = 2.2$:
+
+$$\hat y = 2.2 + 0.6x, \qquad \text{MSE} = 0.48, \qquad R^2 = 1 - \frac{SS_{res}}{SS_{tot}} = 1 - \frac{2.4}{6} = 0.6$$
+
+**Normal equation** (many features): $\mathbf w = (X^\top X)^{-1} X^\top \mathbf y$. Exact, but $O(d^3)$ and unstable when features are collinear; in practice solved with QR or SVD, or replaced by gradient descent for large data.
+
+### Gradient descent
+
+Move the parameters against the gradient of the loss, with **learning rate** η:
+
+$$\mathbf w \leftarrow \mathbf w - \eta \nabla J(\mathbf w)$$
+
+For MSE in simple regression, $\partial J / \partial w_1 = -\frac2n \sum (y_i - \hat y_i) x_i$ and $\partial J / \partial w_0 = -\frac2n \sum (y_i - \hat y_i)$. On the data above, starting from $w_0 = w_1 = 0$ with η = 0.01: the gradients are −8.0 and −26.4, so one step gives $w_0 = 0.08$, $w_1 = 0.264$, already moving toward (2.2, 0.6).
+
+| Variant | Gradient computed on | Trade-off |
+|---|---|---|
+| **Batch** | All n examples | Smooth, slow per step |
+| **Stochastic (SGD)** | One example | Noisy but fast; can escape shallow minima |
+| **Mini-batch** | 32–512 examples | The standard; vectorizes well on GPUs |
+
+- η too large: overshoots and diverges; too small: crawls. Use schedules or adaptive optimizers (**momentum**, **RMSProp**, **Adam**).
+- **Scale features** (standardize to mean 0, variance 1): otherwise the loss surface is a long narrow valley and gradient descent zig-zags.
+- MSE for linear regression is **convex**: gradient descent finds the global minimum.
+
+Nonlinear relationships can still be fitted linearly by adding features: **polynomial regression** uses $x, x^2, x^3$; interactions use $x_1 x_2$. The model stays linear in the weights.
+
+### Regularization
+
+Add a penalty on weight size to the loss to reduce variance:
+
+| Method | Penalty | Effect |
+|---|---|---|
+| **Ridge** (L2) | $\lambda \sum w_j^2$ | Shrinks all weights smoothly; handles collinearity |
+| **Lasso** (L1) | $\lambda \sum |w_j|$ | Drives some weights exactly to 0: **feature selection** |
+| **Elastic net** | Both | Selection plus stability with correlated features |
+
+Larger λ means a simpler model (more bias, less variance); choose λ by cross-validation. Don't penalize the intercept, and standardize features first.
+
+### Logistic regression
+
+For classification, pass the linear score through the **sigmoid**:
+
+$$P(y = 1 \mid \mathbf x) = \sigma(z) = \frac{1}{1 + e^{-z}}, \qquad z = \mathbf w^\top \mathbf x$$
+
+The **log-odds** are linear: $\ln \frac{p}{1 - p} = z$, so each weight is the change in log-odds per unit of its feature ($e^{w_j}$ is the odds ratio). The decision boundary $z = 0$ (p = 0.5) is a hyperplane.
+
+Train by minimizing **cross-entropy (log loss)**, the negative log-likelihood:
+
+$$J = -\frac1n \sum_i \left[ y_i \ln p_i + (1 - y_i)\ln(1 - p_i) \right]$$
+
+It's convex, and its gradient has the same form as linear regression's: $\nabla J = \frac1n \sum_i (p_i - y_i)\,\mathbf x_i$. (Squared error with a sigmoid would be non-convex.)
+
+**Example**: with $w_0 = -3$ and a single feature weight 0.5, an input x = 8 gives z = −3 + 4 = 1 and **p = σ(1) = 0.731**. If the true label is 1 the loss is −ln 0.731 = 0.313; if it's 0 the loss is −ln 0.269 = 1.313: confident wrong answers are punished hard.
+
+**Multi-class**: **softmax regression** gives $P(y = k) = e^{z_k} / \sum_j e^{z_j}$ with cross-entropy loss; or train one-vs-rest binary classifiers.
+
+<Callout type="interview" title="Why not use linear regression for classification?">
+Its outputs aren't probabilities (they go below 0 and above 1), and squared error lets far-away, correctly classified points pull the boundary around. Logistic regression squashes scores into probabilities and uses log loss, which is convex and focuses on points near the boundary.
+</Callout>

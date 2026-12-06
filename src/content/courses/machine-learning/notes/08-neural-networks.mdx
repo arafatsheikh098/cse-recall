@@ -1,0 +1,98 @@
+---
+title: Neural networks and backpropagation
+order: 8
+---
+
+### Biological motivation
+
+The brain has about $10^{11}$ neurons, each connected to thousands of others; a neuron fires when its weighted input exceeds a threshold. Switching is slow (milliseconds) yet we recognize a face in a fraction of a second, which suggests massive **parallel, distributed** computation. Artificial neural networks borrow this idea loosely: many simple units, weighted connections, learning by adjusting weights.
+
+### Linear threshold units and the perceptron
+
+A **perceptron** outputs 1 if the weighted sum exceeds 0:
+
+$$o(\mathbf x) = \begin{cases} 1 & \text{if } w_0 + w_1 x_1 + \dots + w_n x_n > 0 \\ 0 & \text{otherwise} \end{cases}$$
+
+(w₀ is a bias, equivalent to a threshold of −w₀.) It draws a single hyperplane, so it represents exactly the **linearly separable** functions: AND, OR, NAND, NOR, but **not XOR**.
+
+**Perceptron training rule**: for each example, $w_i \leftarrow w_i + \eta\,(t - o)\,x_i$ (with $x_0 = 1$). Weights change only on mistakes.
+
+**Learning AND** (η = 0.5, weights start at 0, examples in order 00, 01, 10, 11):
+
+| Epoch | Example | Target | Output | Weights after (w₀, w₁, w₂) |
+|---|---|---|---|---|
+| 1 | 11 | 1 | 0 (sum 0) | (0.5, 0.5, 0.5) |
+| 2 | 00 | 0 | 1 | (0, 0.5, 0.5) |
+| 2 | 01 | 0 | 1 | (−0.5, 0.5, 0) |
+| 2 | 11 | 1 | 0 | (0, 1, 0.5) |
+| … | | | | |
+| 6 | all | correct | | **(−1, 1, 0.5)** |
+
+It converges after 6 epochs: −1 + x₁ + 0.5x₂ is positive only when both inputs are 1. The **perceptron convergence theorem** guarantees convergence in finitely many steps **if the data are linearly separable**; otherwise it oscillates forever. Minsky and Papert's 1969 analysis of this limitation (XOR, connectedness) contributed to the first neural network winter.
+
+### Gradient descent and the delta rule
+
+For non-separable data, train an **unthresholded** linear unit $o = \mathbf w^\top \mathbf x$ to minimize squared error $E = \frac12 \sum_d (t_d - o_d)^2$. The gradient gives the **delta rule** (LMS, Widrow–Hoff):
+
+$$\Delta w_i = \eta \sum_d (t_d - o_d)\,x_{id}$$
+
+It converges to the minimum-error weights even when no perfect separator exists (given a small enough η). Stochastic (incremental) gradient descent updates after each example.
+
+### Multilayer networks
+
+Stacking units with **nonlinear**, differentiable activations gives networks that can represent nonlinear functions: XOR needs just one hidden layer of two units. With enough hidden units, one hidden layer can approximate any continuous function (**universal approximation**), but deeper networks often need far fewer units.
+
+| Activation | Formula | Notes |
+|---|---|---|
+| Sigmoid | $1 / (1 + e^{-z})$, derivative $\sigma(1 - \sigma)$ | Outputs in (0, 1); saturates, causing **vanishing gradients** |
+| tanh | $(e^z - e^{-z})/(e^z + e^{-z})$ | Zero-centred; also saturates |
+| **ReLU** | $\max(0, z)$ | Default in hidden layers; cheap, no saturation for z above 0 |
+| Softmax | $e^{z_k} / \sum_j e^{z_j}$ | Output layer for multi-class |
+
+### Backpropagation
+
+Backprop computes the gradient of the error with respect to every weight using the **chain rule**, propagating error terms backward from the output.
+
+For sigmoid units and squared error $E = \frac12 \sum_k (t_k - o_k)^2$:
+1. **Forward pass**: compute every unit's output.
+2. **Output units**: $\delta_k = o_k (1 - o_k)(t_k - o_k)$.
+3. **Hidden units**: $\delta_h = o_h (1 - o_h) \sum_k w_{kh}\,\delta_k$.
+4. **Update every weight**: $w_{ji} \leftarrow w_{ji} + \eta\,\delta_j\,x_{ji}$, where $x_{ji}$ is the input from unit i to unit j.
+
+**Worked step**: inputs x₁ = 1, x₂ = 0; target t = 1; η = 0.5; no biases. Hidden weights: x₁ → h₁ 0.5, x₂ → h₁ 0.4, x₁ → h₂ −0.3, x₂ → h₂ 0.8. Output weights: h₁ → o 0.6, h₂ → o 0.9.
+
+| Quantity | Value |
+|---|---|
+| h₁ = σ(0.5) | 0.6225 |
+| h₂ = σ(−0.3) | 0.4256 |
+| o = σ(0.6 × 0.6225 + 0.9 × 0.4256) = σ(0.7565) | 0.6806 |
+| Error ½(1 − o)² | 0.0510 |
+| δ_o = o(1 − o)(t − o) | 0.0694 |
+| δ_h1 = h₁(1 − h₁) × 0.6 × δ_o | 0.00979 |
+| δ_h2 = h₂(1 − h₂) × 0.9 × δ_o | 0.01528 |
+| New h₁ → o weight: 0.6 + 0.5 × 0.0694 × 0.6225 | 0.6216 |
+| New h₂ → o weight: 0.9 + 0.5 × 0.0694 × 0.4256 | 0.9148 |
+| New x₁ → h₁ weight: 0.5 + 0.5 × 0.00979 × 1 | 0.5049 |
+| New x₁ → h₂ weight: −0.3 + 0.5 × 0.01528 × 1 | −0.2924 |
+
+Weights from x₂ don't change (x₂ = 0). After the update the output rises to 0.6854 and the error falls to 0.0495.
+
+Backpropagation finds a **local** minimum; with many weights, poor local minima are rarely the problem in practice (saddle points and plateaus are). Momentum, good initialization (Xavier/He), batch normalization and adaptive optimizers (Adam) make training reliable.
+
+### Hidden representations
+
+Hidden layers learn their own **intermediate, distributed representations**. Mitchell's 8-3-8 network learns to reproduce 8 one-hot inputs through 3 hidden units; the hidden activations converge to something close to a 3-bit binary code, invented by the network. This automatic feature learning is why deep networks replaced hand-crafted features in vision and speech.
+
+### Overfitting and network structure
+
+- **Early stopping**: monitor validation error and stop when it starts rising.
+- **Weight decay** (L2 penalty), **dropout** (randomly zero units during training), data augmentation, smaller networks.
+- **Learning the structure**: start large and **prune** small or useless weights (optimal brain damage), or start small and add units (cascade correlation); today, architecture search and standard designs.
+
+### Recurrent networks
+
+**Recurrent networks** feed hidden state back as input at the next time step, so they can process sequences (an Elman network copies the hidden layer into context units). Training unrolls the network through time (**backpropagation through time**). Plain RNNs suffer from vanishing or exploding gradients over long sequences; **LSTM** and **GRU** cells add gates that keep information for long spans. For most sequence tasks, **transformers** (attention instead of recurrence) have since taken over; **convolutional networks** (shared local filters) dominate images (see the Computer Vision course).
+
+<Callout type="interview" title="Explain backpropagation simply">
+Run the input forward to get a prediction and the loss. Then, going backward layer by layer, use the chain rule to compute how much each weight contributed to the loss: a layer's error signal is the next layer's error signal sent back through the weights, multiplied by the local slope of the activation. Every weight then moves a small step against its gradient. It's just efficient bookkeeping for the chain rule, costing about as much as one forward pass.
+</Callout>
