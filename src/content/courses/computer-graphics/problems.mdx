@@ -1,0 +1,175 @@
+---
+---
+
+Every trace and number here was computed by script: DDA, Bresenham and midpoint-circle steps, transformed coordinates, viewport mappings, outcodes and clipping parameters, projections, curve points, fractal dimensions, normals, lighting, intersections, refraction and texture values.
+
+## 1. Frame buffer memory
+
+(a) How much memory does a 1024 × 768 display need with 8 bits per pixel and a colour lookup table of 24-bit entries? How many colours can appear at once? (b) How much with 24-bit true colour?
+
+<Solution>
+(a) Frame buffer: 1024 × 768 × 1 byte = **768 KB**; lookup table: 256 entries × 3 bytes = 768 bytes. **256** colours at once, chosen from $2^{24}$ ≈ 16.7 million.
+
+(b) 1024 × 768 × 3 bytes = **2.25 MB**, with any of 16.7 million colours per pixel.
+</Solution>
+
+## 2. DDA line
+
+Scan-convert the line from (1, 1) to (6, 4) with DDA.
+
+<Solution>
+Δx = 5, Δy = 3, steps = 5; x increases by 1 and y by 0.6 per step: y = 1, 1.6, 2.2, 2.8, 3.4, 4.
+
+Pixels (rounding y): **(1, 1), (2, 2), (3, 2), (4, 3), (5, 3), (6, 4)**.
+</Solution>
+
+## 3. Bresenham's line algorithm
+
+Trace Bresenham's algorithm from (0, 0) to (8, 5).
+
+<Solution>
+Δx = 8, Δy = 5: $p_0$ = 2Δy − Δx = **2**; increments 2Δy = 10 and 2Δy − 2Δx = −6.
+
+| k | $p_k$ | Next pixel |
+|---|---|---|
+| 0 | 2 | (1, 1) |
+| 1 | −4 | (2, 1) |
+| 2 | 6 | (3, 2) |
+| 3 | 0 | (4, 3) |
+| 4 | −6 | (5, 3) |
+| 5 | 4 | (6, 4) |
+| 6 | −2 | (7, 4) |
+| 7 | 8 | (8, 5) |
+
+When $p_k$ = 0 the line passes exactly midway; the rule "p ≥ 0 → step up" picks (4, 3).
+</Solution>
+
+## 4. Midpoint circle
+
+Generate the first-octant pixels of a circle of radius 8 centred at the origin.
+
+<Solution>
+Start at (0, 8), $p_0$ = 1 − 8 = −7.
+
+| $p_k$ | Next pixel |
+|---|---|
+| −7 | (1, 8) |
+| −4 | (2, 8) |
+| 1 | (3, 7) |
+| −6 | (4, 7) |
+| 3 | (5, 6) |
+| 2 | (6, 5) |
+
+Stop once x ≥ y. Reflect each point into the other seven octants: (x, y), (y, x), (−x, y), (−y, x), (x, −y), (y, −x), (−x, −y), (−y, −x), and add the centre offset for circles not at the origin.
+</Solution>
+
+## 5. Composite 2-D transformations
+
+Triangle A(0, 0), B(2, 0), C(0, 1). (a) Rotate it 90° counter-clockwise about (1, 1). (b) Reflect it about the line y = x. (c) Scale it by 2 about the origin and then translate by (3, 1); give the single matrix.
+
+<Solution>
+(a) $M = T(1, 1)R(90°)T(-1, -1)$ maps A → **(2, 0)**, B → **(2, 2)**, C → **(1, 0)**.
+
+(b) Reflection about y = x swaps coordinates (matrix rows (0, 1, 0), (1, 0, 0), (0, 0, 1)): A → (0, 0), B → **(0, 2)**, C → **(1, 0)**.
+
+(c) $T(3, 1)S(2, 2)$ = rows (2, 0, 3), (0, 2, 1), (0, 0, 1). A → **(3, 1)**, B → **(7, 1)**, C → **(3, 3)**. (Translating first and then scaling would also scale the translation.)
+</Solution>
+
+## 6. Window-to-viewport mapping
+
+Map the world point (20, 25) from window (10, 10)–(50, 40) to viewport (100, 100)–(500, 400).
+
+<Solution>
+Scale factors: $s_x$ = 400/40 = 10, $s_y$ = 300/30 = 10 (equal, so no distortion).
+
+$x_v$ = 100 + (20 − 10) × 10 = **200**; $y_v$ = 100 + (25 − 10) × 10 = **250**.
+</Solution>
+
+## 7. Cohen-Sutherland and Liang-Barsky clipping
+
+Window 0 ≤ x, y ≤ 10. Classify these lines with outcodes (TBRL): (2, 3)–(8, 7); (−4, 2)–(−1, 9); (−2, 5)–(12, 8); (11, 11)–(14, −2). Then clip (−2, 5)–(12, 8) with Liang-Barsky.
+
+<Solution>
+| Line | Outcodes | AND | Decision |
+|---|---|---|---|
+| (2, 3)–(8, 7) | 0000, 0000 | — | **trivially accept** |
+| (−4, 2)–(−1, 9) | 0001, 0001 | 0001 | **trivially reject** (both left) |
+| (−2, 5)–(12, 8) | 0001, 0010 | 0000 | clip (crosses the window) |
+| (11, 11)–(14, −2) | 1010, 0110 | 0010 | **trivially reject** (both right) |
+
+Liang-Barsky for (−2, 5)–(12, 8): Δx = 14, Δy = 3. The left edge gives $u_1$ = 2/14 = 0.143 (entering), the right edge $u_2$ = 12/14 = 0.857 (leaving); the y bounds don't constrain it. Clipped segment: **(0, 5.43) to (10, 7.57)**.
+</Solution>
+
+## 8. Perspective projection
+
+With the centre of projection at the origin and the projection plane at z = 1, project (1, 1, 2), (1, 1, 4) and (2, −1, 5). Then give the homogeneous form for d = 2 and the point (4, 6, 8).
+
+<Solution>
+$x_p = x/z$, $y_p = y/z$: (1, 1, 2) → **(0.5, 0.5)**; (1, 1, 4) → **(0.25, 0.25)**, half the size at twice the distance; (2, −1, 5) → **(0.4, −0.2)**.
+
+With d = 2: $M_{per}$ (4, 6, 8, 1) = (4, 6, 8, 4); dividing by w = 4 gives **(1, 1.5, 2)**, on the plane z = 2.
+</Solution>
+
+## 9. Bezier curves
+
+(a) For the quadratic Bezier curve with control points (0, 0), (2, 4), (4, 0), find P(0.25) and P(0.5). (b) For the cubic with (0, 0), (1, 2), (3, 2), (4, 0), find P(0.5) by de Casteljau's algorithm.
+
+<Solution>
+(a) $P(t) = (1-t)^2P_0 + 2t(1-t)P_1 + t^2P_2$. P(0.25) = 0.375(2, 4) + 0.0625(4, 0) = **(1, 1.5)**. P(0.5) = 0.5(2, 4) + 0.25(4, 0) = **(2, 2)**: the curve's peak only reaches y = 2 although the control point is at y = 4.
+
+(b) First level (midpoints): (0.5, 1), (2, 2), (3.5, 1). Second: (1.25, 1.5), (2.75, 1.5). Third: **(2, 1.5)**.
+</Solution>
+
+## 10. Fractal dimension
+
+Find the similarity dimension of the Cantor set (keep 2 of 3 thirds at each step), the Koch curve and the Vicsek fractal (keep 5 of 9 sub-squares in a cross pattern).
+
+<Solution>
+D = log N / log(1/s):
+- Cantor set: log 2 / log 3 = **0.631** (more than a point, less than a line).
+- Koch curve: log 4 / log 3 = **1.262**.
+- Vicsek: log 5 / log 3 = **1.465**.
+</Solution>
+
+## 11. Back-face culling and the z-buffer
+
+(a) The viewer looks from +z toward the origin. Which of the triangles (0, 0, 0), (0, 1, 0), (1, 0, 0) and (0, 0, 1), (1, 0, 1), (0, 1, 1) (vertices in the given order) are back faces? (b) Three surfaces cover one pixel with depths 0.7 (red), 0.3 (green) and 0.5 (blue), drawn in that order, with a z-buffer initialized to 1.0 (smaller = nearer). What happens?
+
+<Solution>
+(a) First: normal (0, 1, 0) × (1, 0, 0) = (0, 0, −1); N · V = −1 → **back face**, culled. Second: normal (0, 0, 1); N · V = 1 → **front face**. Vertex order (winding) defines which side is outside.
+
+(b) Red: 0.7 below 1.0 → write red, depth 0.7. Green: 0.3 below 0.7 → write green, depth 0.3. Blue: 0.5 is not below 0.3 → rejected. Final colour **green**, depth 0.3, regardless of drawing order.
+</Solution>
+
+## 12. Phong lighting
+
+N = (0, 0, 1), unit light direction L = (0, 0.6, 0.8), viewer V = (0, 0, 1); $k_a$ = 0.2, $I_a$ = 1, $k_d$ = 0.5, $k_s$ = 0.4, $I_l$ = 1, n = 5. Compute the intensity.
+
+<Solution>
+N · L = **0.8**. R = 2(0.8)N − L = (0, −0.6, 0.8), so R · V = **0.8**.
+- Ambient: 0.2 × 1 = 0.2
+- Diffuse: 0.5 × 0.8 = 0.4
+- Specular: 0.4 × 0.8⁵ = 0.131
+
+**I ≈ 0.731**. With n = 50 the specular term would almost vanish (0.8⁵⁰ ≈ 0.00001): a shinier surface gives a tighter highlight.
+</Solution>
+
+## 13. Ray-sphere intersection and refraction
+
+(a) A ray starts at the origin in direction (1, 0, 0). Where does it hit the sphere with centre (5, 1, 0) and radius 2? (b) Light enters water (n = 1.33) from air at 30°. What is the refraction angle, and the critical angle from water to air?
+
+<Solution>
+(a) Substituting $\mathbf o + t\mathbf d$: $t^2 + bt + c = 0$ with b = 2 d · (o − C) = −10 and c = ‖o − C‖² − r² = 26 − 4 = 22. Discriminant 100 − 88 = 12, so t = (10 ∓ √12)/2 = **3.27** (entry) and 6.73 (exit). The hit point is (3.27, 0, 0).
+
+(b) sin θ₂ = sin 30° / 1.33 → θ₂ = **22.1°**. Critical angle = sin⁻¹(1/1.33) = **48.8°**: beyond it, light inside water is totally internally reflected.
+</Solution>
+
+## 14. Texture filtering and mipmaps
+
+(a) Texels 0, 100 (top row) and 50, 200 (bottom row). Bilinearly sample at u = 0.5, v = 0.25. (b) How many mipmap levels does a 1024 × 1024 texture have, and how much extra memory do they need?
+
+<Solution>
+(a) Top: 0.5 × 0 + 0.5 × 100 = 50. Bottom: 0.5 × 50 + 0.5 × 200 = 125. Result: 0.75 × 50 + 0.25 × 125 = **68.75**.
+
+(b) 1024, 512, …, 1: **11 levels**. Total memory ≈ **4/3** of the base texture (1 + 1/4 + 1/16 + …), so only about 33 % extra.
+</Solution>
