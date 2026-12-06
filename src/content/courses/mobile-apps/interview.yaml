@@ -1,0 +1,105 @@
+questions:
+  - q: Walk me through the activity lifecycle. What happens when the user rotates the phone?
+    a: |-
+      The system drives an activity through **onCreate** (one-time setup, receives the saved-state Bundle), **onStart** (visible), **onResume** (foreground, interactive), then on the way out **onPause** (losing focus, keep it short), **onStop** (no longer visible: release UI resources, save data) and **onDestroy** (finishing or being recreated). From Stopped it can come back via **onRestart**.
+
+      Rotation is a **configuration change**: by default the activity is destroyed and recreated so it can load resources for the new configuration. On Android 9+ the order is onPause → onStop → onSaveInstanceState → onDestroy, then a new instance runs onCreate(bundle) → onStart → onRestoreInstanceState → onResume. Anything in plain fields or `remember` is lost. Screen data goes in a **ViewModel** (retained across the change), small UI state in `rememberSaveable` or `SavedStateHandle` (also survives process death), and real data in Room or DataStore.
+
+      I'd add that the process can be killed while the app is in the background with no further callbacks, so I don't rely on onDestroy, and I test that case with `adb shell am kill`.
+    followUp: |-
+      What changed about onSaveInstanceState in Android 9? (It now runs after onStop; before API 28 it ran before onStop. It also isn't called when the user finishes the activity with Back.)
+    tags: [lifecycle]
+
+  - q: What is a ViewModel, how does it survive rotation, and what must never go in it?
+    a: |-
+      A ViewModel holds and prepares a screen's UI state and handles its events. It is stored in the `ViewModelStore` of its owner (an activity, fragment or navigation destination). When the activity is recreated for a configuration change, the framework hands the same ViewModelStore to the new instance, so `by viewModels()` returns the existing ViewModel. When the owner is finished for good, `onCleared` runs and `viewModelScope` is cancelled.
+
+      It must not hold references to an Activity, Fragment, View or composable-scoped object: it outlives them across rotation, so it would leak the old activity and its whole view tree (a classic memory leak). It exposes state through `StateFlow` instead and lets the UI observe. It doesn't survive **process death**, so small identifiers go in a `SavedStateHandle` and data is reloaded from the repository.
+    followUp: |-
+      How would you find such a leak? (LeakCanary in debug builds reports retained activities with the reference chain; the Android Studio memory profiler shows leaked instances in a heap dump.)
+    tags: [architecture, lifecycle]
+
+  - q: How would you load data from a REST API and show it on screen without freezing the UI?
+    a: |-
+      The main thread handles input and drawing, so blocking it causes jank and, after 5 seconds without handling input, an ANR; network calls there throw `NetworkOnMainThreadException`.
+
+      I'd define a Retrofit interface with `suspend` functions and a kotlinx.serialization converter, wrap it in a **repository** that maps DTOs to domain models (and caches to Room if needed), and call it from the **ViewModel** with `viewModelScope.launch`. Retrofit suspend functions are main-safe: the I/O happens on OkHttp's threads and the coroutine resumes on Main. The ViewModel exposes a `StateFlow` of a sealed UI state (Loading, Success, Error), catching `IOException` and `HttpException` specifically. The UI collects it with `collectAsStateWithLifecycle()` (or `repeatOnLifecycle` with Views).
+
+      This survives rotation without refetching (the ViewModel is retained), is cancelled automatically when the screen closes (structured concurrency), and is testable on the JVM with a fake API.
+    followUp: |-
+      How would you run two independent requests in parallel and combine them? (`coroutineScope` with two `async` calls and `awaitAll`; if one fails, the other is cancelled.)
+    tags: [coroutines, networking]
+
+  - q: How does Jetpack Compose decide what to redraw?
+    a: |-
+      Composables describe UI from state. When a composable reads a `State` object (from `mutableStateOf`, a collected `StateFlow`, etc.), Compose records the read. When that state changes, Compose schedules **recomposition** of just the scopes that read it, re-running those functions and diffing the result against the existing UI tree. Composables whose parameters are unchanged and stable are **skipped** (with strong skipping, the default since Kotlin 2.0.20, unchanged parameters are compared even for unstable types).
+
+      After composition come the **layout** and **draw** phases; reading state only in a later phase (for example a lambda-based `Modifier.offset`) avoids recomposition altogether. Because functions may run often, in any order, or be skipped, they must be side-effect free; effects go in `LaunchedEffect`, `DisposableEffect` and friends. I keep state hoisted (value down, events up), pass immutable data, use keys in lazy lists and `derivedStateOf` for values that change less often than their inputs.
+    followUp: |-
+      What's the difference between remember and rememberSaveable? (`remember` keeps a value across recompositions only; `rememberSaveable` also stores it in the saved-instance Bundle, so it survives recreation and process death.)
+    tags: [compose]
+
+  - q: How does RecyclerView stay fast with thousands of items, and how should you update it?
+    a: |-
+      It creates only enough row views to fill the screen plus a few spares and **recycles** rows that scroll off for rows that scroll on. The **Adapter** creates ViewHolders and binds data to a position, the **ViewHolder** caches the row's child views, and the **LayoutManager** positions rows and decides what to recycle.
+
+      For updates I avoid `notifyDataSetChanged`, which rebinds everything and kills animations. A **ListAdapter** with a `DiffUtil.ItemCallback` (`areItemsTheSame` compares IDs, `areContentsTheSame` compares data) computes the minimal inserts, removes, moves and changes on a background thread; I always submit a new list instance. Binding must be cheap: images loaded asynchronously and downsampled by Coil or Glide, strings formatted in the ViewModel. In Compose the equivalent is `LazyColumn` with stable `key`s; Paging 3 handles endless lists in both.
+    followUp: |-
+      Why must submitList receive a new list? (If you mutate the current list and submit the same reference, ListAdapter sees no change and skips the diff.)
+    tags: [lists]
+
+  - q: Describe the architecture you would use for a new app.
+    a: |-
+      Google's recommended layered architecture with MVVM:
+      - **UI layer**: Compose screens that render a single immutable `UiState` and send events, and a ViewModel per screen that exposes `StateFlow` and handles events.
+      - **Domain layer** (optional): use cases for logic shared between ViewModels.
+      - **Data layer**: repositories that are the **single source of truth** for each kind of data, backed by data sources (Room DAO, Retrofit API, DataStore).
+
+      Data flows one way: Room → repository → ViewModel → UI; events go back up. I'd make it **offline-first**: the UI observes Room through the repository and a refresh writes network results into Room, so it works without a connection and after process death. Dependencies are injected with **Hilt** (constructor injection, singletons for the database and HTTP client), which also lets tests swap in fakes. Unit tests cover ViewModels and repositories with `runTest` and fake data sources; instrumented tests cover DAOs and key UI flows.
+    followUp: |-
+      How do you handle one-off events like navigation or a snackbar? (Prefer modelling them as state the UI consumes and then reports handled, for example an `errorMessage` cleared with `onErrorShown()`, rather than fire-and-forget channels that can be lost during rotation.)
+    tags: [architecture]
+
+  - q: SharedPreferences, DataStore, Room or files? How do you choose?
+    a: |-
+      - **DataStore** (Preferences or Proto) for small key-value settings: asynchronous Flow reads, suspend transactional writes, errors reported. It replaces **SharedPreferences**, whose first read is synchronous and whose `apply()` gives no error signal.
+      - **Room** for structured data you query: many records, sorting, filtering, relations, observable queries, migrations. If I'd want a WHERE clause, it goes in Room.
+      - **Files**: `filesDir` for private blobs, `cacheDir` for re-creatable data the system may clear, **MediaStore** for media other apps should see, the Storage Access Framework for documents the user picks.
+      - **Saved instance state** only for tiny transient UI state.
+
+      Sensitive values such as tokens are encrypted with an Android Keystore key and excluded from backups.
+    followUp: |-
+      What happens when you change a Room entity in an update? (You must bump the database version and provide a Migration or AutoMigration; otherwise the app crashes on open, and destructive fallback would wipe user data.)
+    tags: [persistence]
+
+  - q: How do you run work in the background on modern Android?
+    a: |-
+      It depends on the guarantee needed:
+      - Work for the current screen: a coroutine in `viewModelScope`, cancelled when the screen goes away.
+      - Deferrable work that must eventually run, even after the app is closed or the device reboots: **WorkManager**, with constraints (unmetered network, charging), retries with backoff, chaining, and periodic work (minimum 15 minutes). Expedited work for short urgent jobs.
+      - Ongoing work the user is aware of (playback, navigation, a call): a **foreground service** with a notification and, targeting API 34+, a declared `foregroundServiceType`.
+      - Exact-time events: `AlarmManager` exact alarms (special permission).
+      - Server-driven updates: FCM push, then WorkManager if processing is needed.
+
+      Android restricts the rest: no background `startService` since Android 8, no foreground-service start from the background since Android 12, Doze and App Standby buckets defer jobs and alarms. A Service also runs on the main thread, so it isn't a background thread by itself.
+    followUp: |-
+      Why not just start a Thread from the Activity? (It isn't tied to any lifecycle, so it leaks the activity and keeps running after the screen closes, and it dies with the process, so the work isn't guaranteed.)
+    tags: [background]
+
+  - q: Explain the runtime permission flow and good permission practice.
+    a: |-
+      Since Android 6.0, dangerous permissions (camera, location, microphone, contacts, notifications on Android 13+) must be declared in the manifest **and** granted at runtime. The flow: when the user starts the feature, `checkSelfPermission`; if not granted and `shouldShowRequestPermissionRationale` is true, explain why in the UI; request with the Activity Result API (`RequestPermission` contract); handle both outcomes, degrading gracefully on denial. On Android 11+, two denials mean the dialog won't appear again, so I offer a link to the app's settings page.
+
+      Good practice: request in context, never all at app start; ask for the least (approximate location if enough; foreground before background location); check every time because grants can be revoked or one-time; and prefer APIs that need no permission (photo picker, camera intent, Storage Access Framework).
+    followUp: |-
+      What happens to your app when the user revokes a permission in Settings? (The system kills the app's process; on return the activity is recreated from saved state and the code must check the permission again.)
+    tags: [permissions]
+
+  - q: Native Android, Flutter or React Native? How would you decide?
+    a: |-
+      **Flutter** (Dart) draws every pixel with its own engine, so the UI is identical across platforms and performance is good; platform features come through plugins. **React Native** (JavaScript or TypeScript) renders real native views and suits teams with web/React skills. **Kotlin Multiplatform** shares business logic (networking, persistence, domain) in Kotlin while keeping native UI, or shares UI with Compose Multiplatform.
+
+      I'd choose cross-platform when one team must ship to Android and iOS quickly with mostly standard UI and limited platform integration. I'd choose native when the app depends on deep platform features (camera pipelines, background work, widgets, wearables, accessibility details), needs the newest APIs immediately, or must be as small and fast as possible. Many teams compromise with KMP: shared core, native UI. Whatever the choice, the concepts carry over: lifecycle, reactive state, unidirectional data flow, background limits and permissions are the same platform underneath.
+    followUp: |-
+      What extra cost does a cross-platform app still have on Android? (Native code for platform channels or modules, a larger APK because the engine or JS runtime ships with the app, and keeping up with each platform's policy changes such as target API levels and permissions.)
+    tags: [cross-platform]
