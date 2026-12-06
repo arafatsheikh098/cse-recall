@@ -1,0 +1,61 @@
+---
+title: Learning systems and the ML workflow
+order: 1
+---
+
+### What is learning?
+
+Mitchell's definition: a program **learns** from experience **E** with respect to a task **T** and performance measure **P** if its performance at T, measured by P, improves with E.
+
+| Task T | Performance P | Experience E |
+|---|---|---|
+| Playing checkers | % games won | Games played against itself |
+| Recognizing handwritten digits | % correctly classified | A database of labelled digit images |
+| Filtering spam | Precision and recall on new mail | Mail marked as spam / not spam |
+| Driving on highways | Average distance before an error | Recorded human driving |
+
+Use learning when the rules are too hard to write (recognizing faces), when they change (spam), or when each user needs their own (recommendations).
+
+### Types of learning
+
+| Type | Data | Goal | Examples |
+|---|---|---|---|
+| **Supervised** | Inputs with correct outputs (labels) | Learn a function x → y | Classification (spam), regression (house price) |
+| **Unsupervised** | Inputs only | Find structure | Clustering customers, PCA, anomaly detection |
+| **Semi-supervised** | Few labels, many unlabelled | Use both | EM with labelled and unlabelled text |
+| **Reinforcement** | Rewards from acting in an environment | Learn a policy that maximizes reward | Games, robot control |
+| **Self-supervised** | Labels made from the data itself | Learn representations | Predict the next word (language models) |
+
+**Classification** predicts a discrete label; **regression** predicts a number.
+
+### Designing a learning system
+
+Mitchell's checkers example makes the design choices explicit:
+
+1. **Training experience**: direct (board states labelled with correct moves) or indirect (only final game outcomes, which raises **credit assignment**: which moves caused the win?). Does the learner control it (self-play)? Does its distribution match the test distribution?
+2. **Target function**: what exactly to learn, e.g. V(board) → score, rather than ChooseMove directly.
+3. **Representation of the target function**: e.g. a linear combination of board features: $\hat V(b) = w_0 + w_1 x_1 + \dots + w_6 x_6$ (pieces, kings, threatened pieces …). A richer representation can express more but needs more data.
+4. **Function approximation algorithm**: estimate training values (for intermediate boards, use $\hat V$ of the successor) and adjust weights to reduce error, e.g. the **LMS rule** $w_i \leftarrow w_i + \eta\,(V_{train}(b) - \hat V(b))\,x_i$.
+
+The four modules: **performance system** (plays games), **critic** (produces training examples), **generalizer** (learns the function) and **experiment generator** (picks new problems).
+
+### Key concepts
+
+- **Hypothesis space H**: the set of functions the learner can choose from (all linear functions, all trees of depth 5). Learning is a **search** through H for a hypothesis that fits the data.
+- **Inductive bias**: the assumptions that let a learner generalize beyond the training data (prefer simpler trees, assume linearity). Without bias, a learner can only memorize.
+- **Generalization**: performance on unseen data, the real goal.
+- **Overfitting**: fitting noise in the training data, so training error is low but test error high. **Underfitting**: the model is too simple to capture the pattern.
+- **Features**: the input representation. Good features often matter more than the choice of algorithm.
+
+### The practical workflow
+
+1. Define the problem, the metric and a simple **baseline** (majority class, linear model).
+2. Collect and clean data; split into **training**, **validation** and **test** sets (or use cross-validation).
+3. Engineer features: scaling, encoding categories (one-hot), handling missing values.
+4. Train candidate models; tune hyperparameters on validation data.
+5. Evaluate once on the test set; analyse errors.
+6. Deploy and **monitor** for data drift.
+
+<Callout type="interview" title="What's the difference between a parameter and a hyperparameter?">
+Parameters are learned from data during training (weights of a network, coefficients of a regression, split thresholds of a tree). Hyperparameters are set before training and control how learning happens (learning rate, number of trees, k in k-NN, regularization strength, tree depth); they are chosen with validation data or cross-validation.
+</Callout>

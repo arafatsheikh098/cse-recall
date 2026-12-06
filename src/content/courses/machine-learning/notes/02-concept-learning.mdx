@@ -1,0 +1,85 @@
+---
+title: Concept learning, version spaces and inductive bias
+order: 2
+---
+
+**Concept learning** infers a Boolean-valued function from training examples: given examples labelled positive or negative, find a hypothesis that says when the concept holds.
+
+### The EnjoySport task (Mitchell)
+
+Each day is described by six attributes; the target is whether Aldo enjoys his sport.
+
+| Sky | AirTemp | Humidity | Wind | Water | Forecast | EnjoySport |
+|---|---|---|---|---|---|---|
+| Sunny | Warm | Normal | Strong | Warm | Same | Yes |
+| Sunny | Warm | High | Strong | Warm | Same | Yes |
+| Rainy | Cold | High | Strong | Warm | Change | No |
+| Sunny | Warm | High | Strong | Cool | Change | Yes |
+
+**Hypothesis representation**: a conjunction of constraints, one per attribute: a specific value, **?** (any value is fine) or **∅** (no value is acceptable). ⟨Sunny, ?, ?, Strong, ?, ?⟩ means "sunny and strong wind". The most general hypothesis is ⟨?, ?, ?, ?, ?, ?⟩; the most specific is ⟨∅, ∅, ∅, ∅, ∅, ∅⟩.
+
+### Concept learning as search
+
+Sky has 3 values and the others 2, so there are 3 × 2⁵ = 96 distinct instances and $2^{96}$ possible target concepts. The conjunctive hypothesis space contains only 5 × 4⁵ = 5,120 syntactically distinct hypotheses, or 1 + 4 × 3⁵ = **973** semantically distinct ones (all hypotheses with an ∅ mean "always no").
+
+**General-to-specific ordering**: $h_j \ge_g h_k$ (h_j is more general than or equal to h_k) if every instance that h_k classifies positive, h_j also classifies positive. ⟨Sunny, ?, ?, ?, ?, ?⟩ is more general than ⟨Sunny, ?, ?, Strong, ?, ?⟩. This partial order structures the search.
+
+### Find-S: the maximally specific hypothesis
+
+Start with the most specific hypothesis; for each **positive** example, generalize just enough to cover it; **ignore negative examples**.
+
+| After example | h |
+|---|---|
+| (start) | ⟨∅, ∅, ∅, ∅, ∅, ∅⟩ |
+| 1 (+) | ⟨Sunny, Warm, Normal, Strong, Warm, Same⟩ |
+| 2 (+) | ⟨Sunny, Warm, ?, Strong, Warm, Same⟩ |
+| 3 (−) | unchanged |
+| 4 (+) | ⟨Sunny, Warm, ?, Strong, ?, ?⟩ |
+
+Problems: it can't tell whether it has found the only consistent hypothesis, it ignores negatives (so it can't detect inconsistent data), and it picks the most specific hypothesis without justification.
+
+### Version spaces and candidate elimination
+
+The **version space** $VS_{H,D}$ is the set of all hypotheses in H consistent with the training data D. It can be represented by two boundaries:
+- **S**: the set of maximally **specific** consistent hypotheses,
+- **G**: the set of maximally **general** consistent hypotheses.
+
+Every consistent hypothesis lies between them in the general-to-specific order.
+
+**Candidate elimination**:
+- For a **positive** example: remove from G any hypothesis that doesn't cover it; minimally **generalize** members of S to cover it (keeping only those still more specific than some member of G).
+- For a **negative** example: remove from S any hypothesis that covers it; minimally **specialize** members of G to exclude it (keeping only those still more general than some member of S).
+
+| After | S | G |
+|---|---|---|
+| start | ⟨∅, ∅, ∅, ∅, ∅, ∅⟩ | ⟨?, ?, ?, ?, ?, ?⟩ |
+| 1 (+) | ⟨Sunny, Warm, Normal, Strong, Warm, Same⟩ | ⟨?, ?, ?, ?, ?, ?⟩ |
+| 2 (+) | ⟨Sunny, Warm, ?, Strong, Warm, Same⟩ | ⟨?, ?, ?, ?, ?, ?⟩ |
+| 3 (−) | ⟨Sunny, Warm, ?, Strong, Warm, Same⟩ | ⟨Sunny, ?, ?, ?, ?, ?⟩, ⟨?, Warm, ?, ?, ?, ?⟩, ⟨?, ?, ?, ?, ?, Same⟩ |
+| 4 (+) | ⟨Sunny, Warm, ?, Strong, ?, ?⟩ | ⟨Sunny, ?, ?, ?, ?, ?⟩, ⟨?, Warm, ?, ?, ?, ?⟩ |
+
+Example 3 (Rainy, Cold, …, Change) is excluded by specializing G on Sky, AirTemp or Forecast (other specializations such as ⟨?, ?, Normal, ?, ?, ?⟩ aren't more general than S, so they're dropped). Example 4 has Forecast = Change, which removes ⟨?, ?, ?, ?, ?, Same⟩ from G.
+
+The final version space contains **6** hypotheses between these boundaries. Benefits:
+- It converges to the target concept when S = G (given enough noise-free examples, if the target is in H).
+- It can **classify new instances** with confidence when all hypotheses agree, and pick the most informative next example (**active learning**: a query that splits the version space in half).
+- Noise is fatal: one mislabelled example can eliminate the true hypothesis, and S and G collapse.
+
+### Inductive bias
+
+Candidate elimination assumes **the target concept is in H** (here, a conjunction). That assumption is its inductive bias. It can't learn "Sky = Sunny **or** Sky = Cloudy".
+
+An **unbiased learner** whose H contains every possible concept (the power set of instances) can't generalize at all: S becomes the disjunction of the positives seen, G the negation of the negatives seen, and every unseen instance is classified positive by exactly half of the version space. **Learning without bias is futile.**
+
+| Learner | Inductive bias |
+|---|---|
+| Rote learner | None: only classifies seen instances |
+| Candidate elimination | The target is in H (conjunctions) |
+| Find-S | The target is in H, and every instance is negative unless proven positive |
+| ID3 | Shorter trees preferred; high-gain attributes near the root (a search bias) |
+
+**Restriction bias** limits H (language bias); **preference bias** orders hypotheses within a large H (search bias). Preference biases (like ID3's) are usually safer because the target is less likely to be excluded.
+
+<Callout type="exam" title="Candidate elimination by hand">
+Write S and G after each example. Positive examples generalize S and prune G; negative examples specialize G and prune S. When specializing G, use only attribute values from S that the negative example doesn't share.
+</Callout>
