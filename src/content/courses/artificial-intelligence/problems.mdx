@@ -1,0 +1,281 @@
+---
+---
+
+Every trace and number here was computed by script: search orders, A* and uniform-cost costs, heuristic values, alpha-beta pruning, annealing probabilities, genetic-algorithm fitness, cryptarithmetic solutions, plans (by breadth-first search over STRIPS operators), unifiers and probabilities. Resolution proofs were checked step by step.
+
+## 1. PEAS and environment types
+
+Give the PEAS description of a Mars rover that collects rock samples, and classify its environment.
+
+<Solution>
+- **Performance**: number and value of samples collected, distance covered, energy used, no damage to the rover.
+- **Environment**: Martian terrain, rocks, slopes, dust storms, the lander.
+- **Actuators**: wheels, robotic arm, drill, sample container, antenna.
+- **Sensors**: cameras, spectrometers, wheel odometry, IMU, temperature and dust sensors.
+
+**Partially observable** (can't see behind hills), **single agent**, **stochastic** (wheels slip), **sequential**, **dynamic** (weather, battery drain), **continuous**, and partly **unknown** (terrain properties must be learned). The 20-minute communication delay to Earth is why it needs onboard autonomy.
+</Solution>
+
+## 2. Water jug formulation
+
+With a 5-litre and a 3-litre jug, measure exactly 4 litres. Give the state space and a shortest solution.
+
+<Solution>
+State (x, y): litres in the 5-litre and 3-litre jugs; start (0, 0); goal (4, any). Rules: fill either jug, empty either jug, pour one into the other until the source is empty or the target is full.
+
+Breadth-first search gives a 6-step solution:
+
+| Step | Rule | State |
+|---|---|---|
+| 0 | | (0, 0) |
+| 1 | Fill 5 | (5, 0) |
+| 2 | Pour 5 into 3 | (2, 3) |
+| 3 | Empty 3 | (2, 0) |
+| 4 | Pour 5 into 3 | (0, 2) |
+| 5 | Fill 5 | (5, 2) |
+| 6 | Pour 5 into 3 (1 litre fits) | (4, 3) |
+</Solution>
+
+## 3. BFS, DFS and iterative deepening
+
+A tree: A has children B, C, D; B has E, F; C has G; D has H, I; E has J; F has K; G has L, M; I has N. Children are generated left to right. Give the order in which nodes are expanded by BFS, DFS and IDS when searching for M.
+
+<Solution>
+- **BFS**: A, B, C, D, E, F, G, H, I, J, K, L, **M** (13 expansions).
+- **DFS**: A, B, E, J, F, K, C, G, L, **M** (10 expansions).
+- **IDS**:
+  - limit 0: A
+  - limit 1: A, B, C, D
+  - limit 2: A, B, E, F, C, G, D, H, I
+  - limit 3: A, B, E, J, F, K, C, G, L, **M**
+
+IDS expands 1 + 4 + 9 + 10 = 24 nodes in total but stores only one path at a time.
+</Solution>
+
+## 4. Uniform-cost, greedy and A*
+
+Edges (directed, with costs): S→A 2, S→B 5, A→C 2, A→D 4, B→D 1, B→G 7, C→G 6, D→G 3. Heuristic h: S 6, A 5, B 3, C 4, D 2, G 0. Run uniform-cost, greedy best-first and A* (ties alphabetical). Is h admissible? Consistent?
+
+<Solution>
+**Uniform-cost** expands S(0), A(2), C(4), B(5), D(6), G(9). Path **S → A → D → G**, cost **9**.
+
+**Greedy** (lowest h): S, then B (h 3), then G (h 0). Path **S → B → G**, cost **12**: not optimal.
+
+**A\*** (f = g + h):
+
+| Expand | g | f | New frontier entries |
+|---|---|---|---|
+| S | 0 | 6 | A: 2 + 5 = 7, B: 5 + 3 = 8 |
+| A | 2 | 7 | C: 4 + 4 = 8, D: 6 + 2 = 8 |
+| B | 5 | 8 | G: 12 + 0 = 12 (D via B is 6, no better) |
+| C | 4 | 8 | G: 10 + 0 = 10 |
+| D | 6 | 8 | G: 9 + 0 = 9 |
+| G | 9 | 9 | goal selected |
+
+Path **S → A → D → G**, cost **9**, optimal.
+
+True costs h*: S 9, A 7, B 4, C 6, D 3, G 0. Every h ≤ h*, so h is **admissible**; and h(n) ≤ c(n, n′) + h(n′) holds on every edge (for example S→A: 6 ≤ 2 + 5), so it is also **consistent**.
+</Solution>
+
+## 5. 8-puzzle heuristics
+
+Start 2 8 3 / 1 6 4 / 7 _ 5, goal 1 2 3 / 8 _ 4 / 7 6 5. Compute h1 (misplaced tiles) and h2 (Manhattan distance). Which is better and why are both admissible?
+
+<Solution>
+Misplaced tiles: 2, 8, 1 and 6 → **h1 = 4**.
+
+Manhattan distances: tile 2 is 1 away, 8 is 2, 1 is 1, 6 is 1, others 0 → **h2 = 5**.
+
+Both never overestimate: each misplaced tile needs at least one move (h1) and at least its Manhattan distance in moves (h2). h2 ≥ h1 in every state, so h2 **dominates** and A* with h2 expands no more nodes than with h1.
+</Solution>
+
+## 6. Counting nodes
+
+For branching factor b = 3 and a goal at depth d = 4, how many nodes do BFS, IDS and bidirectional search generate (not counting the root)?
+
+<Solution>
+- **BFS**: 3 + 9 + 27 + 81 = **120**.
+- **IDS**: 4(3) + 3(9) + 2(27) + 1(81) = **174**, 45 % more than BFS, with O(bd) memory.
+- **Bidirectional** (BFS from each end to depth 2): 2 × (3 + 9) = **24**.
+</Solution>
+
+## 7. Simulated annealing
+
+A maximizing search considers moves that worsen the objective by 2 and by 10. What is the probability of accepting each at T = 20, 5 and 1?
+
+<Solution>
+P = $e^{\Delta E / T}$:
+
+| ΔE | T = 20 | T = 5 | T = 1 |
+|---|---|---|---|
+| −2 | 0.905 | 0.670 | 0.135 |
+| −10 | 0.607 | 0.135 | 0.000045 |
+
+At high temperature even large downhill moves are likely; as T falls, the search becomes nearly pure hill climbing.
+</Solution>
+
+## 8. One generation of a genetic algorithm
+
+Maximize $f(x) = 15x - x^2$ for 4-bit x. Population: 0101, 1110, 0011, 1001. Compute fitness and roulette-wheel probabilities, then cross 0101 with 0011 after bit 2.
+
+<Solution>
+| String | x | f(x) | Probability |
+|---|---|---|---|
+| 0101 | 5 | 50 | 0.325 |
+| 1110 | 14 | 14 | 0.091 |
+| 0011 | 3 | 36 | 0.234 |
+| 1001 | 9 | 54 | 0.351 |
+| | | Total 154 | |
+
+Crossover 01|01 × 00|11 → **0111** (x = 7, f = 56) and **0001** (x = 1, f = 14). The child 0111 is the global optimum (f(7) = f(8) = 56), found in one generation.
+</Solution>
+
+## 9. Cryptarithmetic as a CSP
+
+Formulate TWO + TWO = FOUR as a CSP and find how many solutions it has.
+
+<Solution>
+Variables T, W, O, F, U, R (digits, all different, T ≠ 0, F ≠ 0) plus carries $C_1, C_2, C_3$:
+- O + O = R + 10 C₁
+- W + W + C₁ = U + 10 C₂
+- T + T + C₂ = O + 10 C₃
+- C₃ = F, so **F = 1** immediately (the sum of two 3-digit numbers is below 2000).
+
+Then T ≥ 5 (to produce a carry) and O is even. Exhaustive search finds **7** solutions, for example 734 + 734 = 1468, 765 + 765 = 1530, 836 + 836 = 1672 and 938 + 938 = 1876.
+</Solution>
+
+## 10. Minimax and alpha-beta
+
+A MAX root has three MIN children; each MIN node has two MAX children; each MAX child has two leaves. Leaves, left to right: (4, 8), (9, 3) | (2, 1), (7, 6) | (8, 5), (3, 9). Find the minimax value and which leaves alpha-beta never evaluates.
+
+<Solution>
+MAX grandchildren: 8, 9 | 2, 7 | 8, 9. MIN children: min(8, 9) = 8, min(2, 7) = 2, min(8, 9) = 8. Root = **8** (first move).
+
+Alpha-beta, left to right:
+1. First MIN node: its first MAX child sees 4, 8 → 8, so β = 8. The second MAX child sees 9 ≥ β, so it stops: **leaf 3 pruned**. MIN = 8; root α = 8.
+2. Second MIN node: first MAX child sees 2, 1 → 2, so this MIN node is at most 2 ≤ α = 8: **(7, 6) pruned**.
+3. Third MIN node: first MAX child sees 8, 5 → 8; MIN ≤ 8 = α: **(3, 9) pruned** (α ≥ β with equality also cuts).
+
+Only 7 of 12 leaves are evaluated: 4, 8, 9, 2, 1, 8, 5. The root value is still 8.
+</Solution>
+
+## 11. Propositional resolution
+
+"If it's heads, I win. If it's tails, you lose. If it isn't heads, it's tails. If you lose, I win." Prove that I win.
+
+<Solution>
+Clauses: (1) ¬H ∨ W, (2) ¬T ∨ L, (3) H ∨ T, (4) ¬L ∨ W, (5) ¬W (negated goal).
+
+| # | Clause | From |
+|---|---|---|
+| 6 | ¬H | 1, 5 |
+| 7 | T | 3, 6 |
+| 8 | L | 2, 7 |
+| 9 | W | 4, 8 |
+| 10 | □ | 5, 9 |
+
+So W follows: I win either way.
+</Solution>
+
+## 12. First-order resolution
+
+Every child loves Santa. Everyone who loves Santa loves every reindeer. Rudolph is a reindeer with a red nose. Anything with a red nose is weird or a clown. No reindeer is a clown. Scrooge doesn't love anything weird. Prove that Scrooge is not a child.
+
+<Solution>
+Clauses:
+1. ¬child(x) ∨ loves(x, Santa)
+2. ¬loves(x, Santa) ∨ ¬reindeer(y) ∨ loves(x, y)
+3. reindeer(Rudolph)
+4. rednose(Rudolph)
+5. ¬rednose(x) ∨ weird(x) ∨ clown(x)
+6. ¬reindeer(x) ∨ ¬clown(x)
+7. ¬weird(x) ∨ ¬loves(Scrooge, x)
+8. child(Scrooge) (negated goal)
+
+| # | Clause | From |
+|---|---|---|
+| 9 | loves(Scrooge, Santa) | 8, 1 |
+| 10 | ¬reindeer(y) ∨ loves(Scrooge, y) | 9, 2 |
+| 11 | loves(Scrooge, Rudolph) | 10, 3 |
+| 12 | ¬weird(Rudolph) | 11, 7 |
+| 13 | ¬rednose(Rudolph) ∨ clown(Rudolph) | 12, 5 |
+| 14 | clown(Rudolph) | 13, 4 |
+| 15 | ¬reindeer(Rudolph) | 14, 6 |
+| 16 | □ | 15, 3 |
+
+So Scrooge is not a child.
+</Solution>
+
+## 13. Unification
+
+Find the most general unifier, or explain why none exists (lower-case letters are variables).
+
+(a) P(x, f(y)) and P(A, f(B)) (b) P(x, x) and P(A, B) (c) Q(f(x), y) and Q(z, g(z)) (d) R(x, g(x)) and R(h(y), y) (e) older(father(y), y) and older(father(x), John)
+
+<Solution>
+(a) `{x/A, y/B}`.
+
+(b) **Fails**: x would have to be both A and B.
+
+(c) `{z/f(x), y/g(f(x))}`.
+
+(d) **Fails**: x/h(y) turns the second argument into g(h(y)) versus y, so y would have to contain itself (occurs check).
+
+(e) `{y/John, x/John}` (father(y) and father(x) unify by y/x, and then x/John).
+</Solution>
+
+## 14. Forward and backward chaining
+
+Rules: R1 has_hair → mammal; R2 gives_milk → mammal; R3 mammal ∧ eats_meat → carnivore; R4 carnivore ∧ tawny ∧ dark_spots → cheetah; R5 carnivore ∧ tawny ∧ black_stripes → tiger. Facts: has_hair, eats_meat, tawny, black_stripes. (a) What does forward chaining derive? (b) Trace backward chaining for "cheetah?" and "tiger?".
+
+<Solution>
+(a) R1 fires: **mammal**. R3 fires: **carnivore**. R5 fires: **tiger**. R2 and R4 never fire.
+
+(b) **cheetah?** Only R4 concludes it. Subgoals: carnivore (R3 → mammal via R1 from has_hair ✓, eats_meat ✓) ✓, tawny ✓, dark_spots ✗ (not a fact, no rule concludes it). **Fails.**
+
+**tiger?** R5: carnivore ✓ (as above), tawny ✓, black_stripes ✓. **Succeeds.**
+
+Backward chaining touched only rules relevant to the question; forward chaining would have fired every applicable rule.
+</Solution>
+
+## 15. Bayes' rule and a Bayesian network
+
+(a) Machine A makes 60 % of a factory's parts with 2 % defective; machine B makes 40 % with 5 % defective. A part is defective. What is the probability it came from A? (b) In the burglary network (P(b) = 0.001, P(e) = 0.002, alarm table 0.95 / 0.94 / 0.29 / 0.001, P(j | a) = 0.9, P(j | ¬a) = 0.05), find P(alarm), P(JohnCalls) and P(JohnCalls | burglary).
+
+<Solution>
+(a) $P(A | D) = \dfrac{0.6 \times 0.02}{0.6 \times 0.02 + 0.4 \times 0.05} = \dfrac{0.012}{0.032} = $ **0.375**.
+
+(b) P(a) = Σ over b, e of P(b) P(e) P(a | b, e) ≈ **0.00252**.
+
+P(j) = P(j | a) P(a) + P(j | ¬a) P(¬a) = 0.9(0.00252) + 0.05(0.99748) ≈ **0.0521**. Most calls are false alarms of John's own making.
+
+P(a | b) = P(e)(0.95) + P(¬e)(0.94) = **0.94002**, so P(j | b) = 0.9(0.94002) + 0.05(0.05998) ≈ **0.849**.
+</Solution>
+
+## 16. STRIPS planning
+
+Start: ON(A, B), ONTABLE(B), ONTABLE(C), CLEAR(A), CLEAR(C), ARMEMPTY. Goal: ON(A, B) ∧ ON(B, C). Give a shortest plan and explain why the goal that is already true still costs actions.
+
+<Solution>
+Shortest plan (6 actions):
+1. UNSTACK(A, B)
+2. PUTDOWN(A)
+3. PICKUP(B)
+4. STACK(B, C)
+5. PICKUP(A)
+6. STACK(A, B)
+
+ON(A, B) already holds, but B must move onto C and can't while A sits on it, so the planner has to **undo** the satisfied goal and re-achieve it. A linear planner that treats ON(A, B) as done and ignores interactions would fail, exactly like the Sussman anomaly.
+</Solution>
+
+## 17. Prolog queries
+
+Given `parent(tom, bob). parent(tom, liz). parent(bob, ann). parent(bob, pat). parent(pat, jim).` and `grandparent(X, Z) :- parent(X, Y), parent(Y, Z).` with `ancestor` defined recursively, what do these return? (a) `?- grandparent(tom, X).` (b) `?- grandparent(X, jim).` (c) `?- ancestor(bob, X).`
+
+<Solution>
+(a) Prolog tries Y = bob first: X = **ann**, then X = **pat**; Y = liz has no children.
+
+(b) X = **bob** (bob → pat → jim).
+
+(c) X = **ann**, X = **pat** (direct children first, from the non-recursive clause), then X = **jim** (through pat).
+</Solution>
