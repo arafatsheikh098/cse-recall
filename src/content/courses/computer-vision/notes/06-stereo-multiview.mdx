@@ -1,0 +1,65 @@
+---
+title: Epipolar geometry, stereo and multi-view reconstruction
+order: 6
+---
+
+One image loses depth. Two or more views of the same scene from different positions recover it, just as our two eyes do.
+
+### Epipolar geometry
+
+Two cameras with centres C and C′ look at a 3-D point X, seen at x in image 1 and x′ in image 2.
+- The **baseline** joins C and C′.
+- The plane through C, C′ and X is the **epipolar plane**.
+- Its intersection with each image is an **epipolar line**: x′ must lie on the epipolar line of x in image 2, and vice versa.
+- All epipolar lines in an image pass through the **epipole**, the image of the other camera's centre.
+
+So matching a point needs only a **1-D search along a line**, not a 2-D search over the whole image.
+
+### The essential and fundamental matrices
+
+For calibrated cameras, with normalized coordinates $\hat{\mathbf x} = K^{-1}\tilde{\mathbf x}$ and camera 2 related to camera 1 by $\mathbf X' = R\mathbf X + \mathbf t$:
+
+$$\hat{\mathbf x}'^\top E\,\hat{\mathbf x} = 0, \qquad E = [\mathbf t]_\times R$$
+
+where $[\mathbf t]_\times$ is the cross-product matrix of t. E has **5** degrees of freedom (3 rotation, 2 for the direction of t; the scale of t can't be recovered from images alone).
+
+For uncalibrated cameras, in pixel coordinates:
+
+$$\tilde{\mathbf x}'^\top F\,\tilde{\mathbf x} = 0, \qquad F = K'^{-\top} E\,K^{-1}$$
+
+F is 3 × 3, rank 2, with **7** degrees of freedom. $F\tilde{\mathbf x}$ is the epipolar line of x in image 2.
+
+**Example** (pure sideways motion): camera 2 sits 1 unit to the right of camera 1 with the same orientation, so $\mathbf X' = \mathbf X - (1, 0, 0)$: R = I and t = (−1, 0, 0), and $E = [\mathbf t]_\times$ has rows (0, 0, 0), (0, 0, 1), (0, −1, 0). The point X = (1, 2, 5) appears at (0.2, 0.4) in camera 1 and at (0, 0.4) in camera 2; then $E\hat{\mathbf x}$ = (0, 1, −0.4) and $\hat{\mathbf x}'^\top E\hat{\mathbf x}$ = 0.4 − 0.4 = **0**. The epipolar lines are horizontal (y′ = y): the cameras are already **rectified**.
+
+**Estimating F**: the **8-point algorithm** writes each correspondence as one linear equation in F's 9 entries; with 8 or more, solve by SVD, then enforce rank 2. Normalize the coordinates first (Hartley: centre and scale to average distance √2) or the result is numerically poor. Use it inside RANSAC because matches include outliers. With calibration, the **5-point algorithm** estimates E directly from 5 matches.
+
+### Stereo
+
+**Rectification** warps both images so epipolar lines become horizontal and aligned (corresponding points share a row). Then, for a point at column x in the left image and x′ in the right, the **disparity** is d = x − x′, and
+
+$$Z = \frac{f B}{d}$$
+
+with focal length f (pixels) and baseline B.
+
+**Example**: f = 700 px, B = 0.12 m.
+- d = 35 px → Z = **2.4 m**; d = 70 px → 1.2 m; d = 7 px → **12 m**.
+- Depth error grows with the **square** of depth: $\Delta Z \approx \frac{Z^2}{fB}\Delta d$. One pixel of disparity error means about **7 cm** at 2.4 m but **1.7 m** at 12 m. Wider baselines and longer focal lengths help, at the cost of harder matching and more occlusion.
+
+**Stereo matching** finds, for each pixel, the best disparity:
+- **Local (window-based)**: compare windows along the row with SSD, SAD or NCC; pick the lowest cost (winner-take-all). Fails in textureless regions, repetitive patterns and near depth discontinuities (window too big blurs boundaries, too small is noisy).
+- **Global**: minimize an energy with a data term plus smoothness between neighbours (graph cuts, belief propagation); **semi-global matching (SGM)** aggregates costs along several 1-D paths and is the practical standard (used in cars).
+- Check **left-right consistency** to detect occlusions; deep stereo networks now lead benchmarks.
+
+### Multi-view reconstruction
+
+- **Triangulation**: given the cameras and a match, find X where the two back-projected rays (nearly) meet, by linear least squares or by minimizing reprojection error.
+- **Structure from motion (SfM)**: from many unordered photos, match features, estimate relative poses (E or F with RANSAC), triangulate points, add cameras one at a time, and refine everything with **bundle adjustment**: nonlinear least squares over all camera parameters and 3-D points, minimizing total reprojection error. (COLMAP; "Building Rome in a Day" reconstructed cities from internet photos.)
+- **Multi-view stereo**: with cameras known, compute dense depth maps or point clouds and fuse them into meshes.
+- **SLAM** (simultaneous localization and mapping) does this incrementally in real time for robots and AR (ORB-SLAM), with loop closure to remove drift.
+- **Scale ambiguity**: from images alone, a scene twice as large seen from twice as far looks identical; a known distance, stereo baseline, IMU or GPS fixes the scale.
+
+Active depth sensors avoid matching altogether: **structured light** (projected patterns, original Kinect), **time of flight** (phones' depth sensors) and **LiDAR** (laser ranging, autonomous cars).
+
+<Callout type="interview" title="Why does stereo struggle with distant objects?">
+Depth is inversely proportional to disparity, so far objects have tiny disparities and a one-pixel matching error causes a depth error that grows with the square of the distance. With a 12 cm baseline and a 700-pixel focal length, a one-pixel error is 7 cm at 2.4 m but 1.7 m at 12 m. That's why cars combine wide-baseline stereo with radar or LiDAR for long range.
+</Callout>

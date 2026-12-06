@@ -1,0 +1,59 @@
+---
+title: Camera models and calibration
+order: 5
+---
+
+To measure the 3-D world from images we need a mathematical model of how a camera maps 3-D points to pixels.
+
+### The pinhole camera
+
+Light from a scene point passes through a single point (the **centre of projection**) onto the image plane at distance f (the **focal length**). With the camera at the origin looking down the Z axis, a point (X, Y, Z) projects to
+
+$$x = f\frac{X}{Z}, \qquad y = f\frac{Y}{Z}$$
+
+Consequences of this **perspective projection**: distant objects look smaller (size ∝ 1/Z), parallel lines meet at **vanishing points**, angles and lengths aren't preserved, but straight lines stay straight. Depth is lost: every point on a ray projects to the same pixel.
+
+**Weak perspective / orthographic** approximations replace Z by a constant (a scale factor) when the object's depth range is small compared to its distance.
+
+### Homogeneous coordinates
+
+Represent a 2-D point (x, y) as (x, y, 1), and treat (wx, wy, w) as the same point for any w ≠ 0. Then projection, rotation and translation are all **matrix multiplications**, and to get pixel coordinates you **divide by the last coordinate**. Points at infinity (vanishing points) have w = 0.
+
+### Intrinsic parameters
+
+The **intrinsic matrix** K maps camera coordinates to pixels:
+
+$$K = \begin{pmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{pmatrix}$$
+
+- $f_x, f_y$: focal length in pixels (focal length in mm divided by pixel size; different if pixels aren't square),
+- $(c_x, c_y)$: the **principal point**, where the optical axis meets the image (near the centre),
+- s: skew (almost always 0).
+
+**Example**: $f_x = f_y = 800$, $(c_x, c_y) = (320, 240)$. The camera-frame point (0.5, −0.2, 4) gives K·X = (400 + 1280, −160 + 960, 4) = (1680, 800, 4); dividing by 4 gives pixel **(420, 200)**.
+
+### Extrinsic parameters
+
+The world frame differs from the camera frame by a rotation R (3 × 3, orthonormal) and translation t: $\mathbf X_c = R\,\mathbf X_w + \mathbf t$. The full **camera matrix** is
+
+$$P = K\,[R \mid \mathbf t], \qquad \tilde{\mathbf x} = P\,\tilde{\mathbf X}_w$$
+
+a 3 × 4 matrix with 11 degrees of freedom (5 intrinsic, 6 extrinsic: 3 rotation, 3 translation). For example, a world point (0.5, −0.2, 2) seen by a camera with R = I and t = (0, 0, 2) is at (0.5, −0.2, 4) in camera coordinates and projects to the same pixel (420, 200).
+
+### Lens distortion
+
+Real lenses bend straight lines, mainly by **radial distortion**: $x_d = x(1 + k_1 r^2 + k_2 r^4 + \dots)$ where r is the distance from the centre. Barrel distortion (k₁ below 0, wide-angle lenses) bows lines outward; pincushion (k₁ above 0) bows them inward. **Tangential distortion** comes from a lens not parallel to the sensor. Calibration estimates these coefficients so images can be undistorted.
+
+### Calibration
+
+**Calibration** estimates K, distortion and the pose from images of a known target.
+
+- **Direct linear transform (DLT)**: with at least 6 known 3-D points and their pixels, each correspondence gives two linear equations in the 12 entries of P; solve $A\mathbf p = 0$ by SVD (the singular vector of the smallest singular value), then decompose P into K, R, t (RQ decomposition).
+- **Zhang's method** (the practical standard, used by OpenCV): photograph a flat **checkerboard** from several orientations. Each view gives a homography between the board plane and the image, and each homography gives two constraints on K. Solve linearly, then refine everything (including distortion) by **nonlinear least squares**, minimizing **reprojection error** (pixel distance between detected and projected corners; well below 1 pixel is good).
+
+### Homographies
+
+Points on a **plane**, or any scene seen by a camera that only **rotates**, map between two images by a 3 × 3 **homography** H (8 degrees of freedom): $\tilde{\mathbf x}' = H\tilde{\mathbf x}$. Four point correspondences determine it (each gives two equations); with more, use DLT plus RANSAC. Uses: panorama stitching, rectifying a document photo to a front view, AR on planar markers, the bird's-eye view in parking cameras.
+
+<Callout type="interview" title="What do the intrinsic and extrinsic parameters mean?">
+Intrinsics describe the camera itself: focal length in pixels, principal point, skew and lens distortion. They don't change when you move the camera. Extrinsics describe where the camera is: its rotation and translation relative to the world. Projection is pixel = K [R | t] × world point, followed by dividing by depth.
+</Callout>
