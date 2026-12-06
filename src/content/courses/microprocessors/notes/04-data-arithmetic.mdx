@@ -1,0 +1,98 @@
+---
+title: Data transfer and arithmetic instructions
+order: 4
+---
+
+The 8086 instruction set groups into data transfer, arithmetic, logic and shift, control transfer, string, and processor control. This note covers the first two and how they change the flags.
+
+### Data transfer (no flags affected, except POPF and SAHF)
+
+| Instruction | Effect |
+|---|---|
+| `MOV dst, src` | Copy. Not memory to memory, not immediate to a segment register |
+| `XCHG a, b` | Swap a register with a register or memory |
+| `PUSH src` / `POP dst` | Word only. PUSH: SP = SP − 2, then store. POP: load, then SP = SP + 2 |
+| `PUSHF` / `POPF` | Save or restore the flags register |
+| `LEA reg, mem` | Load the effective address (offset), not the contents |
+| `LDS reg, mem` / `LES reg, mem` | Load a 32-bit far pointer: offset into reg, segment into DS or ES |
+| `LAHF` / `SAHF` | Copy the low byte of FLAGS (SF ZF AF PF CF) to or from AH |
+| `XLAT` | AL = byte at DS:[BX + AL] (table lookup) |
+| `IN AL/AX, port` / `OUT port, AL/AX` | I/O transfer; port is an 8-bit constant or DX |
+
+### Arithmetic
+
+| Instruction | Effect | Flags |
+|---|---|---|
+| `ADD`, `ADC` | dst = dst + src (+ CF) | OF SF ZF AF PF CF |
+| `SUB`, `SBB` | dst = dst − src (− CF) | OF SF ZF AF PF CF |
+| `CMP a, b` | Computes a − b, keeps only the flags | OF SF ZF AF PF CF |
+| `INC`, `DEC` | ± 1 | OF SF ZF AF PF, **CF unchanged** |
+| `NEG` | dst = 0 − dst (two's complement) | All six; CF = 1 unless the operand was 0 |
+| `MUL src` (unsigned), `IMUL src` (signed) | Byte: AX = AL × src. Word: DX:AX = AX × src | CF = OF = 1 if the upper half is significant; others undefined |
+| `DIV src` (unsigned), `IDIV src` (signed) | Byte: AL = AX ÷ src, AH = remainder. Word: AX = DX:AX ÷ src, DX = remainder | All undefined. Quotient too big or divisor 0 → **type 0 interrupt** |
+| `CBW` / `CWD` | Sign-extend AL into AH / AX into DX (prepare for IDIV) | None |
+| `DAA` / `DAS` | Decimal adjust AL after packed-BCD add / subtract | SF ZF AF PF CF (OF undefined) |
+| `AAA` / `AAS` | ASCII (unpacked BCD) adjust after add / subtract | AF CF (others undefined) |
+| `AAM` / `AAD` | AH:AL = AL ÷ 10 and AL mod 10 after MUL / AL = AH × 10 + AL before DIV | SF ZF PF |
+
+MUL and DIV operands are implicit: you name only the source; AL/AX and DX are fixed. `MUL 5` is illegal (no immediate operand on the 8086).
+
+### Computing the flags by hand
+
+1. Do the operation in binary at the operand size and keep the low 8 or 16 bits.
+2. **CF**: unsigned result didn't fit (carry out of the MSB, or a borrow for subtraction: `a < b` unsigned).
+3. **OF**: signed result didn't fit. For addition, both operands have the same sign and the result's sign differs. For subtraction `a − b`, the operands' signs differ and the result's sign differs from `a`.
+4. **ZF**: result is 0. **SF**: MSB of the result. **PF**: even number of 1s in the low byte. **AF**: carry out of bit 3 (borrow into bit 3 for subtraction).
+
+| Operation | Result | CF | PF | AF | ZF | SF | OF |
+|---|---|---|---|---|---|---|---|
+| `7Fh + 01h` | 80h | 0 | 0 | 1 | 0 | 1 | 1 |
+| `9Ch + 64h` | 00h | 1 | 1 | 1 | 1 | 0 | 0 |
+| `35h − 5Ah` | DBh | 1 | 1 | 1 | 0 | 1 | 0 |
+| `50h − B0h` | A0h | 1 | 1 | 0 | 0 | 1 | 1 |
+| `CMP 80h, 01h` | (7Fh) | 0 | 0 | 1 | 0 | 0 | 1 |
+| `8000h + 8000h` (16-bit) | 0000h | 1 | 1 | 0 | 1 | 0 | 1 |
+| `INC AL` with AL = FFh | 00h | unchanged | 1 | 1 | 1 | 0 | 0 |
+| `DEC AL` with AL = 80h | 7Fh | unchanged | 0 | 1 | 0 | 0 | 1 |
+| `NEG AL` with AL = 05h | FBh | 1 | 0 | 1 | 0 | 1 | 0 |
+| `NEG AL` with AL = 80h | 80h | 1 | 0 | 0 | 0 | 1 | 1 |
+
+`50h − B0h`: as signed numbers this is 80 − (−80) = 160, which doesn't fit in −128..127, so OF = 1. `NEG 80h` is the one byte whose negation overflows: −(−128) = 128 doesn't fit.
+
+### Multi-word arithmetic
+
+ADC and SBB chain the carry through words. To add the 32-bit numbers in DX:AX and CX:BX:
+
+```asm
+    ADD AX, BX      ; low words; CF = carry out
+    ADC DX, CX      ; high words + carry
+```
+
+With DX:AX = 0001FFFFh and CX:BX = 00000001h the result is DX:AX = 00020000h. 12345678h + 9ABCDEF0h gives ACF13568h.
+
+### MUL and DIV examples
+
+| Code | Result |
+|---|---|
+| AL = FFh, BL = FFh, `MUL BL` | AX = FE01h (255 × 255 = 65025); CF = OF = 1 because AH ≠ 0 |
+| AL = 10h, BL = 0Ah, `MUL BL` | AX = 00A0h; CF = OF = 0 |
+| AL = FEh (−2), BL = 05h, `IMUL BL` | AX = FFF6h (−10); CF = OF = 0 because AH is only the sign extension of AL |
+| AX = 1000 (03E8h), BL = 7, `DIV BL` | AL = 8Eh (142), AH = 06h; AX = 068Eh |
+| DX:AX = 0001 0000h, CX = 3, `DIV CX` | AX = 5555h, DX = 0001h (65536 = 3 × 21845 + 1) |
+| AX = FFF9h (−7), BL = 2, `IDIV BL` | AL = FDh (−3), AH = FFh (−1): IDIV truncates toward zero |
+| AX = 1000h, BL = 2, `DIV BL` | 2048 doesn't fit in AL → divide error (INT 0) |
+
+### BCD and ASCII adjustment
+
+**Packed BCD** stores two decimal digits per byte (47 decimal as 47h). After a binary `ADD`, `DAA` fixes AL: if the low nibble is above 9 or AF = 1, add 06h; if AL was above 99h or CF = 1, add 60h and set CF.
+
+| Code | Binary result | After `DAA` |
+|---|---|---|
+| `38h + 45h` | 7Dh | **83h** (low nibble D is above 9, add 6) |
+| `59h + 35h` | 8Eh | **94h** |
+| `48h + 29h` | 71h (AF = 1) | **77h** (AF forces the +6 even though 1 ≤ 9) |
+| `99h + 01h` | 9Ah | **00h, CF = 1** (BCD 100) |
+
+`DAS` does the same after subtraction: `83h − 38h` = 4Bh, then DAS gives **45h**.
+
+**Unpacked BCD / ASCII** stores one digit per byte. `'9' + '5'` (39h + 35h = 6Eh) followed by `AAA` with AH = 0 gives AX = **0104h** (1 carried into AH, 4 in AL), and `OR AX, 3030h` turns it into the ASCII characters `'1'` `'4'` (3134h). `AAM` after `MUL`: 7 × 9 = 63 = 3Fh, then AAM gives AX = **0603h**. `AAD` before `DIV`: AX = 0703h (digits 7, 3) becomes AL = 49h (73), so dividing by 5 then gives AL = 0Eh (14), AH = 03h.

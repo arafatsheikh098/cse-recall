@@ -1,0 +1,61 @@
+---
+title: Addressing modes
+order: 3
+---
+
+An **addressing mode** is the way an instruction names its operand. For memory operands the EU computes a 16-bit **effective address** (EA, the offset), and the BIU adds the segment:
+
+$$\text{EA} = \text{base (BX or BP)} + \text{index (SI or DI)} + \text{displacement (8 or 16 bits)}$$
+
+Any of the three parts may be missing. If BP is the base, the default segment is **SS**; otherwise it is **DS**.
+
+### The modes, with numbers
+
+Assume DS = 3000h, SS = 4000h, ES = 5000h, BX = 1000h, BP = 2000h, SI = 0200h, DI = 0300h, and `ARR` is a variable at offset 0050h.
+
+| Mode | Example | EA | Physical address |
+|---|---|---|---|
+| **Immediate** | `MOV AX, 1234h` | none: operand is in the instruction | none |
+| **Register** | `MOV AX, BX` | none: operand is in a register | none |
+| **Direct** | `MOV AX, [1234h]` | 1234h | 31234h |
+| **Register indirect** | `MOV AX, [BX]` | 1000h | 31000h |
+| Register indirect with BP | `MOV AX, [BP]` | 2000h | 42000h (SS) |
+| **Based** | `MOV AX, [BX+50h]` | 1050h | 31050h |
+| **Indexed** | `MOV AX, ARR[SI]` | 0050h + 0200h = 0250h | 30250h |
+| **Based indexed** | `MOV AX, [BX+SI]` | 1200h | 31200h |
+| **Based indexed + displacement** | `MOV AX, [BP+DI+10h]` | 2310h | 42310h (SS) |
+| Segment override | `MOV AX, ES:[BX]` | 1000h | 51000h |
+
+Other modes the textbooks list:
+
+- **String**: implicit DS:SI source and ES:DI destination (`MOVSB`).
+- **I/O port**: direct `IN AL, 80h` (port 00h–FFh) or indirect `IN AL, DX` (port 0000h–FFFFh).
+- **Relative**: jumps and calls give a signed displacement added to IP (`JNZ NEXT`).
+- **Implied**: the operand is fixed by the instruction (`CLC`, `DAA`, `CBW`).
+
+### Rules the assembler enforces
+
+- Only **BX, BP, SI, DI** can appear inside brackets, at most **one base** (BX or BP) and **one index** (SI or DI). `[BX+BP]`, `[SI+DI]` and `[AX]` are illegal on the 8086.
+- No memory-to-memory transfer: `MOV [SI], [DI]` is illegal (string instructions are the exception).
+- No immediate into a segment register: `MOV DS, 3000h` is illegal; use `MOV AX, 3000h` then `MOV DS, AX`. `CS` can't be a MOV destination at all (use a far JMP).
+- Both operands must be the same size. When neither operand fixes the size, say it: `MOV BYTE PTR [BX], 5` or `INC WORD PTR [SI]`.
+- `[BP]` with no displacement is encoded as `[BP+0]` (the "no displacement, BP" encoding is used for direct addressing).
+
+### LEA vs MOV OFFSET
+
+`LEA SI, ARR` and `MOV SI, OFFSET ARR` both put the offset of `ARR` in SI. `LEA` can also compute run-time addresses: `LEA AX, [BX+SI+4]` stores BX + SI + 4 in AX without touching memory or flags (a cheap way to add three things).
+
+### Instruction format
+
+8086 instructions are **1 to 6 bytes**: opcode (with a **D** bit for direction and a **W** bit for byte/word), an optional **MOD-REG-R/M** byte that names a register and a register-or-memory operand, 0–2 displacement bytes and 0–2 immediate bytes.
+
+| Instruction | Bytes | Note |
+|---|---|---|
+| `PUSH AX` | 50 | Register is coded in the opcode |
+| `INT 21h` | CD 21 | Opcode + type |
+| `ADD AL, BL` | 00 D8 | MOD = 11 (register), REG = BL, R/M = AL |
+| `MOV AX, BX` | 89 D8 or 8B C3 | Same instruction, D bit flips which field is the destination |
+| `MOV AL, [BX+SI+50h]` | 8A 40 50 | MOD = 01: an 8-bit displacement follows (sign-extended) |
+| `MOV AX, [BP]` | 8B 46 00 | `[BP]` must be coded as `[BP+0]` with a zero displacement |
+
+You don't need to hand-assemble in interviews, but knowing that the same instruction can have several encodings and that memory operands make instructions longer (and slower) is useful.
