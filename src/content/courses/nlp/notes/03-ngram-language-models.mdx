@@ -1,0 +1,76 @@
+---
+title: N-gram language models, smoothing and perplexity
+order: 3
+---
+
+A **language model (LM)** assigns probabilities to word sequences: P("I want to eat") should be much higher than P("eat to want I"). LMs rank speech-recognition and translation hypotheses, correct spelling, predict the next word on keyboards, and, scaled up as neural networks, generate text.
+
+### The chain rule and the Markov assumption
+
+By the chain rule, $P(w_1 \dots w_n) = \prod_i P(w_i \mid w_1 \dots w_{i-1})$. Long histories are never seen often enough to estimate, so an **n-gram** model assumes each word depends only on the previous n − 1 words:
+- **Bigram**: $P(w_i \mid w_{i-1})$
+- **Trigram**: $P(w_i \mid w_{i-2}, w_{i-1})$
+
+Sentences are padded with start `<s>` and end `</s>` markers.
+
+### Maximum-likelihood estimates
+
+$$P(w_i \mid w_{i-1}) = \frac{C(w_{i-1} w_i)}{C(w_{i-1})}$$
+
+**Example** (Jurafsky and Martin), a three-sentence corpus:
+
+```
+<s> I am Sam </s>
+<s> Sam I am </s>
+<s> I do not like green eggs and ham </s>
+```
+
+| Bigram | Count / context count | P |
+|---|---|---|
+| P(I \| `<s>`) | 2 / 3 | 0.67 |
+| P(Sam \| `<s>`) | 1 / 3 | 0.33 |
+| P(am \| I) | 2 / 3 | 0.67 |
+| P(do \| I) | 1 / 3 | 0.33 |
+| P(Sam \| am) | 1 / 2 | 0.5 |
+| P(`</s>` \| Sam) | 1 / 2 | 0.5 |
+
+P(`<s>` I am Sam `</s>`) = 2/3 × 2/3 × 1/2 × 1/2 = **1/9 ≈ 0.111**.
+
+In practice, multiply probabilities in **log space** (add log-probabilities) to avoid underflow.
+
+### Evaluating LMs: perplexity
+
+**Extrinsic** evaluation measures improvement in a downstream task; **intrinsic** evaluation uses **perplexity** on held-out test text:
+
+$$PP(W) = P(w_1 \dots w_N)^{-1/N}$$
+
+the inverse probability normalized by the number of predicted tokens N. Lower is better. It's the **weighted average branching factor**: a model with perplexity 100 is as uncertain as choosing uniformly among 100 words. For the sentence above (4 predicted tokens, including `</s>`): $(1/9)^{-1/4}$ = **1.73**. On real text, J&M report perplexities on Wall Street Journal text of 962 (unigram), 170 (bigram) and 109 (trigram).
+
+Perplexity relates to **cross-entropy** H: $PP = 2^H$, the average bits needed per word.
+
+### The zero problem and smoothing
+
+Any n-gram not seen in training gets probability 0, which makes test sentences impossible and perplexity infinite. **Smoothing** moves some probability mass to unseen events.
+
+**Laplace (add-one)**: $P = \frac{C(w_{i-1} w_i) + 1}{C(w_{i-1}) + V}$ for vocabulary size V. In the corpus above V = 11 (word types including `</s>`), so P(am | I) drops from 2/3 to (2 + 1)/(3 + 11) = **0.214**: add-one moves far too much mass to unseen events when V is large. **Add-k** (k below 1) is gentler but still crude.
+
+**Backoff and interpolation**: use lower-order estimates when higher-order ones are unreliable.
+- **Linear interpolation**: $\hat P(w_i \mid w_{i-2} w_{i-1}) = \lambda_1 P(w_i \mid w_{i-2} w_{i-1}) + \lambda_2 P(w_i \mid w_{i-1}) + \lambda_3 P(w_i)$, with λs summing to 1, tuned on held-out data.
+- **Katz backoff**: use the trigram if seen, otherwise back off to a discounted bigram, and so on.
+- **Stupid backoff** (web-scale): back off with a fixed factor 0.4, not a true probability, but works well with huge data.
+
+**Kneser-Ney smoothing** (the best classical method): subtract a fixed discount d (about 0.75) from each seen count (**absolute discounting**), and give the freed mass to a lower-order distribution based on **continuation probability**: how many different contexts a word follows, not how often it occurs. "Francisco" is frequent but almost only after "San", so it shouldn't get much backoff probability after unseen contexts; "glasses" follows many words and should.
+
+### Unknown words and generalization
+
+Fix a vocabulary (e.g. words occurring at least twice) and map everything else to `<UNK>` during training, so the model can assign probability to unseen words. Subword tokenization (BPE) removes the problem for neural LMs.
+
+N-gram models are sensitive to the training **genre** (a model trained on Shakespeare predicts news badly) and can't capture long-range dependencies or similarity between words ("cat" and "dog" share nothing).
+
+### Neural language models
+
+A **feed-forward neural LM** (Bengio, 2003) embeds the previous words as vectors and predicts the next word with a softmax, so similar words share statistics. **Recurrent** LMs (LSTMs) condition on the entire history; **transformer** LMs (GPT) use self-attention over long contexts and are trained on enormous corpora. They're still evaluated by perplexity and still trained by maximizing the likelihood of the next token, exactly the n-gram objective without the Markov assumption.
+
+<Callout type="exam" title="Bigram questions">
+Count every bigram including those with `<s>` and `</s>`, divide by the count of the first word, multiply along the sentence, and for perplexity take the (−1/N) power with N = number of predicted tokens (words plus `</s>`). With Laplace smoothing remember V is the number of word types, not tokens.
+</Callout>
