@@ -1,0 +1,338 @@
+---
+---
+
+Practical lab and interview exercises. Lifecycle orders follow the official Android documentation for Android 9 (API 28) and later. Every number (dp and pixel conversions, bitmap sizes, frame budgets, DEX counts, list diffs) was computed by script.
+
+## 1. Home, return, then open another screen and go back
+
+An app has two full-screen activities, A (the launcher activity) and B. The user launches the app, presses Home, returns from Recents, taps a button in A that starts B, then presses Back. List every lifecycle callback in order, including saved-state callbacks.
+
+<Solution>
+| Step | Callbacks |
+|---|---|
+| Launch | A.onCreate (bundle null) → A.onStart → A.onResume |
+| Home | A.onPause → A.onStop → A.onSaveInstanceState |
+| Return | A.onRestart → A.onStart → A.onResume |
+| A starts B | A.onPause → B.onCreate → B.onStart → B.onResume → A.onStop → A.onSaveInstanceState |
+| Back | B.onPause → A.onRestart → A.onStart → A.onResume → B.onStop → B.onDestroy |
+
+Points examiners look for:
+- On return from Home the **same instance** is reused, so there is no onCreate and no onRestoreInstanceState.
+- When A starts B, A only pauses first; it stops after B is resumed (B has to cover A before A is invisible).
+- B gets no onSaveInstanceState on Back: the user dismissed it, so there is no state to restore.
+- On API 27 and lower, onSaveInstanceState would appear **before** onStop.
+</Solution>
+
+## 2. Rotation: what survives?
+
+An activity using Compose shows a counter and a search box. The developer stores state five ways:
+
+```kotlin
+class SearchActivity : ComponentActivity() {
+    private var taps = 0                                           // (1) plain field
+    private val vm: SearchViewModel by viewModels()               // (2) vm.results: a StateFlow
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            var expanded by remember { mutableStateOf(false) }       // (3)
+            var query by rememberSaveable { mutableStateOf("") }      // (4)
+            // (5) vm.selectedId is backed by SavedStateHandle
+        }
+    }
+}
+```
+
+(a) Trace the callbacks when the user rotates the phone. (b) Which of the five survive rotation? (c) Which survive if instead the app goes to the background and the system kills its process, then the user returns?
+
+<Solution>
+(a) onPause → onStop → onSaveInstanceState → onDestroy, then a **new** instance: onCreate(bundle not null) → onStart → onRestoreInstanceState → onResume.
+
+(b) and (c):
+
+| State | Rotation | Process death |
+|---|---|---|
+| (1) `taps` field | Lost (new Activity object) | Lost |
+| (2) ViewModel results | **Kept** (same ViewModel returned to the new instance) | Lost (new process, new ViewModel; reload from the repository) |
+| (3) `remember` | Lost (the composition is recreated) | Lost |
+| (4) `rememberSaveable` | **Kept** (saved in the Bundle) | **Kept** |
+| (5) SavedStateHandle | **Kept** | **Kept** |
+
+Fixes: move `taps` into the ViewModel (or `rememberSaveable` if it's pure UI state); keep only small values (query, selected ID) in saved state; reload the list from Room or the network using the restored query. Test (c) with `adb shell am kill <package>` while the app is in the background.
+</Solution>
+
+## 3. A Compose counter that doesn't update
+
+```kotlin
+@Composable
+fun LikeButton() {
+    var likes = 0
+    Button(onClick = { likes++ }) { Text("Likes: $likes") }
+}
+```
+
+Tapping the button never changes the text. Explain why and fix it so the count also survives rotation. Then make the composable reusable and testable.
+
+<Solution>
+`likes` is a plain local variable. Compose doesn't know it changed, so nothing triggers recomposition; and even if something did recompose, the function would run again and reset `likes` to 0.
+
+Step 1, observable and remembered: `var likes by remember { mutableIntStateOf(0) }`. Now the text updates, but rotation resets it because `remember` lives only as long as this composition.
+
+Step 2, survives recreation and process death: `var likes by rememberSaveable { mutableIntStateOf(0) }`.
+
+Step 3, **hoist** the state so the button is stateless:
+
+```kotlin
+@Composable
+fun LikeButton(likes: Int, onLike: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onLike, modifier = modifier) { Text("Likes: $likes") }
+}
+
+// Caller (or a ViewModel exposing likes as StateFlow and an onLike() function)
+var likes by rememberSaveable { mutableIntStateOf(0) }
+LikeButton(likes = likes, onLike = { likes++ })
+```
+
+If the count is real data (stored on a server), it belongs in the ViewModel and repository, not in UI state at all.
+</Solution>
+
+## 4. Fix a network call on the main thread
+
+This crashes on launch with `NetworkOnMainThreadException`:
+
+```kotlin
+class WeatherActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_weather)
+        val json = URL("https://api.example.com/weather?city=Dhaka").readText()
+        findViewById<TextView>(R.id.temp).text = JSONObject(json).getString("temp")
+    }
+}
+```
+
+Rewrite it with coroutines so that it doesn't block the main thread, survives rotation without refetching, handles errors and is cancelled when the screen closes.
+
+<Solution>
+Problems: blocking I/O on the main thread (exception, and ANR risk), refetch on every rotation, no error handling, manual JSON parsing.
+
+```kotlin
+interface WeatherApi {
+    @GET("weather")
+    suspend fun weather(@Query("city") city: String): WeatherDto      // main-safe
+}
+
+@Serializable data class WeatherDto(val temp: Double)
+
+sealed interface WeatherUiState {
+    data object Loading : WeatherUiState
+    data class Shown(val tempC: Double) : WeatherUiState
+    data class Failed(val message: String) : WeatherUiState
+}
+
+class WeatherViewModel(private val api: WeatherApi) : ViewModel() {
+    private val _state = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
+    val state: StateFlow<WeatherUiState> = _state.asStateFlow()
+
+    init { load("Dhaka") }                       // runs once per ViewModel, not per rotation
+
+    fun load(city: String) {
+        viewModelScope.launch {                  // cancelled automatically in onCleared
+            _state.value = WeatherUiState.Loading
+            _state.value = try {
+                WeatherUiState.Shown(api.weather(city).temp)
+            } catch (e: IOException) {
+                WeatherUiState.Failed("No connection")
+            } catch (e: HttpException) {
+                WeatherUiState.Failed("Server error ${e.code()}")
+            }
+        }
+    }
+}
+
+// In the activity (Views)
+lifecycleScope.launch {
+    repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewModel.state.collect { render(it) }   // render runs on Main
+    }
+}
+```
+
+Why it works: `viewModelScope.launch` starts on the main thread, but the Retrofit suspend call does its I/O on OkHttp's threads and resumes on Main with the result, so the UI can be updated directly. The ViewModel survives rotation (no second request), and `repeatOnLifecycle` stops collecting while the app is in the background. If you must keep a blocking API, wrap it: `withContext(Dispatchers.IO) { URL(url).readText() }`. The catch blocks are narrow, so `CancellationException` still propagates.
+</Solution>
+
+## 5. Design a ViewModel and repository for a news screen
+
+A news screen shows a list of articles, supports pull-to-refresh, must work offline with the last downloaded articles, and must show an error message without wiping the cached list. Design the UI state, the repository API and the ViewModel.
+
+<Solution>
+**Data layer**, Room as the single source of truth:
+
+```kotlin
+class NewsRepository @Inject constructor(
+    private val dao: ArticleDao,
+    private val api: NewsApi,
+) {
+    fun observeArticles(): Flow<List<Article>> =
+        dao.observeAll().map { rows -> rows.map { it.toDomain() } }
+
+    suspend fun refresh() {                       // throws IOException or HttpException
+        val fresh = api.topStories()
+        dao.replaceAll(fresh.map { it.toEntity() })   // a @Transaction DAO method
+    }
+}
+```
+
+**UI state**: one immutable object.
+
+```kotlin
+data class NewsUiState(
+    val articles: List<Article> = emptyList(),
+    val isRefreshing: Boolean = false,
+    val errorMessage: String? = null,
+)
+```
+
+**ViewModel**: combine the cached data with transient flags.
+
+```kotlin
+@HiltViewModel
+class NewsViewModel @Inject constructor(private val repo: NewsRepository) : ViewModel() {
+    private val refreshing = MutableStateFlow(false)
+    private val error = MutableStateFlow<String?>(null)
+
+    val uiState: StateFlow<NewsUiState> =
+        combine(repo.observeArticles(), refreshing, error) { list, busy, err ->
+            NewsUiState(list, busy, err)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewsUiState())
+
+    init { refresh() }
+
+    fun refresh() {
+        viewModelScope.launch {
+            refreshing.value = true
+            try {
+                repo.refresh(); error.value = null
+            } catch (e: IOException) {
+                error.value = "Offline: showing saved articles"
+            } catch (e: HttpException) {
+                error.value = "Couldn't refresh (${e.code()})"
+            } finally {
+                refreshing.value = false
+            }
+        }
+    }
+    fun onErrorShown() { error.value = null }
+}
+```
+
+Why this design: the UI never talks to the network; data flows one way (Room → repository → ViewModel → UI); a failed refresh only sets `errorMessage`, so the cached list stays; offline launch shows Room data immediately; rotation keeps the ViewModel and its flows; the repository and ViewModel can be unit-tested with a fake DAO and API.
+</Solution>
+
+## 6. Choose the storage
+
+For each item pick a storage mechanism and justify it: (a) dark-mode switch; (b) 5,000 offline notes with search and sorting; (c) an OAuth refresh token; (d) downloaded thumbnails; (e) a photo the user edits and wants to see in the Gallery app; (f) the text typed into a search box, which should survive rotation and process death; (g) a settings object with ten typed fields shared across screens.
+
+<Solution>
+| Item | Storage | Why |
+|---|---|---|
+| (a) Dark mode | Preferences DataStore | One key-value pair, observed as a Flow so the theme updates live |
+| (b) 5,000 notes | Room | Queries, ORDER BY, indexes, maybe FTS; Flow keeps the list in sync |
+| (c) Refresh token | Encrypted with a non-exportable Android Keystore key, stored in DataStore or a private file; excluded from Auto Backup | A plain-text token in preferences is readable on rooted devices and in backups; EncryptedSharedPreferences is deprecated |
+| (d) Thumbnails | `cacheDir`, usually via Coil's or Glide's disk cache | Re-creatable; the system may clear it when space is low |
+| (e) Edited photo | MediaStore (shared storage) | Visible to the Gallery and other apps; survives uninstall; no permission needed to add your own media |
+| (f) Search text | `rememberSaveable` or `SavedStateHandle` | Small transient UI state; the Bundle survives rotation and process death |
+| (g) Typed settings | Proto DataStore | Schema-defined and type-safe, still asynchronous and transactional |
+</Solution>
+
+## 7. Choose the component for background work
+
+Pick the right API: (a) sync with the server every 6 hours, only on Wi-Fi while charging; (b) upload a 200 MB video after the user taps Post, even if they leave the app; (c) keep playing music with the screen off; (d) load a profile when a screen opens; (e) ring an alarm at exactly 07:00; (f) receive text shared from another app; (g) react when the server has a new chat message.
+
+<Solution>
+| Task | API | Why |
+|---|---|---|
+| (a) | WorkManager `PeriodicWorkRequest` (6 h) with UNMETERED + charging constraints | Deferrable, must survive app exit and reboot; the minimum period of 15 minutes is satisfied |
+| (b) | WorkManager long-running worker (it calls `setForeground` to show progress) or a user-initiated data transfer job | Guaranteed completion with retries; a user-visible notification for long work |
+| (c) | Foreground service of type `mediaPlayback` (Media3 `MediaSessionService`) | Ongoing, user-aware work needs a notification and a declared type |
+| (d) | Coroutine in `viewModelScope` | Tied to the screen; should be cancelled when the screen closes, not persisted |
+| (e) | `AlarmManager.setAlarmClock` (exact alarm; alarm apps may declare `USE_EXACT_ALARM`) | WorkManager timing is inexact; Doze would delay it |
+| (f) | Activity with an intent filter for `ACTION_SEND`, type `text/plain`, `exported="true"` | Implicit intents are matched against intent filters |
+| (g) | Firebase Cloud Messaging; show a notification or enqueue WorkManager work | The app can't poll in the background; push wakes it |
+</Solution>
+
+## 8. What does DiffUtil dispatch?
+
+A `ListAdapter` shows items with IDs A, B, C, D, E. A refresh delivers A, C, D′, F, E, where D′ has the same ID as D but a new title. Which updates are dispatched? How does that compare with `notifyDataSetChanged`? What happens in a `LazyColumn` without keys if a new item is inserted at the top while row 3 is expanded?
+
+<Solution>
+`areItemsTheSame` compares IDs. The longest common subsequence of the ID lists is A, C, D, E, so the edit script (verified with a sequence-diff script) is:
+- **remove** B (old position 1);
+- **insert** F (between D and E, new position 3);
+- for the matched items, `areContentsTheSame` is false only for D, so **change** D (rebind, with a cross-fade or a payload for a partial update).
+
+A, C and E are not rebound at all; the removal and insertion animate. `notifyDataSetChanged` would rebind all 5 rows and lose the animations.
+
+`submitList` must receive a **new list**: if you mutate the old list and submit the same instance, ListAdapter sees identical references and does nothing. The diff runs on a background thread (Myers' algorithm, roughly O(N + D²) for N items and D edits).
+
+LazyColumn without keys keys items by **position**. Inserting at the top shifts every item down one position, but `remember`ed state stays with positions, so the expanded state moves to the item that is now at row 3 (the old row 2), and scroll position is anchored to an index rather than an item. With `key = { it.id }` the state follows the item and moves can animate.
+</Solution>
+
+## 9. dp, px and density
+
+(a) A 48 dp touch target: how many pixels on mdpi, hdpi, xhdpi, xxhdpi and xxxhdpi? (b) A phone is 1080 × 2400 px with density 420 dpi. What is its size in dp, and does it get `layout-sw600dp` resources? (c) A designer measured an icon as 100 px on an xhdpi mock-up. How many dp should it be, and how many pixels will it be on xxhdpi? (d) A tablet is 1600 × 2560 px at 320 dpi. What is its smallest width?
+
+<Solution>
+px = dp × dpi / 160.
+
+(a) 48 × 1 = **48**, × 1.5 = **72**, × 2 = **96**, × 3 = **144**, × 4 = **192** px.
+
+(b) Scale 420/160 = 2.625: 1080 / 2.625 = **411.4 dp** wide, 2400 / 2.625 = **914.3 dp** tall. Smallest width 411 dp is below 600, so it uses the default (phone) layouts.
+
+(c) 100 / 2 = **50 dp**; on xxhdpi 50 × 3 = **150 px**. Better: ship it as a vector drawable so no per-density PNGs are needed.
+
+(d) 1600 / 2 = **800 dp**, 2560 / 2 = 1280 dp. Smallest width **800 dp** ≥ 600, so `sw600dp` resources apply (and on Android 16, an app targeting API 36 can't lock its orientation there).
+
+Text in sp also multiplies by the user's font scale (16 sp at scale 1.0 on xxhdpi = 48 px), but since Android 14 large text sizes scale non-linearly, so don't hard-code pixel heights for text.
+</Solution>
+
+## 10. Bitmap memory and frame budget
+
+(a) A 4000 × 3000 photo is decoded as ARGB_8888 (4 bytes per pixel). How much memory does it use? What about RGB_565? (b) It is shown in a 360 × 270 dp ImageView on an xxhdpi phone. Using the standard power-of-two `inSampleSize` rule (largest power of 2 that keeps both dimensions at least the requested size), what sample size is chosen and how much memory is used? (c) Binding a list row takes 6 ms on the main thread and layout plus drawing take 4 ms. On which refresh rates does that fit in one frame?
+
+<Solution>
+(a) 4000 × 3000 × 4 = 48,000,000 bytes = **45.8 MiB**. RGB_565 (2 bytes) halves it to **22.9 MiB** (no alpha, visible banding). Twenty such images at full size would need about 915 MiB: that's how image grids crash with OutOfMemoryError.
+
+(b) Requested size: 360 × 3 = 1080 px by 270 × 3 = 810 px. Halving: 2000 × 1500 still ≥ 1080 × 810; another halving gives 1000 × 750, which is too small, so **inSampleSize = 2** → 2000 × 1500 × 4 = 12,000,000 bytes = **11.4 MiB**. (Scaling exactly to 1080 × 810 would need 3.3 MiB; Coil and Glide do this downsampling and caching for you.)
+
+(c) Budgets: 60 Hz → **16.7 ms**, 90 Hz → **11.1 ms**, 120 Hz → **8.3 ms**. The row needs 6 + 4 = **10 ms**: it fits at 60 and 90 Hz but **misses** frames at 120 Hz. Move work out of binding (preformat strings in the ViewModel, load images asynchronously).
+</Solution>
+
+## 11. DEX method count
+
+An app's own code references 18,000 methods and its libraries 52,000. (a) Does it fit in one DEX file? How many DEX files are needed at least? (b) R8 removes 40 % of the library methods and 10 % of the app's methods. Now? (c) The app's minSdk is 24. Does multidex need any special setup?
+
+<Solution>
+(a) Total 18,000 + 52,000 = **70,000** method references, above the **65,536** (2¹⁶) limit by 4,464. At least ⌈70,000 / 65,536⌉ = **2** DEX files (multidex).
+
+(b) 52,000 × 0.6 = 31,200 and 18,000 × 0.9 = 16,200, total **47,400**: fits in one DEX with 18,136 to spare. (Real builds still often produce several DEX files; the point is that shrinking removes unused library code.)
+
+(c) No. ART (API 21+) loads `classes.dex`, `classes2.dex` … natively, and the build splits them automatically. Only apps with minSdk below 21 needed the multidex support library. Release builds should enable R8 anyway: smaller download, faster startup.
+</Solution>
+
+## 12. Runtime permission flow for a QR scanner
+
+A QR scanner screen needs the camera. Describe what the app should do (a) on the first tap, (b) if the user denies, (c) if the user denies a second time on Android 11+, and (d) when the user later revokes the permission in Settings while the app is in the background. Would `ACTION_IMAGE_CAPTURE` avoid the permission?
+
+<Solution>
+Manifest: `uses-permission android:name="android.permission.CAMERA"`.
+
+(a) First tap: `checkSelfPermission` returns denied; `shouldShowRequestPermissionRationale` is false (never asked), so launch the request directly with `rememberLauncherForActivityResult(RequestPermission())`. The system dialog offers "While using the app", "Only this time" and "Don't allow".
+
+(b) Denied once: the callback receives false. Show a non-blocking message and keep the rest of the app usable. On the next tap `shouldShowRequestPermissionRationale` is **true**, so first explain in your UI why the camera is needed, then request again.
+
+(c) Denied twice: from Android 11 the system treats this as "don't ask again". Further requests return false immediately without a dialog, and the rationale flag is false again. Offer a button that opens the app's settings page (`Settings.ACTION_APPLICATION_DETAILS_SETTINGS` with the package URI).
+
+(d) Revoking a runtime permission **kills the app's process**. When the user returns, the activity is recreated from saved state; the next scan tap must check the permission again (never cache "granted"). "Only this time" grants also expire soon after the app leaves the foreground.
+
+`ACTION_IMAGE_CAPTURE` delegates to the camera app and needs no permission, but it returns a photo, not a live preview, so it doesn't suit scanning; and if the manifest declares `CAMERA` while it isn't granted, that intent throws `SecurityException`. For a live scanner use CameraX with the permission (or Google's code scanner API in Play services, which needs no camera permission).
+</Solution>
