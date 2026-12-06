@@ -1,0 +1,60 @@
+---
+title: Web engineering and web applications
+order: 1
+---
+
+**Web engineering** is the application of systematic, disciplined and quantifiable approaches (from software engineering) to the development, operation and evolution of web applications. It exists because early web projects were built ad hoc ("hacked together"), and the result was the **web crisis**: sites that missed deadlines, broke under load, and couldn't be maintained.
+
+A **web application** is a software system built on W3C/IETF standards (HTTP, HTML, URIs) that delivers content and services through a browser-based user interface.
+
+### Categories of web applications (in roughly historical order)
+
+| Category | Description | Example |
+|---|---|---|
+| Document-centric | Static HTML pages written by hand | Early personal homepages |
+| Interactive | Forms, CGI scripts, pages generated on request | Search forms |
+| Transactional | Users update data in a backend database | Online banking, booking |
+| Workflow-based | Business processes across organizations | B2B supply chain, e-government |
+| Collaborative | Users co-create content | Wikis, shared editors |
+| Social web / Web 2.0 | User-generated content, communities, APIs | Social networks, blogs |
+| Portal-oriented | Single entry point to many sources | University or news portals |
+| Ubiquitous | Context-aware, any device, any place | Location-based mobile apps |
+| Semantic web | Machine-understandable data and linking | Knowledge graphs, Linked Data |
+
+### What makes web applications different
+
+Kappel et al. group the characteristics into four dimensions.
+
+- **Product**: content is central (quality, currency, volume); **hypertext** (non-linear navigation, risk of disorientation and cognitive overload); **presentation** (look and feel decides whether users stay).
+- **Usage**: users are unknown and heterogeneous (social context); usage is spontaneous with highly variable load; **context** varies (device, browser, bandwidth, location, time zone); availability must be 24/7 and global.
+- **Development**: small multidisciplinary teams (designers, content authors, developers); fast-changing technology and standards; immature legacy integration; extremely short release cycles (**time to market**).
+- **Evolution**: continuous change. Requirements, content and technology keep changing after launch, so a web app is never "finished".
+
+### Web 1.0, 2.0, 3.0
+
+| | Web 1.0 | Web 2.0 | Web 3.0 / Semantic Web |
+|---|---|---|---|
+| Idea | Read-only publishing | Read-write, participation | Machine-readable meaning |
+| Content | Authored by owners | User-generated | Linked, typed data |
+| Tech | Static HTML, CGI | AJAX, APIs, mashups, RSS, tags | RDF, OWL, SPARQL, Linked Data |
+
+(The term "Web3" is also used for blockchain-based ideas; that's a different meaning.)
+
+### The web engineering process
+
+Web projects usually follow **iterative, incremental, agile** processes: short increments, frequent releases and constant user feedback. Heavy plan-driven processes suit only the large transactional or workflow parts. Typical activities:
+
+<Mermaid code={`graph LR
+  R[Requirements] --> M["Modeling: content, navigation, presentation"]
+  M --> A[Architecture and technology choice]
+  A --> I[Implementation]
+  I --> T[Testing]
+  T --> D[Deployment and operation]
+  D --> E[Evolution and maintenance]
+  E -.feedback.-> R`} caption="An iterative web engineering life cycle" />
+
+Pressman and Lowe's **WebE process** framework: communication, planning, modeling (analysis and design), construction (coding and testing), deployment, in increments.
+
+<Callout type="exam" title="Short-answer favourite">
+"Why can't we develop web applications exactly like traditional software?" List: multidisciplinary teams, unknown users and context, 24/7 availability, short time to market, content as a first-class concern, hypertext navigation, rapidly changing technology, and continuous evolution.
+</Callout>

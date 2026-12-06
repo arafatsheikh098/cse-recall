@@ -1,0 +1,60 @@
+---
+title: Requirements engineering and modeling
+order: 2
+---
+
+### Requirements engineering for the web
+
+The usual RE activities (elicitation, analysis, specification, validation, management) still apply, but web projects add twists: many stakeholders you can't interview (anonymous users), requirements that change fast, content requirements, and strong non-functional requirements.
+
+**Typical web requirement types**
+
+| Type | Examples |
+|---|---|
+| Functional | Search products, check out, comment, reset password |
+| Content | What information, its structure, sources, update frequency, ownership |
+| Navigation | How users move between pages; menus, breadcrumbs, deep links |
+| Presentation / UI | Layout, branding, responsive behaviour |
+| Usability and accessibility | Task success rate, WCAG level AA |
+| Performance and scalability | "LCP under 2.5 s at the 75th percentile", "500 requests/s" |
+| Security and privacy | Authentication, data protection laws, audit |
+| Compatibility | Browsers, devices, screen sizes |
+
+**Elicitation techniques that suit the web**: interviews and workshops with internal stakeholders, **personas** (fictional representative users) and **scenarios**, competitor analysis, analytics from an existing site, surveys, card sorting (to design the information architecture), and early **prototypes** and wireframes. In agile teams, requirements are **user stories** with acceptance criteria.
+
+### Why model web applications?
+
+Models separate the concerns of a web app so each can change independently. Most web modeling methods use three or four layers:
+
+<Mermaid code={`graph TB
+  REQ["Requirements model: use cases, user stories"] --> C["Content model: classes and relations"]
+  C --> H["Hypertext / navigation model: nodes, links, access structures"]
+  H --> P["Presentation model: pages, layout, UI elements"]
+  C -.-> CU["Customization: adapt to user, device, context"]
+  H -.-> CU
+  P -.-> CU`} caption="The layers of web application modeling" />
+
+- **Content model**: the domain data, usually a UML class diagram (Product, Order, Customer and their associations).
+- **Hypertext (navigation) model**: which content is reachable from where. Nodes (pages or views of content) and links, plus **access structures**: indexes (lists), guided tours (next/previous), queries (search) and menus.
+- **Presentation model**: the structure and layout of pages and UI elements, independent of the actual HTML.
+- **Process model**: workflows such as checkout, modelled with UML activity diagrams.
+- **Customization (adaptation)**: personalization and context-awareness (device, location, language) across all layers.
+
+### Modeling methods
+
+| Method | Key idea |
+|---|---|
+| **UWE** (UML-based Web Engineering) | UML profile with stereotypes for navigation classes, menus, indexes, guided tours; model-driven |
+| **WebML** (Web Modeling Language) | Data model plus hypertext model of units (data, index, entry) and links; became the IFML standard |
+| **OOHDM** | Object-Oriented Hypermedia Design Method: conceptual, navigational, abstract interface design, implementation |
+| **WAE** | Conallen's Web Application Extension for UML: server pages, client pages, forms as stereotyped classes |
+
+**IFML** (Interaction Flow Modeling Language, an OMG standard) describes the user interaction and front-end behaviour of web and mobile apps.
+
+<Callout type="tip" title="Modern equivalents">
+In industry the same separation shows up as a data/ER model (content), a sitemap and user flows (navigation), wireframes and a design system (presentation), and an OpenAPI schema (the contract between front end and back end).
+</Callout>
+
+### Information architecture
+
+Organizing, labeling and structuring content so users can find it: hierarchies, faceted navigation, consistent labels, search. **Card sorting** asks users to group topics, revealing their mental model. A **sitemap** documents the result.
