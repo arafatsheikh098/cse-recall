@@ -1,0 +1,253 @@
+cards:
+  - q: Why is computer vision called an inverse problem?
+    a: |-
+      Image formation maps a 3-D scene to 2-D pixels, losing depth; vision must recover the scene from the image, which is ambiguous and needs assumptions or multiple views.
+    tags: [intro]
+  - q: What are the main steps of face recognition?
+    a: |-
+      Detect the face, align it (landmarks, canonical pose), compute a feature vector (embedding), then verify (1:1) or identify (1:N) by comparing vectors.
+    tags: [faces]
+  - q: What four ideas make Viola-Jones fast?
+    a: |-
+      Haar-like rectangle features, the integral image (any rectangle sum in 4 lookups), AdaBoost feature selection, and an attention cascade that rejects most windows early.
+    tags: [faces]
+  - q: How do cascade detection and false-positive rates combine?
+    a: |-
+      They multiply across stages: 10 stages with detection 0.99 and false positives 0.3 give overall 0.904 and 5.9 × 10⁻⁶.
+    tags: [faces]
+  - q: Eigenfaces vs Fisherfaces?
+    a: |-
+      Eigenfaces use PCA, keeping directions of maximum variance (including lighting changes). Fisherfaces apply LDA after PCA, keeping directions that separate people, so they're more robust to lighting and expression.
+    tags: [faces]
+  - q: What does the triplet loss do?
+    a: |-
+      For anchor a, positive p (same person) and negative n, it penalizes $\|f(a) - f(p)\|^2 - \|f(a) - f(n)\|^2 + \alpha$ when positive, pulling same-identity embeddings together and pushing others apart by a margin.
+    tags: [faces]
+  - q: Verification vs identification?
+    a: |-
+      Verification: is this the claimed person? (1:1, phone unlock). Identification: who is this? (1:N against a gallery), which is harder because false matches accumulate with N.
+    tags: [faces]
+  - q: FAR, FRR and EER?
+    a: |-
+      False accept rate (impostors accepted), false reject rate (genuine users rejected), and the equal error rate where the two are equal. Raising the threshold trades FAR for FRR.
+    tags: [faces]
+  - q: Why is the Gaussian the standard smoothing filter?
+    a: |-
+      It's separable, rotationally symmetric, has no ringing (its Fourier transform is Gaussian), and Gaussians compose (σ² adds), which makes scale space consistent.
+    tags: [filters]
+  - q: What is a derivative-of-Gaussian filter?
+    a: |-
+      The derivative of a Gaussian kernel, which smooths and differentiates in one convolution because convolution is associative. Sobel is a small approximation.
+    tags: [filters]
+  - q: Why use normalized cross-correlation for template matching?
+    a: |-
+      Subtracting means and dividing by standard deviations makes the score invariant to brightness and contrast changes; SSD isn't.
+    tags: [filters]
+  - q: What is an image pyramid used for?
+    a: |-
+      Multi-scale processing: coarse-to-fine search (flow, stereo, matching), detecting objects at different sizes, and blending with Laplacian pyramids. The whole Gaussian pyramid is about 4/3 the original size.
+    tags: [filters]
+  - q: Least squares vs total least squares for line fitting?
+    a: |-
+      Least squares minimizes vertical residuals (y noisy only, fails for vertical lines). Total least squares minimizes perpendicular distances; the line normal is the scatter matrix's smallest-eigenvalue eigenvector.
+    tags: [fitting]
+  - q: Why does least squares fail with outliers?
+    a: |-
+      Squared residuals give far-away points huge influence, so one bad point can drag the whole fit.
+    tags: [fitting]
+  - q: Outline RANSAC.
+    a: |-
+      Repeatedly sample the minimal number of points, fit a model, count inliers within a threshold; keep the model with most inliers and refit on them.
+    tags: [fitting]
+  - q: How many RANSAC iterations are needed?
+    a: |-
+      $N = \log(1 - p) / \log(1 - w^s)$ for success probability p, inlier ratio w and sample size s. With p = 0.99 and w = 0.5: 17 for a line, 72 for a homography.
+    tags: [fitting]
+  - q: Hough transform vs RANSAC?
+    a: |-
+      Hough lets every point vote in a parameter grid (good for lines and circles and multiple models, but memory grows with parameters). RANSAC hypothesizes from minimal samples and verifies (good for geometric transforms with many parameters).
+    tags: [fitting]
+  - q: How does mean shift segment an image?
+    a: |-
+      Each feature vector climbs to a mode of the estimated density by repeatedly moving to the mean of points within a window; points reaching the same mode form a segment. No k needed; bandwidth sets the scale.
+    tags: [segmentation]
+  - q: Why normalized cuts instead of minimum cut?
+    a: |-
+      Minimum cut favours cutting off tiny groups (few edges). Normalized cut divides the cut cost by each segment's total association, favouring balanced segments; it's solved approximately by spectral methods.
+    tags: [segmentation]
+  - q: What does GrabCut do?
+    a: |-
+      Foreground/background segmentation from a user box: Gaussian-mixture colour models plus a smoothness term, optimized with graph cuts (max-flow), iterated.
+    tags: [segmentation]
+  - q: What are superpixels and SLIC?
+    a: |-
+      Superpixels are small, compact, colour-coherent regions. SLIC computes them with local k-means in (L, a, b, x, y), in linear time.
+    tags: [segmentation]
+  - q: Semantic vs instance vs panoptic segmentation?
+    a: |-
+      Semantic: a class per pixel. Instance: a separate mask for each object. Panoptic: both, instances for countable things and classes for stuff like sky and road.
+    tags: [segmentation]
+  - q: Pinhole projection equations?
+    a: |-
+      x = f X / Z, y = f Y / Z for camera coordinates (X, Y, Z). Size shrinks with distance and parallel lines meet at vanishing points.
+    tags: [camera]
+  - q: What is in the intrinsic matrix K?
+    a: |-
+      Focal lengths in pixels $f_x, f_y$, the principal point $(c_x, c_y)$ and skew s: $K = [f_x\ s\ c_x;\ 0\ f_y\ c_y;\ 0\ 0\ 1]$.
+    tags: [camera]
+  - q: What is the camera matrix P?
+    a: |-
+      $P = K[R \mid t]$, a 3 × 4 matrix with 11 degrees of freedom (5 intrinsic, 6 extrinsic). Project with $\tilde x = P\tilde X$, then divide by the last coordinate.
+    tags: [camera]
+  - q: How do you convert a focal length in millimetres to pixels?
+    a: |-
+      Divide by the pixel size: 4 mm / 2 µm = 2000 pixels. Then the horizontal field of view is 2 atan(W / 2f).
+    tags: [camera]
+  - q: Barrel vs pincushion distortion?
+    a: |-
+      Radial distortion $x_d = x(1 + k_1 r^2 + \dots)$: barrel (k₁ below 0, wide lenses) bows straight lines outward; pincushion (k₁ above 0) bows them inward.
+    tags: [camera]
+  - q: How does Zhang's calibration method work?
+    a: |-
+      Photograph a planar checkerboard in several poses; each view's homography gives two constraints on K; solve linearly, then refine all parameters and distortion by minimizing reprojection error.
+    tags: [camera]
+  - q: When are two images related by a homography?
+    a: |-
+      When the scene is planar or the camera only rotates about its centre. It has 8 degrees of freedom; 4 correspondences determine it.
+    tags: [camera]
+  - q: What is the epipolar constraint?
+    a: |-
+      A point in one image must match a point on its epipolar line in the other: $x'^\top F x = 0$ (pixels) or $\hat x'^\top E \hat x = 0$ (normalized coordinates).
+    tags: [stereo]
+  - q: Essential vs fundamental matrix?
+    a: |-
+      E relates calibrated (normalized) coordinates, E = [t]× R, 5 DOF. F relates pixel coordinates, F = K′⁻ᵀ E K⁻¹, rank 2, 7 DOF.
+    tags: [stereo]
+  - q: How is F estimated?
+    a: |-
+      With the normalized 8-point algorithm (each match is one linear equation; solve by SVD and enforce rank 2), inside RANSAC to reject bad matches.
+    tags: [stereo]
+  - q: Depth from disparity?
+    a: |-
+      After rectification, Z = f B / d with focal length f (pixels), baseline B and disparity d = x − x′. f = 700, B = 0.12 m, d = 35 → 2.4 m.
+    tags: [stereo]
+  - q: How does depth error grow with distance in stereo?
+    a: |-
+      $\Delta Z \approx Z^2 \Delta d / (fB)$: quadratically. Wider baselines and longer focal lengths reduce it.
+    tags: [stereo]
+  - q: What is bundle adjustment?
+    a: |-
+      Nonlinear least-squares refinement of all camera poses (and intrinsics) and 3-D points together, minimizing total reprojection error. The final step of structure from motion.
+    tags: [stereo]
+  - q: Why is scale ambiguous in monocular structure from motion?
+    a: |-
+      A scene twice as large seen from twice as far produces identical images; only a known length, stereo baseline, IMU or GPS fixes the scale.
+    tags: [stereo]
+  - q: What makes a good local feature?
+    a: |-
+      Repeatability, distinctiveness, locality (robust to occlusion), sufficient quantity and efficiency.
+    tags: [features]
+  - q: What does the structure tensor's eigenvalues tell you?
+    a: |-
+      Both small: flat region. One large: edge. Both large: corner.
+    tags: [features]
+  - q: Harris response formula?
+    a: |-
+      $R = \det M - k(\text{tr } M)^2 = \lambda_1\lambda_2 - k(\lambda_1 + \lambda_2)^2$ with k ≈ 0.04–0.06. Large positive: corner; negative: edge; small: flat.
+    tags: [features]
+  - q: Is the Harris detector scale invariant?
+    a: |-
+      No: it's rotation invariant, but a corner at one scale can look like an edge when magnified. Scale invariance comes from searching scale space (DoG/LoG extrema).
+    tags: [features]
+  - q: What are SIFT's main steps?
+    a: |-
+      DoG extrema in scale space, keypoint refinement, dominant orientation assignment, and a 128-D descriptor of gradient histograms (4 × 4 cells × 8 orientations), normalized.
+    tags: [features]
+  - q: What is ORB?
+    a: |-
+      FAST corners ranked by Harris across a pyramid, with an orientation, described by rotated BRIEF: a 256-bit binary descriptor compared by Hamming distance. Fast and free.
+    tags: [features]
+  - q: What is Lowe's ratio test?
+    a: |-
+      Accept a match only if the nearest neighbour's distance is below about 0.7–0.8 times the second nearest; ambiguous matches with similar distances are rejected.
+    tags: [features]
+  - q: State the optical flow constraint equation.
+    a: |-
+      From brightness constancy and a Taylor expansion: $I_x u + I_y v + I_t = 0$, one equation in two unknowns per pixel.
+    tags: [motion]
+  - q: What is the aperture problem?
+    a: |-
+      Locally, only the flow component along the image gradient (perpendicular to an edge) can be measured; motion along an edge is invisible.
+    tags: [motion]
+  - q: How does Lucas-Kanade solve for flow?
+    a: |-
+      Assume constant flow in a window and solve the 2 × 2 least-squares system built from sums of gradient products (the structure tensor). It's reliable only at corner-like patches.
+    tags: [motion]
+  - q: How does pyramidal Lucas-Kanade handle large motion?
+    a: |-
+      Estimate flow at coarse resolution, where motion is small, then upsample, warp and refine at finer levels.
+    tags: [motion]
+  - q: Lucas-Kanade vs Horn-Schunck?
+    a: |-
+      Lucas-Kanade is local (window least squares), sparse, robust at corners. Horn-Schunck is global, adding a smoothness term to get dense flow everywhere, including textureless regions.
+    tags: [motion]
+  - q: What are the Kalman filter's predict and update steps?
+    a: |-
+      Predict: $x^- = Fx$, $P^- = FPF^\top + Q$. Update: $K = P^-H^\top(HP^-H^\top + R)^{-1}$, $x = x^- + K(z - Hx^-)$, $P = (I - KH)P^-$.
+    tags: [motion]
+  - q: Kalman filter vs particle filter?
+    a: |-
+      The Kalman filter assumes linear models and Gaussian noise, so the belief is one Gaussian. A particle filter represents any (multi-modal) belief with weighted samples, handling nonlinearity and clutter at higher cost.
+    tags: [motion]
+  - q: What is tracking by detection (SORT)?
+    a: |-
+      Run a detector each frame, predict each track with a Kalman filter, and assign detections to tracks with the Hungarian algorithm on IoU (DeepSORT adds appearance features).
+    tags: [motion]
+  - q: How does the bag-of-visual-words model work?
+    a: |-
+      Cluster local descriptors with k-means into a vocabulary of visual words, represent each image by its word histogram, then classify (SVM) or retrieve (inverted index, TF-IDF).
+    tags: [recognition]
+  - q: What does the spatial pyramid add to bag of words?
+    a: |-
+      Histograms over the whole image plus finer grids (2 × 2, 4 × 4), concatenated, restoring some spatial layout.
+    tags: [recognition]
+  - q: Generative vs discriminative recognition models?
+    a: |-
+      Generative models describe how features arise for each class (naive Bayes, pLSA, part models). Discriminative models learn the boundary directly (SVMs, boosting, CNNs), usually more accurate with labels.
+    tags: [recognition]
+  - q: How is a HOG descriptor computed?
+    a: |-
+      Gradient orientation histograms (9 bins) over 8 × 8-pixel cells, normalized over overlapping 2 × 2-cell blocks and concatenated; 3,780 dimensions for a 64 × 128 window.
+    tags: [recognition]
+  - q: What is non-maximum suppression?
+    a: |-
+      Keep the highest-scoring detection, remove others overlapping it above an IoU threshold, repeat. It removes duplicate boxes for one object.
+    tags: [recognition]
+  - q: Define IoU and its use in detection.
+    a: |-
+      Intersection area over union area of two boxes. A detection counts as correct if its IoU with a ground-truth box is at least the threshold (0.5 in PASCAL VOC).
+    tags: [recognition]
+  - q: What is mAP?
+    a: |-
+      The mean over classes of average precision (area under the precision-recall curve). COCO also averages over IoU thresholds 0.5 to 0.95.
+    tags: [recognition]
+  - q: Two-stage vs one-stage detectors?
+    a: |-
+      Two-stage (Faster R-CNN) proposes regions then classifies them: more accurate, slower. One-stage (YOLO, SSD, RetinaNet) predicts boxes densely in one pass: faster.
+    tags: [recognition]
+  - q: What is a motion history image?
+    a: |-
+      An image where each pixel's value records how recently motion occurred there, encoding where and in which order motion happened; described by shape moments for action recognition.
+    tags: [human-motion]
+  - q: What are dense trajectories?
+    a: |-
+      Densely sampled points tracked with optical flow over about 15 frames, described by HOG, HOF and motion boundary histograms; the best pre-deep-learning action features.
+    tags: [human-motion]
+  - q: How do two-stream networks recognize actions?
+    a: |-
+      One CNN on RGB frames (appearance) and one on stacked optical flow (motion), with their predictions fused.
+    tags: [human-motion]
+  - q: What does pose estimation output and why is it useful for actions?
+    a: |-
+      Body keypoints (joints) per person. Skeleton sequences describe motion independently of clothing and background, and can be classified with RNNs or graph convolutional networks.
+    tags: [human-motion]
