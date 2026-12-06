@@ -1,0 +1,186 @@
+questions:
+  - q: Explain the bias-variance trade-off.
+    a: |-
+      A model's expected error on new data splits into **bias²** (error from wrong assumptions: a straight line for a curved pattern), **variance** (sensitivity to the particular training sample: a deep tree that changes with every resample) and irreducible noise.
+
+      Simple models have high bias and low variance; flexible models have low bias and high variance. As complexity grows, training error keeps falling but validation error falls and then rises, a U shape; the best model sits at the bottom.
+
+      Diagnose with learning curves: training and validation errors both high and close → bias (add features, a richer model, less regularization); low training error with a big gap → variance (more data, regularization, simpler model, bagging, dropout, early stopping).
+    followUp: |-
+      Which ensemble method targets which? (Bagging and random forests reduce variance by averaging; boosting reduces bias by fitting errors sequentially.)
+    tags: [evaluation]
+
+  - q: How do you detect and prevent overfitting?
+    a: |-
+      **Detect**: training performance much better than validation or cross-validated performance; performance that collapses on new data; a model that's very sensitive to small data changes.
+
+      **Prevent**:
+      - More (or augmented) data.
+      - Simpler models: fewer features, shallower trees, fewer parameters.
+      - **Regularization**: L1/L2 penalties, dropout, weight decay, pruning.
+      - **Early stopping** on a validation set.
+      - **Ensembles** (bagging).
+      - Honest evaluation: hyperparameters chosen with cross-validation or a validation set, and the test set used once.
+
+      Also check for leakage, which looks like the opposite problem: suspiciously good validation scores.
+    followUp: |-
+      Why is tuning many hyperparameters on the test set a problem? (You overfit to the test set; its score no longer estimates performance on new data. Use a separate validation set or nested cross-validation.)
+    tags: [evaluation]
+
+  - q: Precision, recall, F1, ROC AUC. How do you choose the metric?
+    a: |-
+      - **Precision**: of the items flagged positive, the fraction that are right. Optimize when false alarms are costly (spam filters, recommending content).
+      - **Recall**: of the real positives, the fraction found. Optimize when misses are costly (disease screening, fraud, safety).
+      - **F1**: the harmonic mean, when both matter and you need one number.
+      - **ROC AUC**: ranking quality across all thresholds, insensitive to class balance; **PR AUC** is more informative when positives are rare.
+      - Accuracy only when classes are balanced and errors cost the same.
+
+      Start from the **business cost** of each error type, pick the metric that reflects it, then choose the decision threshold on validation data (e.g. the threshold that gives 95 % recall with the best precision).
+    followUp: |-
+      Your fraud model has 99 % accuracy. Is it good? (Not necessarily: with 1 % fraud, predicting "never fraud" is 99 % accurate. Look at recall and precision on the fraud class and the confusion matrix.)
+    tags: [evaluation]
+
+  - q: How does a decision tree decide where to split, and what are trees' strengths and weaknesses?
+    a: |-
+      At each node it tries candidate splits (each attribute, and thresholds for numeric attributes) and picks the one that most reduces impurity: **information gain** (entropy), **gain ratio**, or **Gini**; for regression, the reduction in variance. It recurses on each branch until nodes are pure or a stopping rule fires, then usually prunes.
+
+      Strengths: interpretable rules, handles mixed feature types and missing values, no scaling needed, captures interactions and non-linearity, fast prediction.
+      Weaknesses: greedy (not globally optimal), **high variance** (small data changes can change the whole tree), overfits without pruning, axis-aligned splits approximate diagonal boundaries poorly, and gain favours many-valued attributes.
+
+      Ensembles fix most weaknesses: **random forests** average many decorrelated trees; **gradient-boosted trees** (XGBoost, LightGBM) are the usual best choice for tabular data.
+    followUp: |-
+      Why do random forests use random feature subsets at each split? (Without them, every tree would pick the same strong features near the root, so the trees would be highly correlated and averaging would reduce variance much less.)
+    tags: [trees]
+
+  - q: Explain gradient descent and its variants. What can go wrong?
+    a: |-
+      Gradient descent minimizes a loss by repeatedly stepping against its gradient: $w \leftarrow w - \eta \nabla J(w)$. **Batch** computes the gradient on all data (accurate, slow); **stochastic** on one example (noisy, fast, can escape shallow minima); **mini-batch** on a small batch, the standard. **Momentum** accumulates velocity to roll through ravines; **Adam** adapts the step size per parameter.
+
+      Problems:
+      - Learning rate too large → divergence or oscillation; too small → slow progress. Use schedules or warm-up.
+      - Poorly scaled features → zig-zagging; standardize.
+      - Non-convex losses (neural networks) → local minima, saddle points, plateaus; in practice noise from SGD and good initialization help.
+      - Vanishing or exploding gradients in deep networks → ReLU, normalization, residual connections, gradient clipping.
+    followUp: |-
+      Why does feature scaling speed up gradient descent? (With features on very different scales the loss contours are long thin ellipses, and the gradient points across the valley rather than along it; scaling makes contours rounder so steps head toward the minimum.)
+    tags: [linear, neural]
+
+  - q: What's the difference between L1 and L2 regularization? When would you use each?
+    a: |-
+      Both add a penalty on weight size to the loss to reduce overfitting.
+      - **L2 (ridge)**: penalty $\lambda\sum w_j^2$. Shrinks all weights smoothly toward zero; spreads weight across correlated features; equivalent to a Gaussian prior. Default choice.
+      - **L1 (lasso)**: penalty $\lambda\sum |w_j|$. Pushes many weights to **exactly zero**, performing feature selection; equivalent to a Laplace prior. Use when you expect few relevant features or want a sparse, interpretable model.
+      - **Elastic net** combines them: sparsity plus stability when features are correlated (lasso alone picks one of a correlated group arbitrarily).
+
+      Standardize features first (the penalty treats all coefficients alike) and choose λ by cross-validation.
+    followUp: |-
+      Why does L1 produce exact zeros? (Its constraint region is a diamond with corners on the axes; the loss contours usually first touch it at a corner, where some coordinates are zero. L2's circle has no corners.)
+    tags: [linear]
+
+  - q: How does logistic regression work and why is it called regression?
+    a: |-
+      It models the probability of the positive class as $P(y = 1 \mid x) = \sigma(w^\top x)$, the sigmoid of a linear score. Equivalently it's a **linear regression on the log-odds**: $\ln\frac{p}{1-p} = w^\top x$, hence the name. Weights are fit by maximizing likelihood, i.e. minimizing log loss (cross-entropy), which is convex, using gradient descent or Newton-type methods.
+
+      Interpretation: each coefficient changes the log-odds by w per unit of its feature, multiplying the odds by $e^w$. The decision boundary is linear (p = 0.5 where $w^\top x = 0$); non-linear boundaries need engineered features. Softmax regression generalizes it to many classes.
+    followUp: |-
+      Why not train it with squared error? (With a sigmoid, squared error makes the loss non-convex and gives weak gradients for confident wrong predictions; log loss is convex and penalizes confident mistakes strongly.)
+    tags: [linear]
+
+  - q: Explain backpropagation. Why was it a breakthrough?
+    a: |-
+      A neural network is a composition of functions. To train it with gradient descent we need the gradient of the loss with respect to every weight. **Backpropagation** computes them all efficiently with the chain rule: do a forward pass storing each layer's activations; at the output compute the error signal (for sigmoid units with squared error, $\delta = o(1 - o)(t - o)$); then move backward, computing each layer's error signal from the next layer's signals weighted by the connecting weights and multiplied by the local activation derivative. Each weight's gradient is its input times the error signal of the unit it feeds.
+
+      The cost is about the same as a forward pass, so networks with millions or billions of weights can be trained. It made multilayer networks practical, solving problems like XOR that single perceptrons can't, and it's what automatic differentiation in PyTorch and TensorFlow implements today.
+    followUp: |-
+      What is the vanishing gradient problem and how is it fixed? (Repeated multiplication by small derivatives (sigmoid at most 0.25) shrinks gradients in early layers. Fixes: ReLU activations, careful initialization, batch/layer normalization, residual connections, LSTM gates for sequences.)
+    tags: [neural]
+
+  - q: How does an SVM work, and what does the kernel trick do?
+    a: |-
+      An SVM finds the separating hyperplane with the **largest margin** to the nearest points of each class, by minimizing ½‖w‖² subject to every point being on the correct side with margin at least 1. Only the points on the margin, the **support vectors**, define the solution. A **soft margin** with penalty C allows some violations for noisy data (large C fits tightly, small C gives a wider, smoother margin).
+
+      In the dual formulation the data appear only in dot products. The **kernel trick** replaces those with a kernel function, such as RBF $\exp(-\gamma\|x - z\|^2)$, which equals a dot product in a much higher (even infinite) dimensional space. The SVM then finds a linear boundary there, which is a non-linear boundary in the original space, without ever computing the high-dimensional features.
+
+      Good for medium-sized, high-dimensional data (text, bioinformatics); tune C and γ with cross-validated grid search on standardized features.
+    followUp: |-
+      Why don't kernel SVMs scale to millions of examples? (Training involves the n × n kernel matrix, roughly O(n²) to O(n³) time and O(n²) memory. Use linear SVMs, approximate kernel features or neural networks instead.)
+    tags: [svm]
+
+  - q: Why is naive Bayes naive, and when does it work well?
+    a: |-
+      It assumes all features are **conditionally independent given the class**, so $P(c \mid x) \propto P(c)\prod_i P(x_i \mid c)$. That's rarely true (words co-occur), hence "naive".
+
+      It still works well because classification only needs the right class to score highest; errors from correlated features often affect classes similarly. It trains in one pass by counting, needs little data, handles huge sparse feature spaces and updates online. It's a strong baseline for text (spam, sentiment, topic). Use **Laplace smoothing** to avoid zero probabilities and log-probabilities to avoid underflow.
+
+      Its probability estimates are poorly calibrated (overconfident), and with plenty of data discriminative models like logistic regression usually beat it.
+    followUp: |-
+      Generative vs discriminative: which is naive Bayes? (Generative: it models P(x | c) and P(c). Its discriminative counterpart is logistic regression, which has the same functional form but learns weights directly.)
+    tags: [bayes]
+
+  - q: How does k-means work, what are its weaknesses, and how do you choose k?
+    a: |-
+      Choose k initial centroids, assign each point to its nearest centroid, move each centroid to the mean of its points, and repeat until assignments stop changing. It minimizes within-cluster sum of squares and always converges, but to a **local** optimum.
+
+      Weaknesses: sensitive to initialization (use **k-means++** and several restarts), needs k in advance, assumes roughly spherical, similar-sized clusters, sensitive to outliers and to feature scaling (standardize first), Euclidean distance only.
+
+      Choosing k: the **elbow** in SSE vs k, the **silhouette** score, information criteria with a Gaussian mixture, or simply the number that's useful for the business purpose. Alternatives: DBSCAN for arbitrary shapes and noise, Gaussian mixtures (EM) for soft, elliptical clusters, hierarchical clustering when you want a dendrogram.
+    followUp: |-
+      How is k-means related to EM? (It's the hard-assignment limit of EM on a Gaussian mixture with equal, spherical covariances: the E-step becomes "assign to nearest centroid" and the M-step "average".)
+    tags: [clustering]
+
+  - q: Explain PCA. When would you use it and what are its pitfalls?
+    a: |-
+      PCA finds orthogonal directions of maximum variance. Centre (and usually standardize) the data, compute the covariance matrix (or SVD of the data matrix), take the eigenvectors with the largest eigenvalues, and project onto them. Each eigenvalue is the variance captured; keep enough components for, say, 95 % of variance.
+
+      Uses: compressing correlated features, removing noise, speeding up downstream models, visualizing data in 2-D, decorrelating inputs (eigenfaces).
+
+      Pitfalls: forgetting to centre or scale; assuming high-variance directions are the useful ones (the class-separating direction may have low variance, where LDA or supervised methods are better); losing interpretability; linear only (use kernel PCA, autoencoders or UMAP for nonlinear structure); fitting PCA on all data before the train/test split (leakage).
+    followUp: |-
+      PCA vs t-SNE for visualizing embeddings? (PCA is linear and preserves global variance structure, so distances are meaningful; t-SNE preserves local neighbourhoods and shows clusters clearly but distorts global distances and cluster sizes.)
+    tags: [dim-reduction]
+
+  - q: How would you handle a heavily imbalanced classification problem?
+    a: |-
+      - **Metrics**: stop using accuracy; use precision, recall, F1, PR AUC, and the confusion matrix.
+      - **Thresholds**: the default 0.5 is rarely right; choose the threshold on validation data by the cost of each error.
+      - **Resampling**: undersample the majority class, oversample the minority (SMOTE creates synthetic examples), applied inside the training folds only.
+      - **Class weights**: weight minority errors more in the loss (most libraries support this).
+      - **Model choice**: tree ensembles handle imbalance reasonably; anomaly-detection framing when positives are extremely rare.
+      - **Data**: collect more minority examples if possible; check whether labels are reliable.
+      - **Evaluation**: stratified splits so every fold has positives.
+    followUp: |-
+      Why oversample only inside the training folds? (Oversampling before splitting puts copies of the same minority example in training and validation folds, leaking information and inflating scores.)
+    tags: [evaluation]
+
+  - q: Walk me through how you'd build and evaluate a model for a new problem.
+    a: |-
+      1. **Define** the goal, the prediction target, the metric tied to business cost, and a simple **baseline** (majority class, last value, logistic regression).
+      2. **Data**: understand sources, label quality, time ordering; check for leakage (features unavailable at prediction time).
+      3. **Split**: train/validation/test, stratified or time-based; lock the test set away.
+      4. **Features**: handle missing values, encode categories, scale where needed, create domain features; build it as a pipeline fitted on training folds only.
+      5. **Models**: start simple, then try stronger ones (gradient-boosted trees for tabular data, pre-trained networks for images or text); tune with cross-validation.
+      6. **Evaluate**: compare against the baseline with confidence intervals or paired tests; analyse errors by segment; check calibration and fairness.
+      7. **Test** once on the held-out set; then deploy with **monitoring** for data drift and performance decay, and a plan to retrain.
+    followUp: |-
+      What would make you distrust a great validation score? (Leakage: duplicate records across splits, features derived from the target or the future, preprocessing fitted on all data, or random splits on time-series data.)
+    tags: [basics, evaluation]
+
+  - q: What is the curse of dimensionality and how does it affect algorithms?
+    a: |-
+      As the number of features grows, the volume of the space grows exponentially, so data become sparse: to keep the same density you need exponentially more examples. Distances concentrate: the nearest and farthest neighbours become almost equally far, so similarity-based methods (k-NN, clustering, kernels with poor bandwidth) degrade, and models can fit noise more easily.
+
+      Remedies: feature selection, dimensionality reduction (PCA, autoencoders), regularization, domain knowledge to build fewer, better features, models that exploit structure (convolutions for images, embeddings for text), and more data. Learning theory frames this as capacity: richer hypothesis spaces (larger VC dimension) need more examples.
+    followUp: |-
+      Why can linear models still work well on very high-dimensional sparse text data? (Text classes are often nearly linearly separable in TF-IDF space, and regularization controls capacity; the effective complexity is much lower than the raw dimension.)
+    tags: [instance, dim-reduction]
+
+  - q: Explain PAC learning and VC dimension in plain terms. Why should a practitioner care?
+    a: |-
+      **PAC learning** asks how many examples are needed so that, with high probability (1 − δ), the learned model's error is small (at most ε). For a finite hypothesis space and a learner that fits the training data perfectly, $m \ge \frac1\epsilon(\ln|H| + \ln\frac1\delta)$ examples suffice: data needs grow with the **log** of the number of possible models.
+
+      **VC dimension** measures the capacity of infinite hypothesis spaces: the largest number of points the model class can label in every possible way (3 for lines in the plane). Sample complexity grows roughly linearly with it.
+
+      Practical lessons: more flexible models need more data; constraining capacity (regularization, simpler models, margins) is what lets models generalize; and a model that can fit anything learns nothing reliable from limited data. The bounds themselves are loose, so in practice we measure generalization with validation data.
+    followUp: |-
+      Deep networks have huge VC dimension yet generalize. How? (Training with SGD, architecture choices and regularization favour simple solutions, so the effective capacity used is much smaller than the worst case; this is an active research area.)
+    tags: [theory]
