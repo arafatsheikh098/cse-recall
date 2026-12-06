@@ -1,0 +1,81 @@
+---
+title: Systems, models and when to simulate
+order: 1
+---
+
+**Simulation** imitates the operation of a real-world process over time. We build a model, run it, and observe artificial histories to draw conclusions about the real system.
+
+### When simulation is appropriate
+
+- Studying the internal interactions of a complex system (a factory, a hospital, a network).
+- Testing changes (new policies, layouts, rules) **before** implementing them, or the effect of changing inputs.
+- Verifying analytical solutions, or when no analytical solution exists (complex queueing networks).
+- Training and animation (flight simulators, visualizing a plan for managers).
+- Finding which variables matter most and where bottlenecks are.
+
+### When it's not appropriate
+
+- The problem can be solved by common sense or analytically (simple queue → formula).
+- Direct experiments are easier or cheaper.
+- Costs exceed savings, or there isn't enough time, data or expertise.
+- The system's behaviour is too complex to define (human behaviour without good data), or the model can't be verified and validated.
+
+### Advantages and disadvantages
+
+| Advantages | Disadvantages |
+|---|---|
+| Explore new policies, procedures and designs without disrupting the real system | Model building requires special training; results depend on the modeller |
+| Compress or expand time (years of operation in minutes; slow down fast events) | Results can be hard to interpret: is an effect real or random? |
+| Identify bottlenecks and answer "why" questions | Modelling and analysis can be time-consuming and expensive |
+| Test hypotheses and build consensus with animation | Sometimes used where an analytical solution would do |
+
+### Systems and their components
+
+A **system** is a group of objects joined by interaction toward some purpose; the **system environment** is everything outside that affects it (arrivals of customers, weather, demand). Its components:
+
+| Term | Meaning | Bank example |
+|---|---|---|
+| **Entity** | An object of interest | Customer |
+| **Attribute** | A property of an entity | Account balance, arrival time |
+| **Activity** | A time period of specified length | Making a deposit (service) |
+| **Event** | An instantaneous occurrence that may change the state | Arrival, departure |
+| **State** | Variables describing the system at a time | Number of busy tellers, queue length |
+| Endogenous / exogenous | Activities inside / outside the system | Service / arrivals |
+
+### Discrete vs continuous systems
+
+- **Discrete**: the state changes only at separated points in time (number of customers changes at arrivals and departures). Simulated by **discrete-event simulation**.
+- **Continuous**: the state changes continuously (water level in a dam, temperature, a vehicle's position). Modelled by differential equations and simulated by numerical integration (see Numerical Methods).
+- Many real systems mix both (hybrid).
+
+### Types of models
+
+| Classification | One kind | Other kind |
+|---|---|---|
+| Form | Physical (scale model, wind tunnel) | **Mathematical** (equations, logic) |
+| Time | **Static** (one point in time; Monte Carlo) | **Dynamic** (evolves over time) |
+| Randomness | **Deterministic** (no random inputs) | **Stochastic** (random inputs → random outputs, only estimates) |
+| State change | **Discrete** | **Continuous** |
+
+This course focuses on **discrete, dynamic, stochastic** models.
+
+**Monte Carlo simulation** is static and stochastic: sample random inputs many times to estimate a quantity, e.g. estimate π by throwing random points in a square and counting those inside the inscribed circle, or estimate a project's completion-time distribution.
+
+### Steps in a simulation study (Banks and Carson)
+
+1. **Problem formulation**: clear statement agreed with the decision-makers.
+2. **Setting objectives** and the overall project plan (alternatives to compare, costs, staffing).
+3. **Model conceptualization**: abstract the essential features; start simple and add detail as needed.
+4. **Data collection**: often the longest step; overlaps with conceptualization.
+5. **Model translation**: code it in a general language or simulation software.
+6. **Verified?** Does the program behave as the conceptual model intends?
+7. **Validated?** Does the model represent the real system adequately? (Calibrate and iterate.)
+8. **Experimental design**: alternatives, run length, number of replications, initialization.
+9. **Production runs and analysis**: estimate performance measures with confidence intervals.
+10. **More runs?** Decide whether further experiments are needed.
+11. **Documentation and reporting**: program documentation and progress and final reports.
+12. **Implementation**: success depends on how well the earlier steps involved the users.
+
+<Callout type="interview" title="Why simulate instead of using a formula?">
+Formulas (queueing theory) exist only for idealized systems: Poisson arrivals, exponential service, simple routing, steady state. Real systems have time-varying arrivals, priorities, breakdowns, batching, limited buffers and complex routing. Simulation handles all of that, at the cost of giving statistical estimates rather than exact answers, so you need replications and confidence intervals.
+</Callout>

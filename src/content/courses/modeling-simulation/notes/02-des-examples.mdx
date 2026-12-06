@@ -1,0 +1,62 @@
+---
+title: Simulation examples, discrete-event concepts and software
+order: 2
+---
+
+### Hand simulation of a single-server queue
+
+Customers arrive at a single checkout; times between arrivals and service times are random (in practice generated from distributions; here given). The rules: a customer starts service at the later of their arrival and the previous customer's departure.
+
+| Customer | Interarrival | Arrival | Service | Start | Wait | End | Time in system | Server idle before |
+|---|---|---|---|---|---|---|---|---|
+| 1 | | 0 | 4 | 0 | 0 | 4 | 4 | 0 |
+| 2 | 8 | 8 | 1 | 8 | 0 | 9 | 1 | 4 |
+| 3 | 6 | 14 | 4 | 14 | 0 | 18 | 4 | 5 |
+| 4 | 1 | 15 | 3 | 18 | **3** | 21 | 6 | 0 |
+| 5 | 8 | 23 | 2 | 23 | 0 | 25 | 2 | 2 |
+| 6 | 3 | 26 | 4 | 26 | 0 | 30 | 4 | 1 |
+
+Summary statistics:
+- Average waiting time = 3/6 = **0.5** minutes; probability a customer waits = 1/6 = **0.167**.
+- Average service time = 18/6 = 3 minutes; server **utilization** = busy time / total time = 18/30 = **0.6** (idle 12 of 30 minutes).
+- Average time in system = 21/6 = **3.5** minutes (= average wait + average service).
+
+Real studies run thousands of customers and many replications, but the bookkeeping is exactly this.
+
+### Inventory simulation
+
+An **(s, S) policy**: review stock each day; if it's at or below the reorder point s, order up to level S; the order arrives after a **lead time**. Costs include ordering, holding and shortage (lost sales or backorders). Simulation tracks, day by day: beginning inventory, demand, ending inventory, shortages, orders placed and pending.
+
+The **newsvendor** problem (Banks and Carson's newsdealer): papers cost 33 cents each and sell for 50 cents; unsold papers are scrapped for 5 cents, and each unit of unmet demand loses 17 cents of profit. Simulating random daily demands for each candidate order quantity estimates the expected profit and picks the best order size.
+
+### Discrete-event simulation concepts
+
+- **System state** variables, **entities** and their **attributes**, and **resources** (servers) that entities seize and release.
+- **Lists** (queues) hold entities waiting for resources.
+- **Events** change the state at an instant; **activities** have durations known when they start (service time); **delays** have durations determined by the system (waiting in queue).
+- The **simulation clock** jumps from event to event (**next-event time advance**); nothing happens between events, so idle time costs nothing.
+- The **future event list (FEL)** holds scheduled future events sorted by time (a priority queue).
+
+**Event-scheduling algorithm**:
+1. Remove the imminent event (smallest time) from the FEL.
+2. Advance the clock to its time.
+3. Execute its logic: update the state, gather statistics, and **schedule** new future events (an arrival schedules the next arrival; starting service schedules a departure).
+4. Repeat until a stopping condition (time limit, number of customers, or an end event).
+
+For a single-server queue there are two event types. **Arrival**: schedule the next arrival; if the server is idle, start service and schedule a departure, otherwise join the queue. **Departure**: if the queue is non-empty, start the next customer's service and schedule its departure; otherwise the server becomes idle.
+
+Other **world views**: **process-interaction** (follow each entity through its life: "arrive, seize teller, delay service time, release"; used by GPSS, SimPy, Arena) and **activity scanning** (at each time step, check which activities' conditions are satisfied).
+
+### Simulation software
+
+- **General-purpose languages**: C, C++, Java, Python with libraries (**SimPy** for process-based DES).
+- **Simulation languages**: GPSS (the first, 1961, IBM), SIMSCRIPT, SIMULA (which introduced classes and objects, the origin of object-oriented programming).
+- **Simulation environments** with graphical modelling and animation: Arena, AnyLogic, Simio, FlexSim, ExtendSim; network simulators ns-3 and OMNeT++.
+
+**Selecting software**: model-building features (flexibility, modularity, syntax), runtime environment (speed, model size), animation, statistical tools (input fitting, output analysis, optimization), vendor support, cost, and the team's skills. Beware of judging by animation alone.
+
+**Experimentation and statistical-analysis tools**: input distribution fitting (Arena Input Analyzer, ExpertFit, Stat::Fit), output analyzers (confidence intervals, comparisons), and **optimization** packages (OptQuest) that search over design variables.
+
+<Callout type="exam" title="Hand-simulation table">
+Columns: customer, interarrival, arrival time (cumulative sum), service time, service begins = max(arrival, previous end), waiting = begin − arrival, end = begin + service, time in system = end − arrival, idle = begin − previous end. Then compute average wait, probability of waiting, utilization and average time in system.
+</Callout>
