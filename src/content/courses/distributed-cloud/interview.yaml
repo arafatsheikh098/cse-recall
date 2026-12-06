@@ -1,0 +1,208 @@
+questions:
+  - q: What makes distributed systems fundamentally harder than single-machine programs?
+    a: |-
+      Three things you don't face on one machine:
+
+      1. **Partial failure**: one node, disk or link can fail while the rest keep running, and the others may not know.
+      2. **Unreliable, unbounded communication**: messages can be lost, delayed, duplicated or reordered. A timeout can't tell you whether the remote node is dead, slow, or did the work and lost the reply.
+      3. **No global clock**: each machine's clock drifts, so you can't order events by timestamps alone.
+
+      Everything in the field (idempotent retries, logical clocks, replication, quorums, consensus) is a response to these. The fallacies of distributed computing (the network is reliable, latency is zero, and so on) list the assumptions that break.
+    followUp: |-
+      A request to a payment service timed out. What do you do? (You don't know if it executed. Retry with the same **idempotency key** so the server can return the stored result instead of charging twice; or query the payment status before retrying.)
+    tags: [basics]
+
+  - q: Explain the CAP theorem, and why "pick two of three" is misleading.
+    a: |-
+      CAP says that when a **network partition** splits replicas, a system must choose between **consistency** (every read sees the latest write; formally linearizability) and **availability** (every request to a live node gets a non-error response).
+
+      "Pick two" is misleading because partitions aren't a design choice: networks do partition. So the real choice is what to do **during** a partition: CP systems (ZooKeeper, etcd, Spanner) refuse requests on the minority side; AP systems (Cassandra, DynamoDB, DNS) keep answering and reconcile later. When there is no partition you can have both.
+
+      **PACELC** completes the picture: else (normal operation) you trade **latency** against **consistency**, because synchronous replication to stay consistent costs round trips. Cassandra is PA/EL; Spanner is PC/EC.
+    followUp: |-
+      Is a single-node PostgreSQL database CA? (In a sense, since it has no replicas to partition, but CAP is about replicated systems; as soon as you add a replica you face the choice. Also CAP's "consistency" is not ACID's "C".)
+    tags: [consistency]
+
+  - q: What are Lamport clocks and vector clocks, and when would you use each?
+    a: |-
+      Both implement **logical time** based on happened-before: $a \to b$ if a precedes b in one process, a is a send and b its receive, or by transitivity.
+
+      **Lamport clock**: one counter per process; increment on every event; on receive set $L = \max(L, t) + 1$. It guarantees $a \to b \Rightarrow L(a) \lt L(b)$, and with process IDs as tie-breakers it gives a **total order**, enough for totally ordered multicast and Lamport's mutual exclusion. But it can't tell you whether two events are concurrent.
+
+      **Vector clock**: a vector of N counters; merge element-wise max on receive. $a \to b$ **iff** $V(a) \lt V(b)$, and incomparable vectors mean concurrent events. That's what you need to **detect conflicts**: Dynamo-style stores keep version vectors and return siblings when two writes are concurrent. The cost is O(N) metadata per message.
+    followUp: |-
+      Why not just use physical timestamps with NTP? (Clocks drift and NTP accuracy is milliseconds, so two writes can be ordered wrongly and last-writer-wins silently loses data. Spanner makes it safe only with TrueTime's bounded uncertainty and commit wait.)
+    tags: [time]
+
+  - q: How do leader-follower replication, multi-leader and leaderless replication compare?
+    a: |-
+      **Single leader**: all writes go to the leader, which ships a log to followers; reads can go to followers. Simple, no write conflicts. Issues: replication lag (stale reads, read-your-writes violations), and **failover**: detecting a dead leader, promoting the most up-to-date follower, avoiding split brain, losing unreplicated writes if replication was asynchronous.
+
+      **Multi-leader**: several nodes accept writes (often one per data centre). Better write latency and data-centre tolerance, but concurrent writes **conflict** and need resolution (last-writer-wins, merge, CRDTs).
+
+      **Leaderless** (Dynamo, Cassandra): the client writes to W and reads from R of N replicas. With $R + W > N$ reads overlap the latest write. Read repair and anti-entropy (Merkle trees) fix stale replicas; sloppy quorums and hinted handoff keep writes available during failures.
+
+      Synchronous replication avoids data loss but adds latency; asynchronous is fast but can lose acknowledged writes on failover. Many systems use semi-synchronous (one synchronous follower).
+    followUp: |-
+      With N = 3, R = 2, W = 2, can a read still return stale data? (Yes in edge cases: sloppy quorums, a write that failed on some nodes but succeeded on others and wasn't rolled back, or concurrent writes with clock-based LWW. Quorums give overlap, not linearizability.)
+    tags: [replication]
+
+  - q: Explain how Raft works.
+    a: |-
+      Raft keeps a replicated log consistent across $2f + 1$ servers so that up to $f$ can crash.
+
+      **Roles and terms**: each server is a follower, candidate or leader. Time is divided into increasing **terms**, with at most one leader per term.
+
+      **Election**: a follower that receives no heartbeat within a randomized timeout becomes a candidate, increments the term, votes for itself and sends RequestVote. Each server votes once per term and only for a candidate whose log is at least as up to date. A majority of votes makes it leader; random timeouts make split votes rare.
+
+      **Replication**: the leader appends client commands to its log and sends AppendEntries (with the previous entry's index and term so mismatched followers are repaired). Once an entry from the current term is on a **majority**, it is **committed**, applied to the state machine and acknowledged to the client.
+
+      **Safety**: because any two majorities overlap and voters reject out-of-date candidates, every future leader already has all committed entries.
+    followUp: |-
+      What happens to a stale leader isolated by a partition? (It can't reach a majority so it commits nothing; the majority side elects a new leader with a higher term; when the partition heals the old leader sees the higher term, steps down and its uncommitted entries are overwritten.)
+    tags: [consensus]
+
+  - q: Walk through two-phase commit. What is its weakness and how do real systems handle it?
+    a: |-
+      **Phase 1 (voting)**: the coordinator sends PREPARE. Each participant makes its changes durable and logs a "ready" record, then votes YES, or votes NO.
+
+      **Phase 2 (decision)**: if all vote YES, the coordinator logs COMMIT and sends GLOBAL-COMMIT; otherwise GLOBAL-ABORT. Participants apply it and ACK.
+
+      **Weakness: blocking.** A participant that voted YES can't decide alone. If the coordinator dies before sending the decision and no participant knows it, they all block holding locks until the coordinator recovers. 3PC adds a pre-commit phase to avoid this but only works with a synchronous network.
+
+      **In practice**: Spanner and CockroachDB make each participant and the coordinator a Raft/Paxos group, so the "coordinator" can't disappear. Across microservices, 2PC is avoided in favour of **sagas** (local transactions plus compensating actions) and the **outbox pattern** for reliable event publishing.
+    followUp: |-
+      Design an order flow (order, payment, inventory) as a saga. (Create order PENDING → charge payment → reserve stock → mark CONFIRMED. If reserving stock fails, refund payment and cancel the order. Use idempotent steps and an orchestrator or events.)
+    tags: [transactions]
+
+  - q: How do you design a distributed lock, and what can go wrong?
+    a: |-
+      Use a strongly consistent coordination service: **ZooKeeper** (ephemeral sequential znode; the lowest sequence number holds the lock, others watch their predecessor), **etcd** (key with a lease), or a database row with a lease.
+
+      Key points:
+      - Locks must have a **lease / TTL**, or a crashed holder blocks everyone forever.
+      - A lease creates a new danger: a holder that pauses (GC, VM migration) may still think it holds the lock after the lease expired and someone else acquired it.
+      - Fix with a **fencing token**: the lock service hands out a monotonically increasing number with each grant; the storage service rejects writes with a token lower than one it has already seen.
+      - Single-node Redis locks lose safety on failover; Redlock across several Redis nodes relies on timing assumptions and is debated.
+
+      Classic algorithms (centralized: 3 messages per entry; Ricart-Agrawala: $2(n-1)$; token ring) explain the trade-offs, but production systems use leases on a consensus store.
+    followUp: |-
+      Do you even need a lock? (Often not: use optimistic concurrency with version numbers or compare-and-set, idempotent operations, or partition the work so a single owner handles each key.)
+    tags: [mutex]
+
+  - q: What are consistency models? Compare linearizability, sequential, causal and eventual consistency.
+    a: |-
+      A consistency model is a contract about what values reads may return when data is replicated.
+
+      - **Linearizable**: behaves like a single copy; each operation takes effect at one instant between its start and end, respecting real-time order. Needed for locks, leader election, unique usernames.
+      - **Sequential**: all processes agree on one order that respects each process's program order, but not real time.
+      - **Causal**: only causally related operations must be seen in the same order (a reply never appears before the question); concurrent ones may differ. It's the strongest model that stays available under partitions.
+      - **Eventual**: if writes stop, replicas converge. Reads may be stale or out of order meanwhile.
+
+      Client-centric guarantees (read-your-writes, monotonic reads, monotonic writes, writes-follow-reads) give individual users sensible behaviour on top of eventual consistency.
+    followUp: |-
+      How would you give users read-your-writes on an eventually consistent store? (Read from the leader for a short time after a user writes, track the user's last write version and only read from replicas that have caught up, or pin the user to one replica.)
+    tags: [consistency]
+
+  - q: What is consistent hashing and why is it used?
+    a: |-
+      Map both servers and keys onto a hash ring; each key belongs to the first server clockwise from it.
+
+      Why: with `hash(key) mod N`, adding or removing a server remaps almost every key (3 → 4 servers moves 75%), which empties caches and forces mass data movement. With consistent hashing a joining node takes keys only from its successor and a leaving node gives keys only to its successor: about $K/N$ keys move.
+
+      **Virtual nodes** (many ring positions per server) fix uneven arcs, spread a failed node's load across many servers, and let bigger machines take more positions. For replication, a key is stored on the next N distinct physical nodes (Dynamo's preference list).
+
+      Used in Dynamo, Cassandra, Riak, memcached client libraries, CDNs and L7 load balancers for session affinity.
+    followUp: |-
+      What alternatives exist? (A fixed large number of partitions assigned to nodes, as in Kafka, Elasticsearch and Riak's ring; range partitioning with dynamic splits, as in Bigtable/HBase; rendezvous (highest random weight) hashing; jump consistent hash.)
+    tags: [scale]
+
+  - q: Compare IaaS, PaaS, SaaS and serverless. When would you choose each?
+    a: |-
+      The difference is **who manages what**:
+
+      | | You manage | Example |
+      |---|---|---|
+      | IaaS | OS, runtime, app, data | EC2, Azure VMs |
+      | PaaS | App and data | Heroku, App Engine, Elastic Beanstalk |
+      | Serverless (FaaS) | Function code and config | AWS Lambda, Cloud Functions |
+      | SaaS | Only your data and settings | Gmail, Salesforce |
+
+      - **IaaS** when you need full control: custom OS, legacy software, special networking, lift-and-shift migration.
+      - **PaaS** when you want to ship web apps fast without managing servers, and the platform's runtimes fit.
+      - **Serverless** for spiky, event-driven or low-traffic workloads (webhooks, image processing, cron jobs): scales to zero, pay per request. Watch for cold starts, time limits, and cost at sustained high load.
+      - **SaaS** when the need is a commodity (email, CRM) and building it gives no advantage.
+
+      Security follows the **shared responsibility model**: the provider's share grows as you move from IaaS to SaaS.
+    followUp: |-
+      When does serverless become more expensive than containers? (At steady, high utilization: per-invocation pricing exceeds the cost of always-on instances. Long-running or latency-critical work also fits containers better.)
+    tags: [cloud]
+
+  - q: Virtual machines vs containers. How do they differ and when would you use each?
+    a: |-
+      A **VM** runs a full guest OS on a hypervisor (type 1: Xen, ESXi, KVM, Hyper-V; type 2: VirtualBox). It virtualizes hardware, so isolation is strong and you can run different OSes, but each VM costs gigabytes and boots in tens of seconds.
+
+      A **container** is a set of processes on the **shared host kernel**, isolated by **namespaces** (what it can see: PIDs, network, mounts, hostname, users) and limited by **cgroups** (CPU, memory, I/O). Images are layered file systems. Containers start in milliseconds, are megabytes in size and pack densely.
+
+      Use VMs for strong multi-tenant isolation, different kernels or OSes, and legacy workloads. Use containers for microservices, CI, and consistent dev-to-prod packaging. In the cloud they're combined: containers run on VMs, and microVMs (Firecracker, behind Lambda and Fargate) or gVisor give container speed with VM-like isolation.
+    followUp: |-
+      Why is running containers as root risky? (The kernel is shared, so a kernel exploit or a misconfigured mount can let a root process escape to the host. Use user namespaces, drop capabilities, seccomp, read-only file systems and non-root users.)
+    tags: [cloud]
+
+  - q: Explain the Kubernetes architecture. What happens when you run kubectl apply on a Deployment?
+    a: |-
+      **Control plane**: the **API server** (front door and only writer to **etcd**, the Raft-replicated store of desired and actual state), the **scheduler** (chooses nodes for pods), and the **controller manager** (reconciliation loops). **Nodes** run the **kubelet** (starts containers through the runtime, reports status), **kube-proxy** (implements Service IPs) and a container runtime.
+
+      `kubectl apply`:
+      1. The API server authenticates, authorizes (RBAC), validates and stores the Deployment in etcd.
+      2. The Deployment controller notices and creates a ReplicaSet; the ReplicaSet controller creates N Pod objects.
+      3. The scheduler sees unscheduled pods and binds each to a node based on resource requests, affinity, taints.
+      4. Each node's kubelet sees pods assigned to it, pulls images and starts containers, then reports status.
+      5. When readiness probes pass, the pods are added to the matching Service's endpoints and start receiving traffic.
+
+      Everything is **declarative**: controllers continuously compare desired and actual state and act to close the gap, which is how failed pods get replaced automatically.
+    followUp: |-
+      How does a rolling update avoid downtime? (The Deployment creates a new ReplicaSet and scales it up while scaling the old one down within `maxSurge` and `maxUnavailable` limits, waiting for readiness; `kubectl rollout undo` reverts.)
+    tags: [cloud]
+
+  - q: How would you make a web service highly available and able to handle 10× traffic?
+    a: |-
+      - **Stateless app servers** behind a **load balancer** (L7 for HTTP routing, health checks), spread over at least **two or three availability zones**. Sessions go to Redis or signed tokens.
+      - **Autoscaling** on CPU, request rate or queue depth, with fast-starting images and connection draining on scale-in.
+      - **Caching**: CDN for static content, Redis/memcached for hot reads, with TTLs and stampede protection.
+      - **Database**: a replicated primary with automatic failover; read replicas for read scaling; **sharding** (consistent hashing or range partitions) when one primary can't take the writes.
+      - **Asynchronous work** through queues so spikes are absorbed and slow tasks don't block requests.
+      - **Resilience**: timeouts, retries with exponential backoff and jitter, circuit breakers, bulkheads, rate limiting, graceful degradation.
+      - **Observability**: metrics, logs, distributed tracing, alerts on SLOs; load-test before the peak.
+
+      Remember availability multiplies in series: the weakest single component (often the database) dominates, so remove single points of failure first.
+    followUp: |-
+      The database becomes the bottleneck. What are your options in order? (Query and index tuning, caching, read replicas, vertical scaling, then partitioning/sharding or moving hot data to a store built for it.)
+    tags: [scale, cloud]
+
+  - q: Explain MapReduce and how GFS/HDFS supports it. Why did Spark replace much of it?
+    a: |-
+      **MapReduce** lets you process huge datasets by writing two functions. Input is split into blocks; **map** tasks emit `(key, value)` pairs; an optional **combiner** pre-aggregates locally; the framework **shuffles** pairs by key (`hash(key) mod R`) and sorts them; **reduce** tasks aggregate each key's values. Word count: map emits `(word, 1)`, reduce sums.
+
+      The framework handles distribution: the master schedules map tasks **where the data already is** (data locality), re-runs tasks from failed workers, and starts **speculative** copies of stragglers.
+
+      **GFS/HDFS** provides the storage: a master (NameNode) holding metadata in memory and many chunkservers (DataNodes) storing large blocks (64/128 MB) replicated 3× with rack awareness. Clients get block locations from the master and read data directly from data servers.
+
+      **Spark** keeps intermediate data in memory as RDDs/DataFrames and recovers lost partitions from their **lineage**, so iterative jobs (machine learning, graph algorithms) and interactive queries avoid MapReduce's disk writes between every stage.
+    followUp: |-
+      Why is a combiner valid for sum but not for average? (Sum is associative and commutative, so partial sums combine correctly. An average of averages is wrong unless you carry (sum, count) pairs.)
+    tags: [bigdata]
+
+  - q: Compare RPC with message queues. What do at-least-once and exactly-once mean in practice?
+    a: |-
+      **RPC** (gRPC, REST) is synchronous request-response: simple to reason about, but the caller waits and both sides must be up, so failures cascade.
+
+      **Message queues** (RabbitMQ, SQS, Kafka) are persistent and asynchronous: producers and consumers are decoupled in time and space, spikes are buffered, consumers scale independently and failed messages can be retried or sent to a dead-letter queue. The cost is eventual consistency and harder end-to-end tracing.
+
+      Delivery guarantees:
+      - **At-most-once**: send and forget (acknowledge before processing); may lose messages.
+      - **At-least-once**: acknowledge after processing; a crash in between causes redelivery, so **duplicates** happen.
+      - **Exactly-once** is not achievable as a pure delivery guarantee. Systems approximate **exactly-once processing** with at-least-once delivery plus **idempotent** consumers or deduplication by message ID, or with transactional writes (Kafka transactions coordinate offsets and output).
+    followUp: |-
+      How do you make a consumer idempotent? (Store processed message IDs in the same transaction as the side effect, use natural idempotent operations like upserts, or use conditional writes with version numbers.)
+    tags: [communication]
