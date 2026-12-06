@@ -1,0 +1,393 @@
+questions:
+  - q: Simulation is NOT the right tool when
+    options: ["You want to test a policy before implementing it", "You need to find a bottleneck", "The problem can be solved analytically or by common sense", "The system is too complex for formulas"]
+    answer: 2
+    explanation: |-
+      Simulation gives statistical estimates at a cost; an exact formula is cheaper and better when it exists.
+    difficulty: easy
+    tags: [intro]
+  - q: In a bank model, a customer's arrival is an example of
+    options: ["An entity", "An event", "An attribute", "A state variable"]
+    answer: 1
+    explanation: |-
+      An event is an instantaneous occurrence that may change the system state.
+    difficulty: easy
+    tags: [intro]
+  - q: Which model type is Monte Carlo simulation?
+    options: ["Dynamic and continuous", "Dynamic and deterministic", "Continuous and deterministic", "Static and stochastic"]
+    answer: 3
+    explanation: |-
+      It samples randomness repeatedly without modelling time evolution.
+    difficulty: easy
+    tags: [intro]
+  - q: The water level in a dam is best modelled as a
+    options: ["Static system", "Deterministic entity", "Discrete system", "Continuous system"]
+    answer: 3
+    explanation: |-
+      Its state changes continuously over time, unlike the number of customers in a queue.
+    difficulty: easy
+    tags: [intro]
+  - q: Customers arrive at 0, 2, 6, 7 with service times 3, 2, 4, 2 at a single server. When does customer 4 begin service?
+    options: ["12", "7", "10", "9"]
+    answer: 2
+    explanation: |-
+      Customer 3 starts at 6 and ends at 10, so customer 4 (arriving at 7) waits until 10.
+    difficulty: medium
+    tags: [des]
+  - q: A server is busy for 18 of 30 simulated minutes. Its utilization is
+    options: ["0.4", "18", "0.6", "1.67"]
+    answer: 2
+    explanation: |-
+      Busy time divided by total time.
+    difficulty: easy
+    tags: [des]
+  - q: In next-event time advance, the simulation clock
+    options: ["Moves backward when events are cancelled", "Jumps to the time of the next scheduled event", "Runs in real time", "Advances by one second at a time"]
+    answer: 1
+    explanation: |-
+      Nothing changes between events, so there's no need to step through them.
+    difficulty: easy
+    tags: [des]
+  - q: The future event list is best implemented as a
+    options: ["Hash table keyed by entity name", "Unsorted array scanned randomly", "Stack", "Priority queue ordered by event time"]
+    answer: 3
+    explanation: |-
+      The simulation repeatedly removes the earliest event, which a heap or sorted list supports efficiently.
+    difficulty: medium
+    tags: [des]
+  - q: The time a customer spends waiting in a queue is a
+    options: ["Event", "Activity", "Attribute", "Delay"]
+    answer: 3
+    explanation: |-
+      Its length depends on the system state; an activity such as service has a duration known when it starts.
+    difficulty: medium
+    tags: [des]
+  - q: Which simulation language introduced classes and objects?
+    options: ["GPSS", "FORTRAN", "SIMSCRIPT", "SIMULA"]
+    answer: 3
+    explanation: |-
+      SIMULA 67 is the origin of object-oriented programming; GPSS was IBM's early block-based simulation language.
+    difficulty: easy
+    tags: [software]
+  - q: With an (s, S) = (5, 11) policy, stock at review is 3. How much is ordered?
+    options: ["2", "5", "11", "8"]
+    answer: 3
+    explanation: |-
+      3 ≤ s, so order up to S: 11 − 3 = 8.
+    difficulty: easy
+    tags: [des]
+  - q: The mean and variance of a Poisson(λ) random variable are
+    options: ["λ and λ²", "1/λ and 1/λ²", "λ and √λ", "Both λ"]
+    answer: 3
+    explanation: |-
+      1/λ and 1/λ² are the exponential's mean and variance.
+    difficulty: easy
+    tags: [stats]
+  - q: For Poisson(2), P(X = 0) is about
+    options: ["0.5", "0.135", "0.271", "0"]
+    answer: 1
+    explanation: |-
+      e⁻² = 0.135.
+    difficulty: easy
+    tags: [stats]
+  - q: For an exponential with mean 2, P(X greater than 5 given X greater than 2) equals
+    options: ["e^(−1) ≈ 0.368", "e^(−2.5) ≈ 0.082", "0.5", "e^(−1.5) ≈ 0.223"]
+    answer: 3
+    explanation: |-
+      Memorylessness: it equals P(X greater than 3) = e^(−3/2).
+    difficulty: medium
+    tags: [stats]
+  - q: In a Poisson arrival process, interarrival times are
+    options: ["Normal", "Constant", "Uniform", "Exponential"]
+    answer: 3
+    explanation: |-
+      Independent exponentials with mean 1/λ.
+    difficulty: easy
+    tags: [stats]
+  - q: Which distribution is suitable when only the minimum, most likely and maximum values are known?
+    options: ["Triangular", "Geometric", "Exponential", "Poisson"]
+    answer: 0
+    explanation: |-
+      It's the usual choice for expert estimates without data.
+    difficulty: easy
+    tags: [stats]
+  - q: Merging two independent Poisson arrival streams with rates 3 and 5 per hour gives
+    options: ["A non-Poisson process", "A Poisson process with rate 15", "A Poisson process with rate 4", "A Poisson process with rate 8"]
+    answer: 3
+    explanation: |-
+      Superposition of independent Poisson processes is Poisson with the summed rate.
+    difficulty: medium
+    tags: [stats]
+  - q: In Kendall notation M/D/2, the D means
+    options: ["Two queues", "Discrete arrivals", "Dependent service", "Deterministic (constant) service times"]
+    answer: 3
+    explanation: |-
+      M is Markovian (exponential) arrivals and 2 is the number of servers.
+    difficulty: easy
+    tags: [queueing]
+  - q: An M/M/1 queue has λ = 8 and μ = 10 per hour. The average number in the system is
+    options: ["4", "3.2", "0.8", "5"]
+    answer: 0
+    explanation: |-
+      L = ρ/(1 − ρ) = 0.8/0.2 = 4; L_Q = 3.2.
+    difficulty: medium
+    tags: [queueing]
+  - q: For M/M/1 with λ = 2 and μ = 3 per hour, the average time in system is
+    options: ["1 hour", "2 hours", "0.333 hour", "0.667 hour"]
+    answer: 0
+    explanation: |-
+      w = 1/(μ − λ) = 1.
+    difficulty: medium
+    tags: [queueing]
+  - q: A website handles 120 requests per minute and each lasts 5 seconds. Requests in progress on average?
+    options: ["24", "10", "600", "2"]
+    answer: 1
+    explanation: |-
+      Little's law: 2 per second × 5 seconds.
+    difficulty: medium
+    tags: [queueing]
+  - q: Little's law L = λw requires
+    options: ["Poisson arrivals", "Exponential service", "A stable system, with no distributional assumptions", "A single server"]
+    answer: 2
+    explanation: |-
+      It holds for any discipline and distributions in steady state.
+    difficulty: medium
+    tags: [queueing]
+  - q: What happens to an M/M/1 queue when ρ = 1.2?
+    options: ["L = −6", "L = 6", "The queue grows without bound", "Utilization is 120 %"]
+    answer: 2
+    explanation: |-
+      No steady state exists when arrivals exceed capacity; the formulas don't apply.
+    difficulty: easy
+    tags: [queueing]
+  - q: Compared with M/M/1 at the same ρ, the M/D/1 queue length L_Q is
+    options: ["Twice as long", "Half as long", "Zero", "The same"]
+    answer: 1
+    explanation: |-
+      The Pollaczek-Khinchine formula with σ² = 0 gives ρ²/(2(1 − ρ)).
+    difficulty: medium
+    tags: [queueing]
+  - q: As M/M/1 utilization rises from 0.9 to 0.99, the average number in the system goes from
+    options: ["1 to 10", "0.9 to 0.99", "9 to 99", "9 to 10"]
+    answer: 2
+    explanation: |-
+      L = ρ/(1 − ρ) explodes as ρ approaches 1.
+    difficulty: medium
+    tags: [queueing]
+  - q: For M/M/2 with λ = 4 and μ = 3 per hour, P₀ is
+    options: ["0.2", "0.667", "0.333", "0.111"]
+    answer: 0
+    explanation: |-
+      a = 4/3, ρ = 2/3: P₀ = 1/(1 + 1.333 + 1.778/(2 × 0.333)) = 1/5 = 0.2.
+    difficulty: hard
+    tags: [queueing]
+  - q: In a finite-population model (K machines, one repairer), the arrival rate of breakdowns
+    options: ["Falls as more machines are already down", "Rises as more machines are down", "Is constant", "Is infinite"]
+    answer: 0
+    explanation: |-
+      Only running machines can fail: λ_e = Σ(K − n)λP_n.
+    difficulty: medium
+    tags: [queueing]
+  - q: The LCG X_(i+1) = (17X_i + 43) mod 100 with X₀ = 27 gives X₁ =
+    options: ["502", "2", "27", "77"]
+    answer: 1
+    explanation: |-
+      17 × 27 + 43 = 502, and 502 mod 100 = 2. The sequence 2, 77, 52, 27 has period only 4.
+    difficulty: medium
+    tags: [rng]
+  - q: What is the period of X_(i+1) = (5X_i + 3) mod 16?
+    options: ["8", "15", "16", "4"]
+    answer: 2
+    explanation: |-
+      Full period: c = 3 is coprime with 16, and a − 1 = 4 is divisible by 2 and by 4.
+    difficulty: medium
+    tags: [rng]
+  - q: Uniform(0, 1) random numbers have variance
+    options: ["1/2", "1/12", "1/4", "1"]
+    answer: 1
+    explanation: |-
+      (b − a)²/12 with a = 0, b = 1; the mean is 1/2.
+    difficulty: easy
+    tags: [rng]
+  - q: Why are pseudo-random numbers preferred to truly random numbers in simulation?
+    options: ["They are reproducible from a seed", "They are cryptographically secure", "They never repeat", "They are exactly uniform"]
+    answer: 0
+    explanation: |-
+      Reproducibility enables debugging and common random numbers.
+    difficulty: easy
+    tags: [rng]
+  - q: The runs-up-and-down test checks random numbers for
+    options: ["Mean value", "Period length", "Uniformity", "Independence"]
+    answer: 3
+    explanation: |-
+      K-S and chi-square check uniformity.
+    difficulty: easy
+    tags: [rng]
+  - q: Sorted numbers 0.05, 0.14, 0.44, 0.81, 0.93 give K-S statistic D = 0.26. With critical value 0.565, you
+    options: ["Need a chi-square test instead", "Reject independence", "Reject uniformity", "Do not reject uniformity"]
+    answer: 3
+    explanation: |-
+      D is below the critical value.
+    difficulty: medium
+    tags: [rng]
+  - q: A chi-square uniformity test with 10 classes uses how many degrees of freedom?
+    options: ["9", "11", "8", "10"]
+    answer: 0
+    explanation: |-
+      n − 1 when no parameters are estimated.
+    difficulty: easy
+    tags: [rng]
+  - q: For 15 random numbers, the expected number of runs up and down is
+    options: ["7.5", "5", "15", "9.67"]
+    answer: 3
+    explanation: |-
+      (2N − 1)/3 = 29/3.
+    difficulty: medium
+    tags: [rng]
+  - q: The inverse transform for an exponential with rate λ is
+    options: ["X = −(1/λ) ln(1 − R)", "X = e^(−λR)", "X = λR", "X = −λ ln R"]
+    answer: 0
+    explanation: |-
+      Solve R = 1 − e^(−λX) for X; −(1/λ) ln R is equivalent.
+    difficulty: easy
+    tags: [variates]
+  - q: An exponential service time with mean 4 minutes generated from R = 0.9 by X = −4 ln(1 − R) is about
+    options: ["9.21", "0.42", "3.6", "1.15"]
+    answer: 0
+    explanation: |-
+      −4 ln 0.1 = 9.21.
+    difficulty: medium
+    tags: [variates]
+  - q: A discrete variable takes 1, 2, 3 with probabilities 0.2, 0.5, 0.3. With R = 0.65 the inverse transform returns
+    options: ["1", "2", "0.65", "3"]
+    answer: 1
+    explanation: |-
+      Cumulative probabilities are 0.2, 0.7, 1.0; 0.65 falls in the second interval.
+    difficulty: easy
+    tags: [variates]
+  - q: Acceptance-rejection is most useful when
+    options: ["The distribution is uniform", "The CDF is hard to invert but the density is known and bounded", "Only one random number is available", "The CDF has a closed-form inverse"]
+    answer: 1
+    explanation: |-
+      Examples include gamma and beta distributions.
+    difficulty: medium
+    tags: [variates]
+  - q: An Erlang-k variate can be generated by
+    options: ["Thinning", "Box-Muller", "Summing k independent exponentials", "Taking the maximum of k uniforms"]
+    answer: 2
+    explanation: |-
+      Convolution: X = −(1/λ) ln(R₁⋯R_k).
+    difficulty: easy
+    tags: [variates]
+  - q: Box-Muller transforms two uniform random numbers into
+    options: ["One lognormal", "Two independent standard normals", "Two Poisson counts", "One exponential"]
+    answer: 1
+    explanation: |-
+      Z = √(−2 ln R₁) cos(2πR₂) and the sine version.
+    difficulty: easy
+    tags: [variates]
+  - q: In a chi-square goodness-of-fit test with 8 classes for a fitted normal (2 estimated parameters), the degrees of freedom are
+    options: ["5", "7", "8", "6"]
+    answer: 0
+    explanation: |-
+      k − s − 1 = 8 − 2 − 1.
+    difficulty: medium
+    tags: [input]
+  - q: The maximum likelihood estimate of an exponential rate λ from data is
+    options: ["Sample variance", "Sample mean", "Sample median", "1 / sample mean"]
+    answer: 3
+    explanation: |-
+      The mean of an exponential is 1/λ.
+    difficulty: easy
+    tags: [input]
+  - q: A restaurant's arrival rate varies through the day. Arrivals are best modelled as
+    options: ["A uniform distribution", "A stationary Poisson process", "Constant interarrival times", "A non-stationary Poisson process"]
+    answer: 3
+    explanation: |-
+      Its rate λ(t) varies; generate it by thinning.
+    difficulty: easy
+    tags: [input]
+  - q: Checking that the simulation program correctly implements the conceptual model is
+    options: ["Verification", "Optimization", "Validation", "Calibration"]
+    answer: 0
+    explanation: |-
+      Validation checks the model against the real system.
+    difficulty: easy
+    tags: [validation]
+  - q: Comparing model output with real-system data for the same inputs is part of
+    options: ["Verification", "Validation", "Random-number testing", "Input modelling"]
+    answer: 1
+    explanation: |-
+      It tests whether the model represents reality adequately.
+    difficulty: easy
+    tags: [validation]
+  - q: A simulation of a bank open from 9 to 5 that starts empty each day is
+    options: ["Continuous", "Static", "Steady-state", "Terminating"]
+    answer: 3
+    explanation: |-
+      It has natural start and end events, and the empty start is realistic.
+    difficulty: easy
+    tags: [output]
+  - q: Ten replications give mean 4.39 and S = 0.472 (t = 2.262). The 95 % half-width is about
+    options: ["0.149", "0.472", "1.07", "0.338"]
+    answer: 3
+    explanation: |-
+      2.262 × 0.472/√10.
+    difficulty: medium
+    tags: [output]
+  - q: To halve the confidence interval's half-width, you need roughly
+    options: ["Twice as many replications", "Four times as many replications", "Half as many replications", "The same number with a new seed"]
+    answer: 1
+    explanation: |-
+      The half-width shrinks as 1/√R.
+    difficulty: easy
+    tags: [output]
+  - q: Welch's method is used to
+    options: ["Compare more than two designs", "Choose the warm-up period to delete", "Test random numbers for independence", "Generate normal variates"]
+    answer: 1
+    explanation: |-
+      It averages replications and smooths them to see when the output stabilizes.
+    difficulty: medium
+    tags: [output]
+  - q: The batch means method
+    options: ["Runs many short replications", "Uses no warm-up period", "Splits one long run into batches whose averages are treated as nearly independent", "Generates random numbers in batches"]
+    answer: 2
+    explanation: |-
+      It avoids repeating the warm-up for each replication.
+    difficulty: medium
+    tags: [output]
+  - q: Common random numbers are analysed with which interval?
+    options: ["Kolmogorov-Smirnov", "Paired-t", "Welch two-sample", "Chi-square"]
+    answer: 1
+    explanation: |-
+      The outputs are correlated by design, so compute differences per replication.
+    difficulty: medium
+    tags: [output]
+  - q: A paired-t interval for design 1 minus design 2 waits is (0.33, 1.15). This means
+    options: ["Design 1 is better", "No significant difference", "The simulation is invalid", "Design 2 has significantly lower waits"]
+    answer: 3
+    explanation: |-
+      The interval excludes 0 and is positive, so design 1's waits are higher.
+    difficulty: medium
+    tags: [output]
+  - q: For three comparisons with overall 95 % confidence, Bonferroni sets each interval at
+    options: ["85 %", "95 %", "99.9 %", "98.33 %"]
+    answer: 3
+    explanation: |-
+      1 − 0.05/3.
+    difficulty: medium
+    tags: [output]
+  - q: In a manufacturing simulation, WIP equals
+    options: ["Utilization × capacity", "Throughput × cycle time", "Throughput / cycle time", "Cycle time / throughput"]
+    answer: 1
+    explanation: |-
+      Little's law applied to a factory.
+    difficulty: medium
+    tags: [applications]
+  - q: Which mobility model has each node pick a random destination and speed, travel there and pause?
+    options: ["Reference point group", "Gauss-Markov", "Random waypoint", "Random walk"]
+    answer: 2
+    explanation: |-
+      Its nodes concentrate in the centre over time, so a warm-up is needed.
+    difficulty: easy
+    tags: [applications]
