@@ -1,0 +1,100 @@
+---
+---
+
+## Agents
+
+- Rational agent: maximizes expected performance given percepts and knowledge · PEAS: performance, environment, actuators, sensors
+- Environments: fully/partially observable · single/multi-agent · deterministic/stochastic · episodic/sequential · static/dynamic · discrete/continuous · known/unknown
+- Agents: simple reflex → model-based → goal-based → utility-based → learning
+- Turing test (acting humanly) · physical symbol system hypothesis · Chinese room objection
+
+## Problem formulation
+
+- States, initial state, actions, transition model, goal test, path cost
+- Production system: rules (condition → action), database, control strategy (must cause motion, be systematic)
+- Characteristics: decomposable? ignorable/recoverable/irrecoverable steps? predictable? solution = state or path?
+- 8-puzzle: 9!/2 = 181,440 reachable states · water jug (4, 3) → 2 litres in 6 steps
+
+## Search
+
+| | BFS | UCS | DFS | DLS | IDS | Bidirectional |
+|---|---|---|---|---|---|---|
+| Frontier | FIFO | priority g | LIFO | LIFO, limit l | repeated DLS | two BFS |
+| Complete | yes | yes | no | no | yes | yes |
+| Optimal | unit costs | yes | no | no | unit costs | unit costs |
+| Time | $b^d$ | $b^{1+C^*/\epsilon}$ | $b^m$ | $b^l$ | $b^d$ | $b^{d/2}$ |
+| Space | $b^d$ | $b^{1+C^*/\epsilon}$ | $bm$ | $bl$ | $bd$ | $b^{d/2}$ |
+
+- IDS overhead: b = 10, d = 5 → 123,450 vs BFS 111,110 nodes
+- Goal test on **expansion** for UCS and A* (otherwise not optimal)
+
+## Heuristic search
+
+- Greedy: f = h (fast, not optimal) · A*: f = g + h · UCS: f = g
+- Admissible: $h(n) \le h^*(n)$ → A* tree search optimal · consistent: $h(n) \le c(n, n') + h(n')$ → graph search optimal; consistent ⇒ admissible
+- 8-puzzle: h1 = misplaced tiles, h2 = Manhattan; h2 dominates · max of admissible heuristics is admissible · relaxed problems give heuristics
+- Effective branching factor: $N + 1 = 1 + b^* + \dots + (b^*)^d$ (52 nodes, d = 5 → 1.92)
+- IDA*, SMA* save memory · weighted A*: f = g + w·h
+- AND-OR graphs + AO* (problem reduction) · means-ends analysis (difference table, GPS) · generate-and-test
+
+## Local search
+
+- Hill climbing: simple (first better), steepest, stochastic, first-choice, random restart · stuck at local maxima, plateaus, ridges
+- 8-queens: steepest ascent ≈ 14 % success; with 100 sideways moves ≈ 94 %
+- Simulated annealing: accept worse move with $e^{\Delta E / T}$ (ΔE = −5, T = 10 → 0.61)
+- Local beam (k states) · GA: selection (fitness-proportional), crossover, mutation, elitism; schema theorem
+
+## CSP
+
+- Variables, domains, constraints · backtracking = DFS assigning one variable per level
+- MRV (fewest values) · degree (most constraints) · LCV (least constraining value)
+- Forward checking: prune neighbours' domains · AC-3 arc consistency $O(c d^3)$ · MAC
+- Min-conflicts local search · tree-structured CSP $O(n d^2)$
+- SEND + MORE = MONEY: 9567 + 1085 = 10652 · Australia map: 18 colourings
+
+## Games
+
+- Minimax: MAX takes max, MIN takes min · $O(b^m)$ time
+- Alpha-beta: α = best for MAX, β = best for MIN; prune when α ≥ β; same value as minimax
+- Perfect ordering $O(b^{m/2})$ (double the depth) · random $O(b^{3m/4})$
+- Eval = weighted features · iterative deepening · quiescence · horizon effect · transposition tables
+- Expectiminimax (chance nodes) · MCTS: select, expand, simulate, back-propagate (UCB1)
+
+## Logic
+
+- Valid · satisfiable · unsatisfiable · KB ⊨ α iff KB ∧ ¬α unsatisfiable
+- P → Q ≡ ¬P ∨ Q · De Morgan · contraposition · modus ponens · modus tollens
+- CNF: eliminate ↔, → · move ¬ in · distribute ∨ over ∧
+- Resolution: $(A \lor B), (\neg B \lor C) \vdash (A \lor C)$ · refutation: add ¬goal, derive □
+- FOL clause form: eliminate → · ¬ in · standardize · prenex · Skolemize (∃ inside ∀ → function) · drop ∀ · CNF · split · standardize apart
+- Unification: MGU; occurs check (x vs f(x) fails)
+- "All A are B": ∀x A(x) → B(x) · "Some A are B": ∃x A(x) ∧ B(x)
+- FOL entailment semi-decidable; resolution refutation-complete · strategies: unit preference, set of support
+
+## Rules and Prolog
+
+- Forward chaining: data-driven (XCON, CLIPS) · backward chaining: goal-driven (MYCIN, Prolog)
+- Rete algorithm · conflict resolution: specificity, recency, refractoriness
+- Prolog: Horn clauses, DFS + backtracking, unification · `:-` if · `!` cut · `\+` negation as failure (closed world) · assert/retract
+- Left recursion loops in Prolog · clause order matters
+
+## Uncertainty
+
+- Bayes: $P(H|E) = P(E|H) P(H) / P(E)$ · 1 % disease, 99 % sensitivity, 5 % false positives → P(D|+) ≈ 0.167
+- Naive Bayes: $P(C) \prod P(e_i | C)$; Laplace smoothing; log-probabilities
+- Bayes net: $P(x_1..x_n) = \prod P(x_i | \text{parents})$ · burglary: 10 numbers vs 31 · P(b | j, m) ≈ 0.284
+- Explaining away · d-separation · exact (enumeration, variable elimination) vs sampling
+- Certainty factors: CF1 + CF2(1 − CF1) · Dempster–Shafer · fuzzy: AND = min, OR = max, NOT = 1 − μ
+
+## Planning
+
+- STRIPS: preconditions, add list, delete list · PDDL
+- Goal stack planning (linear, STRIPS) · Sussman anomaly: interacting subgoals; optimal 6 actions
+- Partial-order planning (causal links, threats) · HTN · GraphPlan · SAT planning · FF relaxed-plan heuristic
+
+## Language and expert systems
+
+- Levels: morphological, syntactic, semantic, discourse, pragmatic · CFG, top-down/bottom-up, chart parsing $O(n^3)$
+- Case grammar (agent, object, instrument) · conceptual dependency (PTRANS, ATRANS, MTRANS) · scripts · speech acts
+- Expert system: knowledge base + inference engine + working memory + explanation (WHY/HOW) + knowledge acquisition
+- Shells: EMYCIN, CLIPS · DENDRAL, MYCIN, PROSPECTOR, XCON · knowledge acquisition bottleneck
