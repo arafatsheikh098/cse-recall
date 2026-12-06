@@ -1,0 +1,95 @@
+---
+title: Ontologies, OWL and Linked Open Data
+order: 14
+---
+
+### What an ontology is
+
+Gruber: "an explicit specification of a conceptualization"; Studer et al.: a **formal, explicit specification of a shared conceptualization**. *Formal*: machine-readable with defined semantics. *Explicit*: concepts and constraints are written down. *Shared*: a community agrees on it. *Conceptualization*: an abstract model of some domain.
+
+**Components**: **classes** (concepts: Student, Course), **individuals** (instances: rahim), **properties** (relations between individuals: enrolledIn; attributes with literal values: age), **axioms** (constraints and rules: every course has exactly one code; Student and Lecturer are disjoint).
+
+| Kind | Scope | Example |
+|---|---|---|
+| Upper (top-level) | Very general concepts shared by all domains | BFO, DOLCE, SUMO |
+| Domain | One field | Gene Ontology, SNOMED CT (medicine), FIBO (finance) |
+| Task / application | One task or application | A university timetable ontology |
+| Lightweight vocabulary | Mostly a taxonomy with few axioms | schema.org, FOAF, Dublin Core, SKOS |
+
+**Ontology vs database schema**: a schema constrains data for storage under the **closed-world assumption** (anything not stored is false) and unique names. An ontology describes meaning for reasoning under the **open-world assumption** (anything not stated is *unknown*) and doesn't assume two different IRIs denote different things.
+
+### OWL
+
+The **Web Ontology Language** (OWL 2, W3C) is more expressive than RDFS; it's based on **description logics**, so reasoners can check consistency and infer class hierarchies.
+
+| Construct | Example meaning |
+|---|---|
+| `owl:Class`, `owl:ObjectProperty`, `owl:DatatypeProperty` | Classes, links between individuals, links to literals |
+| `owl:equivalentClass`, `owl:disjointWith` | Same extension; no common members |
+| `owl:intersectionOf`, `owl:unionOf`, `owl:complementOf` | Class expressions (Teaching assistant = Student ∩ Employee) |
+| `owl:someValuesFrom` (∃), `owl:allValuesFrom` (∀), `owl:hasValue` | Restrictions on a property |
+| Cardinality: `owl:minCardinality`, `owl:maxCardinality`, `owl:cardinality` (qualified versions in OWL 2) | "Exactly one supervisor" |
+| `owl:TransitiveProperty`, `owl:SymmetricProperty`, `owl:FunctionalProperty`, `owl:InverseFunctionalProperty`, `owl:inverseOf` | Property characteristics |
+| `owl:sameAs`, `owl:differentFrom` | Identity between individuals (key for Linked Data) |
+
+```turtle
+ex:Student a owl:Class ; owl:disjointWith ex:Lecturer .
+ex:hasAncestor a owl:TransitiveProperty .
+ex:teaches owl:inverseOf ex:taughtBy .
+ex:ActiveStudent owl:equivalentClass [
+    a owl:Restriction ;
+    owl:onProperty ex:enrolledIn ;
+    owl:someValuesFrom ex:Course ] .
+```
+
+With these axioms a reasoner infers: if `a hasAncestor b` and `b hasAncestor c` then `a hasAncestor c`; `ex:cse615 ex:taughtBy ex:nadia`; Rahim and Sumi are `ActiveStudent`s. Arif isn't classified as one, but under the open world it also can't conclude he is *not* active.
+
+**OWL dialects**: OWL 1 had Lite, DL and Full. OWL 2 DL is decidable; **OWL 2 Full** is not. OWL 2 **profiles** trade expressiveness for speed: **EL** (huge class hierarchies, medical ontologies, polynomial reasoning), **QL** (query rewriting to SQL over relational databases), **RL** (rule-based implementation). Reasoners: HermiT, Pellet, FaCT++, ELK. Editor: **Protégé**.
+
+### The ontology life cycle
+
+<Mermaid code={`graph LR
+  S["Specification: scope, competency questions"] --> C["Conceptualization: terms, hierarchy"]
+  C --> F["Formalization: OWL axioms"]
+  F --> I[Integration with existing ontologies]
+  I --> P[Population with instances]
+  P --> E["Evaluation: consistency, coverage"]
+  E --> M[Maintenance]
+  M -.-> S`} caption="Building an ontology (methodologies like METHONTOLOGY, NeOn)" />
+
+**Competency questions** are the questions the ontology must be able to answer ("which lecturers teach courses with more than 3 credits?"). They define scope and act as tests.
+
+**Ontology learning**: (semi-)automatically building ontologies from text, databases or semi-structured data. The "layer cake" of ontology learning: extract **terms** → **synonyms** → **concepts** → **concept hierarchies** (taxonomy, e.g. Hearst patterns like "X such as Y" or clustering) → **relations** → **axioms/rules**. Uses NLP (POS tagging, parsing), statistics (co-occurrence, TF-IDF) and machine learning; output needs human review.
+
+**Ontology integration** (when several ontologies describe overlapping domains):
+
+- **Alignment / matching**: find correspondences between entities (`uni:Lecturer ≡ edu:Teacher`, `uni:Course ⊑ edu:LearningActivity`) using lexical similarity, structure, instances and background knowledge.
+- **Mapping**: express those correspondences formally so queries or data can be translated.
+- **Merging**: build one new ontology from two or more.
+- Problems: different names for the same thing, same name for different things, different granularity and modelling choices.
+
+**Ontology population**: adding instances to an existing ontology, e.g. extracting named entities and relations from text (information extraction), or mapping database rows to RDF (**R2RML** maps relational tables to RDF).
+
+### Linked Data and Linked Open Data
+
+Berners-Lee's **four Linked Data principles**:
+
+1. Use **URIs** as names for things.
+2. Use **HTTP URIs** so people can look those names up.
+3. When someone looks up a URI, return **useful information** using the standards (RDF, SPARQL).
+4. Include **links to other URIs** so they can discover more things.
+
+**Content negotiation** makes one URI serve HTML to browsers and RDF (Turtle, JSON-LD) to programs, using the `Accept` header (often with a 303 redirect from the thing's URI to a document about it).
+
+**5-star open data**: ★ available on the web under an open licence (any format, e.g. PDF); ★★ structured, machine-readable (Excel); ★★★ non-proprietary format (CSV); ★★★★ uses URIs/RDF so others can point at your data; ★★★★★ linked to other people's data.
+
+**Linked Open Data (LOD) cloud**: thousands of interlinked open datasets. Hubs: **DBpedia** (structured data extracted from Wikipedia infoboxes), **Wikidata** (collaboratively edited knowledge graph), GeoNames, YAGO, government data portals. Links are mostly `owl:sameAs` (same real-world entity) or SKOS mapping properties.
+
+```turtle
+ex:dhaka owl:sameAs <http://dbpedia.org/resource/Dhaka> ,
+                    <http://www.wikidata.org/entity/Q1354> .
+```
+
+<Callout type="interview" title="Where you meet this in industry">
+Knowledge graphs (Google's Knowledge Graph, product graphs in e-commerce), `schema.org` JSON-LD in web pages for SEO rich results, FHIR and SNOMED in health data, and enterprise data integration. LLM systems also use knowledge graphs for grounding (GraphRAG).
+</Callout>

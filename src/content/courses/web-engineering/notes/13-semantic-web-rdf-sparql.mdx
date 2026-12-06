@@ -1,0 +1,126 @@
+---
+title: The Semantic Web. Vision, architecture, RDF, RDFS, SPARQL
+order: 13
+---
+
+### The vision
+
+Tim Berners-Lee, Hendler and Lassila (2001): a web of **data** that machines can understand, not just documents for humans. HTML tells a browser how to *display* "Nadia Islam teaches Web Engineering"; it doesn't tell a program that Nadia is a person, that "teaches" relates a lecturer to a course, or that this "Web Engineering" is the same course mentioned on another site. The Semantic Web adds:
+
+- **Global identifiers** (URIs/IRIs) for things and relationships, not just pages.
+- A common **data model** (RDF) so data from different sources can be merged.
+- **Vocabularies and ontologies** (RDFS, OWL) that define the meaning of terms, so software can **infer** facts that weren't stated.
+- A **query language** (SPARQL) and **links** between datasets (Linked Data).
+
+Applications: knowledge graphs (Google, Wikidata), search engines reading `schema.org` markup for rich results, data integration in enterprises, life sciences, e-government open data, digital libraries.
+
+### The layer cake
+
+<Mermaid code={`graph TB
+  T["Trust, proof, user interface and applications"]
+  L["Logic and rules (RIF, SWRL)"]
+  Q["Query: SPARQL"]
+  O["Ontology: OWL"]
+  S["Schema: RDFS"]
+  D["Data model: RDF"]
+  X["Syntax: Turtle, RDF/XML, JSON-LD"]
+  U["Identifiers: URI / IRI, character set: Unicode"]
+  T --- L --- Q --- O --- S --- D --- X --- U
+  C["Crypto: signatures, encryption"] -.- T
+  C -.- U`} caption="The Semantic Web stack, bottom to top (crypto runs alongside every layer)" />
+
+### RDF: the data model
+
+**RDF** (Resource Description Framework) represents everything as **triples**: **subject – predicate – object**. A set of triples is a directed, labelled **graph**.
+
+- **Subject**: an IRI or a blank node.
+- **Predicate**: always an IRI (a property).
+- **Object**: an IRI, a blank node, or a **literal** (a string, optionally with a datatype like `xsd:integer` or a language tag like `"Dhaka"@en`).
+- **Blank node**: an anonymous resource with no global IRI (e.g. "an address" whose parts you list).
+
+<Mermaid code={`graph LR
+  N(("ex:nadia")) -->|"rdf:type"| L(("ex:Lecturer"))
+  N -->|"foaf:name"| NL["'Nadia Islam'"]
+  N -->|"ex:teaches"| C(("ex:cse615"))
+  C -->|"rdfs:label"| CL["'Web Engineering'"]
+  R(("ex:rahim")) -->|"ex:enrolledIn"| C`} caption="Triples form a graph; circles are resources, boxes are literals" />
+
+**Serializations** (same graph, different syntax): **Turtle** (compact, readable), **N-Triples** (one triple per line, easy to stream), **RDF/XML** (the original W3C syntax), **JSON-LD** (JSON for web developers; used for `schema.org` in HTML pages), RDFa (attributes in HTML).
+
+The running example used in the problems and quiz (25 triples):
+
+```turtle
+@prefix ex:   <http://example.org/uni#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+
+ex:Student  rdfs:subClassOf foaf:Person .
+ex:Lecturer rdfs:subClassOf foaf:Person .
+ex:teaches  rdfs:domain ex:Lecturer ; rdfs:range ex:Course .
+
+ex:nadia a ex:Lecturer ; foaf:name "Nadia Islam" ; ex:teaches ex:cse615 .
+ex:rahim a ex:Student ; foaf:name "Rahim" ; ex:enrolledIn ex:cse615, ex:cse617 ; foaf:age 22 .
+ex:sumi  a ex:Student ; foaf:name "Sumi"  ; ex:enrolledIn ex:cse615 ; foaf:age 21 .
+ex:arif  a ex:Student ; foaf:name "Arif"  ; foaf:age 24 .
+ex:cse615 a ex:Course ; rdfs:label "Web Engineering" ; ex:credits 3 .
+ex:cse617 a ex:Course ; rdfs:label "Information Security" ; ex:credits 3 .
+```
+
+Turtle shorthand: `a` means `rdf:type`; `;` repeats the subject with a new predicate; `,` repeats subject and predicate with a new object; every statement ends with `.`.
+
+### RDFS: a vocabulary for vocabularies
+
+RDF Schema adds basic semantics:
+
+| Term | Meaning | Inference it allows |
+|---|---|---|
+| `rdfs:Class`, `rdf:type` | X is a class; x is an instance of X | |
+| `rdfs:subClassOf` | Every instance of A is an instance of B | `rahim a Student` ⇒ `rahim a foaf:Person` |
+| `rdfs:subPropertyOf` | p implies q | `x hasMother y` ⇒ `x hasParent y` |
+| `rdfs:domain` | Subjects of p are instances of C | `nadia teaches c` ⇒ `nadia a Lecturer` |
+| `rdfs:range` | Objects of p are instances of C | `nadia teaches cse615` ⇒ `cse615 a Course` |
+| `rdfs:label`, `rdfs:comment` | Human-readable name and description | |
+
+<Callout type="warn" title="Domain and range infer, they don't validate">
+Under the **open-world assumption**, if `ex:teaches` has domain `ex:Lecturer` and you state that a student teaches something, a reasoner concludes the student is *also* a lecturer; it doesn't report an error. Use **SHACL** shapes to validate data.
+</Callout>
+
+### SPARQL
+
+SPARQL is the W3C query language for RDF. A query matches **triple patterns** with variables (`?x`) against the graph.
+
+```sparql
+PREFIX ex:   <http://example.org/uni#>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+
+SELECT ?name (COUNT(?c) AS ?courses)
+WHERE {
+  ?s a ex:Student ;
+     foaf:name ?name .
+  OPTIONAL { ?s ex:enrolledIn ?c }
+}
+GROUP BY ?name
+ORDER BY DESC(?courses) ?name
+```
+
+| name | courses |
+|---|---|
+| Rahim | 2 |
+| Sumi | 1 |
+| Arif | 0 |
+
+Without `OPTIONAL`, Arif would vanish (like an inner join versus a left outer join).
+
+| Feature | Syntax |
+|---|---|
+| Query forms | `SELECT` (table), `CONSTRUCT` (new graph), `ASK` (true/false), `DESCRIBE` (about a resource) |
+| Filters | `FILTER(?age > 21)`, `FILTER(regex(?name, "^R"))`, `FILTER(lang(?l) = "en")`, `FILTER NOT EXISTS { ... }` |
+| Optional and alternatives | `OPTIONAL { ... }`, `{ ... } UNION { ... }`, `MINUS { ... }` |
+| Modifiers | `DISTINCT`, `ORDER BY`, `LIMIT`, `OFFSET` |
+| Aggregates | `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `GROUP BY`, `HAVING` |
+| Property paths | `?x a/rdfs:subClassOf* foaf:Person` (type, then any number of subclass steps) |
+| Federation and updates | `SERVICE <endpoint> { ... }`; SPARQL Update: `INSERT DATA`, `DELETE WHERE` |
+
+A plain `?x a foaf:Person` returns **nothing** on the example data, because no one is directly typed `foaf:Person`. You need an RDFS reasoner, or the property path above, which returns arif, nadia, rahim and sumi.
+
+**Triple stores** hold RDF and answer SPARQL: Apache Jena (Fuseki), GraphDB, Virtuoso, Blazegraph, Amazon Neptune, rdflib (Python, in memory). Public endpoints: Wikidata, DBpedia.
