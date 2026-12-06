@@ -1,0 +1,124 @@
+---
+title: 8086 architecture
+order: 2
+---
+
+The 8086 (1978) is a 16-bit processor in a 40-pin package with a 16-bit data bus and a 20-bit address bus, so it can address $2^{20}$ bytes = 1 MB of memory and 64 K I/O ports.
+
+### BIU and EU
+
+The chip is split into two units that work in parallel.
+
+<Mermaid code={`graph LR
+  subgraph BIU["Bus Interface Unit"]
+    SR["CS, DS, SS, ES"]
+    IP["IP"]
+    ADD["Address adder: seg x 10h + offset"]
+    Q["6-byte instruction queue"]
+    BC["Bus control logic"]
+  end
+  subgraph EU["Execution Unit"]
+    GR["AX, BX, CX, DX, SP, BP, SI, DI"]
+    ALU["16-bit ALU"]
+    FL["Flags"]
+    CU["Decoder and control"]
+  end
+  BC <-->|"system bus"| MEM["Memory and I/O"]
+  Q -->|"next instruction byte"| CU
+  CU -->|"needs a memory operand"| ADD`} caption="The BIU talks to the bus; the EU decodes and executes" />
+
+| Bus Interface Unit (BIU) | Execution Unit (EU) |
+|---|---|
+| Computes 20-bit physical addresses | Decodes instructions taken from the queue |
+| Fetches instruction bytes into the queue | Executes them in the ALU |
+| Reads and writes memory and I/O operands | Holds the general registers and flags |
+| Segment registers, IP, address adder, queue | Has no connection to the system bus |
+
+**Pipelining by prefetch.** While the EU executes one instruction, the BIU fetches the next bytes into the 6-byte FIFO queue (it fetches whenever at least 2 bytes are free). Fetch and execute overlap, so the EU rarely waits for memory. A jump, call, return or interrupt **flushes the queue** because the prefetched bytes are now the wrong ones. The 8088 has a 4-byte queue and fetches when 1 byte is free, since its bus is only 8 bits wide.
+
+### Registers (fourteen 16-bit registers)
+
+| Group | Register | Main use |
+|---|---|---|
+| General | **AX** (AH, AL) | Accumulator: MUL/DIV, IN/OUT, string LODS/STOS, BCD adjust |
+| | **BX** (BH, BL) | Base: the only general register usable as a memory pointer; XLAT table base |
+| | **CX** (CH, CL) | Count: LOOP, REP, shift/rotate count in CL |
+| | **DX** (DH, DL) | Data: high word of MUL/DIV, I/O port address for IN/OUT |
+| Pointer | **SP** | Stack pointer, offset of the top of stack in SS |
+| | **BP** | Base pointer, accesses stack frames (defaults to SS) |
+| Index | **SI** | Source index (DS:SI in string instructions) |
+| | **DI** | Destination index (ES:DI in string instructions) |
+| Segment | **CS, DS, SS, ES** | Code, data, stack and extra segment bases |
+| Other | **IP** | Offset of the next instruction in CS |
+| | **FLAGS** | 9 flags in a 16-bit register |
+
+AX, BX, CX and DX can be used as 8-bit halves. SP, BP, SI and DI can't.
+
+### The flags
+
+| Bit | 11 | 10 | 9 | 8 | 7 | 6 | 4 | 2 | 0 |
+|---|---|---|---|---|---|---|---|---|---|
+| Flag | OF | DF | IF | TF | SF | ZF | AF | PF | CF |
+
+**Status flags** (set by results):
+
+- **CF**, carry: carry out of, or borrow into, the most significant bit. It signals **unsigned** overflow. Also receives the bit shifted out.
+- **PF**, parity: 1 if the **low byte** of the result has an **even** number of 1s.
+- **AF**, auxiliary carry: carry from bit 3 into bit 4 (borrow for subtraction). Used only by the BCD adjust instructions.
+- **ZF**, zero: 1 if the result is zero.
+- **SF**, sign: copy of the result's MSB (1 means negative in two's complement).
+- **OF**, overflow: **signed** overflow. Adding two numbers of the same sign gives a result of the other sign (or subtracting numbers of different signs does).
+
+**Control flags** (set by the programmer):
+
+- **TF**, trap: single-step mode; an interrupt type 1 after every instruction (debuggers).
+- **IF**, interrupt enable: 1 lets INTR interrupts in (STI sets, CLI clears). NMI ignores it.
+- **DF**, direction: 0 = string instructions auto-increment SI/DI (CLD), 1 = auto-decrement (STD).
+
+<Callout type="exam" title="CF vs OF">
+7Fh + 01h = 80h: OF = 1 (127 + 1 overflows signed 8-bit), CF = 0. FFh + 01h = 00h: CF = 1 (255 + 1 overflows unsigned), OF = 0 (−1 + 1 = 0 is fine). The CPU always sets both; the program decides which one matters.
+</Callout>
+
+### Segmentation and the physical address
+
+Registers are 16 bits but addresses are 20 bits. The BIU forms every address from a **segment** and an **offset**:
+
+$$\text{Physical address} = \text{segment} \times 10\text{h} + \text{offset}$$
+
+Shifting the segment left by 4 bits (one hex digit) and adding the offset: `2000h:1234h` → 20000h + 1234h = **21234h**; `1234h:5678h` → 12340h + 5678h = **179B8h**.
+
+- A segment is up to **64 KB** (the offset is 16 bits) and always starts on a 16-byte boundary (a **paragraph**). DS = 3000h covers 30000h–3FFFFh.
+- Segments may overlap or coincide. One physical address has many segment:offset names: 25A40h is `2000:5A40`, `2500:0A40` or `25A4:0000` (up to 4096 different pairs).
+- Benefits: 16-bit registers can reach 1 MB, programs are **relocatable** (change the segment register, keep the offsets), and code, data and stack are kept apart. Drawback: no object larger than 64 KB without juggling segment registers.
+- `FFFF:0010` gives 100000h, which needs 21 bits; the 8086 drops the carry and wraps to 00000h. (Later PCs added the A20 gate to control this.)
+
+| Register used for the offset | Default segment | Override allowed? |
+|---|---|---|
+| IP (instruction fetch) | CS | No |
+| SP (PUSH, POP, CALL, RET) | SS | No |
+| BP in an address | SS | Yes |
+| BX, SI, DI, or a direct address | DS | Yes |
+| DI in string instructions | ES | No |
+
+### Memory banks
+
+The 1 MB memory is organized as two 512 KB banks: the **even bank** on D0–D7 (selected when A0 = 0) and the **odd bank** on D8–D15 (selected when BHE̅ = 0).
+
+| BHE̅ | A0 | Transfer |
+|---|---|---|
+| 0 | 0 | 16-bit word at an even address (both banks, one bus cycle) |
+| 0 | 1 | Byte at an odd address (upper half of the data bus) |
+| 1 | 0 | Byte at an even address (lower half) |
+| 1 | 1 | Nothing |
+
+A word at an **odd** address needs **two** bus cycles, which is why assemblers offer `EVEN`/`ALIGN` to place words at even addresses.
+
+### Pins and modes in brief
+
+- **AD0–AD15** carry address in T1 and data later; **A16–A19/S3–S6** carry the top address bits then status. **ALE** tells external latches (three 74LS373s) to capture the address; **DEN** and **DT/R̅** control the data transceivers (74LS245).
+- **RD̅, WR̅, M/IO̅** (high = memory on the 8086), **READY** (slow devices insert wait states), **RESET**, **NMI**, **INTR**, **INTA̅**, **TEST̅** (checked by the WAIT instruction), **CLK** from the 8284 clock generator.
+- **MN/MX̅ = 1, minimum mode**: a single-processor system; the 8086 generates the bus control signals itself (and has HOLD/HLDA for DMA). **MN/MX̅ = 0, maximum mode**: status lines S0–S2 drive an **8288 bus controller**, freeing pins for RQ/GT̅, LOCK̅ and queue status QS0/QS1 so an 8087 coprocessor can share the bus.
+
+**Bus cycle**: T1 puts the address out and pulses ALE; T2 asserts RD̅ or WR̅; T3 transfers data (wait states Tw are inserted here while READY is low); T4 ends the cycle.
+
+**Reset**: CS = FFFFh and IP = 0000h, other segment registers and flags (so IF = 0) cleared, queue emptied. The first instruction is fetched from **FFFF0h**, 16 bytes below the top of memory, which normally holds a far jump into the boot ROM.

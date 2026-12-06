@@ -1,0 +1,86 @@
+---
+title: Microprocessors, microcontrollers and evolution
+order: 1
+---
+
+A **microprocessor** is a CPU on a single chip: ALU, registers, and a control unit that fetches, decodes and executes instructions. On its own it can't run a program. Add memory and I/O and you get a **microcomputer**.
+
+### The microcomputer and its buses
+
+| Bus | Direction | What it carries | Width tells you |
+|---|---|---|---|
+| **Address bus** | CPU → memory/I/O (one-way) | Location to read or write | n lines address $2^n$ locations (8086: 20 lines = 1 MB) |
+| **Data bus** | Both ways | Instruction bytes and data | Bits moved per bus cycle (8086: 16) |
+| **Control bus** | Mostly CPU → devices | RD, WR, M/IO, ALE, READY, interrupt lines | Timing and type of transfer |
+
+**Instruction cycle** = fetch + decode + execute. It consists of one or more **machine (bus) cycles**, each a memory or I/O access, and each machine cycle consists of **T-states** (clock periods). An 8086 bus cycle is 4 T-states, so at 5 MHz (200 ns per T-state) one bus cycle takes 800 ns.
+
+### Microprocessor vs microcontroller
+
+| | Microprocessor | Microcontroller |
+|---|---|---|
+| On the chip | CPU only | CPU + RAM + ROM/flash + I/O ports + timers + serial, ADC |
+| System needs | External memory and peripheral chips | Few or no external parts |
+| Purpose | General computing, large programs | One dedicated control job |
+| Cost and power | Higher | Low; often has sleep modes |
+| Memory model | Usually von Neumann (shared code/data bus) | Often Harvard (separate code and data memories) |
+| Examples | 8085, 8086, Core i7, Ryzen | 8051, PIC, AVR (Arduino's ATmega328P), ARM Cortex-M |
+
+**Von Neumann** keeps code and data in one memory on one bus (simpler, but fetches and data accesses compete: the "von Neumann bottleneck"). **Harvard** uses separate memories and buses, so an instruction fetch and a data access can happen together. Modern CPUs are von Neumann outside but use split L1 instruction and data caches inside (modified Harvard).
+
+### The Intel family
+
+| Chip | Year | Data bus | Address bus / memory | What it added |
+|---|---|---|---|---|
+| 4004 | 1971 | 4-bit | 4 KB program | First commercial microprocessor (calculators) |
+| 8008 | 1972 | 8-bit | 16 KB | First 8-bit |
+| 8080 | 1974 | 8-bit | 16-bit / 64 KB | First widely used 8-bit general-purpose CPU |
+| 8085 | 1976 | 8-bit | 16-bit / 64 KB | Single +5 V supply, on-chip clock, serial I/O pins |
+| **8086** | 1978 | 16-bit | 20-bit / 1 MB | Segmentation, 6-byte instruction queue, MUL/DIV |
+| 8088 | 1979 | 8-bit external | 20-bit / 1 MB | 8086 inside, cheaper 8-bit bus; used in the IBM PC (1981) |
+| 80286 | 1982 | 16-bit | 24-bit / 16 MB | Protected mode |
+| 80386 | 1985 | 32-bit | 32-bit / 4 GB | 32-bit registers, paging, virtual-8086 mode |
+| 80486 | 1989 | 32-bit | 4 GB | On-chip L1 cache and FPU, 5-stage pipeline |
+| Pentium | 1993 | 64-bit external | 4 GB | Superscalar: two integer pipelines (U and V) |
+| x86-64 (AMD64) | 2003 | 64-bit | 48-bit virtual in practice | 64-bit registers, 16 general registers |
+
+Every later x86 still boots in **real mode**, behaving like a fast 8086. That is why the 8086 is still taught.
+
+### 8085 vs 8086
+
+| | 8085 | 8086 |
+|---|---|---|
+| Word size | 8-bit | 16-bit |
+| Address bus | 16 lines, 64 KB | 20 lines, 1 MB |
+| Multiplexed pins | AD0–AD7 | AD0–AD15, A16–A19 with status |
+| Pipelining | None | 6-byte prefetch queue (BIU and EU overlap) |
+| Memory organization | Linear | Segmented (64 KB segments) |
+| Flags | 5 (S, Z, AC, P, CY) | 9 (6 status + 3 control) |
+| I/O ports | 256 (8-bit port address) | 65,536 (16-bit port address in DX) |
+| Multiply/divide | No | MUL, IMUL, DIV, IDIV |
+| Hardware interrupts | TRAP, RST 7.5, 6.5, 5.5, INTR | NMI, INTR (256 interrupt types) |
+| Typical clock | 3 MHz | 5, 8 or 10 MHz |
+
+### CISC vs RISC
+
+| | CISC (x86) | RISC (ARM, MIPS, RISC-V) |
+|---|---|---|
+| Instructions | Many, complex, variable length (8086: 1–6 bytes) | Few, simple, fixed length (usually 32 bits) |
+| Memory access | Most instructions can use memory operands | Only LOAD and STORE touch memory |
+| Registers | Few (8086: 8 general-purpose) | Many (ARM: 16 in 32-bit mode, 31 in AArch64) |
+| Control unit | Often microprogrammed | Hardwired, easy to pipeline |
+| Code size | Smaller | Larger |
+
+Modern x86 chips decode CISC instructions into RISC-like micro-operations internally, so the line has blurred.
+
+### Modern x86 and ARM in one paragraph each
+
+**x86-64** keeps the 8086's ideas (AX grew into EAX and RAX, flags into RFLAGS, the same CF/ZF/SF/OF) but adds R8–R15, a flat 64-bit address space with paging, and protected and long modes. Segmentation survives only for FS/GS (thread-local storage). Calls still push the return address on the stack.
+
+**ARM** is a load/store RISC design with fixed-length instructions (plus the compact 16/32-bit Thumb set), many registers, and flags (N, Z, C, V) that are updated only by instructions that ask for it (`ADDS`, `SUBS`, `CMP`). A call (`BL`) saves the return address in the **link register** instead of the stack. Low power made it the standard for phones, Apple M-series Macs and Cortex-M microcontrollers.
+
+### Measuring performance
+
+$$\text{CPU time} = \text{instruction count} \times \text{CPI} \times \text{clock period}, \qquad \text{MIPS} = \frac{\text{clock rate}}{\text{CPI} \times 10^6}$$
+
+A program of $10^6$ instructions with average CPI 10 on a 5 MHz clock takes $10^6 \times 10 \times 0.2\,\mu s = 2$ s, which is 0.5 MIPS. MIPS alone is a poor comparison across different instruction sets, because one CISC instruction may do the work of several RISC ones.
