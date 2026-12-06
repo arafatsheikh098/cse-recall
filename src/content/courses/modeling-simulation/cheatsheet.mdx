@@ -1,0 +1,84 @@
+---
+---
+
+### Basics
+
+| Term | Meaning |
+|---|---|
+| Entity / attribute | Object of interest / its property |
+| Event | Instantaneous change of state (arrival, departure) |
+| Activity / delay | Known duration (service) / system-determined duration (queue wait) |
+| Future event list | Scheduled events sorted by time; the clock jumps to the next one |
+| Verification | Built the model right (code matches the conceptual model) |
+| Validation | Built the right model (matches the real system for the purpose) |
+| Calibration | Adjusting the model to match the real system |
+
+Model types: static vs dynamic, deterministic vs stochastic, discrete vs continuous. Monte Carlo = static and stochastic.
+
+### Hand simulation
+
+Begin = max(arrival, previous end); wait = begin − arrival; end = begin + service; in system = end − arrival.
+Utilization = busy time / total time. Average time in system = average wait + average service.
+
+### Distributions
+
+| Distribution | Mean | Variance | Use |
+|---|---|---|---|
+| Binomial(n, p) | np | np(1 − p) | Successes in n trials |
+| Geometric(p) | 1/p | (1 − p)/p² | Trials to first success |
+| Poisson(λ) | λ | λ | Counts per interval |
+| Uniform(a, b) | (a + b)/2 | (b − a)²/12 | Bounds only |
+| Exponential(λ) | 1/λ | 1/λ² | Interarrival times; memoryless |
+| Erlang(k, λ) | k/λ | k/λ² | Sum of k exponentials |
+| Triangular(a, m, b) | (a + m + b)/3 | | Expert estimates |
+
+Poisson process ⇔ exponential interarrival times; splitting and merging stay Poisson.
+
+### Queueing
+
+Kendall A/B/c/N/K; M = exponential, D = deterministic, G = general.
+
+| Model | Key results |
+|---|---|
+| Little | L = λw, $L_Q = \lambda w_Q$, $w = w_Q + 1/\mu$ |
+| M/M/1 | ρ = λ/μ; L = ρ/(1 − ρ); $L_Q$ = ρ²/(1 − ρ); w = 1/(μ − λ); $P_n = (1 - \rho)\rho^n$ |
+| M/G/1 | $L_Q = (\rho^2 + \lambda^2\sigma^2)/(2(1 - \rho))$ |
+| M/D/1 | $L_Q$ = ρ²/(2(1 − ρ)), half of M/M/1 |
+| M/M/c | ρ = λ/(cμ); $L_Q = P_0 a^c \rho / (c!(1 - \rho)^2)$ with a = λ/μ |
+| M/M/1/K/K | $P_n \propto \frac{K!}{(K - n)!}(\lambda/\mu)^n$; $\lambda_e = \sum (K - n)\lambda P_n$ |
+
+Stable only if ρ is below 1.
+
+### Random numbers
+
+LCG: $X_{i+1} = (aX_i + c) \bmod m$, $R = X/m$. Full period m when gcd(c, m) = 1, a − 1 divisible by every prime factor of m, and by 4 if 4 divides m. Multiplicative ($c = 0$, $m = 2^b$): period at most m/4.
+
+| Test | Statistic | Checks |
+|---|---|---|
+| Kolmogorov-Smirnov | D = max(D⁺, D⁻) | Uniformity, small samples |
+| Chi-square | Σ(O − E)²/E, n − 1 df | Uniformity, E ≥ 5 |
+| Runs up and down | mean (2N − 1)/3, variance (16N − 29)/90 | Independence |
+| Autocorrelation, gap, poker | | Independence |
+
+### Random variates
+
+| Distribution | Generator |
+|---|---|
+| Exponential | X = −(1/λ) ln(1 − R) |
+| Uniform(a, b) | a + (b − a)R |
+| Weibull(α, β) | α[−ln(1 − R)]^(1/β) |
+| Erlang(k, λ) | −(1/λ) ln(R₁⋯R_k) |
+| Discrete | First value with cumulative probability ≥ R |
+| Normal | Box-Muller: $\sqrt{-2\ln R_1}\cos(2\pi R_2)$ |
+| Hard densities | Acceptance-rejection: accept Y if R ≤ f(Y)/t(Y) |
+
+### Input modelling
+
+Collect data → histogram and physical reasoning → MLE (exponential λ̂ = 1/X̄, Poisson λ̂ = X̄) → goodness of fit (chi-square with k − s − 1 df, K-S, Q-Q plots). No data: triangular or uniform. Time-varying arrivals: non-stationary Poisson by thinning.
+
+### Output analysis
+
+- Terminating: R replications, $\bar Y \pm t_{\alpha/2,R-1} S/\sqrt R$; halving the half-width needs about 4R.
+- Steady state: delete the warm-up (Welch's plot); replication/deletion or batch means.
+- Two designs: common random numbers + paired-t; independent → Welch.
+- k comparisons: Bonferroni, each interval at 1 − α/k.
