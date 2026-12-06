@@ -1,0 +1,212 @@
+questions:
+  - q: Explain the CIA triad with an example of a trade-off between its goals.
+    a: |-
+      - **Confidentiality**: only authorized parties can read data (encryption, access control).
+      - **Integrity**: data changes only in authorized ways, and tampering is detectable (MACs, signatures, access control).
+      - **Availability**: the service works when legitimate users need it (redundancy, backups, DDoS protection).
+
+      They pull against each other. Encrypting backups with a key held by one person improves confidentiality but risks availability if the key is lost. Locking an account after five failed logins protects confidentiality but lets an attacker lock out real users (an availability attack). Strict integrity checks that halt a system on any mismatch trade availability for integrity.
+
+      Not every system needs all three equally: a software update server needs integrity and availability, not confidentiality; a medical record needs all three. Security is choosing the right balance for the asset.
+    followUp: |-
+      Give a system where integrity alone is enough. (Public data that must not be forged: signed software packages, DNSSEC answers, published exam results. Encryption adds nothing; signatures are essential.)
+    tags: [basics]
+
+  - q: What are least privilege and defence in depth? Give concrete examples.
+    a: |-
+      **Least privilege**: every user, process and service gets only the permissions it needs, for only as long as it needs them. Examples: the web app's database account can `SELECT` and `INSERT` its own tables but not `DROP` or read other schemas; a container runs as a non-root user with a read-only filesystem; engineers get production access just in time, approved and logged.
+
+      **Defence in depth**: independent layers so one failure isn't fatal. For a web app: WAF and rate limits at the edge, parameterized queries and output encoding in code, least-privilege DB account, encrypted data at rest with keys in a KMS, network segmentation (DMZ), monitoring and alerting, tested backups.
+
+      They combine: least privilege limits the **blast radius** when an outer layer is breached. Related Saltzer and Schroeder principles are fail-safe defaults (deny by default), complete mediation (check every access) and separation of privilege (MFA, two-person approval).
+    followUp: |-
+      What is psychological acceptability and why does it matter? (Security that is hard to use gets bypassed: forced 30-day password rotation produces predictable passwords on sticky notes. Make the secure path the easy one, e.g. SSO plus passkeys.)
+    tags: [principles]
+
+  - q: How would you decide where to spend a limited security budget?
+    a: |-
+      Treat it as risk management:
+
+      1. **Inventory assets** and their value (customer data, payment flow, availability of the shop).
+      2. **Threat-model** the important systems: draw data flows and trust boundaries and walk through **STRIDE** (spoofing, tampering, repudiation, information disclosure, DoS, elevation of privilege). Include misuse cases: what would an attacker want to do?
+      3. **Estimate risk** = likelihood × impact. Quantitatively, SLE = asset value × exposure factor and ALE = SLE × ARO; qualitatively, a likelihood/impact matrix.
+      4. **Pick controls** whose cost is below the risk they remove: control value = ALE before − ALE after − annual cost. Cheap, high-leverage basics usually win (MFA, patching, backups, least privilege).
+      5. **Treat** each risk: mitigate, transfer (insurance), avoid, or formally accept the residual risk.
+      6. **Monitor** and repeat as systems and threats change.
+
+      Be honest that probabilities for deliberate attacks are guesses; use the numbers to compare options, not as precise predictions.
+    followUp: |-
+      A control costs 10,000 Tk a year and cuts ALE from 25,000 to 5,000 Tk. Buy it? (Yes: 25,000 − 5,000 − 10,000 = 10,000 Tk net benefit per year.)
+    tags: [risk]
+
+  - q: How would you design authorization for a multi-tenant SaaS application?
+    a: |-
+      - **Model**: RBAC within each tenant (owner, admin, member, viewer), possibly with attribute rules (ABAC) for finer cases such as "only the record's assignee may edit".
+      - **Enforce on the server, on every request** (complete mediation): check the user's role **and** that the object belongs to the user's tenant. The classic bug is **IDOR**: `/api/invoices/5522` returns another tenant's invoice because only login was checked.
+      - **Central policy**: one authorization layer or library, not ad-hoc checks scattered through handlers; deny by default (fail-safe).
+      - **Data layer**: scope every query by tenant ID (or use row-level security in the database) so a missed check can't leak across tenants.
+      - **Least privilege** for service accounts and API tokens (scoped OAuth tokens).
+      - **Separation of duties** for sensitive actions; audit logs for every permission change.
+      - **Test** authorization explicitly: automated tests that user A can't read B's objects.
+    followUp: |-
+      How do DAC, MAC and RBAC differ, and what are Bell-LaPadula's rules? (DAC: owner decides; MAC: central labels users can't override; RBAC: permissions on roles. BLP protects confidentiality with no read up and no write down; Biba protects integrity with no read down and no write up.)
+    tags: [access-control]
+
+  - q: What is a buffer overflow, how is it exploited, and how do you prevent and find such bugs?
+    a: |-
+      A buffer overflow writes past the end of a buffer. On the stack, overflowing a local array overwrites the saved **return address**, so when the function returns, execution jumps where the attacker chose (shellcode, or a chain of existing code).
+
+      **Prevent**: memory-safe languages (Rust, Go, Java) for new code; bounded APIs (`snprintf`, not `strcpy`); compiler and OS mitigations: **stack canaries**, **NX/DEP** (non-executable stack, bypassed by return-oriented programming), **ASLR** (bypassed by information leaks), control-flow integrity.
+
+      **Find**: code review focused on parsing and length arithmetic; static analysis; and **fuzzing**, ideally coverage-guided (libFuzzer, AFL++) with AddressSanitizer, which turns silent corruption into crashes. Fuzzing finds crashes, memory errors, hangs and parser bugs; it misses logic and authorization flaws.
+    followUp: |-
+      You find such a bug in a vendor's product. What do you do? (Coordinated disclosure: report privately through their security contact or bug bounty, agree a deadline (often 90 days), get a CVE, publish after the fix. Full disclosure warns users at once but arms attackers before a patch exists.)
+    tags: [vulnerabilities]
+
+  - q: Your company discovers attackers have been inside its network. What do you do?
+    a: |-
+      Follow an incident-response plan (prepare, identify, contain, eradicate, recover, learn):
+
+      1. **Scope and preserve evidence** before cleaning: capture memory and disk images of affected hosts (order of volatility: RAM first), collect logs, hash everything and keep a **chain of custody** in case of legal action.
+      2. **Contain**: isolate affected hosts and segments, disable compromised accounts, rotate credentials and keys, block attacker infrastructure. Avoid tipping off the attacker before you understand the scope.
+      3. **Eradicate**: remove persistence (backdoors, new accounts, scheduled tasks), patch the entry point.
+      4. **Recover** from known-good backups and monitor closely for re-entry.
+      5. **Notify**: legal and regulatory duties (GDPR: supervisory authority within **72 hours**; HIPAA: individuals within 60 days), customers, possibly law enforcement.
+      6. **Post-incident review**: root cause, what detection missed, which controls to add.
+
+      Forensic challenges: encryption, cloud logs with short retention, anti-forensics, attributing activity to a person.
+    followUp: |-
+      Why not just reimage the servers immediately? (You'd destroy the evidence of how they got in and what they took, may miss other compromised systems, and can't meet notification duties accurately.)
+    tags: [law, vulnerabilities]
+
+  - q: Compare hashing, symmetric encryption and public-key encryption. How are they used together?
+    a: |-
+      | | Hash | Symmetric | Public-key |
+      |---|---|---|---|
+      | Keys | none | one shared | key pair |
+      | Reversible | no | yes | yes |
+      | Speed | fastest | fast | slow |
+      | Gives | fingerprint | confidentiality, MACs | key exchange, signatures |
+      | Examples | SHA-256 | AES-GCM, ChaCha20 | ECDH (X25519), Ed25519, RSA |
+
+      Symmetric crypto has a **key-distribution** problem; public-key crypto is too slow for bulk data and needs **authentic public keys** (certificates). So real systems use **hybrid encryption**: public-key key agreement (ECDHE) creates a fresh symmetric key, signatures authenticate the parties, an AEAD cipher encrypts the data, and hashes feed key derivation and transcripts. TLS, SSH and Signal all do this.
+
+      By Kerckhoffs's principle all of these are public algorithms; only the keys are secret.
+    followUp: |-
+      Why is encryption alone not enough for integrity? (Unauthenticated CBC or CTR ciphertext is malleable: flipping ciphertext bits flips plaintext bits predictably. Use AEAD or encrypt-then-MAC.)
+    tags: [crypto]
+
+  - q: Which block cipher mode would you use, and what goes wrong with ECB, CBC and CTR?
+    a: |-
+      Today: an **AEAD** mode, AES-GCM or ChaCha20-Poly1305, via a high-level library, with a unique nonce per message.
+
+      - **ECB** encrypts blocks independently, so equal plaintext blocks give equal ciphertext (the ECB penguin). Never use it.
+      - **CBC** chains blocks with a random IV. Problems: the IV must be unpredictable (BEAST); it is malleable (flip a bit of $C_i$, the same bit flips in $P_{i+1}$); padding errors create **padding oracles** (POODLE, Lucky 13); encryption is serial.
+      - **CTR** turns the cipher into a stream cipher: parallel, random access, no padding. But a **reused nonce** repeats the keystream, giving $C_1 \oplus C_2 = P_1 \oplus P_2$, and it is fully malleable.
+      - **CFB** and **OFB** are older stream-like modes with similar caveats.
+
+      None of ECB, CBC, CFB, OFB or CTR provides integrity. GCM adds an authentication tag, so tampered ciphertext is rejected.
+    followUp: |-
+      What happens if a GCM nonce repeats? (Confidentiality fails as in CTR, and the attacker can recover the GHASH key and forge tags. Use counters or random 96-bit nonces with a per-key message limit, or a nonce-misuse-resistant mode such as AES-GCM-SIV.)
+    tags: [modes]
+
+  - q: What properties should a cryptographic hash have, and why is SHA-256 paired with AES-128?
+    a: |-
+      Preimage resistance (can't invert), second-preimage resistance (can't find another input with the same hash) and **collision resistance** (can't find any two inputs with the same hash), plus the avalanche effect. A hash-table hash needs only speed and spread; it ignores adversaries.
+
+      Collisions are the weak point because of the **birthday paradox**: among $k$ random values from $N$, a repeat is likely once $k \approx 1.18\sqrt N$ (23 people for birthdays). For an $n$-bit hash a collision takes about $2^{n/2}$ work, so a 128-bit hash gives only 64-bit collision security. To match AES-128's 128-bit security you need a **256-bit** hash: hashes are about twice as long as keys.
+
+      Collisions matter for signatures, since you sign $h(m)$: an attacker who finds two contracts with the same hash gets a signature on the harmless one that also verifies for the fraudulent one. MD5 and SHA-1 have practical collisions; use SHA-256, SHA-3 or BLAKE2.
+    followUp: |-
+      Hash vs MAC vs signature? (A hash has no key, so anyone can recompute it after tampering. A MAC (HMAC) uses a shared key: integrity and authenticity, no non-repudiation. A signature uses a private key: anyone can verify, and it gives non-repudiation.)
+    tags: [hashing]
+
+  - q: How do you store user passwords securely?
+    a: |-
+      - **Never** store them in plaintext or encrypted (reversible), and never with a fast hash like SHA-256 or MD5.
+      - Use a **slow, salted password hashing function**: **Argon2id** (memory-hard; OWASP minimum 19 MiB, 2 iterations), or scrypt, or bcrypt (cost 10+, 72-byte input limit), or PBKDF2-HMAC-SHA256 with about 600,000 iterations if FIPS is required.
+      - A **unique random salt** per user (16+ bytes, stored with the hash) defeats rainbow tables and forces per-user cracking. Optionally add a **pepper** kept in an HSM or secrets manager.
+      - Store the algorithm and parameters with the hash, and rehash on login when you raise the cost.
+      - Around it: rate-limit and monitor logins, block breached and common passwords, allow long passphrases and password managers, require MFA, and make account recovery as strong as login.
+
+      Why it matters: with $10^{10}$ fast hashes per second, an 8-character lowercase password falls in 21 seconds; with salted bcrypt at $10^4$ guesses per second, a $10^9$-word dictionary takes about 28 hours **per user**.
+    followUp: |-
+      Which second factor would you recommend? (Passkeys/FIDO2: the key signs a challenge bound to the site's origin, so it resists phishing. TOTP is acceptable; SMS is weakest because of SIM swapping; push needs number matching to resist MFA fatigue.)
+    tags: [authentication]
+
+  - q: Walk through the TLS 1.3 handshake. How does it achieve its goals?
+    a: |-
+      1. **ClientHello**: supported versions and cipher suites, a random, SNI, and a **key share** (the client's ephemeral ECDHE public key, e.g. X25519).
+      2. **ServerHello**: chosen suite and the server's key share. Both sides compute the ECDHE secret and derive handshake keys with HKDF over the transcript; everything after this is encrypted.
+      3. Server sends **Certificate** (chain to a trusted root), **CertificateVerify** (a signature over the transcript with the certificate's private key, proving possession) and **Finished** (a MAC over the transcript).
+      4. Client validates the chain, dates, hostname (SAN) and revocation, checks the signature and Finished, sends its own **Finished**. Application data flows under AEAD traffic keys after one round trip.
+
+      Goals: **confidentiality and integrity** from AEAD (AES-GCM, ChaCha20-Poly1305); **authentication** from certificate plus signature; **downgrade protection** because the transcript is authenticated; **forward secrecy** because the ECDHE keys are ephemeral. TLS 1.3 removed RSA key transport, CBC suites, RC4, SHA-1, compression and renegotiation.
+    followUp: |-
+      What is 0-RTT and its risk? (Resumed clients can send data with the first flight using a pre-shared key, but that early data can be replayed, so only idempotent requests should use it.)
+    tags: [tls]
+
+  - q: What is perfect forward secrecy and why is it desirable?
+    a: |-
+      PFS means compromising a server's **long-term private key** doesn't let an attacker decrypt **past** sessions.
+
+      Without it (TLS 1.2 with RSA key transport), the client encrypts the premaster secret under the server's RSA public key. An adversary who records traffic for years and later steals, subpoenas or cracks that key decrypts everything recorded.
+
+      With it (ephemeral Diffie-Hellman, ECDHE), each session derives its key from fresh DH key pairs that are deleted after the handshake; the long-term key only signs the handshake. A stolen key enables impersonation in the future (so revoke it) but not decryption of the past.
+
+      Desirable because keys do leak (Heartbleed exposed private keys), because "record now, decrypt later" is a real strategy for well-resourced adversaries, and because it limits the damage of any single compromise. TLS 1.3 makes it mandatory; rotate session-ticket keys too, since they can undermine it for resumed sessions.
+    followUp: |-
+      Does PFS protect against a server that is compromised right now? (No. An attacker in control of the server sees live traffic and session keys; PFS only protects sessions completed before the compromise.)
+    tags: [tls]
+
+  - q: What can a firewall do and not do? How would you lay out a network with public web servers?
+    a: |-
+      **Can**: shrink the attack surface by allowing only intended services, segment networks to limit spread, control egress (stop malware calling home), log connections, enforce policy centrally. Types range from stateless packet filters to stateful firewalls, application proxies, NGFWs and WAFs.
+
+      **Can't**: stop attacks over allowed traffic (SQL injection on 443), see inside encrypted traffic without interception, stop insiders or phished users already inside, cover bypass paths (VPNs, hotspots, USB), absorb volumetric DDoS that fills the link, or fix its own misconfiguration.
+
+      **Layout**: a **screened subnet (DMZ)**. Internet → outer firewall → DMZ (web servers, reverse proxy, mail relay) → inner firewall → internal network (databases, staff). Rules: Internet to DMZ only on 443; DMZ to inside only the specific connection needed (web to DB on 5432); nothing from the DMZ to the rest of the LAN; default deny and logging everywhere. Then assume breach anyway: least-privilege DB accounts, monitoring, and zero-trust authentication for internal services.
+    followUp: |-
+      IDS vs IPS? (An IDS watches and alerts; an IPS sits inline and blocks. Signature detection catches known attacks with few false positives; anomaly detection can catch new ones but raises more false alarms.)
+    tags: [network]
+
+  - q: How would you implement secure session management with cookies?
+    a: |-
+      - Generate session IDs with a **CSPRNG**, at least 64 bits of entropy (128 is typical); keep session state server-side.
+      - Cookie attributes: `Secure` (HTTPS only), `HttpOnly` (no JavaScript access, limiting XSS theft), `SameSite=Lax` or `Strict` (CSRF defence), no `Domain` attribute (host-only) or the `__Host-` prefix, and a short `Max-Age` or none at all (a **session cookie** that disappears with the browser session).
+      - **Regenerate the ID at login** and privilege changes to stop session fixation.
+      - **Timeouts**: idle and absolute; logout destroys the server-side session, not just the cookie.
+      - **Re-authenticate for key operations** (password or email change, adding a payee, large transfers): it stops a hijacked or unattended session, CSRF and XSS from doing the worst damage.
+      - Never put session IDs in URLs (they leak through logs and `Referer`); serve everything over HTTPS with HSTS.
+    followUp: |-
+      Session cookies or JWTs? (Server-side sessions are easy to revoke. Stateless JWTs scale without a session store but can't be revoked before expiry without a deny list; if used, keep them short-lived, verify the signature and algorithm, and store them in HttpOnly cookies rather than localStorage.)
+    tags: [web]
+
+  - q: Explain XSS and CSRF, how they differ, and how to prevent each.
+    a: |-
+      **XSS** (cross-site scripting): attacker-controlled script runs in the victim's browser **on your origin**. Stored (saved in a comment), reflected (echoed from a crafted link) or DOM-based (client code writes untrusted data into the page). The script can do anything the user can, read the page and, without HttpOnly, steal the session cookie.
+      Prevent: context-aware output encoding with auto-escaping templates, avoid `innerHTML`-type sinks, sanitize rich HTML (DOMPurify), a nonce-based **Content Security Policy**, HttpOnly cookies.
+
+      **CSRF** (cross-site request forgery): a page on another site makes the victim's browser send a state-changing request to your site, and the browser attaches the victim's cookies. The attacker can't read the response; they just cause the action.
+      Prevent: **SameSite** cookies, anti-CSRF tokens on state-changing requests, checking `Origin` or `Sec-Fetch-Site`, no side effects on GET, re-authentication for critical actions.
+
+      Difference: XSS abuses the user's trust in the site (the site serves attacker code); CSRF abuses the site's trust in the user's browser. XSS defeats CSRF defences, since script on your origin can read the token, so fix XSS first.
+    followUp: |-
+      Does CORS prevent CSRF? (No. CORS only controls whether another origin's script can read a response; the browser still sends simple cross-site requests with cookies. SameSite and tokens prevent CSRF.)
+    tags: [web]
+
+  - q: What is SQL injection, and how do you prevent it?
+    a: |-
+      The application concatenates input into SQL text, so input can change the query's structure. With `"... WHERE name = '" + u + "' AND pw = '" + pw + "'"`, the username `admin' --` comments out the password check, and the password `' OR '1'='1` makes the WHERE clause true for every row (AND binds tighter than OR). UNION injections read other tables; blind injection extracts data a bit at a time from true/false differences or delays; second-order injection stores input that is later used unsafely.
+
+      **Prevention**:
+      1. **Parameterized queries / prepared statements** everywhere: the SQL is fixed and values travel separately, so input is only ever data.
+      2. **Allowlists** for things that can't be parameters (column names for sorting, ASC/DESC).
+      3. ORMs, used without raw string queries.
+      4. **Least-privilege** database accounts, generic error messages.
+      5. Detection and extra layers: SAST rules that flag string-built SQL, code review, a WAF.
+
+      Escaping quotes is error-prone (encodings, numeric contexts) and a last resort; input validation helps but isn't the fix.
+    followUp: |-
+      Where else does the same bug class appear? (Any interpreter fed concatenated input: OS commands (use argument lists, no shell), LDAP, XPath, NoSQL operators, template engines, and HTML/JavaScript itself, which is XSS.)
+    tags: [web]
