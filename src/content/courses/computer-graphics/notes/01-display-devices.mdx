@@ -1,0 +1,55 @@
+---
+title: Display devices, graphics hardware and software
+order: 1
+---
+
+### Display technologies
+
+| Device | How it works | Notes |
+|---|---|---|
+| **CRT** (cathode-ray tube) | An electron beam, steered by deflection coils, excites phosphor dots; the image fades and must be **refreshed** (60+ times a second) | Historic; defines much of the vocabulary |
+| **Random-scan (vector)** CRT | Beam draws lines directly from a display list | Smooth lines, no fill; used for early CAD |
+| **Raster-scan** CRT | Beam sweeps every row (scan line) top to bottom; intensities come from the **frame buffer** | Fills and images; jagged edges (aliasing) |
+| **LCD** | Liquid crystals twist polarized light per pixel, backlit; active-matrix (TFT) LCDs have a transistor per pixel | Flat, low power; no flicker |
+| **LED / OLED** | Each pixel (OLED) emits its own light | True black, high contrast |
+| Plasma, e-ink, projectors, VR headsets | | |
+
+**Interlaced** scanning draws odd and even lines in alternate passes to reduce flicker at low bandwidth. **Aspect ratio** is width to height (16:9). **Resolution** is the pixel grid (1920 × 1080).
+
+### The frame buffer
+
+A raster system stores one value per pixel in the **frame buffer** (video memory). Size = width × height × bits per pixel / 8:
+- 1920 × 1080 at 24 bits (true colour, $2^{24}$ ≈ 16.7 million colours): **5.93 MB**.
+- 1280 × 1024 at 24 bits: **3.75 MB**.
+- At 60 frames per second the display reads 1920 × 1080 × 3 × 60 ≈ **373 MB/s**.
+
+With fewer bits per pixel, a **colour lookup table** maps each stored index to a full colour (8 bits → 256 colours chosen from 16.7 million). **Double buffering** draws the next frame in a back buffer and swaps, so viewers never see half-drawn frames.
+
+### Graphics hardware
+
+Early systems had a **display processor** that scan-converted primitives into the frame buffer. Modern **GPUs** are massively parallel processors running the graphics pipeline: programmable **vertex shaders** (transform vertices), **rasterization** (fixed-function: which pixels a triangle covers), **fragment (pixel) shaders** (colour each pixel), plus depth testing and blending. Their parallelism also powers machine learning.
+
+Input devices: keyboard, mouse, tablet and stylus, touch screens, joysticks, data gloves, 3-D trackers and cameras for VR and AR.
+
+### Graphics software
+
+- **Low-level APIs**: **OpenGL** (cross-platform, the course lab), Direct3D, Vulkan, Metal, WebGL/WebGPU.
+- **Higher-level**: scene graphs and game engines (Unity, Unreal), modelling packages (Blender), plotting libraries.
+- **Coordinate systems**: modelling (object) coordinates → world coordinates → viewing (camera) coordinates → normalized device coordinates → device (screen) coordinates.
+
+A minimal legacy OpenGL drawing (as in the lab exercises):
+
+```c
+glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+glBegin(GL_LINES);
+    glVertex2i(10, 10);   // one endpoint
+    glVertex2i(100, 60);  // the other
+glEnd();
+glFlush();
+```
+
+Modern OpenGL replaces `glBegin`/`glEnd` with vertex buffers and shader programs, but the pipeline is the same.
+
+<Callout type="interview" title="Why double buffering?">
+If the program draws directly into the buffer being displayed, the screen shows a mix of the old and new frame (flicker and tearing). Drawing into a hidden back buffer and swapping when the frame is complete, ideally in sync with the display's vertical refresh (v-sync), shows only complete frames.
+</Callout>

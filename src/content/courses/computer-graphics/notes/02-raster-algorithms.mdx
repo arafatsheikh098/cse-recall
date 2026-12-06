@@ -1,0 +1,80 @@
+---
+title: Raster algorithms for lines, circles and polygons
+order: 2
+---
+
+**Scan conversion** (rasterization) chooses which pixels best approximate a geometric primitive. Algorithms must be fast (they run millions of times per frame), so they avoid floating point and multiplication.
+
+### DDA line algorithm
+
+The **digital differential analyzer** steps one pixel at a time along the **major axis** (the one with the larger change) and adds a constant increment to the other coordinate:
+- steps = max(|Δx|, |Δy|); $x_{inc} = Δx/\text{steps}$, $y_{inc} = Δy/\text{steps}$;
+- plot (round(x), round(y)) at each step.
+
+From (2, 3) to (10, 8): 8 steps, y increases by 0.625 each step: y = 3, 3.63, 4.25, 4.88, 5.5, 6.13, 6.75, 7.38, 8 → pixels (2, 3), (3, 4), (4, 4), (5, 5), (6, 6), (7, 6), (8, 7), (9, 7), (10, 8). Simple, but floating-point additions accumulate rounding error over long lines.
+
+### Bresenham's (midpoint) line algorithm
+
+For 0 ≤ slope ≤ 1, at each step x increases by 1 and y either stays or increases by 1. An **integer decision parameter** decides which pixel is closer to the true line:
+- $p_0 = 2Δy - Δx$
+- if $p_k \lt 0$: next pixel $(x + 1, y)$, $p_{k+1} = p_k + 2Δy$
+- else: next pixel $(x + 1, y + 1)$, $p_{k+1} = p_k + 2Δy - 2Δx$
+
+Only integer additions and comparisons. Other slopes are handled by symmetry (swap x and y, or step negatively).
+
+**Example** (Hearn and Baker): (20, 10) to (30, 18). Δx = 10, Δy = 8, $p_0$ = 6, 2Δy = 16, 2Δy − 2Δx = −4.
+
+| k | $p_k$ | Next pixel |
+|---|---|---|
+| 0 | 6 | (21, 11) |
+| 1 | 2 | (22, 12) |
+| 2 | −2 | (23, 12) |
+| 3 | 14 | (24, 13) |
+| 4 | 10 | (25, 14) |
+| 5 | 6 | (26, 15) |
+| 6 | 2 | (27, 16) |
+| 7 | −2 | (28, 16) |
+| 8 | 14 | (29, 17) |
+| 9 | 10 | (30, 18) |
+
+### Midpoint circle algorithm
+
+A circle is symmetric in eight **octants**, so compute one octant (from (0, r), where x increases faster than y decreases) and reflect each point to (±x, ±y) and (±y, ±x). Test whether the **midpoint** between the two candidate pixels is inside or outside the circle:
+- $p_0 = 1 - r$
+- if $p_k \lt 0$: next is $(x + 1, y)$, $p_{k+1} = p_k + 2x_{k+1} + 1$
+- else: next is $(x + 1, y - 1)$, $p_{k+1} = p_k + 2x_{k+1} + 1 - 2y_{k+1}$
+- stop when x ≥ y.
+
+**Example**, r = 10 ($p_0$ = −9):
+
+| k | $p_k$ | Next pixel |
+|---|---|---|
+| 0 | −9 | (1, 10) |
+| 1 | −6 | (2, 10) |
+| 2 | −1 | (3, 10) |
+| 3 | 6 | (4, 9) |
+| 4 | −3 | (5, 9) |
+| 5 | 8 | (6, 8) |
+| 6 | 5 | (7, 7) |
+
+The **midpoint ellipse** algorithm works the same way but in two regions per quadrant (slope magnitude below 1, then above 1), with symmetry in four quadrants.
+
+### Filling polygons
+
+**Scan-line fill**: for each scan line, find its intersections with the polygon's edges, sort them by x, and fill between pairs (1st–2nd, 3rd–4th). An **edge table** sorted by minimum y and an **active edge list** updated incrementally (x += 1/slope per scan line) make it efficient. Vertices need care: count a vertex once if its two edges continue on opposite sides of the scan line, twice if both are on the same side (a local maximum or minimum).
+
+**Seed fills** for regions already drawn on screen:
+- **Boundary fill**: from a seed inside, recursively colour neighbours until reaching the boundary colour.
+- **Flood fill**: recolour all connected pixels that have the old interior colour (the paint-bucket tool).
+- 4-connected fills can leak less but miss diagonal gaps; 8-connected fills can leak through diagonal gaps in the boundary. Recursion is deep, so implementations use explicit stacks or span-based filling.
+
+### Antialiasing
+
+Raster primitives show **jaggies** (staircase edges) because of undersampling. Fixes:
+- **Supersampling**: render at higher resolution and average down (MSAA samples coverage at several points per pixel).
+- **Area sampling**: set pixel intensity proportional to the area the primitive covers (Wu's line algorithm draws lines with two partially lit pixels per column).
+- Post-process filters (FXAA) blur detected edges cheaply.
+
+<Callout type="exam" title="Bresenham trace">
+Compute Δx, Δy, p₀ = 2Δy − Δx, and the two increments 2Δy and 2Δy − 2Δx first. Then make a table of k, pₖ and the next pixel, applying the "below zero: stay, otherwise step up" rule. Check that the last pixel is the endpoint.
+</Callout>
