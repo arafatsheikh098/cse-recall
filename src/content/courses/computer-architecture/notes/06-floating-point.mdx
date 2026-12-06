@@ -1,0 +1,85 @@
+---
+title: Floating point and IEEE 754
+order: 6
+---
+
+Floating point represents a number as $\pm\, \text{significand} \times 2^{\text{exponent}}$, trading exact precision for an enormous range. **Normalized** form keeps exactly one nonzero digit before the binary point, which in binary is always 1, so it need not be stored (the **hidden bit**).
+
+### IEEE 754 formats
+
+| | Single (32-bit, `float`) | Double (64-bit, `double`) |
+|---|---|---|
+| Sign S | 1 bit | 1 bit |
+| Exponent E | 8 bits, bias **127** | 11 bits, bias **1023** |
+| Fraction F | 23 bits | 52 bits |
+| Precision | 24 significant bits ≈ 7 decimal digits | 53 bits ≈ 15–16 digits |
+| Largest normal | ≈ 3.4 × 10³⁸ | ≈ 1.8 × 10³⁰⁸ |
+| Smallest normal | $2^{-126}$ ≈ 1.18 × 10⁻³⁸ | $2^{-1022}$ ≈ 2.2 × 10⁻³⁰⁸ |
+
+$$\text{value} = (-1)^S \times 1.F \times 2^{E - \text{bias}}$$
+
+The **biased exponent** is stored as an unsigned number so that floats with the same sign compare like integers: a bigger bit pattern means a bigger magnitude.
+
+### Special values (single precision)
+
+| E | F | Meaning |
+|---|---|---|
+| 0 | 0 | ±0 (two zeros) |
+| 0 | ≠ 0 | **Denormal** (subnormal): $(-1)^S \times 0.F \times 2^{-126}$, fills the gap near zero (gradual underflow) |
+| 1–254 | any | Normalized number |
+| 255 | 0 | ±∞ (e.g. 1/0) |
+| 255 | ≠ 0 | **NaN** (0/0, √−1, ∞ − ∞); NaN ≠ NaN |
+
+Smallest positive denormal = $2^{-149}$ ≈ 1.4 × 10⁻⁴⁵ (bit pattern `0x00000001`).
+
+### Converting a decimal to single precision
+
+<Callout type="exam" title="Encode −12.375">
+1. Sign: negative → S = 1.
+2. Binary: 12 = 1100, 0.375 = 0.011 → 1100.011.
+3. Normalize: 1.100011 × 2³.
+4. Exponent: 3 + 127 = 130 = 1000 0010.
+5. Fraction (drop the hidden 1, pad to 23 bits): 100 0110 0000 0000 0000 0000.
+
+Bits: 1 10000010 10001100000000000000000 → **`0xC1460000`**.
+</Callout>
+
+More encodings (checked with `struct.pack`):
+
+| Value | Normalized | E | Hex |
+|---|---|---|---|
+| 1.0 | 1.0 × 2⁰ | 127 | `0x3F800000` |
+| −0.75 | −1.1 × 2⁻¹ | 126 | `0xBF400000` |
+| 5.75 | 1.0111 × 2² | 129 | `0x40B80000` |
+| 0.15625 | 1.01 × 2⁻³ | 124 | `0x3E200000` |
+| 85.125 | 1.010101001 × 2⁶ | 133 | `0x42AA4000` |
+| 0.1 | 1.1001 1001 … × 2⁻⁴ (repeating) | 123 | `0x3DCCCCCD` (rounded) |
+
+**Decoding** `0xC0B00000`: 1100 0000 1011 0000 … → S = 1, E = 1000 0001 = 129 → exponent 2, F = 011 → 1.011₂ = 1.375. Value = −1.375 × 4 = **−5.5**.
+
+0.1 has no exact binary representation (like 1/3 in decimal). As a float it is stored as 0.100000001490116…, which is why `0.1 + 0.2 != 0.3` in most languages.
+
+### Floating-point addition
+
+1. **Align**: shift the significand of the number with the smaller exponent right until the exponents match.
+2. **Add** the significands (with signs).
+3. **Normalize** the result (shift and adjust the exponent); check for overflow or underflow.
+4. **Round** to the available bits (may require normalizing again).
+
+Example (4 significant bits): 1.000 × 2⁻¹ + (−1.110 × 2⁻²) → align: −0.111 × 2⁻¹ → sum 0.001 × 2⁻¹ → normalize 1.000 × 2⁻⁴ = 0.0625 (that is, 0.5 − 0.4375).
+
+**Multiplication**: add the exponents (subtract one bias, because both are biased), multiply the significands, XOR the signs, then normalize and round.
+
+### Rounding and precision
+
+IEEE 754 keeps three extra bits during computation: **guard**, **round** and **sticky** (sticky is the OR of everything shifted past the round bit). Rounding modes: **round to nearest, ties to even** (the default), toward +∞, toward −∞, toward 0 (truncate).
+
+Consequences worth knowing:
+- Floating-point addition is **not associative**: `(1e20 + -1e20) + 1` = 1 but `1e20 + (-1e20 + 1)` = 0.
+- Integers above $2^{24}$ = 16,777,216 can't all be represented in a float: `16777217` becomes 16777216.0.
+- Never compare floats with `==` after computation; compare `|a − b|` against a tolerance.
+- **ULP** (unit in the last place) is the gap between adjacent floats; it grows with magnitude.
+
+<Callout type="interview">
+"Why is the exponent biased instead of two's complement?" So that comparing two floats (of the same sign) can be done with an integer comparison of their bit patterns, and so that the all-zeros pattern means +0.0.
+</Callout>
