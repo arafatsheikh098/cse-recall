@@ -1,0 +1,51 @@
+---
+summary: How to model real systems and study them by simulation. When simulation is (and isn't) the right tool, discrete-event concepts and hand simulations of queues and inventories, statistical models and the Poisson process, queueing theory (M/M/1, M/M/c, finite populations, networks), random-number generation and testing, random-variate generation, input modelling, verification and validation, output analysis for terminating and steady-state simulations, comparing system designs, and simulation of manufacturing and networked computer systems. Exams love hand-simulation tables, M/M/1 formulas, LCG sequences, Kolmogorov-Smirnov and chi-square tests, inverse-transform generation and confidence intervals.
+prereqs:
+  - Probability & Statistics (distributions, expectation, confidence intervals, hypothesis tests)
+  - Structured Programming (to write simulations)
+  - Operating Systems or Computer Networks for the application examples is helpful
+focus:
+  - When to simulate; systems, entities, attributes, events, state; steps of a simulation study
+  - Hand simulation of a single-server queue and an inventory system
+  - Event scheduling with a future event list and the simulation clock
+  - Discrete and continuous distributions; the Poisson process and memorylessness
+  - Kendall notation, Little's law, M/M/1, M/M/c, M/G/1 and finite-population models
+  - Linear congruential generators; frequency, runs and autocorrelation tests
+  - Inverse transform, acceptance-rejection, Box-Muller
+  - Input modelling with histograms, MLE, chi-square and K-S goodness-of-fit
+  - Verification vs validation vs calibration
+  - Replications, confidence intervals, warm-up, batch means; comparing designs with common random numbers
+pitfalls:
+  - mistake: Drawing conclusions from a single simulation run.
+    fix: Simulation output is random. Make several independent replications and report a confidence interval; one run tells you about one sample path, not the system.
+  - mistake: Using steady-state formulas when ρ ≥ 1.
+    fix: If arrivals come as fast as or faster than the service capacity (ρ = λ/(cμ) ≥ 1), the queue grows without bound and no steady state exists; L, W and the rest are infinite.
+  - mistake: Including the warm-up period in steady-state estimates.
+    fix: A simulation started empty and idle is biased toward light congestion. Delete an initial warm-up period (chosen with Welch's plot) or start in a typical state before collecting statistics.
+  - mistake: Treating consecutive observations inside one run as independent.
+    fix: Waiting times of successive customers are positively correlated, so the naive standard error is far too small. Use replications or batch means.
+  - mistake: Confusing verification with validation.
+    fix: Verification asks "did we build the model right?" (the program matches the conceptual model). Validation asks "did we build the right model?" (the model represents the real system accurately enough for the purpose).
+  - mistake: Assuming a linear congruential generator with any parameters is fine.
+    fix: Poor choices give short periods and visible patterns; X₀ = 27, a = 17, c = 43, m = 100 repeats after only 4 numbers. Use full-period parameters or a well-tested generator (Mersenne Twister, PCG).
+---
+
+## Why this course matters
+
+Many systems are too complex, expensive or risky to experiment with directly: a new hospital emergency department, a factory layout, a network protocol, a call centre's staffing, a city's traffic signals. **Simulation** builds a model on a computer and experiments with it instead. It's used throughout operations research, manufacturing, logistics, healthcare, networking (ns-3, OMNeT++), finance (Monte Carlo risk models) and computer performance analysis. The course also teaches skills every engineer needs: modelling randomness, generating random numbers properly, and drawing valid statistical conclusions from noisy output.
+
+<Mermaid code={`graph LR
+  P[Problem and objectives] --> CM[Conceptual model]
+  CM --> D[Data collection and input modelling]
+  D --> C[Coding the model]
+  C --> VE{Verified?}
+  VE -->|no| C
+  VE -->|yes| VA{Validated?}
+  VA -->|no| CM
+  VA -->|yes| E[Experimental design]
+  E --> R[Production runs and output analysis]
+  R --> DOC[Documentation and implementation]`} caption="Steps in a simulation study (after Banks and Carson)" />
+
+The Probability & Statistics course covers the distributions and tests used here; Operating Systems and Computer Networks supply many of the systems being modelled.
+
+Every number in this course (hand-simulation tables, queueing measures, random-number sequences and periods, goodness-of-fit and runs statistics, generated variates, confidence intervals and comparisons, inventory and newsvendor results) was computed by script with Python and SciPy.
