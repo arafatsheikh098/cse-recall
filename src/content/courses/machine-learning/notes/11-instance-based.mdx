@@ -1,0 +1,72 @@
+---
+title: Instance-based learning and k-nearest neighbours
+order: 11
+---
+
+Most learners **construct an explicit generalization** (a tree, a weight vector) at training time and throw the data away. **Instance-based** learners store the training examples and generalize only when a query arrives, by comparing it to **specific past examples**. They are **lazy** learners: training is free, prediction does the work.
+
+| | Eager (trees, networks, SVMs) | Lazy (k-NN, case-based) |
+|---|---|---|
+| Training | Slow: build a global model | Instant: store the data |
+| Prediction | Fast | Slow: search the stored data |
+| Model | One global approximation | A local approximation per query |
+| Adapts to new data | Retrain | Just add the example |
+
+### The k-nearest-neighbour algorithm
+
+To classify a query $x_q$: find the k training examples closest to it and take a **majority vote** of their labels. For regression, average their values.
+
+**Example**: class A at (1, 2), (2, 1), (2, 3); class B at (4, 3), (4, 5), (5, 4), (6, 5). Query (2, 4.5). Euclidean distances, nearest first:
+
+| Point | Class | Distance |
+|---|---|---|
+| (2, 3) | A | 1.500 |
+| (4, 5) | B | 2.062 |
+| (4, 3) | B | 2.500 |
+| (1, 2) | A | 2.693 |
+| (5, 4) | B | 3.041 |
+
+- k = 1 → **A**; k = 3 → **B** (two B, one A); k = 5 → **B** (three B, two A).
+- **Distance-weighted** k = 3 (weight $1/d^2$): A gets 1/2.25 = 0.444, B gets 1/4.25 + 1/6.25 = 0.395, so **A** wins: the very close A point outweighs two farther B points.
+
+The prediction depends strongly on k: small k gives a jagged boundary that follows noise (low bias, high variance); large k smooths it (more bias). Choose k by cross-validation; use an odd k for two classes to avoid ties. k-NN implicitly forms a **Voronoi** partition for k = 1.
+
+### Distance measures
+
+| Distance | Formula | Use |
+|---|---|---|
+| Euclidean | $\sqrt{\sum (x_i - y_i)^2}$ | Continuous features (default) |
+| Manhattan | $\sum |x_i - y_i|$ | Grid-like data; less sensitive to outliers |
+| Minkowski | $(\sum |x_i - y_i|^p)^{1/p}$ | Generalizes both (p = 2, p = 1) |
+| Hamming | Number of differing positions | Categorical or binary features |
+| Cosine distance | 1 − cosine similarity | Text and other sparse vectors |
+
+**Scale your features.** With age in years and income in taka, income dominates every distance. Standardize (mean 0, standard deviation 1) or min-max scale first.
+
+### Problems and fixes
+
+- **Irrelevant features**: k-NN uses all attributes equally, so 2 relevant attributes among 20 get drowned out. Weight features (learned by cross-validation) or select features first.
+- **Curse of dimensionality**: in high dimensions all points are nearly equally far apart, and you need exponentially more data to fill the space. Reduce dimensions (PCA) or use learned embeddings.
+- **Prediction cost**: a naive query is O(nd). **kd-trees** and **ball trees** speed up low-dimensional search; **approximate nearest neighbour** indexes (HNSW, FAISS) handle millions of high-dimensional vectors (the core of vector databases and retrieval).
+- **Imbalanced classes**: the majority class wins votes; use distance weighting or rebalance.
+
+### Locally weighted regression and RBF networks
+
+**Locally weighted regression** fits a separate simple model (often linear) around each query, weighting training points by a kernel of their distance, e.g. $K(d) = e^{-d^2/2\sigma^2}$. It gives smooth local approximations of complex functions.
+
+**Radial basis function networks** combine instance-based and neural ideas: hidden units are Gaussian bumps centred on chosen points (from clustering), and the output is a learned linear combination of them. Training is fast because the output layer is linear.
+
+### Case-based reasoning
+
+**Case-based reasoning (CBR)** applies the instance-based idea to rich symbolic cases (designs, legal cases, help-desk tickets) instead of vectors. The cycle:
+
+1. **Retrieve** the most similar past cases (with a domain-specific similarity measure).
+2. **Reuse** their solution, adapting it to the new problem.
+3. **Revise** the solution after testing it.
+4. **Retain** the new case for the future.
+
+Mitchell's example, **CADET**, retrieved designs of water faucets and other mechanical devices by matching functional descriptions, then combined pieces of several cases. CBR is used in help desks, legal reasoning and recipe planning; it learns simply by storing experience.
+
+<Callout type="interview" title="When is k-NN a good choice?">
+When the dataset is small to medium, the features are meaningful and few (or well embedded), the decision boundary is irregular, and you want something simple with no training. It's also the core of recommendation by similar users or items and of semantic search over embeddings. Avoid it with many irrelevant features, unscaled data, or when predictions must be fast over huge datasets without an index.
+</Callout>
