@@ -1,0 +1,76 @@
+---
+---
+
+## Text basics
+
+- Ambiguity: lexical, syntactic, semantic, pragmatic, referential · Zipf's law · types vs tokens · Heaps' law $|V| = kN^\beta$
+- Tokenization, sentence segmentation, BPE subwords (merge frequent pairs)
+- Stemming (Porter: caresses → caress, ponies → poni) vs lemmatization (studies → study)
+- Edit distance DP: min(del + 1, ins + 1, sub + 0/1 or 2) · intention → execution: 5 (sub 1), 8 (sub 2)
+
+## Automata and morphology
+
+- Regex ⇔ FSA ⇔ regular languages · DFA vs NFA (same power) · Chomsky hierarchy
+- Morphemes: stems + affixes · inflectional (cats) vs derivational (happiness) · agglutinative, templatic
+- FST maps surface ↔ lexical (foxes ↔ fox +N +PL) · lexicon + morphotactics + spelling rules (e-insertion) · two-level morphology, composition
+
+## N-gram LMs
+
+- Markov: $P(w_i \mid w_{i-n+1:i-1})$ · MLE $C(w_{i-1}w_i)/C(w_{i-1})$ · log space
+- "I am Sam" corpus: P(I | `<s>`) = 2/3, P(am | I) = 2/3, P(`<s>` I am Sam `</s>`) = 1/9
+- Perplexity $P(W)^{-1/N} = 2^H$ · WSJ: unigram 962, bigram 170, trigram 109
+- Laplace $(C + 1)/(C(w_{i-1}) + V)$ · add-k · interpolation (λs on held-out) · Katz backoff · stupid backoff
+- Kneser-Ney: absolute discount ≈ 0.75 + continuation probability · `<UNK>`
+
+## Tagging and HMMs
+
+- Penn tags (45): NN, NNS, VB, VBD, VBZ, JJ, RB, DT, IN … · most-frequent-tag baseline ≈ 92 %, taggers ≈ 97 %
+- HMM: π, transitions $a_{ij}$, emissions $b_j(o)$; Markov + output independence
+- Tagging: $\arg\max \prod P(w_i|t_i)P(t_i|t_{i-1})$; estimates by counting
+- Forward: $\alpha_t(j) = \sum_i \alpha_{t-1}(i)a_{ij}b_j(o_t)$ (likelihood) · Viterbi: max + backpointers (best path) · $O(N^2T)$
+- Ice cream 3, 1, 3: Viterbi HOT COLD HOT (0.0128) · P(3 1 3) = 0.0286
+- Baum-Welch = forward-backward EM · MEMM, CRF, BiLSTM-CRF · NER with BIO tags
+
+## Syntax
+
+- Constituents, CFG, treebank (Penn) · agreement, subcategorization, long-distance dependencies · dependency grammar (heads, UD)
+- CNF: A → B C | word · CKY $O(n^3|G|)$, S in [0, n] · Earley (dotted rules: predict, scan, complete), any CFG
+- Feature structures + unification (agreement fails on sg vs pl) · HPSG, LFG, CCG · chunking
+
+## Probabilistic parsing
+
+- PCFG: rules for each LHS sum to 1 · $P(T) = \prod P(\text{rules})$ · MLE from treebank counts
+- Astronomers example: NP-attach 0.0009072 vs VP-attach 0.0006804; sentence 0.0015876
+- Probabilistic CKY (max) · inside probability (sum) · inside-outside (EM)
+- Problems: independence (fix: parent annotation), no lexical info (fix: lexicalized heads; Collins, Charniak)
+- PARSEVAL: labelled precision, recall, F1, crossing brackets · dependency UAS / LAS
+
+## Semantics
+
+- Senses: homonymy, polysemy · synonymy, antonymy, hypernymy, meronymy · WordNet synsets
+- WSD: simplified Lesk (gloss overlap), supervised (SemCor), contextual embeddings
+- PMI $\log_2 \frac{P(w,c)}{P(w)P(c)}$, PPMI = max(PMI, 0) · cosine similarity · TF-IDF
+- word2vec skip-gram with negative sampling, CBOW · GloVe · fastText · king − man + woman ≈ queen · bias
+- FOL meaning, compositionality, λ-calculus attachments · semantic roles (PropBank ARG0/ARG1, FrameNet frames)
+
+## Machine translation
+
+- Vauquois triangle: direct, transfer (n² rule sets), interlingua (2n modules)
+- Noisy channel $\arg\max_e P(f|e)P(e)$ · IBM alignment models (EM) · phrase-based SMT
+- Seq2seq → attention $c_t = \sum \alpha_{ti}h_i$ → transformer $\text{softmax}(QK^\top/\sqrt{d_k})V$ · beam search · back-translation
+- BLEU = BP × exp(¼ Σ log pₙ), clipped n-gram precision, BP = $e^{1 - r/c}$ if c below r · chrF, COMET
+
+## Unsupervised, topics, social
+
+- Brown clustering · HMM POS induction · MDL segmentation · self-supervised pre-training
+- LSA = truncated SVD of term-document matrix
+- LDA: θ_d ~ Dir(α), φ_k ~ Dir(β), z ~ θ_d, w ~ φ_z · collapsed Gibbs ∝ $(n_{dk} + \alpha)(n_{kw} + \beta)/(n_k + V\beta)$ · coherence
+- Social media: noise, code-switching, sentiment (VADER), homophily, diffusion (S-curves), variation, ethics
+
+## Language evolution
+
+- Gold's theorem (no identification from positive data alone) · poverty of the stimulus · statistical learning (Saffran: TP 1.0 within words, ~0.33 across)
+- Change: regularization of rare irregulars, S-curve diffusion · phylogenetics of language families
+- Iterated learning: transmission bottleneck → compositionality and regularity
+- Naming game: always converges to one word; time grows faster than N (≈ 280 for 20 agents, 2,400 for 100)
+- Nowak coherence threshold · signalling games · emergent communication between neural agents
