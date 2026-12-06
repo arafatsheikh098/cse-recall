@@ -1,0 +1,221 @@
+---
+---
+
+Every number here was computed by script with NumPy and SciPy: sizes and distances, equalization tables, filter outputs, gradients, DFT, DCT, Hadamard and Haar coefficients, thresholds, Hough parameters, Huffman codes, quantized coefficients and colour conversions.
+
+## 1. Storage and resolution
+
+(a) How much memory does a 2048 × 1536, 24-bit colour image need? (b) How many grey levels does a 6-bit image have, and what artifact appears if you reduce it to 3 bits?
+
+<Solution>
+(a) 2048 × 1536 × 3 bytes = 9,437,184 bytes = **9 MiB** (about 9.4 MB).
+
+(b) $2^6$ = **64** levels. At 3 bits (8 levels) smooth gradients show visible bands: **false contouring**.
+</Solution>
+
+## 2. Distance measures
+
+Find the Euclidean, city-block and chessboard distances between p = (2, 3) and q = (7, 9).
+
+<Solution>
+dx = 5, dy = 6.
+- Euclidean: √(25 + 36) = **7.81**
+- City-block $D_4$: 5 + 6 = **11**
+- Chessboard $D_8$: max(5, 6) = **6**
+
+Always $D_8 \le D_e \le D_4$.
+</Solution>
+
+## 3. Point transformations
+
+For an 8-bit image: (a) the negatives of 0, 60 and 200; (b) a contrast stretch mapping [50, 150] linearly onto [0, 255], applied to 100; (c) the gamma transform $s = 255(r/255)^{0.5}$ applied to 16, 64 and 144.
+
+<Solution>
+(a) 255 − r: **255, 195, 55**.
+
+(b) s = (r − 50) × 255 / 100: 100 → **127.5** (the middle of the input range goes to the middle of the output range); values below 50 clip to 0, above 150 to 255.
+
+(c) **63.9, 127.7, 191.6**: γ = 0.5 brightens, expanding the dark end.
+</Solution>
+
+## 4. Histogram equalization
+
+A 10 × 10, 3-bit image has counts 10, 20, 40, 15, 5, 5, 3, 2 for levels 0–7. Equalize it.
+
+<Solution>
+| r | n | CDF | 7 × CDF | s |
+|---|---|---|---|---|
+| 0 | 10 | 0.10 | 0.70 | 1 |
+| 1 | 20 | 0.30 | 2.10 | 2 |
+| 2 | 40 | 0.70 | 4.90 | 5 |
+| 3 | 15 | 0.85 | 5.95 | 6 |
+| 4 | 5 | 0.90 | 6.30 | 6 |
+| 5 | 5 | 0.95 | 6.65 | 7 |
+| 6 | 3 | 0.98 | 6.86 | 7 |
+| 7 | 2 | 1.00 | 7.00 | 7 |
+
+New histogram: level 1: 10, level 2: 20, level 5: 40, level 6: 20, level 7: 10. The dominant dark levels (0–3) now spread over 1–6.
+</Solution>
+
+## 5. Smoothing and median filtering
+
+A 3 × 3 neighbourhood is 12 15 14 / 13 **200** 11 / 10 14 13 (the centre is a noise spike). Compute the output of a 3 × 3 box filter, the weighted average filter (1 2 1 / 2 4 2 / 1 2 1)/16, and a 3 × 3 median filter.
+
+<Solution>
+- Box: sum 302 / 9 = **33.6**: the spike is diluted but still raises the pixel far above its neighbours.
+- Weighted average: **59.7**: worse, because the centre (the spike) gets the biggest weight, 4/16.
+- Median: sorted 10, 11, 12, 13, **13**, 14, 14, 15, 200 → **13**: the spike disappears completely.
+
+For impulse noise, use the median.
+</Solution>
+
+## 6. Sobel gradient
+
+Neighbourhood 20 20 20 / 20 20 100 / 20 100 100. Compute $g_x$, $g_y$, the gradient magnitude and direction with Sobel kernels.
+
+<Solution>
+$g_x$ = (right column − left column, weighted 1, 2, 1) = (20 + 200 + 100) − (20 + 40 + 20) = **240**.
+$g_y$ = (bottom row − top row, weighted 1, 2, 1) = (20 + 200 + 100) − (20 + 40 + 20) = **240**.
+
+Magnitude √(240² + 240²) = **339.4**; direction tan⁻¹(240/240) = **45°**. It's a diagonal edge with brightness increasing toward the bottom right; the edge itself runs perpendicular to that, along the other diagonal.
+</Solution>
+
+## 7. Laplacian sharpening
+
+With the 8-neighbour Laplacian (1 1 1 / 1 −8 1 / 1 1 1), find the response at a pixel of 60 surrounded by 20s, and the sharpened value $g = f - \nabla^2 f$.
+
+<Solution>
+∇²f = 8 × 20 − 8 × 60 = **−320**. Sharpened: 60 − (−320) = **380** (clipped to 255 in 8 bits). Fine detail is strongly exaggerated, which is why the Laplacian also amplifies noise.
+</Solution>
+
+## 8. Discrete Fourier transform
+
+(a) Compute the 4-point DFT of 2, 0, 2, 0 and of the impulse 1, 0, 0, 0. (b) Compute the 2-D DFT of [2 4; 6 8].
+
+<Solution>
+(a) 2, 0, 2, 0 → **(4, 0, 4, 0)**: only DC and the highest frequency (the signal alternates every sample). The impulse → **(1, 1, 1, 1)**: an impulse contains all frequencies equally (a flat spectrum).
+
+(b) F(0, 0) = 2 + 4 + 6 + 8 = **20**; F(0, 1) = (2 + 6) − (4 + 8) = **−4**; F(1, 0) = (2 + 4) − (6 + 8) = **−8**; F(1, 1) = 2 − 4 − 6 + 8 = **0**.
+</Solution>
+
+## 9. DCT and energy compaction
+
+Compute the orthonormal 4-point DCT of (3, 3, 3, 3) and of (1, 3, 5, 7). What fraction of the energy is in the DC coefficient of the second?
+
+<Solution>
+- Constant (3, 3, 3, 3) → **(6, 0, 0, 0)**: all energy in DC.
+- Ramp (1, 3, 5, 7) → **(8, −4.46, 0, −0.32)**. Energy 84 in both domains (1 + 9 + 25 + 49); DC holds 64, i.e. **76 %**, and the first two coefficients hold 99.9 %.
+
+Smooth signals concentrate their energy in low-frequency DCT coefficients, which is why discarding high frequencies costs little.
+</Solution>
+
+## 10. Walsh-Hadamard transform
+
+Compute the 4-point Hadamard transform of f = (4, 2, 2, 0) in natural order, normalize by 1/N, give the sequency (Walsh) ordering, and invert.
+
+<Solution>
+$H_4 f$ with rows (1, 1, 1, 1), (1, −1, 1, −1), (1, 1, −1, −1), (1, −1, −1, 1):
+- 4 + 2 + 2 + 0 = 8
+- 4 − 2 + 2 − 0 = 4
+- 4 + 2 − 2 − 0 = 4
+- 4 − 2 − 2 + 0 = 0
+
+Natural order **(8, 4, 4, 0)**, normalized (2, 1, 1, 0). Rows have 0, 3, 1, 2 sign changes, so Walsh (sequency) order is rows 1, 3, 4, 2: **(8, 4, 0, 4)**.
+
+Inverse: $H_4 (8, 4, 4, 0) / 4$ = (16, 8, 8, 0)/4 = **(4, 2, 2, 0)**. Only additions and subtractions were needed.
+</Solution>
+
+## 11. Haar wavelet decomposition
+
+Decompose 4, 6, 10, 12, 8, 6, 5, 5 fully with the averaging Haar transform.
+
+<Solution>
+- Level 1: averages **5, 11, 7, 5**; details −1, −1, 1, 0.
+- Level 2: averages **8, 6**; details −3, 1.
+- Level 3: average **7**; detail 1.
+
+Result: 7 | 1 | −3, 1 | −1, −1, 1, 0. The single number 7 is the overall mean; small details (like the 0 and the ±1s) can be dropped for compression with little visible change.
+</Solution>
+
+## 12. Thresholding
+
+A 50-pixel image with 10 grey levels has counts 2, 8, 12, 4, 1, 3, 10, 6, 2, 2 (levels 0–9). Find the threshold by Otsu's method and by the basic iterative method.
+
+<Solution>
+**Otsu**: the between-class variance $\omega_0\omega_1(\mu_0 - \mu_1)^2$ is largest when class 0 is levels **0–4** (t = 5): $\omega_0$ = 0.54, $\mu_0$ = 1.78, $\mu_1$ = 6.57, $\sigma_B^2$ = **5.69**.
+
+**Iterative**: starting from the mean (4.0) and alternating class means converges to **T ≈ 4.17**, which also puts levels 0–4 in one class.
+
+The two methods agree because the histogram is clearly bimodal (peaks at 2 and 6).
+</Solution>
+
+## 13. Hough transform
+
+Points (0, 4), (2, 2) and (4, 0) are edge pixels. Using $\rho = x\cos\theta + y\sin\theta$, find the (ρ, θ) cell they all vote for among θ = 0°, 45°, 90°, 135°.
+
+<Solution>
+| θ | ρ values |
+|---|---|
+| 0° | 0, 2, 4 |
+| **45°** | **2.83, 2.83, 2.83** |
+| 90° | 4, 2, 0 |
+| 135° | 2.83, 0, −2.83 |
+
+They agree at **θ = 45°, ρ = 2.83 (= 2√2)**: the line x + y = 4, whose normal points at 45° and is 2√2 from the origin.
+</Solution>
+
+## 14. Huffman coding
+
+Symbols A, B, C, D, E have probabilities 0.35, 0.25, 0.2, 0.1, 0.1. Build a Huffman code and compute the average length, entropy, efficiency and compression ratio versus 3-bit fixed codes.
+
+<Solution>
+Merge D + E = 0.2; then C + (DE) = 0.4; then B + A = 0.6; then 0.4 + 0.6. One valid code: A **11**, B **10**, C **00**, D **010**, E **011**.
+
+- Average length = 0.35(2) + 0.25(2) + 0.2(2) + 0.1(3) + 0.1(3) = **2.2 bits/symbol**.
+- Entropy = **2.159 bits**, so efficiency = 2.159 / 2.2 = **98.1 %**.
+- Compression ratio vs 3 bits = 3 / 2.2 = **1.36**.
+</Solution>
+
+## 15. Run-length coding and PSNR
+
+(a) Run-length code the 22-bit binary row 1111111100000000111100. (b) A compressed image has MSE 16 against the 8-bit original. What is its PSNR?
+
+<Solution>
+(a) (1, 8), (0, 8), (1, 4), (0, 2): four runs. With 5 bits per run length plus the starting bit, that's 1 + 4 × 5 = 21 bits, barely better than 22. Run-length coding pays off only with long runs.
+
+(b) PSNR = 10 log₁₀(255² / 16) = **36.1 dB**: good quality, differences hard to see.
+</Solution>
+
+## 16. JPEG quantization
+
+Four DCT coefficients of a block are −300, 40 (top row) and −25, 12 (second row); the quantization table entries are 16, 11, 12, 12. Quantize and dequantize them.
+
+<Solution>
+Quantized = round(F / Q): −300/16 = −18.75 → **−19**; 40/11 = 3.64 → **4**; −25/12 = −2.08 → **−2**; 12/12 → **1**.
+
+Dequantized = quantized × Q: **−304, 44, −24, 12**. The errors (−4, +4, +1, 0) are the information lost; higher-frequency coefficients with larger Q values would mostly become 0.
+</Solution>
+
+## 17. Colour conversion
+
+(a) Convert RGB (0.2, 0.6, 0.4) to HSI and to CMYK. (b) Convert 8-bit pure yellow (255, 255, 0) to YCbCr.
+
+<Solution>
+(a) I = 1.2/3 = **0.4**; S = 1 − 3(0.2)/1.2 = **0.5**; θ = cos⁻¹(0.5(−0.4 − 0.2) / √(0.16 + (−0.2)(0.2))) = cos⁻¹(−0.866) = 150°, and B ≤ G, so **H = 150°** (between green and cyan).
+
+CMY = (0.8, 0.4, 0.6); K = min = **0.4**; CMYK = **(0.4, 0, 0.2, 0.4)** after subtracting K.
+
+(b) Y = 0.299(255) + 0.587(255) = **225.9**; Cb = 128 − 0.169(255) − 0.331(255) + 0 = **0.5**; Cr = 128 + 0.5(255) − 0.419(255) = **148.7**. Yellow is very bright with almost no blue-difference, as expected.
+</Solution>
+
+## 18. Z-transform
+
+(a) Find the Z-transform of x[n] = 1, 2, 3 for n = 0, 1, 2. (b) Find the Z-transform and region of convergence of $x[n] = 0.5^n$ for n ≥ 0. (c) A filter computes y[n] = 0.5x[n] + 0.5x[n − 1]. Give H(z).
+
+<Solution>
+(a) $X(z) = 1 + 2z^{-1} + 3z^{-2}$, converging for all z ≠ 0.
+
+(b) $X(z) = \sum_{n \ge 0} (0.5 z^{-1})^n = \dfrac{1}{1 - 0.5z^{-1}}$, ROC **|z| > 0.5**.
+
+(c) $H(z) = 0.5 + 0.5z^{-1}$: a two-tap moving average (low-pass). It has a zero at z = −1 (it blocks the highest frequency, ω = π) and no poles other than the origin, so it's always stable.
+</Solution>
