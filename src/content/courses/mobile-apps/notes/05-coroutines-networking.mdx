@@ -1,0 +1,120 @@
+---
+title: The main thread, coroutines, Flow and networking
+order: 5
+---
+
+### The main-thread rule
+
+Every app process has one **main (UI) thread** running a `Looper` that processes a message queue: input events, drawing, lifecycle callbacks and your click handlers all run there, one at a time. If you block it:
+- frames are dropped (jank) after 16.7 ms at 60 Hz;
+- if an input event isn't handled within **5 seconds**, the system shows **"App isn't responding" (ANR)**;
+- network calls on it throw `NetworkOnMainThreadException` (StrictMode can also flag disk access).
+
+Conversely, views may only be touched **from** the main thread. So the pattern is: do slow work on a background thread, deliver the result back to the main thread. Historically: `Thread` + `Handler`, `AsyncTask` (deprecated in API 30), RxJava. Today: **Kotlin coroutines**.
+
+### Coroutines
+
+A **coroutine** is a lightweight, suspendable computation. A `suspend` function can pause (for example while waiting for the network) **without blocking its thread**, and resume later.
+
+| Dispatcher | Threads | For |
+|---|---|---|
+| `Dispatchers.Main` | The main thread | UI updates, calling suspend functions that are main-safe |
+| `Dispatchers.IO` | Shared pool (up to 64 threads, or more on many-core devices) | Blocking I/O: files, legacy blocking network or database APIs |
+| `Dispatchers.Default` | One per CPU core | CPU-heavy work: parsing large JSON, sorting, image processing |
+
+```kotlin
+class ProfileViewModel(private val repo: ProfileRepository) : ViewModel() {
+    private val _state = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
+    val state: StateFlow<ProfileUiState> = _state.asStateFlow()
+
+    fun load(id: Long) {
+        viewModelScope.launch {                       // starts on Main
+            _state.value = try {
+                ProfileUiState.Success(repo.profile(id))  // suspends; main-safe
+            } catch (e: IOException) {
+                ProfileUiState.Error("Check your connection")
+            }
+        }
+    }
+}
+
+class ProfileRepository(private val api: ProfileApi, private val files: File) {
+    suspend fun profile(id: Long): Profile = api.profile(id)          // Retrofit suspend: main-safe
+    suspend fun readCache(): String = withContext(Dispatchers.IO) {   // blocking call moved off Main
+        files.readText()
+    }
+}
+```
+
+**Main-safety** convention: a suspend function should be safe to call from the main thread; whoever does blocking work inside it switches with `withContext`. Retrofit and Room suspend functions are already main-safe.
+
+**Structured concurrency**: every coroutine runs in a `CoroutineScope`, and cancelling the scope cancels its children, so work can't leak.
+- `viewModelScope` is cancelled in `ViewModel.onCleared` (the screen is finished for good). It survives rotation.
+- `lifecycleScope` is cancelled when the activity or fragment is destroyed.
+- Avoid `GlobalScope`: nothing cancels it.
+- `launch` returns a `Job` (fire and forget); `async` returns a `Deferred` whose `await()` gives a result. Use `coroutineScope` with two `async` calls to run requests in parallel.
+- Cancellation is **cooperative**: suspend functions check it; a CPU loop should call `ensureActive()`. Never swallow `CancellationException` (beware `runCatching` and a bare `catch (e: Exception)` around suspend calls: rethrow it).
+
+### Flow
+
+A `Flow` is a cold, asynchronous stream of values (it runs when collected). Operators: `map`, `filter`, `combine`, `debounce`, `distinctUntilChanged`, `flatMapLatest`, `catch`, `flowOn`.
+
+- **StateFlow**: hot, always has a current value, emits only distinct values. Ideal for **UI state**.
+- **SharedFlow**: hot broadcast without a current value; used for events.
+- Convert a cold flow into UI state with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)`. The 5-second timeout keeps the upstream alive through a rotation but stops it when the app is really in the background.
+- Collect lifecycle-aware: `collectAsStateWithLifecycle()` in Compose, or `repeatOnLifecycle(Lifecycle.State.STARTED)` inside `lifecycleScope.launch` with Views. Collecting in `lifecycleScope.launch` alone keeps collecting while the app is in the background.
+- **LiveData** is the older lifecycle-aware observable (still common in Java and View code).
+
+```kotlin
+val results: StateFlow<List<Repo>> = queryFlow
+    .debounce(300)                         // wait until typing pauses
+    .filter { it.length >= 2 }
+    .distinctUntilChanged()
+    .mapLatest { q -> repo.search(q) }     // cancels the previous search
+    .catch { emit(emptyList()) }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+```
+
+### Retrofit, OkHttp and JSON
+
+**Retrofit** turns an annotated interface into an HTTP client; **OkHttp** does the actual networking (connection pooling, HTTP/2, caching, interceptors); a **converter** maps JSON to Kotlin classes.
+
+```kotlin
+@Serializable
+data class RepoDto(
+    val id: Long,
+    val name: String,
+    @SerialName("stargazers_count") val stars: Int = 0,
+)
+
+interface GitHubApi {
+    @GET("users/{user}/repos")
+    suspend fun repos(@Path("user") user: String, @Query("page") page: Int = 1): List<RepoDto>
+
+    @POST("notes")
+    suspend fun createNote(@Body note: NoteDto): Response<NoteDto>   // Response gives status code and headers
+}
+
+val json = Json { ignoreUnknownKeys = true }        // don't crash when the server adds fields
+val api: GitHubApi = Retrofit.Builder()
+    .baseUrl("https://api.github.com/")
+    .client(
+        OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor(tokenStore))   // adds the Authorization header
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .build()
+    )
+    .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+    .build()
+    .create(GitHubApi::class.java)
+```
+
+- A suspend function returning a body type throws `HttpException` for non-2xx responses and `IOException` for network failures (no connection, timeout). Map both to UI-friendly errors in the repository.
+- JSON libraries: **kotlinx.serialization** (compile-time, Kotlin-aware defaults and nullability), **Moshi**, **Gson** (reflection; can put null into non-null Kotlin fields).
+- Keep **DTOs** (network shape) separate from **domain models** and **entities** (database shape) so a server change doesn't ripple through the UI.
+- `INTERNET` is a normal permission (granted at install). Cleartext `http://` is blocked by default for apps targeting API 28+; use HTTPS, or allow specific hosts in a network security config.
+- Load images with **Coil** (Kotlin, coroutines, Compose-first) or **Glide**: they download off the main thread, downsample, and cache in memory and on disk.
+
+<Callout type="interview" title="Why does the UI freeze when I load data in onCreate?">
+Because `onCreate` runs on the main thread, and a blocking network or database call there stops it from drawing frames or handling touches; for network calls Android throws `NetworkOnMainThreadException` outright. Move the work into the ViewModel: `viewModelScope.launch` and call suspend functions that are main-safe (Retrofit, Room, or your own `withContext(Dispatchers.IO)`), expose the result as a `StateFlow`, and have the UI collect it lifecycle-aware. The work survives rotation and is cancelled when the screen is closed.
+</Callout>

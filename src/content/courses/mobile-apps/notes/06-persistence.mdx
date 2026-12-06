@@ -1,0 +1,103 @@
+---
+title: Persistence with files, DataStore and Room
+order: 6
+---
+
+### The options
+
+| Data | Store it in | Why |
+|---|---|---|
+| A few settings (theme, onboarding done, last tab) | **Preferences DataStore** | Asynchronous, Flow-based, transactional key-value store |
+| Typed settings object | **Proto DataStore** | Schema-defined, type-safe |
+| Structured records to query, sort, filter, relate (notes, messages, offline cache) | **Room** (SQLite) | SQL, indexes, transactions, observable queries |
+| Private files (downloads, exports, JSON blobs) | Internal storage `filesDir` | Private to the app, no permission, deleted on uninstall |
+| Re-creatable data (thumbnails, HTTP cache) | `cacheDir` | The system may delete it when space runs low |
+| Photos, videos, audio meant for other apps | **MediaStore** (shared storage) | Shows in the Gallery; survives uninstall |
+| User-chosen documents | Storage Access Framework (`ACTION_OPEN_DOCUMENT`, `ACTION_CREATE_DOCUMENT`) | The user picks the location; no broad permission |
+| Small transient UI state | Saved instance state | See the lifecycle note |
+
+### SharedPreferences and DataStore
+
+**SharedPreferences** is the original key-value store: an XML file loaded into memory. Problems: the first read happens synchronously (can block the main thread), `commit()` writes synchronously, `apply()` writes asynchronously but gives no error signal, there's no type safety, and multi-key updates aren't transactional. Still fine in legacy code for tiny values.
+
+**DataStore** replaces it: data is exposed as a `Flow`, writes are suspend functions that run off the main thread and update atomically, and I/O errors surface as exceptions.
+
+```kotlin
+val Context.settings by preferencesDataStore(name = "settings")   // one instance per file
+private val DARK_MODE = booleanPreferencesKey("dark_mode")
+
+class SettingsRepository(private val context: Context) {
+    val darkMode: Flow<Boolean> = context.settings.data
+        .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+        .map { prefs -> prefs[DARK_MODE] ?: false }
+
+    suspend fun setDarkMode(on: Boolean) {
+        context.settings.edit { prefs -> prefs[DARK_MODE] = on }
+    }
+}
+```
+
+Never create two DataStore instances for the same file in one process; declare it once (the property delegate above does that).
+
+### Room
+
+**Room** is Jetpack's object-mapping layer over SQLite. Three parts:
+
+```kotlin
+@Entity(tableName = "notes")
+data class NoteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val body: String,
+    val updatedAt: Long,
+    val pinned: Boolean = false,
+)
+
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM notes ORDER BY pinned DESC, updatedAt DESC")
+    fun observeAll(): Flow<List<NoteEntity>>          // re-emits whenever the table changes
+
+    @Query("SELECT * FROM notes WHERE title LIKE '%' || :q || '%'")
+    suspend fun search(q: String): List<NoteEntity>
+
+    @Upsert
+    suspend fun upsert(note: NoteEntity)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Database(entities = [NoteEntity::class], version = 2)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun noteDao(): NoteDao
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val db = Room.databaseBuilder(context, AppDatabase::class.java, "app.db")
+    .addMigrations(MIGRATION_1_2)
+    .build()                                          // build once, share a singleton
+```
+
+- SQL in `@Query` is **checked at compile time** against the schema (typos fail the build).
+- `suspend` DAO functions and `Flow` return types are main-safe; a blocking query on the main thread throws `IllegalStateException` (unless you call `allowMainThreadQueries`, which you shouldn't).
+- A `Flow` query is the natural **single source of truth**: the UI observes the database, and network refreshes just write into it.
+- Changing an entity requires bumping `version` and supplying a **migration** (or `AutoMigration` for simple changes). `fallbackToDestructiveMigration` deletes user data: acceptable only for pure caches.
+- `@TypeConverter` stores types SQLite lacks (Instant, enums, lists); `@Relation` and `@Transaction` load one-to-many data; `@Fts4` adds full-text search; `@Index` speeds lookups.
+- Room uses KSP to generate code.
+
+### Files and shared storage
+
+- **App-specific** storage (`filesDir`, `cacheDir`, and `getExternalFilesDir`) needs no permission and is removed on uninstall.
+- **Scoped storage** (Android 10, enforced for apps targeting Android 11): apps can't freely browse shared storage. They add media through MediaStore, read their own media freely, and need `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` / `READ_MEDIA_AUDIO` (Android 13+) to read others' media. The **photo picker** gives access to chosen images without any permission.
+- To share a private file with another app, expose it through a `FileProvider` `content://` URI with a temporary read grant (a `file://` URI throws `FileUriExposedException`).
+- **Auto Backup** copies app data (up to 25 MB) to the user's Google Drive; exclude tokens and device-specific data with backup rules.
+
+<Callout type="interview" title="SharedPreferences vs DataStore vs Room">
+SharedPreferences and DataStore are for small key-value data; DataStore is the modern choice because it is asynchronous (Flow plus suspend writes), transactional and reports errors, while SharedPreferences can block the main thread. Room is for structured data you query: many records, filtering, sorting, relations, migrations, and observable queries that keep the UI in sync. A rule of thumb: if you would want a WHERE clause, use Room.
+</Callout>

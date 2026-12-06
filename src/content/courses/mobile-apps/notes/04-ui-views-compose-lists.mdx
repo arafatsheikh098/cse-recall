@@ -1,0 +1,99 @@
+---
+title: UI with Views and Jetpack Compose, and lists
+order: 4
+---
+
+### The View system
+
+The classic toolkit builds UI as a tree of `View` objects (TextView, Button, ImageView) inside `ViewGroup` layouts (ConstraintLayout, LinearLayout, FrameLayout), usually inflated from XML. Each frame the tree is **measured**, **laid out** and **drawn**. You change the UI **imperatively**: find a view and mutate it (`textView.text = "Hi"`).
+
+- `findViewById` is replaced by **View Binding** (a generated, null-safe, type-safe binding class per layout).
+- `invalidate()` requests a redraw; `requestLayout()` requests a new measure and layout pass (more expensive).
+- Deep or nested layouts (nested weighted LinearLayouts) cost extra measure passes; ConstraintLayout keeps hierarchies flat.
+- The UI toolkit is **not thread-safe**: only the main (UI) thread may touch views. Touching one from another thread throws `CalledFromWrongThreadException`.
+
+### Jetpack Compose
+
+Compose is Android's recommended **declarative** UI toolkit. You write `@Composable` functions that describe the UI **for the current state**; when state changes, Compose calls the affected functions again (**recomposition**) and updates only what changed.
+
+```kotlin
+@Composable
+fun Counter(count: Int, onIncrement: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onIncrement, modifier = modifier) {
+        Text("Clicked $count times")
+    }
+}
+
+@Composable
+fun CounterScreen() {
+    var count by rememberSaveable { mutableIntStateOf(0) }   // survives rotation and process death
+    Counter(count = count, onIncrement = { count++ })
+}
+```
+
+Key ideas:
+- **State**: `mutableStateOf` creates observable state. Compose records which composables **read** it and recomposes only those when it changes. A plain `var` is invisible to Compose and won't update the UI.
+- **remember** keeps a value across recompositions (but not across activity recreation); **rememberSaveable** also saves it in the instance-state Bundle.
+- **State hoisting**: make composables stateless by passing the value down and an event callback up (`count` and `onIncrement` above). Stateless composables are reusable, previewable and testable. This is **unidirectional data flow**: state down, events up.
+- Composables may run **often** (every frame during an animation), in any order, and may be **skipped** if their inputs haven't changed. So they must be fast and free of side effects: no network calls, no writing to shared variables.
+- **Skipping** depends on parameter stability; with strong skipping (the default since Kotlin 2.0.20) unchanged parameters are compared and the call skipped.
+- Three phases each frame: **composition** (what to show), **layout** (where), **drawing**. Reading state in a later phase (e.g. `Modifier.offset` with a lambda) can skip composition entirely.
+- **Modifier order matters**: `Modifier.padding(16.dp).background(Color.Red)` leaves the padding uncoloured; reversing the order colours it.
+
+### Side effects in Compose
+
+| API | Use |
+|---|---|
+| `LaunchedEffect(key)` | Run a suspend block when it enters composition; cancel and restart when the key changes (show a snackbar, start an animation) |
+| `rememberCoroutineScope()` | Launch coroutines from event callbacks (onClick) |
+| `DisposableEffect(key)` | Register and unregister listeners (`onDispose` cleans up) |
+| `SideEffect` | Publish Compose state to non-Compose code after each successful recomposition |
+| `derivedStateOf` | Compute state from other state, recomposing only when the result changes (e.g. "show the scroll-to-top button" from the first visible index) |
+| `rememberUpdatedState` | Use the latest value of a parameter inside a long-lived effect without restarting it |
+| `collectAsStateWithLifecycle()` | Collect a Flow from the ViewModel only while the UI is at least Started |
+
+### Views vs Compose
+
+| | Views | Compose |
+|---|---|---|
+| Style | Imperative, mutate view objects | Declarative, UI as a function of state |
+| Layout | XML plus Kotlin | Kotlin only |
+| Lists | RecyclerView with adapter and ViewHolder | LazyColumn with an items block |
+| State sync bugs | Common (forgot to update a view) | Rare (UI re-derived from state) |
+| Interop | `ComposeView` hosts Compose in a View layout | `AndroidView` hosts a View in Compose |
+
+New apps use Compose; most existing apps mix both and migrate screen by screen.
+
+### Lists with RecyclerView
+
+Creating a view per item for thousands of rows would exhaust memory. **RecyclerView** creates only enough item views to fill the screen (plus a few) and **recycles** views that scroll off for items scrolling on.
+- **Adapter**: `onCreateViewHolder` (inflate a row), `onBindViewHolder` (fill it with data for a position), `getItemCount`.
+- **ViewHolder**: holds references to a row's child views so binding doesn't search the tree.
+- **LayoutManager**: Linear, Grid or StaggeredGrid; it positions items and decides which to recycle.
+
+Updating: `notifyDataSetChanged()` rebinds everything and disables animations. Instead use **DiffUtil**: given old and new lists it computes the minimal set of insertions, removals, moves and changes (Myers' difference algorithm). You supply an `ItemCallback`:
+- `areItemsTheSame`: same identity (compare IDs);
+- `areContentsTheSame`: same displayed data (compare with `==` on a data class);
+- optionally `getChangePayload` for partial rebinds.
+
+**ListAdapter** (built on `AsyncListDiffer`) runs the diff on a background thread; call `submitList(newList)` with a **new list instance** (submitting the same mutated list is ignored). For very long or endless lists, **Paging 3** loads pages on demand.
+
+### Lists with LazyColumn
+
+`LazyColumn` (and `LazyRow`, `LazyVerticalGrid`) compose only the visible items; there is no adapter or ViewHolder.
+
+```kotlin
+LazyColumn {
+    items(items = articles, key = { it.id }, contentType = { "article" }) { article ->
+        ArticleRow(article, onClick = { onOpen(article.id) }, modifier = Modifier.animateItem())
+    }
+}
+```
+
+- Always give a **stable key** (the item's ID). Without keys, item state (`remember` inside a row, expanded/collapsed) is tied to the **position**, so inserting at the top shifts state to the wrong rows, and Compose can't animate moves.
+- Don't put a `LazyColumn` inside a vertically scrolling `Column`: the lazy list would get infinite height and it throws. Use one lazy list with several `item` and `items` blocks.
+- Pass lambdas and immutable data to rows so unchanged rows are skipped.
+
+<Callout type="tip" title="Jank budget">
+At 60 Hz each frame has 16.7 ms; at 90 Hz, 11.1 ms; at 120 Hz, 8.3 ms. Binding or composing a list row must take a small fraction of that. Decode images off the main thread (Coil or Glide), downsample them to the view size, and avoid allocations and heavy work in `onBindViewHolder` or in a composable body.
+</Callout>
