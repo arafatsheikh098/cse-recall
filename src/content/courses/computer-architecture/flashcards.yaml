@@ -1,0 +1,285 @@
+cards:
+  - q: Computer architecture vs computer organization?
+    a: |-
+      Architecture is what the programmer sees: the ISA, registers, addressing modes, data types. Organization is how it's built: pipeline depth, caches, control design. "Is there a multiply instruction?" is architecture; "is it a hardware multiplier?" is organization.
+    tags: [basics]
+  - q: Von Neumann vs Harvard architecture?
+    a: |-
+      Von Neumann: instructions and data share one memory and path (the von Neumann bottleneck). Harvard: separate instruction and data memories, so both can be accessed in one cycle. Modern CPUs are modified Harvard: split L1 I/D caches over unified memory.
+    tags: [basics]
+  - q: Roles of PC, IR, MAR and MDR?
+    a: |-
+      PC: address of the next instruction. IR: instruction being executed. MAR: address sent to memory. MDR (MBR): data read from or written to memory.
+    tags: [basics]
+  - q: Steps of the instruction cycle?
+    a: |-
+      Fetch (MAR ← PC, IR ← M[MAR], PC ← PC + length), decode, fetch operands, execute, store result, then check for interrupts before the next fetch.
+    tags: [basics]
+  - q: What are the power wall and the memory wall?
+    a: |-
+      Power wall: dynamic power ∝ $CV^2f$ and voltage stopped scaling (end of Dennard scaling, ~2005), so clocks stalled and designs went multicore. Memory wall: CPU speed outgrew DRAM speed, making caches central.
+    tags: [basics]
+  - q: State the CPU performance equation.
+    a: |-
+      CPU time = IC × CPI × clock period = IC × CPI ÷ f. Instruction count depends on algorithm, compiler and ISA; CPI on ISA and organization; clock on technology and organization.
+    tags: [performance]
+  - q: How do you compute average CPI from an instruction mix?
+    a: |-
+      $\text{CPI} = \sum F_i \times \text{CPI}_i$. ALU 50 % (1), load/store 30 % (2), branch 20 % (3) gives 0.5 + 0.6 + 0.6 = 1.7.
+    tags: [performance]
+  - q: Why is MIPS a misleading metric?
+    a: |-
+      It ignores how much work each instruction does. A compiler that emits more simple instructions can raise MIPS and still run slower, and MIPS can't compare different ISAs. Only execution time on the same program is fair.
+    tags: [performance]
+  - q: State Amdahl's law.
+    a: |-
+      Speedup = $1 / ((1 - f) + f/s)$ for a fraction f of the original time sped up by s. The limit is $1/(1 - f)$: with 90 % parallel code, no number of cores beats 10×.
+    tags: [performance]
+  - q: Gustafson's law vs Amdahl's law?
+    a: |-
+      Amdahl fixes the problem size, so the serial part caps speedup. Gustafson scales the problem with N processors: scaled speedup = N − s(N − 1), which keeps growing. Big machines are used for bigger problems.
+    tags: [performance]
+  - q: Why does SPEC use the geometric mean?
+    a: |-
+      The geometric mean of SPECratios ranks machines the same way regardless of which machine is the reference. Arithmetic means of ratios don't have this property.
+    tags: [performance]
+  - q: 0-, 1-, 2- and 3-address instruction formats?
+    a: |-
+      0: stack machine (PUSH, ADD, POP). 1: implicit accumulator (LOAD A, ADD B). 2: destination is also a source (ADD R1, B). 3: two sources and a separate destination (ADD R3, R1, R2). Fewer addresses mean shorter but more instructions.
+    tags: [isa]
+  - q: Key differences between RISC and CISC?
+    a: |-
+      RISC: few simple fixed-length instructions, load-store, many registers, hardwired control, easy pipelining (MIPS, ARM, RISC-V). CISC: many complex variable-length instructions with memory operands, fewer registers, often microcoded (x86, VAX). Modern x86 decodes into RISC-like micro-ops.
+    tags: [isa]
+  - q: How do expanding opcodes work?
+    a: |-
+      Instructions with fewer address fields reuse the freed field bits as extra opcode bits. Free patterns at one level × $2^{\text{field bits}}$ = patterns available at the next level.
+    tags: [isa]
+  - q: Big-endian vs little-endian?
+    a: |-
+      Big-endian stores the most significant byte at the lowest address (network order). Little-endian stores the least significant byte first (x86, usual ARM/RISC-V). 0x12345678 little-endian is 78 56 34 12.
+    tags: [isa]
+  - q: Indirect vs register indirect vs displacement addressing?
+    a: |-
+      Indirect: EA = M[A] (two memory accesses). Register indirect: EA = R. Displacement (base): EA = R + A, as in `lw $t0, 8($sp)`.
+    tags: [isa]
+  - q: PC-relative addressing in MIPS?
+    a: |-
+      `beq`/`bne` target = (PC + 4) + sign-extended offset × 4. The offset counts words from the next instruction.
+    tags: [isa]
+  - q: The three MIPS instruction formats?
+    a: |-
+      R: op 6 · rs 5 · rt 5 · rd 5 · shamt 5 · funct 6 (register ALU ops). I: op 6 · rs 5 · rt 5 · imm 16 (addi, lw, sw, beq). J: op 6 · address 26 (j, jal). rs and rt stay in the same position in every format.
+    tags: [isa]
+  - q: How does a MIPS procedure call work?
+    a: |-
+      Arguments in `$a0`–`$a3`, `jal` saves PC + 4 in `$ra`, the callee saves `$ra` and any `$s` registers on the stack, returns its result in `$v0`, restores registers and returns with `jr $ra`.
+    tags: [isa]
+  - q: Carry flag vs overflow flag?
+    a: |-
+      Carry: unsigned overflow (carry out of the MSB). Overflow: signed overflow, when same-sign operands give a different-sign result (carry into MSB ⊕ carry out).
+    tags: [arithmetic]
+  - q: Logical vs arithmetic right shift?
+    a: |-
+      Logical fills with 0 (unsigned ÷ 2). Arithmetic copies the sign bit (signed ÷ 2, rounding toward −∞).
+    tags: [arithmetic]
+  - q: Booth's algorithm decision rule?
+    a: |-
+      Look at $Q_0Q_{-1}$: 10 → A ← A − M; 01 → A ← A + M; 00 or 11 → nothing. Then arithmetic-shift A:Q:$Q_{-1}$ right. Repeat n times; the product is A:Q.
+    tags: [arithmetic]
+  - q: Why is Booth's algorithm efficient, and when is it not?
+    a: |-
+      A run of 1s from bit i to j equals $2^{j+1} - 2^i$: one subtract and one add instead of many adds. Alternating bits (0101…) force an operation every step, no better than shift-and-add. Radix-4 (bit-pair) recoding halves the steps.
+    tags: [arithmetic]
+  - q: Restoring vs non-restoring division?
+    a: |-
+      Restoring: shift A:Q left, subtract M; if negative, add M back and set $Q_0$ = 0, else $Q_0$ = 1. Non-restoring skips the restore: after a negative result, the next step adds M instead of subtracting, with one final correction.
+    tags: [arithmetic]
+  - q: IEEE 754 single precision layout?
+    a: |-
+      1 sign, 8 exponent (bias 127), 23 fraction bits. Value = $(-1)^S \times 1.F \times 2^{E-127}$ for normalized numbers; about 7 decimal digits. Double: 1, 11 (bias 1023), 52.
+    tags: [floating-point]
+  - q: IEEE 754 special values?
+    a: |-
+      E = 0, F = 0: ±0. E = 0, F ≠ 0: denormal $0.F \times 2^{-126}$. E = 255, F = 0: ±∞. E = 255, F ≠ 0: NaN (and NaN ≠ NaN).
+    tags: [floating-point]
+  - q: Why is the IEEE exponent biased?
+    a: |-
+      So that floats of the same sign compare correctly as integers (bigger pattern = bigger magnitude), and all-zero bits mean +0.0.
+    tags: [floating-point]
+  - q: Steps of floating-point addition?
+    a: |-
+      Align the smaller exponent (shift its significand right), add significands, normalize (adjusting the exponent, checking over/underflow), then round, possibly renormalizing.
+    tags: [floating-point]
+  - q: What are guard, round and sticky bits?
+    a: |-
+      Extra bits kept during FP operations so the result can be rounded correctly. Sticky is the OR of all bits shifted past the round bit. The default rounding mode is round to nearest, ties to even.
+    tags: [floating-point]
+  - q: Single-cycle vs multicycle datapath?
+    a: |-
+      Single-cycle: every instruction takes one long cycle set by the slowest (lw). Multicycle: steps of one unit delay each, so instructions take 3–5 short cycles and can share one memory and ALU; control is an FSM.
+    tags: [datapath]
+  - q: What does PCSrc depend on in the MIPS single-cycle datapath?
+    a: |-
+      PCSrc = Branch AND Zero: the branch target is taken only for `beq` when the ALU subtraction gives zero.
+    tags: [datapath]
+  - q: Hardwired vs microprogrammed control?
+    a: |-
+      Hardwired: control signals from combinational logic and an FSM; fast, hard to change; RISC. Microprogrammed: each instruction runs a microprogram from a control ROM; slower, flexible, patchable; classic CISC.
+    tags: [datapath]
+  - q: Horizontal vs vertical microinstructions?
+    a: |-
+      Horizontal: one bit per control signal; wide, parallel, no decoding. Vertical: mutually exclusive signals encoded into fields, then decoded; narrow but slower and less parallel. A group of n signals needs $\lceil \log_2(n + 1) \rceil$ bits.
+    tags: [datapath]
+  - q: The five stages of the classic RISC pipeline?
+    a: |-
+      IF (fetch), ID (decode and register read), EX (ALU or address), MEM (data memory), WB (write back). Pipeline registers between stages carry data and control.
+    tags: [pipelining]
+  - q: Time for n instructions on a k-stage pipeline?
+    a: |-
+      $(k + n - 1)$ cycles: k to fill, then one per cycle. Speedup over unpipelined approaches k only for balanced stages, no latch overhead and no stalls.
+    tags: [pipelining]
+  - q: What sets the pipelined clock period?
+    a: |-
+      The slowest stage plus the pipeline-register (latch) delay. Unbalanced stages and latch overhead are why real speedup is below the stage count.
+    tags: [pipelining]
+  - q: Does pipelining reduce instruction latency?
+    a: |-
+      No. It improves throughput; a single instruction's latency stays the same or grows (k × the clock, which is set by the slowest stage plus latch delay).
+    tags: [pipelining]
+  - q: Three kinds of pipeline hazards?
+    a: |-
+      Structural (resource conflict, e.g. one memory port), data (a needed result isn't ready), control (next PC unknown until a branch resolves).
+    tags: [hazards]
+  - q: RAW, WAR and WAW hazards?
+    a: |-
+      RAW: true dependence (read after write), the only kind in the simple 5-stage pipeline. WAR (anti) and WAW (output) are name dependences that appear with out-of-order execution and are removed by register renaming.
+    tags: [hazards]
+  - q: What is forwarding (bypassing)?
+    a: |-
+      Sending a result from the EX/MEM or MEM/WB pipeline register straight to the ALU inputs instead of waiting for write-back. The most recent result has priority.
+    tags: [hazards]
+  - q: Why does a load-use hazard still stall with forwarding?
+    a: |-
+      Load data exists only at the end of MEM, but the next instruction needs it at the start of EX, one cycle earlier. The hazard unit inserts one bubble; compilers schedule an independent instruction there.
+    tags: [hazards]
+  - q: Ways to handle control hazards?
+    a: |-
+      Stall; predict not taken and flush on a taken branch; static prediction (backward taken); delayed branch (delay slot); dynamic prediction; and resolving the branch early in ID to cut the penalty to 1 cycle.
+    tags: [hazards]
+  - q: 1-bit vs 2-bit branch predictor on a loop?
+    a: |-
+      A 1-bit predictor mispredicts twice per loop execution (at exit and again on re-entry). A 2-bit saturating counter needs two wrong guesses to flip, so it mispredicts only once (at exit).
+    tags: [hazards]
+  - q: What is a branch target buffer?
+    a: |-
+      A cache indexed by branch PC that supplies the predicted target address during fetch, so a correctly predicted taken branch costs no bubble.
+    tags: [hazards]
+  - q: Temporal vs spatial locality?
+    a: |-
+      Temporal: recently used items are reused soon (loop variables); exploited by keeping them cached. Spatial: nearby items are used soon (arrays); exploited by fetching whole blocks.
+    tags: [cache]
+  - q: Direct-mapped, set-associative and fully associative caches?
+    a: |-
+      Direct mapped: block goes to line = block mod lines (one comparison, conflict misses). k-way: set = block mod sets, any of k ways. Fully associative: any line, all tags compared (TLBs).
+    tags: [cache]
+  - q: How do you split an address into tag, index and offset?
+    a: |-
+      Offset = log₂(block bytes); index = log₂(sets), with sets = cache size ÷ (block × associativity); tag = the remaining bits. Doubling associativity moves one bit from index to tag.
+    tags: [cache]
+  - q: The 3 Cs of cache misses?
+    a: |-
+      Compulsory (first access; larger blocks, prefetch), capacity (working set too big; larger cache), conflict (too many blocks per set; more associativity, victim cache). Multiprocessors add coherence misses.
+    tags: [cache]
+  - q: Write-through vs write-back?
+    a: |-
+      Write-through updates memory on every write (simple, uses a write buffer). Write-back updates only the cache and sets a dirty bit, writing the line back on eviction (less traffic). Usually paired with no-write-allocate and write-allocate respectively.
+    tags: [cache]
+  - q: AMAT formula, single and two levels?
+    a: |-
+      AMAT = hit time + miss rate × miss penalty. Two levels: $t_{L1} + m_{L1}(t_{L2} + m_{L2,local}\,t_{mem})$.
+    tags: [cache]
+  - q: Local vs global L2 miss rate?
+    a: |-
+      Local = L2 misses ÷ L2 accesses. Global = L2 misses ÷ all CPU accesses = $m_{L1} \times m_{L2,local}$.
+    tags: [cache]
+  - q: How do cache misses affect CPI?
+    a: |-
+      CPI = base CPI + (I-misses per instr + D-misses per instr) × miss penalty. With 2 % I-misses, 4 % D-misses on 36 % memory instructions and a 100-cycle penalty, base 1.0 becomes 4.44.
+    tags: [cache]
+  - q: Why is row-order traversal of a C 2D array faster than column order?
+    a: |-
+      C is row-major, so row order uses every word of each fetched cache line (1 miss per 16 ints with 64-byte lines). Column order jumps a whole row each access and can miss every time.
+    tags: [cache]
+  - q: What does a TLB do?
+    a: |-
+      Caches recent virtual-page → physical-frame translations (with protection bits) so most accesses avoid a page-table walk. It's small and highly associative; a miss triggers a hardware or software walk.
+    tags: [virtual-memory]
+  - q: Why are page tables multi-level?
+    a: |-
+      A flat table for a 32-bit space with 4 KB pages is 4 MB per process, and 512 GB for 48-bit x86-64. Multi-level tables allocate lower levels only for regions in use (x86-64 walks 4 levels).
+    tags: [virtual-memory]
+  - q: What is TLB reach?
+    a: |-
+      Entries × page size: the memory covered without TLB misses. 64 × 4 KB = 256 KB; with 2 MB huge pages, 128 MB.
+    tags: [virtual-memory]
+  - q: Why are L1 caches virtually indexed, physically tagged?
+    a: |-
+      The TLB lookup and cache indexing happen in parallel. To avoid aliasing, index + offset bits must fit in the page offset, limiting L1 size to page size × associativity (4 KB × 8 = 32 KB).
+    tags: [virtual-memory]
+  - q: Programmed I/O vs interrupts vs DMA?
+    a: |-
+      Polling: CPU busy-waits and moves every word. Interrupts: CPU does other work but still moves every word. DMA: a controller moves the whole block and interrupts once at the end.
+    tags: [io]
+  - q: Memory-mapped vs isolated I/O?
+    a: |-
+      Memory-mapped: device registers are in the memory address space, accessed with loads/stores (ARM, RISC-V). Isolated: separate I/O space with IN/OUT instructions (x86 ports).
+    tags: [io]
+  - q: Interrupt vs exception vs system call?
+    a: |-
+      Interrupt: asynchronous, from a device. Exception: synchronous, caused by the instruction (page fault, divide by zero). System call: a deliberate trap into the OS.
+    tags: [io]
+  - q: Daisy chaining vs vectored interrupts?
+    a: |-
+      Daisy chain: the acknowledge passes through devices in order; the first requester takes it (fixed priority by position). Vectored: the device supplies a vector number indexing a table of handler addresses.
+    tags: [io]
+  - q: Synchronous vs asynchronous bus?
+    a: |-
+      Synchronous: shared clock and a fixed protocol; fast but short and every device must keep up. Asynchronous: request/acknowledge handshake; adapts to any speed at the cost of extra signalling.
+    tags: [io]
+  - q: Superscalar vs VLIW?
+    a: |-
+      Superscalar hardware finds independent instructions at run time and issues several per cycle. VLIW relies on the compiler to pack independent operations into one long instruction; simpler hardware but poor binary compatibility.
+    tags: [parallel]
+  - q: Main ideas of Tomasulo's algorithm?
+    a: |-
+      Reservation stations hold waiting instructions and operand tags; register renaming removes WAR and WAW hazards; the common data bus broadcasts results with tags. A reorder buffer adds in-order commit for precise exceptions and speculation.
+    tags: [parallel]
+  - q: Flynn's taxonomy?
+    a: |-
+      SISD (uniprocessor), SIMD (vector/SSE/AVX, roughly GPUs), MISD (rare), MIMD (multicores, clusters). By number of instruction and data streams.
+    tags: [parallel]
+  - q: UMA vs NUMA?
+    a: |-
+      UMA (SMP): every core sees equal memory latency. NUMA: memory is attached to sockets, so local memory is faster than remote; the OS tries to allocate memory near the thread using it.
+    tags: [parallel]
+  - q: What do the MESI states mean?
+    a: |-
+      Modified: only copy, dirty. Exclusive: only copy, clean (can be written silently). Shared: clean, maybe in other caches. Invalid. Writing requires invalidating other copies.
+    tags: [parallel]
+  - q: Snooping vs directory coherence?
+    a: |-
+      Snooping: every cache watches a shared bus; simple but doesn't scale past tens of cores. Directory: a directory tracks which caches hold each block and messages only them; scales to many cores.
+    tags: [parallel]
+  - q: What is false sharing?
+    a: |-
+      Two cores write different variables in the same cache line, so the line ping-pongs between caches though no data is shared. Fix with padding or per-thread alignment to separate lines.
+    tags: [parallel]
+  - q: Atomic primitives for locks?
+    a: |-
+      Test-and-set, atomic exchange, fetch-and-add, compare-and-swap (x86 `cmpxchg`), load-linked/store-conditional (ARM, RISC-V). Spin on a plain read first (test-and-test-and-set) to avoid bus storms.
+    tags: [parallel]
+  - q: What is branch divergence on a GPU?
+    a: |-
+      Threads in a warp execute the same instruction in lockstep. If they take different branches, the warp runs both paths one after the other with threads masked off, losing throughput.
+    tags: [parallel]
