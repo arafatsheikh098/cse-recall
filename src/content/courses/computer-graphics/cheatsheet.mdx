@@ -1,0 +1,69 @@
+---
+---
+
+## Displays
+
+- Random (vector) scan draws lines; raster scan sweeps rows from the frame buffer · refresh 60+ Hz · interlacing
+- Frame buffer = W × H × bpp / 8 (1920 × 1080 × 24 bits = 5.93 MB) · colour lookup table (8 bits → 256 of 16.7 M)
+- Double buffering · GPU pipeline: vertex shader → rasterizer → fragment shader → depth test → frame buffer
+- Coordinates: model → world → camera → clip → NDC → screen
+
+## Raster algorithms
+
+- DDA: steps = max(|Δx|, |Δy|), add increments, round
+- Bresenham (0 ≤ m ≤ 1): $p_0 = 2Δy - Δx$; p below 0 → (x + 1, y), p += 2Δy; else (x + 1, y + 1), p += 2Δy − 2Δx
+- (20, 10)–(30, 18): p = 6, 2, −2, 14, 10, 6, 2, −2, 14, 10
+- Midpoint circle: $p_0 = 1 - r$; p below 0 → p += 2x + 1; else y −= 1, p += 2x + 1 − 2y; 8-way symmetry; r = 10: (1,10) (2,10) (3,10) (4,9) (5,9) (6,8) (7,7)
+- Ellipse: two regions, 4-way symmetry
+- Scan-line fill (edge table, active edge list, vertex rule) · boundary and flood fill (4- vs 8-connected)
+- Antialiasing: supersampling/MSAA, area sampling
+
+## 2-D transformations and clipping
+
+- Homogeneous 3 × 3: T, R(θ), S, reflection, shear · apply right to left
+- About point P: T(P) · R · T(−P) · rotate (4, 3) by 90° about (2, 3) → (2, 5)
+- Window → viewport: $x_v = x_{vmin} + (x_w - x_{wmin}) s_x$, $s_x = \frac{x_{vmax} - x_{vmin}}{x_{wmax} - x_{wmin}}$
+- Cohen-Sutherland outcodes TBRL: both 0000 accept; AND ≠ 0 reject; else clip and repeat
+- Liang-Barsky: p = (−Δx, Δx, −Δy, Δy), q = (x₀ − xmin, xmax − x₀, y₀ − ymin, ymax − y₀); p below 0 → u₁ = max(u₁, q/p); p above 0 → u₂ = min(u₂, q/p)
+- Sutherland-Hodgman: in-in → P; in-out → I; out-in → I, P; out-out → nothing (convex windows) · Weiler-Atherton for concave
+
+## 3-D and projection
+
+- 4 × 4 homogeneous matrices · $R_x, R_y, R_z$ · arbitrary axis: translate, align with z, rotate, undo · quaternions
+- Normals transform by the inverse transpose
+- Viewing: eye, look-at, up → camera frame · view volume (box or frustum) · near/far planes
+- Parallel: orthographic (front, top, side; isometric), oblique (cavalier full depth, cabinet half)
+- Perspective: $x_p = dx/z$, $y_p = dy/z$; matrix last row (0, 0, 1/d, 0) + divide by w; vanishing points; 1-, 2-, 3-point
+
+## Representation
+
+- Mesh: vertex, edge, face tables; plane Ax + By + Cz + D = 0; normal = cross product of edges
+- Bezier: $\sum \binom{n}{i}t^i(1-t)^{n-i}P_i$; endpoints interpolated; convex hull; global control; de Casteljau
+- Cubic Bezier (0,0) (1,2) (3,2) (4,0) at t = 0.5 → (2, 1.5)
+- B-spline: local control, $C^2$ cubic, knot vector, uniform cubic weights 1/6, 4/6, 1/6 · NURBS
+- BSP tree (planes, back-to-front from any viewpoint) · octree (8 children; volumes, collision)
+- Fractal dimension log N / log(1/s): Koch 1.262, Sierpinski 1.585, Cantor 0.631 · IFS, L-systems, midpoint displacement
+
+## Visibility
+
+- Back-face: N · V ≤ 0 → cull (≈ half the polygons)
+- Z-buffer: keep nearest depth per pixel; memory W × H × depth bytes; z-fighting
+- Painter's (back to front, split cycles) · BSP traversal · scan-line · Warnock area subdivision
+- Ray casting: nearest positive root of the ray-object quadratic
+
+## Lighting and shading
+
+- Phong: $I = k_aI_a + k_dI_l(N \cdot L) + k_sI_l(R \cdot V)^n$, $R = 2(N \cdot L)N - L$ · Blinn: $(N \cdot H)^n$, H = (L + V)/‖L + V‖
+- Attenuation $1/(a_0 + a_1d + a_2d^2)$
+- Flat (per polygon) · Gouraud (vertex colours interpolated, misses highlights, Mach bands) · Phong shading (normals interpolated, per pixel)
+- Shadows: shadow maps, shadow volumes · transparency blending · gamma: light in linear space
+- Colour: RGB, CMY(K), HSV, YIQ/YCbCr, CIE
+
+## Ray tracing and textures
+
+- Whitted: primary ray → local shading + shadow rays + reflected ray + refracted ray (recursive, depth limit)
+- Reflect $R = D - 2(D \cdot N)N$ · Snell $n_1\sin\theta_1 = n_2\sin\theta_2$; air → glass at 45° → 28.1°; critical angle glass → air 41.8°
+- Distributed ray tracing, path tracing, radiosity · BVH, k-d tree, grid acceleration
+- Height maps → grid mesh, normals from neighbours, LOD; no overhangs
+- Texture (u, v), perspective-correct interpolation, wrap modes · bilinear filtering · mipmaps (+1/3 memory), trilinear, anisotropic
+- Bump (perturb normals) · normal maps · displacement (moves geometry) · environment maps · procedural noise
