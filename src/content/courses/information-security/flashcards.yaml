@@ -1,0 +1,273 @@
+cards:
+  - q: What are the three goals of the CIA triad?
+    a: |-
+      **Confidentiality** (only authorized parties read data), **integrity** (data changes only in authorized, detectable ways) and **availability** (service is there when authorized users need it).
+    tags: [basics]
+  - q: Give two systems where integrity alone is enough.
+    a: |-
+      Public data that must not be forged: software updates and packages, DNSSEC answers, published exam results or prices, firmware checked at boot, a public ledger. Encrypting them adds nothing; signing them is essential.
+    tags: [basics]
+  - q: Authentication vs authorization?
+    a: |-
+      Authentication proves **who** you are (password, key, MFA). Authorization decides **what** that identity may do. HTTP 401 = not authenticated; 403 = authenticated but forbidden.
+    tags: [basics, authentication]
+  - q: What are the three authentication factor types?
+    a: |-
+      Something you **know** (password, PIN), **have** (phone, hardware key, smart card) and **are** (biometrics). MFA needs factors of different types.
+    tags: [authentication]
+  - q: Vulnerability vs threat vs risk?
+    a: |-
+      A **vulnerability** is a weakness; a **threat** is a potential cause of harm (an actor or event) that could exploit it; **risk** combines the likelihood and impact of that happening.
+    tags: [basics, risk]
+  - q: Virus vs worm vs trojan?
+    a: |-
+      A **virus** attaches to a host program and needs a user to run it; a **worm** spreads by itself over the network; a **trojan** masquerades as useful software.
+    tags: [basics]
+  - q: Why are computer-crime cost estimates unreliable?
+    a: |-
+      Under-detection and under-reporting, hard-to-price indirect losses (reputation, IP, downtime), vendor-run self-selected surveys, no agreed definition, and heavy-tailed losses dominated by a few huge incidents.
+    tags: [basics]
+  - q: State the principle of fail-safe defaults.
+    a: |-
+      Base access decisions on explicit permission, not exclusion: the default is **deny**, and when something fails the system fails **closed**.
+    tags: [principles]
+  - q: What is complete mediation?
+    a: |-
+      Every access to every object is checked for authority, every time, with no cached decisions that outlive a permission change and no unchecked paths (e.g. the API behind a hidden button).
+    tags: [principles]
+  - q: What is separation of privilege?
+    a: |-
+      Granting access only when two or more independent conditions hold: two keys, two-person approval, MFA, code review before deployment. One compromised factor isn't enough.
+    tags: [principles]
+  - q: What is psychological acceptability?
+    a: |-
+      Security mechanisms must be easy to use correctly; otherwise users bypass them (sticky-note passwords, disabled warnings). Make the secure path the easy path.
+    tags: [principles]
+  - q: What are economy of mechanism and least common mechanism?
+    a: |-
+      **Economy of mechanism**: keep security mechanisms small and simple so they can be verified. **Least common mechanism**: minimize mechanisms shared between users, since shared state is a channel for leaks and interference.
+    tags: [principles]
+  - q: State Kerckhoffs's principle and why it matters.
+    a: |-
+      A cryptosystem should be secure even if everything except the key is public. Keys are easy to change and protect; algorithms leak and are hard to replace; public algorithms get expert review.
+    tags: [principles, crypto]
+  - q: Give the formulas for SLE and ALE.
+    a: |-
+      SLE = asset value × exposure factor. ALE = SLE × ARO (annualized rate of occurrence). A control is worth buying if ALE before − ALE after − its annual cost is positive.
+    tags: [risk]
+  - q: What are the four ways to treat a risk?
+    a: |-
+      **Mitigate** (controls), **transfer** (insurance, contracts), **avoid** (stop the activity), **accept** (document the residual risk, management signs off).
+    tags: [risk]
+  - q: What does STRIDE stand for?
+    a: |-
+      Spoofing (authentication), Tampering (integrity), Repudiation (non-repudiation), Information disclosure (confidentiality), Denial of service (availability), Elevation of privilege (authorization).
+    tags: [risk]
+  - q: What is a misuse case?
+    a: |-
+      A use case from a hostile actor's (misactor's) point of view: something the system must **not** allow. It "threatens" a normal use case and is "mitigated" by a security use case; it turns into security requirements and tests.
+    tags: [risk]
+  - q: How do you combine probabilities at AND and OR gates of a fault tree?
+    a: |-
+      For independent events: AND $= \prod p_i$; OR $= 1 - \prod (1 - p_i)$, approximately $\sum p_i$ when all are small.
+    tags: [risk]
+  - q: Name the three main HIPAA rules.
+    a: |-
+      **Privacy Rule** (uses and disclosures of PHI, minimum necessary, patient access), **Security Rule** (administrative, physical and technical safeguards for electronic PHI), **Breach Notification Rule** (notify within 60 days).
+    tags: [law]
+  - q: What replaced the EU Data Protection Directive, and what are its key features?
+    a: |-
+      The **GDPR** (applies since 25 May 2018, directly in all member states): lawful basis, purpose limitation, data minimization, data-subject rights (access, erasure, portability), privacy by design, breach notification within 72 hours, fines up to 4 % of global turnover, reach beyond the EU.
+    tags: [law]
+  - q: What lasting damage did 1990s crypto export controls cause?
+    a: |-
+      Export-grade (40-bit and 512-bit) cipher suites stayed in TLS libraries, and the 2015 **FREAK** and **Logjam** attacks downgraded modern connections to them.
+    tags: [law, crypto]
+  - q: Give four challenges of computer forensics.
+    a: |-
+      Encryption, cloud data across jurisdictions, huge volume and device variety, anti-forensics (wiping, timestomping, fileless malware), SSD TRIM, attribution behind NAT/VPN/Tor, and preserving a chain of custody.
+    tags: [law]
+  - q: ACL vs capability list?
+    a: |-
+      An **ACL** stores a column of the access matrix with the object (who may access it): easy to review and revoke per object. A **capability list** stores a row with the subject (unforgeable tickets): easy delegation, hard revocation.
+    tags: [access-control]
+  - q: DAC vs MAC vs RBAC in one line each?
+    a: |-
+      **DAC**: the owner grants access (weakness: a Trojan horse running with your rights can leak your files). **MAC**: a central policy of labels and clearances that users can't override. **RBAC**: permissions attach to roles, and users get roles.
+    tags: [access-control]
+  - q: State the two Bell-LaPadula rules.
+    a: |-
+      **Simple security property: no read up** (read only if your clearance dominates the label). **\*-property: no write down** (write only to objects whose label dominates your level). It protects confidentiality.
+    tags: [access-control]
+  - q: State the two Biba rules.
+    a: |-
+      **No read down** (don't consume lower-integrity data) and **no write up** (don't modify higher-integrity objects). It protects integrity and mirrors BLP.
+    tags: [access-control]
+  - q: When does label (L1, C1) dominate (L2, C2)?
+    a: |-
+      When $L_1 \ge L_2$ **and** $C_1 \supseteq C_2$. If neither dominates, the labels are incomparable and BLP allows neither read nor write.
+    tags: [access-control]
+  - q: How does a stack buffer overflow give control of execution?
+    a: |-
+      Copying unchecked input past a local buffer overwrites the saved return address; when the function returns, the CPU jumps to an address the attacker chose.
+    tags: [vulnerabilities]
+  - q: Name four buffer-overflow mitigations and one bypass for each of two.
+    a: |-
+      Stack canaries, NX/DEP, ASLR, control-flow integrity (and memory-safe languages). NX is bypassed by return-oriented programming; ASLR by information leaks.
+    tags: [vulnerabilities]
+  - q: What errors does fuzz testing reveal?
+    a: |-
+      Crashes and memory corruption (overflows, use-after-free, with sanitizers), assertion failures, unhandled exceptions, hangs and resource exhaustion, parser bugs. It is weak at logic and authorization flaws.
+    tags: [vulnerabilities]
+  - q: What is an insecure default? Give two examples.
+    a: |-
+      A shipped setting that is unsafe unless the user changes it: default admin passwords (Mirai), debug mode on, public storage buckets, all services enabled, permissive CORS.
+    tags: [vulnerabilities]
+  - q: Why are deployed systems hard to update?
+    a: |-
+      No update channel (IoT), uptime and recertification constraints, fear of breakage, unknown software inventory, long vendor supply chains, users postponing; meanwhile attackers diff patches within days.
+    tags: [vulnerabilities]
+  - q: Full vs coordinated disclosure?
+    a: |-
+      **Full**: publish immediately, so users know at once but attackers get a recipe before a fix. **Coordinated**: tell the vendor and publish after a deadline (often 90 days), so a patch is ready, at the cost of users being unaware meanwhile.
+    tags: [vulnerabilities]
+  - q: Compare hash, secret-key and public-key cryptography by number of keys.
+    a: |-
+      Hash: **zero** keys (fingerprint). Secret-key: **one** shared key (fast encryption, MACs). Public-key: **two** keys, a public and a private (key exchange, signatures, encryption to strangers; slow).
+    tags: [crypto]
+  - q: Order the attack models COA, KPA, CPA, CCA by attacker power.
+    a: |-
+      Ciphertext-only (weakest), known-plaintext, chosen-plaintext, chosen-ciphertext (strongest). A cipher secure against a stronger attack is secure against the weaker ones.
+    tags: [crypto]
+  - q: How long does a 56-bit key take to brute-force at 10^12 keys/s?
+    a: |-
+      $2^{56} \approx 7.2 \times 10^{16}$ keys: about **20 hours** worst case, 10 hours on average. A 128-bit key at $10^{18}$ keys/s still takes about $10^{13}$ years.
+    tags: [crypto]
+  - q: What RSA and ECC sizes match 128-bit symmetric security?
+    a: |-
+      RSA (or finite-field DH) **3072** bits, elliptic curve **256** bits (NIST SP 800-57). RSA-2048 is about 112 bits.
+    tags: [crypto]
+  - q: Why is ECB mode insecure?
+    a: |-
+      It encrypts each block independently, so identical plaintext blocks produce identical ciphertext blocks (the ECB penguin), and blocks can be reordered or replayed.
+    tags: [modes]
+  - q: Write the CBC encryption equation and its IV rule.
+    a: |-
+      $C_i = E_K(P_i \oplus C_{i-1})$, $C_0 = IV$. The IV must be random and unpredictable (predictable IVs enabled BEAST); it is sent in the clear.
+    tags: [modes]
+  - q: What happens to CBC plaintext if one ciphertext bit flips?
+    a: |-
+      $P_i$ is garbled completely and the same bit flips in $P_{i+1}$; later blocks are fine. The second effect lets attackers make controlled changes (bit flipping).
+    tags: [modes]
+  - q: What happens if a CTR nonce is reused?
+    a: |-
+      The keystream repeats, so $C_1 \oplus C_2 = P_1 \oplus P_2$; knowing or guessing one plaintext reveals the other. For GCM, reuse also leaks the authentication key and allows forgeries.
+    tags: [modes]
+  - q: What is AEAD?
+    a: |-
+      Authenticated encryption with associated data: one primitive that encrypts and authenticates (plus authenticates unencrypted headers). Decryption returns the exact plaintext or fails. AES-GCM, ChaCha20-Poly1305.
+    tags: [modes, hashing]
+  - q: Name the three security properties of a cryptographic hash and their generic costs.
+    a: |-
+      Preimage resistance ($2^n$), second-preimage resistance ($2^n$), collision resistance ($2^{n/2}$, by the birthday bound).
+    tags: [hashing]
+  - q: Why must hashes be about twice as long as keys?
+    a: |-
+      Collisions take only about $2^{n/2}$ work, so an $n$-bit hash gives $n/2$ bits of collision security. Matching AES-128 needs SHA-256.
+    tags: [hashing]
+  - q: How many people give a 50 % chance of a shared birthday?
+    a: |-
+      **23** (50.7 %). In general a repeat becomes likely after about $1.1774\sqrt N$ samples from $N$ values, because the number of pairs grows as $k^2/2$.
+    tags: [hashing]
+  - q: Which hash functions are broken for collisions?
+    a: |-
+      **MD5** (collisions in seconds; Flame forged a Microsoft certificate) and **SHA-1** (SHAttered 2017, chosen-prefix 2020). SHA-2, SHA-3 and BLAKE2/3 are fine.
+    tags: [hashing]
+  - q: Why is h(K || m) a bad MAC with SHA-256?
+    a: |-
+      Length extension: from $h(K \parallel m)$ an attacker computes $h(K \parallel m \parallel \text{pad} \parallel m')$ without knowing $K$. Use HMAC.
+    tags: [hashing]
+  - q: Which order of encryption and MAC is recommended?
+    a: |-
+      **Encrypt-then-MAC**: MAC the ciphertext and verify before decrypting. MAC-then-encrypt led to padding-oracle attacks in TLS; best is an AEAD mode.
+    tags: [hashing, modes]
+  - q: Why salt password hashes, and is the salt secret?
+    a: |-
+      A unique random salt per user defeats precomputed rainbow tables, hides users who share a password, and forces per-user cracking. It is **not** secret; it's stored with the hash.
+    tags: [authentication]
+  - q: Which password hashing functions should you use?
+    a: |-
+      **Argon2id** (memory-hard, first choice), scrypt, bcrypt (cost 10 or more), or PBKDF2-HMAC-SHA256 with about 600,000 iterations where FIPS is required. Never plain SHA-256 or MD5.
+    tags: [authentication]
+  - q: Entropy of an 8-character password drawn at random from 95 printable characters?
+    a: |-
+      $8 \log_2 95 \approx$ **52.6 bits** ($6.6 \times 10^{15}$ possibilities): 7.7 days at $10^{10}$ guesses/s. Six Diceware words give 77.5 bits.
+    tags: [authentication]
+  - q: Why are passkeys (FIDO2) phishing-resistant?
+    a: |-
+      The authenticator signs a challenge with a per-site private key bound to the site's **origin**, so a look-alike domain gets nothing usable, and no shared secret is ever typed.
+    tags: [authentication]
+  - q: What are the goals of TLS?
+    a: |-
+      Confidentiality and integrity of the stream (AEAD), authentication of the server (certificate plus signature) and optionally the client, secure key agreement (ECDHE), and forward secrecy.
+    tags: [tls]
+  - q: Define perfect forward secrecy.
+    a: |-
+      Compromise of a long-term private key doesn't reveal past session keys. Achieved with ephemeral Diffie-Hellman keys deleted after each handshake; the long-term key only signs.
+    tags: [tls]
+  - q: What does a client check when validating a server certificate?
+    a: |-
+      Signature chain up to a trusted root, validity dates, hostname matching a Subject Alternative Name, key usage and CA constraints, and revocation status.
+    tags: [tls]
+  - q: What did TLS 1.3 remove?
+    a: |-
+      RSA key transport and static DH (no PFS), CBC/MAC-then-encrypt suites, RC4, 3DES, MD5/SHA-1, compression, renegotiation and export suites. Only AEAD suites remain, and the handshake takes one round trip.
+    tags: [tls]
+  - q: What does HSTS protect against?
+    a: |-
+      **SSL stripping**: a man-in-the-middle keeping the user on plain HTTP. The header tells the browser to use HTTPS only for that host for max-age seconds; preload lists cover the first visit.
+    tags: [tls, web]
+  - q: Name the classic firewall topologies.
+    a: |-
+      Screening router; dual-homed host; screened host (router plus bastion host); **screened subnet** (DMZ between an outer and inner firewall). Modern: micro-segmentation and zero trust.
+    tags: [network]
+  - q: Name four limitations of firewalls.
+    a: |-
+      Attacks over allowed ports (SQLi on 443), encrypted traffic, insiders and phishing, bypass paths (VPNs, hotspots, USB), misconfiguration, and volumetric DDoS that saturates the link.
+    tags: [network]
+  - q: What are the Secure, HttpOnly and SameSite cookie attributes for?
+    a: |-
+      **Secure**: send only over HTTPS. **HttpOnly**: hide from JavaScript, limiting XSS cookie theft. **SameSite** (Lax/Strict): don't send on cross-site requests, the main CSRF defence.
+    tags: [web]
+  - q: Session cookie vs persistent cookie?
+    a: |-
+      A **session cookie** has no Expires or Max-Age and is discarded when the browser session ends; a **persistent** cookie lives until its expiry. Keep authentication cookies short-lived either way.
+    tags: [web]
+  - q: What is session fixation and its fix?
+    a: |-
+      The attacker plants a known session ID in the victim's browser before login and then shares the authenticated session. Fix: issue a **new session ID at login** and on privilege changes.
+    tags: [web]
+  - q: Why re-authenticate for key operations?
+    a: |-
+      A stolen or unattended session, CSRF or XSS can ride an existing session but doesn't know the password or second factor. Asking again before password changes, payee additions or transfers blocks them.
+    tags: [web]
+  - q: What are the weaknesses of HTTP Digest authentication?
+    a: |-
+      The server stores password-equivalent HA1 values; MD5 allows fast offline dictionary attacks on captured responses; no server authentication, so a MITM can downgrade to Basic; nothing is encrypted.
+    tags: [web]
+  - q: Stored vs reflected vs DOM-based XSS?
+    a: |-
+      **Stored**: script saved on the server and served to every viewer. **Reflected**: script in the request echoed in the response (crafted link). **DOM-based**: client-side JavaScript writes untrusted data into the page.
+    tags: [web]
+  - q: How do you prevent XSS?
+    a: |-
+      Context-aware output encoding through auto-escaping templates, avoiding `innerHTML`-style sinks, sanitizing rich HTML (DOMPurify), a nonce-based Content Security Policy, and HttpOnly cookies to limit damage.
+    tags: [web]
+  - q: What is the primary defence against SQL injection?
+    a: |-
+      **Parameterized queries** (prepared statements): the SQL text is fixed and values are sent separately, so input can't change the query structure. Add allowlists for identifiers and a least-privilege DB account.
+    tags: [web]
+  - q: What is CSRF and how do you stop it?
+    a: |-
+      A malicious site makes the victim's browser send a state-changing request to a site where they're logged in, with cookies attached. Stop it with SameSite cookies, anti-CSRF tokens, Origin/Sec-Fetch-Site checks, and no state changes on GET.
+    tags: [web]
