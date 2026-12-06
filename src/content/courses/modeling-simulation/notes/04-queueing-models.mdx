@@ -1,0 +1,79 @@
+---
+title: Queueing models
+order: 4
+---
+
+Queues appear everywhere: bank tellers, call centres, CPU scheduling, network routers, hospital beds. Queueing theory gives exact long-run results for idealized systems; they're used for quick estimates and to **verify** simulation models.
+
+### Characteristics and Kendall notation
+
+A queueing system is described by its **calling population** (infinite or finite), **arrival process**, **queue capacity**, **queue discipline** (FIFO, LIFO, priority, shortest job first, round robin) and **service mechanism** (number of servers, service-time distribution).
+
+**Kendall notation** A/B/c/N/K:
+- A: interarrival distribution, B: service distribution (M = Markovian/exponential, D = deterministic, $E_k$ = Erlang, G = general),
+- c: number of parallel servers, N: system capacity (default ∞), K: population size (default ∞).
+
+M/M/1 = Poisson arrivals, exponential service, one server. M/G/1 = general service. M/M/1/K/K = finite population of K (e.g. K machines that break down and one repairer).
+
+### Long-run performance measures
+
+| Symbol | Meaning |
+|---|---|
+| L, $L_Q$ | Average number in system, in queue |
+| w, $w_Q$ | Average time in system, in queue |
+| ρ | Server utilization (fraction of time busy) |
+| $P_n$ | Steady-state probability of n customers in the system |
+
+**Little's law**: $L = \lambda w$ and $L_Q = \lambda w_Q$, for any stable system (any distributions, any discipline). If 10 customers per hour arrive and each spends 1.5 hours, there are on average **15** in the system. Also $w = w_Q + 1/\mu$.
+
+**Stability**: steady state exists only if $\rho = \lambda / (c\mu) \lt 1$.
+
+### M/M/1
+
+With arrival rate λ and service rate μ, ρ = λ/μ:
+
+| Measure | Formula | λ = 2, μ = 3 per hour |
+|---|---|---|
+| ρ | λ/μ | **0.667** |
+| $P_0$ | 1 − ρ | 0.333 |
+| $P_n$ | $(1 - \rho)\rho^n$ | P(n ≥ 3) = ρ³ = 0.296 |
+| L | ρ/(1 − ρ) | **2** |
+| $L_Q$ | ρ²/(1 − ρ) | 1.333 |
+| w | 1/(μ − λ) | **1 hour** |
+| $w_Q$ | ρ/(μ − λ) | 0.667 hour |
+
+As ρ → 1, L and w blow up: at ρ = 0.9, L = 9; at 0.99, L = 99. Running servers near full utilization means long queues.
+
+### M/G/1 (Pollaczek-Khinchine)
+
+With service-time mean 1/μ and variance σ²:
+
+$$L_Q = \frac{\rho^2 + \lambda^2\sigma^2}{2(1 - \rho)}$$
+
+For **M/D/1** (constant service, σ² = 0) with λ = 2, μ = 3: $L_Q$ = 0.444/0.667 = **0.667**, **half** of M/M/1's 1.333, and $w_Q$ = 0.333. Variability, not just load, creates queues: reducing service-time variance shortens queues.
+
+### M/M/c
+
+c identical servers sharing one queue, ρ = λ/(cμ), a = λ/μ:
+
+$$P_0 = \left[\sum_{n=0}^{c-1}\frac{a^n}{n!} + \frac{a^c}{c!(1 - \rho)}\right]^{-1}, \qquad L_Q = \frac{P_0\,a^c\,\rho}{c!(1 - \rho)^2}$$
+
+**Example**, λ = 4, μ = 3, c = 2 (ρ = 0.667): $P_0$ = **0.2**, $L_Q$ = **1.067**, $w_Q$ = 0.267 h, w = 0.6 h, L = 2.4. The probability an arriving customer must wait is 0.533 (Erlang C formula).
+
+A single shared queue for c servers is better than c separate queues (no server idles while customers wait elsewhere), which is why banks and airports use one snake line.
+
+### Finite-population models
+
+When the calling population is small (K machines, each failing at rate λ while running), the arrival rate falls as more are already broken: the effective rate is $\lambda_e = \sum_n (K - n)\lambda P_n$. For M/M/1/K/K:
+
+$$P_n = \frac{K!}{(K - n)!}\left(\frac{\lambda}{\mu}\right)^n P_0$$
+
+**Example**: K = 3 machines, each breaking down at λ = 0.1 per hour, one repairer with μ = 0.5 per hour. $P_0$ = 0.530, $P_1$ = 0.318, $P_2$ = 0.127, $P_3$ = 0.025. On average **0.65** machines are down (L), $\lambda_e$ = 0.235 per hour, a breakdown takes w = L/λₑ = **2.76 hours** to fix including waiting, and the repairer is busy **47 %** of the time.
+
+### Networks of queues
+
+Customers move between service stations (a hospital: triage → doctor → lab → doctor). In a **Jackson network** (Poisson external arrivals, exponential service, probabilistic routing), each station behaves like an independent M/M/c queue with arrival rate given by the **traffic equations** $\lambda_j = r_j + \sum_i \lambda_i p_{ij}$ (external arrivals plus routed flows). Useful facts: the departure process of a stable M/M/c queue is Poisson with the same rate (Burke's theorem), and flows split and merge as Poisson processes. Networks without these properties need simulation.
+
+<Callout type="interview" title="Why does latency explode as utilization approaches 100 %?">
+In an M/M/1 queue the average time in system is 1/(μ − λ) = (1/μ)/(1 − ρ). At 50 % utilization a request takes twice its service time; at 90 %, ten times; at 99 %, a hundred times. Random bursts of arrivals pile up faster than the nearly saturated server can clear them. That's why systems are provisioned with headroom (often target 60–80 % utilization) and why reducing variability helps.
+</Callout>

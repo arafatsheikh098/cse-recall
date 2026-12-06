@@ -1,0 +1,56 @@
+---
+title: Statistical models in simulation
+order: 3
+---
+
+Random inputs (interarrival times, service times, demands, failure times) are modelled with probability distributions. Choosing the right one matters as much as the model logic.
+
+### Terminology
+
+- **Random variable** X: discrete (probability mass function p(x)) or continuous (density f(x)).
+- **Cumulative distribution function** $F(x) = P(X \le x)$.
+- **Mean** E[X], **variance** $V(X) = E[X^2] - E[X]^2$, **mode**.
+
+### Discrete distributions
+
+| Distribution | Models | P(X = x) | Mean | Variance |
+|---|---|---|---|---|
+| **Bernoulli**(p) | One success/failure trial | $p^x(1-p)^{1-x}$ | p | p(1 − p) |
+| **Binomial**(n, p) | Successes in n trials (defectives in a batch) | $\binom{n}{x}p^x(1-p)^{n-x}$ | np | np(1 − p) |
+| **Geometric**(p) | Trials until the first success | $(1-p)^{x-1}p$ | 1/p | $(1-p)/p^2$ |
+| **Poisson**(λ) | Number of events in an interval (arrivals per hour) | $e^{-\lambda}\lambda^x/x!$ | λ | λ |
+
+Poisson with λ = 2: P(0) = 0.135, P(1) = 0.271, P(2) = 0.271, P(3) = 0.180, P(4) = 0.090; P(X ≥ 3) = **0.323**.
+
+### Continuous distributions
+
+| Distribution | Models | Mean |
+|---|---|---|
+| **Uniform**(a, b) | Complete uncertainty within bounds; basis of random numbers | (a + b)/2 |
+| **Exponential**(λ) | Time between random arrivals, time to failure of non-ageing parts | 1/λ |
+| **Normal**(μ, σ²) | Sums of many effects (central limit theorem), measurement errors | μ |
+| **Erlang / Gamma** | Sum of k exponential stages (service with several phases) | k/λ |
+| **Weibull**(α, β) | Time to failure; β below 1 decreasing, 1 constant (exponential), above 1 increasing failure rate | |
+| **Lognormal** | Products of many effects; task times, repair times | |
+| **Triangular**(a, m, b) | Rough estimates (min, most likely, max) when data are lacking | (a + m + b)/3 |
+| **Beta** | Proportions; activity times bounded on both sides | |
+
+**Exponential and memorylessness**: $F(x) = 1 - e^{-\lambda x}$, $P(X \gt x) = e^{-\lambda x}$, and $P(X \gt s + t \mid X \gt s) = P(X \gt t)$: the remaining time doesn't depend on how long you've already waited. With mean 2 (λ = 0.5), P(X > 3) = $e^{-1.5}$ = **0.223**, and P(X > 5 | X > 2) is also **0.223**. It's the only continuous memoryless distribution, which makes exponential models analytically convenient (M/M/1).
+
+### The Poisson process
+
+Arrivals form a **Poisson process** with rate λ if the number in any interval of length t is Poisson(λt), counts in disjoint intervals are independent, and arrivals occur one at a time. Then:
+- **Interarrival times are exponential** with mean 1/λ (and independent).
+- **Splitting**: routing each arrival to stream i with probability $p_i$ gives independent Poisson processes with rates $\lambda p_i$.
+- **Pooling**: merging independent Poisson processes gives a Poisson process with the summed rate.
+- A **non-stationary** Poisson process has a time-varying rate λ(t) (lunchtime rushes), simulated by thinning (note 7).
+
+Arrivals from a large population of independent customers acting individually are often well modelled as Poisson.
+
+### Empirical distributions
+
+When no standard distribution fits (or for a quick start), use the data directly: a **discrete empirical** distribution assigns observed frequencies to observed values; a **continuous empirical** distribution interpolates the cumulative frequencies linearly. Downside: it can't produce values outside the observed range, and with little data it's noisy.
+
+<Callout type="interview" title="Why are arrivals often modelled as Poisson?">
+When many independent potential customers each have a small chance of arriving at any moment, the superposition of their arrivals tends to a Poisson process (the Palm-Khintchine theorem). It's also convenient: exponential interarrival times are memoryless, which makes queueing models solvable. Always check the data, though: scheduled arrivals (appointments) or bursty traffic (network packets) are not Poisson.
+</Callout>
