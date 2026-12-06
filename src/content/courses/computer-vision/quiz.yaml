@@ -1,0 +1,365 @@
+questions:
+  - q: Using an integral image, the sum of pixels in any rectangle requires
+    options: ["One lookup per pixel in the rectangle", "4 lookups", "A full pass over the image", "2 lookups"]
+    answer: 1
+    explanation: |-
+      S(D) − S(B) − S(C) + S(A), regardless of the rectangle's size, which is why Viola-Jones features are so cheap.
+    difficulty: easy
+    tags: [faces]
+  - q: A cascade of 10 stages, each with detection rate 0.99 and false-positive rate 0.3, has an overall detection rate of about
+    options: ["0.904", "0.1", "0.3", "0.99"]
+    answer: 0
+    explanation: |-
+      Rates multiply across stages: 0.99¹⁰ ≈ 0.904; the false-positive rate drops to 0.3¹⁰ ≈ 5.9 × 10⁻⁶.
+    difficulty: medium
+    tags: [faces]
+  - q: Fisherfaces improve on eigenfaces mainly by
+    options: ["Using LDA to find directions that separate people rather than directions of maximum variance", "Using colour information", "Avoiding any training", "Detecting faces faster"]
+    answer: 0
+    explanation: |-
+      PCA keeps high-variance directions, which include lighting changes; LDA keeps directions that discriminate between identities.
+    difficulty: medium
+    tags: [faces]
+  - q: Unlocking a phone by face is an example of
+    options: ["Verification (1:1)", "Identification (1:N)", "Detection only", "Clustering"]
+    answer: 0
+    explanation: |-
+      The system checks whether the face matches the one enrolled owner.
+    difficulty: easy
+    tags: [faces]
+  - q: Raising the decision threshold of a face verification system typically
+    options: ["Raises both error rates", "Lowers false accepts and raises false rejects", "Lowers both error rates", "Raises false accepts and lowers false rejects"]
+    answer: 1
+    explanation: |-
+      A stricter threshold rejects more impostors but also more genuine users; the equal error rate is where the two meet.
+    difficulty: easy
+    tags: [faces]
+  - q: Normalized cross-correlation is preferred over SSD for template matching because it is
+    options: ["Invariant to scale", "Invariant to brightness and contrast changes", "Faster to compute", "Invariant to rotation"]
+    answer: 1
+    explanation: |-
+      Subtracting means and dividing by standard deviations removes affine intensity changes. Neither method handles rotation or scale.
+    difficulty: easy
+    tags: [filters]
+  - q: A complete Gaussian pyramid needs about how much storage compared to the original image?
+    options: ["log n", "4/3", "2", "1/2"]
+    answer: 1
+    explanation: |-
+      1 + 1/4 + 1/16 + … = 4/3, since each level has a quarter of the pixels of the one below.
+    difficulty: medium
+    tags: [filters]
+  - q: Why should an image be blurred before it is subsampled?
+    options: ["To detect edges", "To increase contrast", "To prevent aliasing", "To reduce file size"]
+    answer: 2
+    explanation: |-
+      Subsampling lowers the Nyquist limit; blurring removes frequencies the smaller image can't represent.
+    difficulty: easy
+    tags: [filters]
+  - q: The difference of Gaussians approximates
+    options: ["The gradient magnitude", "The Laplacian of Gaussian", "A box filter", "The Fourier transform"]
+    answer: 1
+    explanation: |-
+      Subtracting two Gaussian-blurred images at nearby scales approximates the scale-normalized LoG, used by SIFT.
+    difficulty: easy
+    tags: [filters, features]
+  - q: With p = 0.99 and 50 % inliers, how many RANSAC iterations are needed to fit a homography (s = 4)?
+    options: ["72", "17", "8", "1,177"]
+    answer: 0
+    explanation: |-
+      N = log(0.01) / log(1 − 0.5⁴) = log 0.01 / log 0.9375 ≈ 71.4 → 72. 17 is for a line (s = 2); 1,177 for the 8-point fundamental matrix.
+    difficulty: medium
+    tags: [fitting]
+  - q: The number of RANSAC iterations needed depends on
+    options: ["The total number of points", "The number of models", "The inlier ratio and the sample size", "The image resolution"]
+    answer: 2
+    explanation: |-
+      N = log(1 − p) / log(1 − wˢ) has no dependence on how many points there are.
+    difficulty: medium
+    tags: [fitting]
+  - q: Total least squares minimizes
+    options: ["Vertical distances", "Perpendicular distances to the line", "Horizontal distances", "The number of outliers"]
+    answer: 1
+    explanation: |-
+      It treats x and y symmetrically and works for vertical lines; the normal is the smallest-eigenvalue eigenvector of the scatter matrix.
+    difficulty: easy
+    tags: [fitting]
+  - q: Which technique is best suited to estimating a homography from feature matches that include many wrong matches?
+    options: ["Ordinary least squares on all matches", "RANSAC", "Histogram equalization", "k-means"]
+    answer: 1
+    explanation: |-
+      RANSAC finds the consensus among matches and ignores outliers; least squares on all matches is pulled off by the bad ones.
+    difficulty: easy
+    tags: [fitting]
+  - q: Mean shift segmentation does NOT require
+    options: ["Feature vectors", "A bandwidth", "A distance measure", "The number of clusters"]
+    answer: 3
+    explanation: |-
+      Clusters are density modes found automatically; the bandwidth effectively sets their scale.
+    difficulty: easy
+    tags: [segmentation]
+  - q: Normalized cuts improve on minimum cuts by
+    options: ["Using only colour", "Avoiding cuts that isolate tiny groups of pixels", "Requiring no affinity matrix", "Being exact and fast"]
+    answer: 1
+    explanation: |-
+      Dividing the cut cost by each segment's association penalizes very small segments.
+    difficulty: medium
+    tags: [segmentation]
+  - q: Labelling every pixel with a class without separating individual objects is
+    options: ["Instance segmentation", "Optical flow", "Semantic segmentation", "Object detection"]
+    answer: 2
+    explanation: |-
+      Instance segmentation would give each car its own mask; semantic gives all cars one label.
+    difficulty: easy
+    tags: [segmentation]
+  - q: A camera with f = 800 px and principal point (320, 240) sees the point (0.5, −0.2, 4) in camera coordinates at pixel
+    options: ["(400, −160)", "(420, 200)", "(1680, 800)", "(320, 240)"]
+    answer: 1
+    explanation: |-
+      u = 800 × 0.5/4 + 320 = 420, v = 800 × (−0.2)/4 + 240 = 200. (1680, 800) is before dividing by the depth 4.
+    difficulty: medium
+    tags: [camera]
+  - q: The camera matrix P = K[R | t] has how many degrees of freedom?
+    options: ["6", "9", "11", "12"]
+    answer: 2
+    explanation: |-
+      5 intrinsic + 3 rotation + 3 translation = 11; P has 12 entries but is defined up to scale.
+    difficulty: medium
+    tags: [camera]
+  - q: A 4 mm lens on a sensor with 2 µm pixels has a focal length of
+    options: ["2 pixels", "500 pixels", "2000 pixels", "8000 pixels"]
+    answer: 2
+    explanation: |-
+      4 × 10⁻³ / 2 × 10⁻⁶ = 2000.
+    difficulty: easy
+    tags: [camera]
+  - q: Two images of a planar surface taken from different positions are related by
+    options: ["A pure translation", "A homography", "A fundamental matrix only", "Nothing in general"]
+    answer: 1
+    explanation: |-
+      Points on a plane (or any scene under pure camera rotation) map between images by a 3 × 3 homography.
+    difficulty: easy
+    tags: [camera]
+  - q: How many point correspondences are needed to compute a homography?
+    options: ["8", "3", "2", "4"]
+    answer: 3
+    explanation: |-
+      8 degrees of freedom, 2 equations per correspondence.
+    difficulty: easy
+    tags: [camera]
+  - q: Zhang's calibration method uses images of
+    options: ["A moving car", "The night sky", "A single 3-D cube in one image", "A planar checkerboard in several orientations"]
+    answer: 3
+    explanation: |-
+      Each view's homography gives constraints on K; nonlinear optimization then minimizes reprojection error.
+    difficulty: easy
+    tags: [camera]
+  - q: Wide-angle lenses typically show which distortion?
+    options: ["Tangential only", "None", "Pincushion", "Barrel (radial, k₁ negative)"]
+    answer: 3
+    explanation: |-
+      Straight lines bow outward from the centre.
+    difficulty: easy
+    tags: [camera]
+  - q: The epipolar constraint reduces stereo matching to
+    options: ["A 1-D search along a line", "A 2-D search over the image", "No search at all", "A search over scales"]
+    answer: 0
+    explanation: |-
+      The match of x must lie on its epipolar line in the other image.
+    difficulty: easy
+    tags: [stereo]
+  - q: The fundamental matrix has how many degrees of freedom?
+    options: ["5", "9", "8", "7"]
+    answer: 3
+    explanation: |-
+      9 entries, minus 1 for scale, minus 1 for the rank-2 constraint. The essential matrix has 5.
+    difficulty: medium
+    tags: [stereo]
+  - q: The relation between the fundamental and essential matrices is
+    options: ["F = E", "F = K E K", "F = K′⁻ᵀ E K⁻¹", "E = [t]× F"]
+    answer: 2
+    explanation: |-
+      E works in normalized coordinates; F in pixels, absorbing both cameras' intrinsics.
+    difficulty: medium
+    tags: [stereo]
+  - q: With focal length 700 px and baseline 0.12 m, a disparity of 35 px corresponds to a depth of
+    options: ["0.24 m", "24 m", "2.4 m", "4.2 m"]
+    answer: 2
+    explanation: |-
+      Z = fB/d = 700 × 0.12 / 35 = 2.4 m.
+    difficulty: medium
+    tags: [stereo]
+  - q: Doubling the distance to an object makes the stereo depth error (for a fixed disparity error) about
+    options: ["Half as large", "Four times larger", "Twice as large", "The same"]
+    answer: 1
+    explanation: |-
+      ΔZ ≈ Z²Δd/(fB) grows with the square of depth.
+    difficulty: medium
+    tags: [stereo]
+  - q: Bundle adjustment minimizes
+    options: ["Total reprojection error over all cameras and 3-D points", "The number of features", "The disparity range", "The baseline length"]
+    answer: 0
+    explanation: |-
+      It jointly refines camera parameters and 3-D structure by nonlinear least squares.
+    difficulty: easy
+    tags: [stereo]
+  - q: The normalized 8-point algorithm normalizes image coordinates before solving because
+    options: ["It removes outliers", "It makes F rank 2", "It greatly improves numerical conditioning", "It calibrates the camera"]
+    answer: 2
+    explanation: |-
+      Raw pixel coordinates (hundreds) and 1s in the same matrix make the linear system ill-conditioned; Hartley's normalization fixes it.
+    difficulty: medium
+    tags: [stereo]
+  - q: A window whose structure tensor has two large eigenvalues is
+    options: ["Noise", "A flat region", "An edge", "A corner"]
+    answer: 3
+    explanation: |-
+      Intensity changes in every direction. One large eigenvalue is an edge; both small is flat.
+    difficulty: easy
+    tags: [features]
+  - q: For a structure tensor with eigenvalues 80 and 2, the Harris response with k = 0.05 is
+    options: ["Large positive, indicating a corner", "Undefined", "Negative, indicating an edge", "Near zero, indicating a flat region"]
+    answer: 2
+    explanation: |-
+      R = 160 − 0.05 × 82² = 160 − 336.2 = −176.2.
+    difficulty: medium
+    tags: [features]
+  - q: The SIFT descriptor has how many dimensions?
+    options: ["36", "256", "64", "128"]
+    answer: 3
+    explanation: |-
+      4 × 4 spatial cells × 8 orientation bins. SURF uses 64; ORB's binary descriptor has 256 bits.
+    difficulty: easy
+    tags: [features]
+  - q: ORB descriptors are compared using
+    options: ["Euclidean distance", "Cosine similarity", "Histogram intersection", "Hamming distance"]
+    answer: 3
+    explanation: |-
+      They're binary strings; XOR plus a bit count is extremely fast.
+    difficulty: easy
+    tags: [features]
+  - q: Lowe's ratio test rejects a match when
+    options: ["The nearest and second-nearest descriptor distances are similar", "The descriptors are binary", "The keypoints are at different scales", "The nearest distance is zero"]
+    answer: 0
+    explanation: |-
+      Similar distances mean the match is ambiguous (repetitive texture); accept only if nearest is below about 0.8 × second nearest.
+    difficulty: easy
+    tags: [features]
+  - q: The Harris corner detector is invariant to
+    options: ["Scale but not rotation", "Both rotation and scale", "Rotation but not scale", "Neither"]
+    answer: 2
+    explanation: |-
+      The eigenvalues of the structure tensor don't change with rotation, but zooming in turns a corner into something edge-like.
+    difficulty: medium
+    tags: [features]
+  - q: The optical flow constraint equation is
+    options: ["Iₓu + I_yv + Iₜ = 0", "u + v = 1", "Iₓ + I_y = Iₜ", "Iₓv − I_yu = Iₜ"]
+    answer: 0
+    explanation: |-
+      It comes from brightness constancy plus a first-order Taylor expansion.
+    difficulty: easy
+    tags: [motion]
+  - q: The aperture problem means that along a straight edge, optical flow can only determine
+    options: ["The full 2-D motion", "Nothing at all", "The motion component along the edge", "The motion component perpendicular to the edge"]
+    answer: 3
+    explanation: |-
+      Sliding along the edge doesn't change what you see through a small window.
+    difficulty: easy
+    tags: [motion]
+  - q: Lucas-Kanade gives an unreliable flow estimate when the structure tensor of the window is
+    options: ["Diagonal with large entries", "Singular or ill-conditioned", "Symmetric", "Positive definite with large eigenvalues"]
+    answer: 1
+    explanation: |-
+      That happens in flat regions or along edges; corners give well-conditioned systems.
+    difficulty: medium
+    tags: [motion]
+  - q: Large motions between frames are handled in Lucas-Kanade by
+    options: ["Coarse-to-fine image pyramids", "Ignoring them", "Using a smaller time step only", "Increasing the window to the whole image"]
+    answer: 0
+    explanation: |-
+      At coarse levels the motion is a few pixels, satisfying the small-motion assumption; estimates are refined at finer levels.
+    difficulty: easy
+    tags: [motion]
+  - q: In a Kalman filter with predicted variance 1.1 and measurement noise 0.5, the gain is
+    options: ["0.5", "1.6", "0.6875", "0.3125"]
+    answer: 2
+    explanation: |-
+      K = P⁻ / (P⁻ + R) = 1.1 / 1.6 = 0.6875: the filter trusts the measurement more than the prediction.
+    difficulty: medium
+    tags: [motion]
+  - q: Which tracker can represent a multi-modal belief about the object's position?
+    options: ["Kalman filter", "Mean shift", "Lucas-Kanade", "Particle filter"]
+    answer: 3
+    explanation: |-
+      Weighted samples can represent several hypotheses at once; a Kalman filter's belief is a single Gaussian.
+    difficulty: easy
+    tags: [motion]
+  - q: In bag of visual words, the vocabulary is usually built by
+    options: ["Collecting dictionary words", "k-means clustering of local descriptors", "Random selection of pixels", "PCA on whole images"]
+    answer: 1
+    explanation: |-
+      Each cluster centre becomes a visual word; each image is a histogram of its descriptors' nearest words.
+    difficulty: easy
+    tags: [recognition]
+  - q: The main weakness of the plain bag-of-words image representation is that it
+    options: ["Uses too few features", "Needs no training", "Ignores the spatial layout of features", "Can't handle clutter"]
+    answer: 2
+    explanation: |-
+      Histograms discard where features occur; spatial pyramids partly restore layout.
+    difficulty: easy
+    tags: [recognition]
+  - q: The IoU of boxes (10, 10, 50, 50) and (30, 30, 70, 70) is
+    options: ["0.143", "0.5", "0.25", "0.333"]
+    answer: 0
+    explanation: |-
+      Intersection 20 × 20 = 400; union 1600 + 1600 − 400 = 2800; 400/2800 ≈ 0.143.
+    difficulty: medium
+    tags: [recognition]
+  - q: Non-maximum suppression is used in detection to
+    options: ["Remove duplicate overlapping detections of the same object", "Resize images", "Train the classifier", "Increase recall"]
+    answer: 0
+    explanation: |-
+      Keep the top-scoring box and drop others overlapping it above an IoU threshold.
+    difficulty: easy
+    tags: [recognition]
+  - q: Dalal and Triggs' pedestrian detector uses
+    options: ["HOG features with a linear SVM", "A CNN", "SIFT with RANSAC", "Haar features with AdaBoost"]
+    answer: 0
+    explanation: |-
+      Histograms of oriented gradients over cells, block-normalized, scored by a linear SVM over sliding windows.
+    difficulty: easy
+    tags: [recognition]
+  - q: Which is a one-stage detector?
+    options: ["R-CNN", "YOLO", "Fast R-CNN", "Faster R-CNN"]
+    answer: 1
+    explanation: |-
+      YOLO predicts boxes and classes in a single pass. The R-CNN family first proposes regions, then classifies them.
+    difficulty: easy
+    tags: [recognition]
+  - q: Which is an example of a generative approach to object recognition?
+    options: ["Naive Bayes on visual-word histograms", "Logistic regression on CNN features", "A boosted cascade", "A linear SVM on HOG"]
+    answer: 0
+    explanation: |-
+      It models P(words | class) and P(class). The others learn decision boundaries directly.
+    difficulty: medium
+    tags: [recognition]
+  - q: A motion history image encodes
+    options: ["Optical flow vectors", "The camera's focal length", "The colour of moving objects", "Where and how recently motion occurred"]
+    answer: 3
+    explanation: |-
+      Brighter pixels moved more recently, so the image shows both location and order of motion.
+    difficulty: easy
+    tags: [human-motion]
+  - q: A two-stream action recognition network combines
+    options: ["Two different resolutions only", "RGB frames and optical flow", "Audio and video", "Two cameras for stereo"]
+    answer: 1
+    explanation: |-
+      One stream captures appearance, the other motion; their predictions are fused.
+    difficulty: easy
+    tags: [human-motion]
+  - q: OpenPose groups detected body joints into individual people using
+    options: ["Bag of words", "Part affinity fields", "RANSAC", "Mean shift"]
+    answer: 1
+    explanation: |-
+      Part affinity fields are vector fields that encode which joints connect along a limb, enabling bottom-up multi-person pose estimation.
+    difficulty: medium
+    tags: [human-motion]
