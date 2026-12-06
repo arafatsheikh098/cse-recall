@@ -1,0 +1,79 @@
+---
+---
+
+## History and generations
+
+- Babbage = father of the computer (Analytical Engine, 1837) · Ada Lovelace = first programmer · Turing machine 1936 · Hollerith punched cards → IBM
+- ENIAC (1946) first general-purpose electronic · EDSAC (1949) first practical stored-program · UNIVAC I (1951) first US commercial · Bangladesh: IBM 1620, 1964, Atomic Energy Centre Dhaka
+- Generations: 1 vacuum tube · 2 transistor · 3 IC · 4 microprocessor (VLSI, Intel 4004, 1971) · 5 ULSI + AI
+- Analog (continuous) · digital (discrete) · hybrid (ICU monitor) · super > mainframe > mini > micro
+
+## CPU and buses
+
+- ALU (arithmetic, logic, flags) · CU (fetch, decode, control signals) · registers: PC (next instruction), IR (current), MAR (address), MDR/MBR (data), ACC
+- Address bus one-way, $n$ lines → $2^n$ locations · data bus two-way = word size · control bus = read/write, clock, interrupt
+- Fetch (MAR ← PC, IR ← M, PC ← PC + 1) → decode → execute → check interrupts
+- Von Neumann: one memory, bottleneck · Harvard: separate instruction and data memories (microcontrollers, DSPs)
+- Polling · interrupts · DMA (block transfer without CPU) · device driver = OS code for one device
+
+## Memory and storage
+
+- Registers → cache (SRAM) → RAM (DRAM) → SSD/HDD → tape/optical: slower, bigger, cheaper per bit
+- RAM volatile · ROM non-volatile · SRAM fast, no refresh, cache · DRAM refresh, main memory
+- Mask ROM (fixed) · PROM (once) · EPROM (UV) · EEPROM (electric, byte) · flash (electric, block)
+- 1 KB = 1024 B (exam) or 1000 B (SI) · KiB = 1024 always · 1 TB disk ≈ 931 GiB · 100 Mbps = 12.5 MB/s
+- HDD access = seek + rotational latency (half a rotation: 4.17 ms at 7200 RPM) + transfer
+- CD 700 MB · DVD 4.7 GB · Blu-ray 25 GB/layer · tape = sequential access
+
+## Data representation
+
+- Binary ↔ octal: groups of 3 · ↔ hex: groups of 4 · decimal → base: divide, remainders bottom-up
+- $n$-bit unsigned $0$ to $2^n-1$ · 2's complement $-2^{n-1}$ to $2^{n-1}-1$ · 2's comp = invert + 1
+- Overflow: same-sign operands, opposite-sign result
+- IEEE 754 single 1/8/23 (bias 127) · double 1/11/52 (bias 1023)
+- Left shift ×2 · arithmetic right shift keeps sign · AND masks, OR sets, XOR toggles
+- ASCII 7-bit, 128 chars: space 32, '0' 48, 'A' 65, 'a' 97 · Unicode U+0000–U+10FFFF · UTF-8 1–4 bytes (ASCII 1, Bengali 3, emoji 4) · UTF-16 2/4 · UTF-32 4
+- Image bytes = W × H × bpp ÷ 8 · 24-bit = 16,777,216 colours · audio = rate × bits × channels × s ÷ 8
+- Raster (pixels; JPEG, PNG) vs vector (shapes; SVG) · lossless (PNG, ZIP) vs lossy (JPEG, MP3)
+
+## Software
+
+- System (OS, utilities, drivers, translators, firmware) vs application (general, custom)
+- OS: process, memory, file, device, security, UI · kernel (core) vs shell (command interpreter)
+- Batch · multiprogramming · time-sharing · multiprocessing · real-time (hard/soft) · distributed
+- Boot: firmware → POST → bootloader → kernel · cold vs warm boot
+- Process = program in execution (own memory) · thread = path inside a process (shares memory)
+- Assembler (assembly → machine) · compiler (whole program) · interpreter (line by line) · linker (join objects) · loader (into memory)
+- Proprietary · freeware (free, closed) · shareware (trial) · open source · GPL copyleft vs MIT permissive
+
+## Algorithms and languages
+
+- Algorithm: input, output, definiteness, finiteness, effectiveness · sequence, selection, iteration
+- Flowchart: oval terminal · parallelogram I/O · rectangle process · diamond decision · circle connector
+- Recursion = base case + recursive case · ADT = operations without implementation (stack LIFO, queue FIFO)
+- Linear search $O(n)$ · binary search $O(\log n)$, sorted input, about 20 steps for $10^6$
+- Syntax error (grammar) · runtime error (during execution) · logic error (wrong result, no message)
+- 1GL machine · 2GL assembly · 3GL high-level (C, Java) · 4GL SQL · 5GL Prolog
+- Procedural (C) · OOP (Java) · functional (Haskell) · logic (Prolog) · declarative (SQL)
+- C: Ritchie 1972 · C++: Stroustrup · Java: Gosling 1995 · Python: van Rossum 1991 · FORTRAN: Backus 1957
+
+## Networks
+
+- PAN, LAN, MAN, WAN (small to large) · Internet = largest WAN · intranet (private) · extranet (partners)
+- Bus · star (most common) · ring · mesh ($n(n-1)/2$ links) · tree · hybrid
+- Simplex (TV) · half-duplex (walkie-talkie) · full-duplex (phone)
+- Hub (all ports, L1) · switch (MAC, L2) · router (IP, L3) · modem (digital ↔ analog) · repeater (boost)
+- OSI: Physical, Data link, Network, Transport, Session, Presentation, Application
+- TCP reliable, connection-oriented · UDP fast, connectionless · IPv4 32-bit · IPv6 128-bit · MAC 48-bit
+- HTTP 80 · HTTPS 443 · FTP 20/21 · SSH 22 · Telnet 23 · SMTP 25 · DNS 53 · POP3 110 · IMAP 143
+- DNS: name → IP · DHCP: auto IP · SMTP sends mail, POP3/IMAP receive · Web = Berners-Lee 1989
+- Download time = bytes × 8 ÷ bps
+
+## Security
+
+- CIA: confidentiality, integrity, availability · authentication (who) vs authorization (what)
+- Virus (host, user runs) · worm (self-spreads) · trojan (disguise) · ransomware (encrypts) · spyware · keylogger · rootkit
+- Phishing · social engineering · DoS/DDoS · MITM · brute force · dictionary
+- Symmetric: one key, fast (AES) · asymmetric: key pair (RSA) · encrypt with receiver's public · sign with own private
+- 3-2-1 backups · full / incremental (since last backup) / differential (since last full)
+- MFA: know + have + are · firewall filters traffic · patch, use a password manager
