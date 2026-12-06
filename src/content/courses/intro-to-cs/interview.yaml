@@ -1,0 +1,120 @@
+questions:
+  - q: Explain how a computer executes a program, from double-clicking an icon to instructions running on the CPU.
+    a: |-
+      1. The OS (shell or GUI) asks the **loader** to start the executable. The OS creates a **process**: an address space, a process control block, open files.
+      2. The loader maps the program's code and data from disk (secondary storage) into **RAM**, loads any shared libraries, and sets the **program counter** to the entry point.
+      3. The **scheduler** gives the process a CPU core. The CPU repeats the **fetch–decode–execute** cycle: fetch the instruction at PC (usually from the L1 instruction cache), decode the opcode, execute it in the ALU or move data, and update PC.
+      4. Memory accesses go through the **cache hierarchy** (L1, L2, L3, then RAM); pages not yet in RAM cause page faults and are loaded from disk.
+      5. When the program needs I/O (read a file, draw on screen) it makes a **system call**; the OS uses device drivers, and devices signal completion with **interrupts** (bulk transfers use DMA).
+    followUp: |-
+      Why is the first launch of a program slower than the second? (The second time its code and data are already in the OS page cache in RAM, so far fewer disk reads are needed.)
+    tags: [organization, software]
+
+  - q: What is the difference between RAM and ROM, and why does a computer need both?
+    a: |-
+      **RAM** is read-write and **volatile**: it holds the OS, running programs and their data, and is cleared at power-off. **ROM** (in practice flash/EEPROM today) is **non-volatile** and holds **firmware** such as BIOS/UEFI.
+
+      At power-on RAM is empty, so the CPU needs instructions that survive without power: it starts executing firmware from ROM, which runs POST, finds the boot device and loads the bootloader, which loads the OS kernel into RAM. After that, almost everything runs from RAM because it is much faster than storage and writable.
+    followUp: |-
+      Can firmware be updated if it lives in "read-only" memory? (Yes: modern firmware is stored in flash, which can be rewritten electrically; that's a BIOS/UEFI update. Only mask ROM is truly fixed.)
+    tags: [memory]
+
+  - q: Why do computers use binary, and how are negative numbers stored?
+    a: |-
+      Electronic circuits distinguish two states (high/low voltage, on/off) reliably and cheaply, so binary is the most robust choice; Boolean logic maps directly onto gates.
+
+      Negative integers use **2's complement**: invert all bits and add 1. With $n$ bits the range is $-2^{n-1}$ to $2^{n-1}-1$. It has a single zero and lets the same adder perform both addition and subtraction ($a - b = a + \overline{b} + 1$). Overflow occurs when adding two numbers of the same sign gives a result with the opposite sign.
+
+      Real numbers use **IEEE 754** floating point (sign, biased exponent, fraction), which is why values like 0.1 can't be stored exactly.
+    followUp: |-
+      Why shouldn't you compare floating-point numbers with `==`? (Rounding makes `0.1 + 0.2` slightly different from `0.3`; compare with a tolerance, or use decimal/integer types for money.)
+    tags: [data]
+
+  - q: Explain ASCII, Unicode and UTF-8. Why is UTF-8 the default on the web?
+    a: |-
+      **ASCII** is a 7-bit code with 128 characters: English letters, digits, punctuation and control codes. It can't represent Bengali, Arabic, Chinese or emoji.
+
+      **Unicode** gives every character in every writing system a **code point** (U+0000 to U+10FFFF). It is a character set, not a byte format.
+
+      **UTF-8** encodes code points in 1 to 4 bytes. It is popular because (1) every ASCII file is already valid UTF-8, so old software and protocols keep working; (2) English text stays compact; (3) it has no byte-order issues; (4) byte patterns are self-synchronizing, so you can find character boundaries anywhere in a stream. Bengali letters take 3 bytes each, emoji 4.
+    followUp: |-
+      Why might a database column of `VARCHAR(10)` reject a 10-character Bengali name? (Some systems count bytes, not characters: 10 Bengali characters need 30 bytes in UTF-8.)
+    tags: [data]
+
+  - q: Compiler vs interpreter. Where do C, Python and Java fit?
+    a: |-
+      A **compiler** translates the whole program into machine code (or another language) before running it: errors are reported together and the resulting executable runs fast. An **interpreter** executes the program statement by statement each time, which is slower but gives immediate feedback and portability.
+
+      **C** is compiled ahead of time to native code, then linked. **Python** (CPython) compiles source to bytecode and interprets the bytecode. **Java** compiles to bytecode with `javac`; the JVM interprets it and JIT-compiles hot code to machine code, so it is portable ("write once, run anywhere") and still fast.
+    followUp: |-
+      What do the linker and loader do after compilation? (The linker joins object files and libraries and resolves cross-references into one executable; the loader copies it into memory and starts it.)
+    tags: [software]
+
+  - q: What does an operating system do? Explain processes vs threads.
+    a: |-
+      The OS manages hardware resources and provides services and abstractions to programs: **process management** (create, schedule, terminate), **memory management** (allocation, protection, virtual memory), **file systems**, **device management** through drivers, **security** (users, permissions), and a **user interface**. The kernel runs in privileged mode; programs request services through system calls.
+
+      A **process** is a running program with its own address space, so processes are isolated: a crash in one doesn't corrupt another. A **thread** is an execution path inside a process; threads share the process's memory and files but have their own stack, registers and PC. Threads are lighter and communicate easily via shared memory, but need synchronization (locks) to avoid race conditions.
+    followUp: |-
+      Why does Chrome run each tab as a separate process rather than a thread? (Isolation: a crashing or compromised tab can't take down or read the others.)
+    tags: [software]
+
+  - q: What happens when you type a URL like https://www.example.com into a browser?
+    a: |-
+      1. The browser parses the URL (scheme, host, path).
+      2. **DNS** resolves www.example.com to an IP address (browser cache, OS cache, then the resolver and DNS hierarchy).
+      3. The browser opens a **TCP** connection to that IP on port **443** (three-way handshake).
+      4. A **TLS** handshake authenticates the server with its certificate and agrees on encryption keys.
+      5. The browser sends an **HTTP** GET request; the server returns a response (status 200 and HTML).
+      6. The browser parses HTML, fetches CSS, JavaScript and images (more requests), builds the page and renders it.
+
+      Underneath, data moves as IP packets routed hop by hop across networks, and as frames on each link (Ethernet, Wi-Fi).
+    followUp: |-
+      What changes with plain http://? (No TLS: port 80, traffic is unencrypted and can be read or altered by a man-in-the-middle.)
+    tags: [networks]
+
+  - q: Explain the difference between a hub, a switch and a router.
+    a: |-
+      A **hub** works at the physical layer: it repeats every incoming signal to all ports, so all devices share bandwidth and see each other's traffic.
+
+      A **switch** works at the data link layer: it learns which MAC address is on which port and forwards each frame only to its destination port, giving each port its own bandwidth. It connects devices **within** a LAN.
+
+      A **router** works at the network layer: it forwards packets **between** different networks using IP addresses and routing tables, and at home usually also does NAT, DHCP and Wi-Fi.
+    followUp: |-
+      What is a home "Wi-Fi router" really? (Usually a router, a small switch, a wireless access point, a DHCP server and a NAT firewall in one box, sometimes with a modem.)
+    tags: [networks]
+
+  - q: How does public-key cryptography work, and how does HTTPS use it?
+    a: |-
+      Each party has a **key pair**. The **public** key is shared openly; the **private** key is kept secret. What one key encrypts, only the other decrypts. To send a confidential message, encrypt with the recipient's public key. To **sign**, the sender encrypts a hash of the message with their own private key; anyone can verify with the public key, proving authenticity and integrity. RSA's security relies on the difficulty of factoring a product of two large primes.
+
+      Public-key operations are slow, so **HTTPS** uses them only at the start: the server presents a **certificate** (its public key signed by a trusted certificate authority), the browser verifies it, and the two agree on a shared **symmetric** session key (with Diffie–Hellman key exchange in modern TLS). Bulk data is then encrypted with fast symmetric ciphers such as AES.
+    followUp: |-
+      Does the padlock mean a website is safe? (No: it means the connection is encrypted and the certificate matches the domain. A phishing site can have a valid certificate for its own look-alike domain.)
+    tags: [security]
+
+  - q: How would you protect a small office from malware and data loss?
+    a: |-
+      - **Patch** the OS, browsers and applications promptly; most attacks exploit known, fixed vulnerabilities.
+      - Use reputable **anti-malware** and a **firewall**; restrict admin rights so ordinary accounts can't install software.
+      - **Train staff** on phishing and social engineering: check sender addresses, never share OTPs or passwords, report suspicious mail.
+      - **Strong, unique passwords** with a password manager, and **MFA** on email and banking.
+      - **Backups** following **3-2-1**: three copies, two media, one off-site or offline. Offline or immutable copies survive ransomware. **Test restores** regularly.
+      - Encrypt laptops and use Wi-Fi with WPA2/WPA3 and a separate guest network.
+    followUp: |-
+      Why isn't a synced cloud folder enough as a backup? (Sync copies deletions and ransomware-encrypted files too; a backup needs separate versions that can't be overwritten.)
+    tags: [security]
+
+  - q: What is an algorithm, and how do you judge whether one is good?
+    a: |-
+      An algorithm is a finite sequence of precise, executable steps that takes input and produces output, and always terminates (input, output, definiteness, finiteness, effectiveness).
+
+      Judge it by:
+      1. **Correctness**: right output for every valid input, including edge cases (empty input, one element, duplicates, very large values). Argue with invariants; test boundary cases.
+      2. **Efficiency**: time and memory growth with input size, in Big-O. Binary search ($O(\log n)$, about 20 steps for a million sorted items) beats linear search ($O(n)$) but needs sorted data.
+      3. **Clarity and maintainability**: simpler is better if it's fast enough.
+
+      Express it first as pseudocode or a flowchart, dry-run it with a trace table, then code and test it.
+    followUp: |-
+      Why does a recursive function need a base case? (Without one it calls itself forever, each call adding a stack frame, until the stack overflows.)
+    tags: [algorithms]
