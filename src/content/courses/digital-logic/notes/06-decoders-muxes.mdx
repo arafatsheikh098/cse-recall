@@ -1,0 +1,71 @@
+---
+title: Decoders, encoders, multiplexers and demultiplexers
+order: 6
+---
+
+These MSI building blocks show up in every exam as "implement F using a …" and "how many … are needed to build a …".
+
+### Decoders
+
+An **n-to-$2^n$ decoder** activates exactly one output line, the one whose index equals the binary input: output $D_i = m_i$. So a decoder is a **minterm generator**.
+
+- With an **enable** input E, all outputs are 0 (or all 1 for active-low parts) when E is inactive. Enables let you build bigger decoders: a 4-to-16 decoder from 2-to-4 decoders uses 4 + 1 = **5**, the first-level decoder driving the enables of four second-level ones. Two 3-to-8 decoders make a 4-to-16 by feeding the MSB to one decoder's active-high enable and the other's active-low enable.
+- **Implementing functions**: any n-variable function = a decoder plus an OR gate collecting its minterms. A full adder: $S = \Sigma m(1,2,4,7)$ and $C = \Sigma m(3,5,6,7)$, so one 3-to-8 decoder and two 4-input OR gates. If a function has many minterms, use a NOR gate on the minterms of F' instead (gives F).
+- With active-low outputs (74138), use a NAND gate on the selected outputs instead of OR.
+- **BCD-to-decimal** decoder (4 inputs, 10 outputs; 1010 to 1111 unused) and **BCD-to-7-segment** decoder/driver (7447 for common-anode displays). Segment a is on for digits 0, 2, 3, 5, 6, 7, 8, 9; with don't-cares for 10 to 15 it minimizes to $a = A + C + BD + B'D'$.
+
+### Encoders
+
+The reverse: $2^n$ input lines, n-bit code of the active input. A plain 8-to-3 encoder assumes exactly one input is active; with two active inputs its output is meaningless, and with none it outputs 000 just like input 0.
+
+A **priority encoder** fixes both: the highest-priority active input wins and a **valid** output V says whether any input is active. 4-to-2 with $D_3$ highest:
+
+| $D_3$ | $D_2$ | $D_1$ | $D_0$ | x | y | V |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | x | x | 0 |
+| 0 | 0 | 0 | 1 | 0 | 0 | 1 |
+| 0 | 0 | 1 | x | 0 | 1 | 1 |
+| 0 | 1 | x | x | 1 | 0 | 1 |
+| 1 | x | x | x | 1 | 1 | 1 |
+
+$x = D_2 + D_3$, $y = D_3 + D_1D_2'$, $V = D_0 + D_1 + D_2 + D_3$. Used for interrupt controllers and keyboards (74148 is an 8-to-3 priority encoder).
+
+### Multiplexers
+
+A **$2^n$-to-1 mux** has $2^n$ data inputs, n select lines and one output; it routes $I_s$ to the output where s is the select value. 4-to-1: $Y = S_1'S_0'I_0 + S_1'S_0I_1 + S_1S_0'I_2 + S_1S_0I_3$.
+
+<Mermaid code={`graph LR
+  I0[I0] --> M["4-to-1 MUX"]
+  I1[I1] --> M
+  I2[I2] --> M
+  I3[I3] --> M
+  S["S1 S0"] -->|select| M
+  M --> Y[Y]`} caption="Select value s routes input Is to Y" />
+
+**Implementing a function of n variables with a $2^{n-1}$-to-1 mux**: put n − 1 variables on the selects. For each select value, look at the two rows that differ only in the remaining variable X; the data input is 0, 1, X or X'.
+
+$F(A,B,C) = \Sigma m(1,3,5,6)$ with A, B on the selects:
+
+| AB | rows | F | Input |
+|---|---|---|---|
+| 00 | m0, m1 | 0, 1 | C |
+| 01 | m2, m3 | 0, 1 | C |
+| 10 | m4, m5 | 0, 1 | C |
+| 11 | m6, m7 | 1, 0 | C' |
+
+A $2^n$-to-1 mux implements **any** n-variable function directly (data inputs = truth table column), so a mux is a universal logic element; a 2-to-1 mux alone is functionally complete (with constants 0 and 1 available).
+
+**Building bigger muxes**: an n-to-1 mux from 2-to-1 muxes takes n − 1 of them (a binary tree). From 4-to-1 muxes, 64-to-1 needs 16 + 4 + 1 = 21.
+
+### Demultiplexers
+
+A **1-to-$2^n$ demux** sends one data input to the output chosen by the selects. A decoder with an enable is a demux: the enable is the data input and the decoder inputs are the selects. Muxes and demuxes together carry several signals over one line (time-division multiplexing).
+
+### Quick comparison
+
+| Block | Inputs | Outputs | Main use |
+|---|---|---|---|
+| Decoder | n | $2^n$ | Minterms, address decoding, chip select |
+| Encoder | $2^n$ | n (+ V) | Compress one-hot to binary |
+| Mux | $2^n$ data + n select | 1 | Data selection, function generation |
+| Demux | 1 data + n select | $2^n$ | Data distribution |

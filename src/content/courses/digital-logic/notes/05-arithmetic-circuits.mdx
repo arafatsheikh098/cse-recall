@@ -1,0 +1,71 @@
+---
+title: Combinational design and arithmetic circuits
+order: 5
+---
+
+A **combinational** circuit's outputs depend only on its current inputs (no memory, no clock). Design procedure: state the problem, name inputs and outputs, write the truth table, simplify each output (K-map), draw the circuit, and verify.
+
+### Adders
+
+| Circuit | Outputs |
+|---|---|
+| **Half adder** (2 inputs) | $S = A \oplus B$, $C = AB$ |
+| **Full adder** (A, B, carry in) | $S = A \oplus B \oplus C_{in}$, $C_{out} = AB + C_{in}(A \oplus B) = AB + BC_{in} + AC_{in}$ |
+
+A full adder = two half adders plus an OR gate (the OR combines the two half-adder carries). With NAND gates only, a half adder takes 5 gates and a full adder 9.
+
+**Ripple-carry adder (RCA)**: n full adders chained carry-out to carry-in. Simple, but the carry must ripple through every stage. If one stage's carry takes 2 gate delays, an n-bit RCA needs about **2n gate delays** for the final carry, so delay grows as O(n).
+
+<Callout type="exam" title="Ripple delay">
+Full adders with carry delay 20 ns and sum delay 25 ns (both measured from when the inputs are valid). In a 4-bit RCA, $C_4$ is ready after $4 \times 20 = 80$ ns and $S_3$ after $3 \times 20 + 25 = 85$ ns.
+</Callout>
+
+### Carry-lookahead adder (CLA)
+
+Define per bit a **generate** $G_i = A_iB_i$ (this stage makes a carry) and a **propagate** $P_i = A_i \oplus B_i$ (this stage passes an incoming carry on). Then $C_{i+1} = G_i + P_iC_i$ and $S_i = P_i \oplus C_i$. Expanding removes the chain:
+
+$$C_1 = G_0 + P_0C_0$$
+$$C_2 = G_1 + P_1G_0 + P_1P_0C_0$$
+$$C_3 = G_2 + P_2G_1 + P_2P_1G_0 + P_2P_1P_0C_0$$
+$$C_4 = G_3 + P_3G_2 + P_3P_2G_1 + P_3P_2P_1G_0 + P_3P_2P_1P_0C_0$$
+
+Every carry is a two-level SOP of the inputs: P and G take 1 gate delay, carries 2 more, sums 1 more, so a 4-bit CLA produces all sums in about **4 gate delays** regardless of position. The price is fan-in: $C_{i}$ needs gates with i + 1 inputs, so wide adders use 4-bit CLA blocks with **block generate/propagate** signals feeding a second-level lookahead unit (O(log n) delay). ($P_i = A_i + B_i$ also works for carries, but the XOR version is needed for the sum.)
+
+Other fast adders: carry-select (compute both carry-in cases, pick with a mux), carry-skip, and carry-save adders (used in multipliers to add many numbers without propagating carries until the end).
+
+### Subtractors and the adder-subtractor
+
+- **Half subtractor**: $D = A \oplus B$, $B_{out} = A'B$.
+- **Full subtractor**: $D = A \oplus B \oplus B_{in}$, $B_{out} = A'B + A'B_{in} + BB_{in}$.
+
+In practice subtraction uses the adder: $A - B = A + B' + 1$. A **4-bit adder-subtractor** XORs each $B_i$ with a mode bit M and feeds M into $C_0$: M = 0 adds, M = 1 subtracts (B is inverted and 1 added, i.e. 2's complement). Signed overflow is $V = C_4 \oplus C_3$.
+
+### BCD adder
+
+Add two BCD digits with a 4-bit binary adder. The binary sum (0 to 19 with carry in) is wrong whenever it exceeds 9, so **add 6 (0110)** to correct it. The correction (and the decimal carry out) is needed when
+
+$$C_{out} = K + Z_8Z_4 + Z_8Z_2$$
+
+where K is the binary carry and $Z_8Z_4Z_2Z_1$ the binary sum. A second 4-bit adder adds 0110 when $C_{out} = 1$.
+
+- 8 + 7 = 0 1111 (15 > 9) → 1111 + 0110 = 1 0101 → BCD **0001 0101**.
+- 9 + 9 = 1 0010 (carry set) → 0010 + 0110 = 1000 → BCD **0001 1000**.
+
+### Binary multiplier
+
+Multiplying bits is AND; partial products are added with adders. A **2 × 2** multiplier needs 4 AND gates and 2 half adders: $P_0 = A_0B_0$, $P_1 = A_1B_0 \oplus A_0B_1$, and so on. An **array multiplier** for an m-bit multiplicand and an n-bit multiplier uses $m \cdot n$ AND gates and $(n - 1)$ m-bit adders, and the product has m + n bits.
+
+### Magnitude comparator
+
+For 4-bit A and B, let $x_i = A_i \odot B_i$ (XNOR, 1 when the bits are equal). Compare from the MSB down:
+
+- $(A = B) = x_3x_2x_1x_0$
+- $(A > B) = A_3B_3' + x_3A_2B_2' + x_3x_2A_1B_1' + x_3x_2x_1A_0B_0'$
+- $(A \lt B)$ is the same with A and B swapped (or: neither equal nor greater).
+
+The 7485 IC has cascade inputs so 4-bit comparators can be chained for wider words.
+
+### Other combinational blocks
+
+- **Parity generator/checker**: an XOR tree. An n-bit even-parity generator outputs the XOR of the data bits; the checker XORs data plus parity and flags 1 on error.
+- **Code converters**: e.g. BCD → excess-3 is just a 4-bit adder adding 0011, or minimized logic with don't-cares for 1010 to 1111.
