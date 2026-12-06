@@ -1,0 +1,253 @@
+---
+---
+
+Every answer here was computed by script, including the waveforms, CRC remainders, checksums and Hamming codewords.
+
+## 1. Decibels along a path
+
+A 5 mW signal passes through a cable with 10 dB loss, an amplifier with 20 dB gain, then a cable with 7 dB loss. What power comes out? If the noise at the receiver is 0.02 mW and the received signal is 10 mW, what is SNR_dB?
+
+<Solution>
+Net gain = −10 + 20 − 7 = **+3 dB**, so the power roughly doubles: $5 \times 10^{0.3} \approx$ **9.98 mW** (about 10 mW).
+
+SNR = 10 / 0.02 = 500 → SNR_dB = 10 log₁₀ 500 ≈ **27 dB**.
+</Solution>
+
+## 2. Shannon then Nyquist
+
+A channel has bandwidth 1 MHz and SNR_dB = 24. Find the Shannon capacity, then the number of signal levels needed to send 6 Mbps.
+
+<Solution>
+SNR = $10^{2.4} \approx 251.2$. $C = 10^6 \log_2(252.2) \approx$ **7.98 Mbps**.
+
+6 Mbps is below the ceiling. Nyquist: $6 \times 10^6 = 2 \times 10^6 \log_2 L$ → $\log_2 L = 3$ → **L = 8** levels.
+</Solution>
+
+## 3. Required SNR and bandwidth
+
+(a) What SNR is needed to carry 30 kbps over a 3 kHz channel? (b) What is the minimum bandwidth to carry 1 Mbps at SNR = 15?
+
+<Solution>
+(a) $30000 = 3000\log_2(1 + \text{SNR})$ → $1 + \text{SNR} = 2^{10}$ → SNR = **1023** ≈ **30.1 dB**.
+
+(b) $10^6 = B\log_2 16 = 4B$ → **B = 250 kHz**.
+</Solution>
+
+## 4. Bit rate vs baud rate
+
+(a) A modem sends 9600 bps at 2400 baud. How many bits per symbol and how many constellation points? (b) What is the worst-case signal rate of 10 Mbps Manchester? (c) 100 Mbps of data is 4B/5B-encoded and sent with NRZ-I. What is the line bit rate?
+
+<Solution>
+(a) 9600 / 2400 = **4 bits per symbol** → $2^4$ = **16 points** (e.g. 16-QAM).
+
+(b) Two signal elements per bit → **20 Mbaud** (Forouzan's average-case formula gives 10 Mbaud).
+
+(c) Every 4 bits become 5: 100 × 5/4 = **125 Mbps**.
+</Solution>
+
+## 5. Line-code waveforms
+
+Encode 01001110 in NRZ-L, NRZ-I, Manchester, differential Manchester, AMI and pseudoternary. Conventions: NRZ-L 1 = +; NRZ-I inverts on 1; Manchester 0 = high→low, 1 = low→high; differential Manchester transition at start for 0; AMI and pseudoternary alternate starting with +. The line starts at −.
+
+<Solution>
+| Bit | 0 | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
+|---|---|---|---|---|---|---|---|---|
+| NRZ-L | − | + | − | − | + | + | + | − |
+| NRZ-I | − | + | + | + | − | + | − | − |
+| Manchester | +/− | −/+ | +/− | +/− | −/+ | −/+ | −/+ | +/− |
+| Differential Manchester | +/− | −/+ | −/+ | −/+ | +/− | −/+ | +/− | +/− |
+| AMI | 0 | + | 0 | 0 | − | + | − | 0 |
+| Pseudoternary | + | 0 | − | + | 0 | 0 | 0 | − |
+
+Differential Manchester check: the first bit is 0, so the level flips at the start (− to +) and again mid-bit (to −). The second bit is 1: no flip at the start (stays −), flip mid-bit (to +).
+</Solution>
+
+## 6. Scrambling
+
+(a) Encode 10100000000110 with B8ZS (AMI, first pulse +). (b) Encode 1000010000000011 with HDB3 (first pulse +, even count at the start).
+
+<Solution>
+(a)
+```
+data  1 0 1 0 0 0 0 0 0 0 0 1 1 0
+AMI   + 0 − 0 0 0 0 0 0 0 0 + − 0
+B8ZS  + 0 − 0 0 0 − + 0 + − + − 0
+```
+The last pulse before the run is −, so 000VB0VB = 0 0 0 − + 0 + −. The next 1 alternates from the final B (−) to +.
+
+(b)
+```
+data  1 0 0 0 0 1 0 0 0 0 0 0 0 0 1 1
+HDB3  + 0 0 0 + − 0 0 0 − + 0 0 + − +
+```
+First run: 1 pulse since start (odd) → 000V, V = + (same as last pulse). Second run: 1 pulse since (odd) → 000V, V = −. Third run: 0 pulses since (even) → B00V with B = + (alternating from −) and V = +. The final two 1s continue the alternation: −, +.
+</Solution>
+
+## 7. PCM bit rate
+
+A low-pass signal with highest frequency 12 kHz is sampled at the Nyquist rate and quantized to 256 levels. Find the bit rate, SNQR, minimum NRZ bandwidth, and the storage for 10 s.
+
+<Solution>
+- $f_s$ = 2 × 12 kHz = 24,000 samples/s; n = log₂ 256 = 8.
+- Bit rate = 24,000 × 8 = **192 kbps**.
+- SNQR = 6.02 × 8 + 1.76 ≈ **49.9 dB**.
+- $B_{min}$ = N/2 = **96 kHz** (= 8 × 12 kHz).
+- 10 s → 1.92 Mbit = **240,000 bytes**.
+</Solution>
+
+## 8. Quantization
+
+A signal in the range −1 V to +1 V is quantized with 4 bits, codes 0000 for the lowest zone. Find Δ and quantize 0.3, −0.8, 0.95 and −0.06 V.
+
+<Solution>
+L = 16, Δ = 2/16 = **0.125 V**. Zone = ⌊(x + 1)/0.125⌋; quantized value = zone midpoint.
+
+| Sample | 0.3 | −0.8 | 0.95 | −0.06 |
+|---|---|---|---|---|
+| Zone | 10 | 1 | 15 | 7 |
+| Code | 1010 | 0001 | 1111 | 0111 |
+| Quantized | 0.3125 | −0.8125 | 0.9375 | −0.0625 |
+| Error | +0.0125 | −0.0125 | −0.0125 | −0.0025 |
+
+All errors are within ±Δ/2 = ±0.0625 V.
+</Solution>
+
+## 9. Modulation bandwidth
+
+A band-pass channel is 500 kHz wide and the filter factor d = 0.25. What data rate can QPSK, 16-QAM and BFSK (with $2\Delta f$ = 100 kHz) achieve?
+
+<Solution>
+$S = B/(1 + d) = 500/1.25 = 400$ kbaud.
+- QPSK (2 bits/symbol): **800 kbps**.
+- 16-QAM (4 bits/symbol): **1.6 Mbps**.
+- BFSK: $S = (500 - 100)/1.25 = 320$ kbaud, 1 bit/symbol → **320 kbps**.
+</Solution>
+
+## 10. Synchronous TDM
+
+Five terminals each send 250 characters/s (8 bits each). A synchronous TDM interleaves one character from each per frame and adds 1 framing bit per frame. Find the frame size, frame rate, frame duration, output rate and output bit duration.
+
+<Solution>
+- Frame = 5 × 8 + 1 = **41 bits**.
+- One character per terminal per frame → **250 frames/s**; frame duration **4 ms**.
+- Output rate = 41 × 250 = **10,250 bps**.
+- Output bit duration = 1/10,250 ≈ **97.6 µs**.
+</Solution>
+
+## 11. CDMA decoding
+
+Four stations use the $W_4$ Walsh codes A = (+1 +1 +1 +1), B = (+1 −1 +1 −1), C = (+1 +1 −1 −1), D = (+1 −1 −1 +1). A sends 0, B sends 1, C sends 1, D is silent. What is on the channel, and how does each receiver decode it?
+
+<Solution>
+Data as ±1: A = −1, B = +1, C = +1, D = 0.
+
+Channel = −A + B + C = (−1+1+1, −1−1+1, −1+1−1, −1−1−1) = **(+1, −1, −1, −3)**.
+
+| Receiver | Inner product | ÷ 4 | Bit |
+|---|---|---|---|
+| A | 1 − 1 − 1 − 3 = −4 | −1 | 0 |
+| B | 1 + 1 − 1 + 3 = 4 | +1 | 1 |
+| C | 1 − 1 + 1 + 3 = 4 | +1 | 1 |
+| D | 1 + 1 + 1 − 3 = 0 | 0 | silent |
+</Solution>
+
+## 12. Circuit vs message vs packet switching
+
+A 40,000-bit message crosses 4 links of 2 Mbps, each with 2 ms propagation delay. Circuit setup takes 30 ms. Compare circuit switching, message switching, and packet switching with 4000-bit and 8000-bit packets (ignore headers and queuing).
+
+<Solution>
+- Circuit: 30 + 40000/2×10⁶ (20 ms) + 4 × 2 = **58 ms**.
+- Message: 4 × 20 + 8 = **88 ms**.
+- Packets of 4000 bits (2 ms each, 10 packets): (10 + 4 − 1) × 2 + 8 = **34 ms**.
+- Packets of 8000 bits (4 ms each, 5 packets): (5 + 4 − 1) × 4 + 8 = **40 ms**.
+
+Pipelining makes packet switching fastest here, and smaller packets pipeline better (until header overhead matters).
+</Solution>
+
+## 13. Multistage switch
+
+Design a nonblocking three-stage switch for N = 128 lines. Compare it with a crossbar.
+
+<Solution>
+Optimal group size $n = \sqrt{N/2} = 8$, so N/n = 16 first-stage switches. Clos: k = 2n − 1 = **15** middle switches.
+
+Crosspoints = $2kN + k(N/n)^2$ = 2 × 15 × 128 + 15 × 16² = 3840 + 3840 = **7680**, equal to $4N(\sqrt{2N} - 1)$ = 512 × 15.
+
+A 128 × 128 crossbar needs **16,384**, more than twice as many.
+</Solution>
+
+## 14. CRC
+
+Data 11010110, generator $x^3 + x + 1$. Find the CRC and transmitted frame. Show that a flip of the third bit is detected, and give an error pattern that is **not** detected.
+
+<Solution>
+G = 1011, r = 3. Divide 11010110**000**:
+
+```
+1101 XOR 1011 → 110, bring down → 1100
+1100 XOR 1011 → 111, bring down → 1111
+1111 XOR 1011 → 100, bring down → 1001
+1001 XOR 1011 → 010, bring down → 0100
+0100 XOR 0000 → 100, bring down → 1000
+1000 XOR 1011 → 011, bring down → 0110
+0110 XOR 0000 → 110, bring down → 1100
+1100 XOR 1011 → 111
+```
+
+CRC = **111**; frame = **11010110111**. Dividing the frame by 1011 leaves 000.
+
+Third bit flipped: 11110110111 → remainder **010** ≠ 0 → detected.
+
+Undetected: any error pattern that is a multiple of G, e.g. 1011 shifted left 3 places (00001011000). The frame becomes 11011101111, whose remainder is 000. That's a burst of length 4 = r + 1, the smallest burst a degree-3 CRC can miss.
+</Solution>
+
+## 15. Internet-style checksum
+
+Compute the 8-bit one's-complement checksum of 10110011, 11001010, 01110001, and verify at the receiver.
+
+<Solution>
+```
+  10110011
++ 11001010 = 1 01111101 → wrap carry → 01111110
++ 01110001 = 0 11101111                → 11101111
+checksum = complement                  = 00010000
+```
+
+Receiver: 11101111 + 00010000 = 11111111 → complement = **00000000** → accept.
+</Solution>
+
+## 16. Hamming code with correction
+
+Encode the 7-bit dataword 1100101 with an even-parity Hamming code (parity at positions 1, 2, 4, 8; data in 3, 5, 6, 7, 9, 10, 11 left to right). Then bit 10 flips in transit. Show how the receiver finds and fixes it.
+
+<Solution>
+$2^r \ge 7 + r + 1$ → r = 4, n = 11.
+
+| Position | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Role | p1 | p2 | d | p4 | d | d | d | p8 | d | d | d |
+| Bit | 0 | 0 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 1 |
+
+- p1 covers 3, 5, 7, 9, 11 = 1, 1, 0, 1, 1 → four 1s → p1 = 0.
+- p2 covers 3, 6, 7, 10, 11 = 1, 0, 0, 0, 1 → p2 = 0.
+- p4 covers 5, 6, 7 = 1, 0, 0 → p4 = 1.
+- p8 covers 9, 10, 11 = 1, 0, 1 → p8 = 0.
+
+Codeword: **00111000101**.
+
+Received with bit 10 flipped: 00111000111. Recheck: p1 group even (0), p2 group odd (1), p4 group even (0), p8 group odd (1). Syndrome p8 p4 p2 p1 = 1010 = **10** → flip bit 10 back to get 00111000101, data 1100101.
+</Solution>
+
+## 17. Stop-and-wait over a satellite
+
+A 1 Mbps GEO satellite link sends 1000-bit frames; one-way propagation delay is 250 ms. Find stop-and-wait efficiency, the window that fills the link, and the sequence-number bits for Go-Back-N and for Selective Repeat at that window.
+
+<Solution>
+$T_t$ = 1000 / 10⁶ = 1 ms; a = 250 / 1 = 250.
+
+- Stop-and-wait: 1/(1 + 500) = 1/501 ≈ **0.2 %**.
+- Window for 100 %: 1 + 2a = **501** frames.
+- Go-Back-N: $2^m - 1 \ge 501$ → **m = 9** (511).
+- Selective Repeat: $2^{m-1} \ge 501$ → **m = 10**.
+- Even a window of 7 gives only 7/501 ≈ 1.4 %, which is why satellite links use large windows or FEC.
+</Solution>
