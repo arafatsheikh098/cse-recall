@@ -1,0 +1,91 @@
+---
+title: Multiplexing, spread spectrum and multiple access
+order: 7
+---
+
+A link usually has more capacity than one user needs. **Multiplexing** shares one link among n channels: a MUX combines them, a DEMUX separates them. **Spread spectrum** does roughly the opposite: it deliberately uses more bandwidth than needed, for robustness and security.
+
+| Technique | Domain | Signal |
+|---|---|---|
+| **FDM** | Frequency | Analog |
+| **WDM** | Wavelength (light) | Analog (optical) |
+| **TDM** (synchronous, statistical) | Time | Digital |
+
+### Frequency-division multiplexing (FDM)
+
+Each channel is modulated onto its own carrier frequency; the bands are separated by **guard bands** to prevent overlap. All channels transmit at the same time.
+
+- Bandwidth needed = sum of channel bandwidths + guard bands. Five 100 kHz channels with 10 kHz guards: 5 × 100 + 4 × 10 = **540 kHz**.
+- Uses: AM/FM radio, broadcast and cable TV, 1G cellular (AMPS), ADSL (separate voice, upstream and downstream bands).
+- Analog telephone hierarchy: 12 voice channels → group (48 kHz), 5 groups → supergroup (240 kHz), 10 supergroups → master group.
+
+**WDM** is FDM for light: several wavelengths share one fibre, combined and split by prisms/diffraction gratings. **DWDM** (dense WDM) packs dozens to over a hundred channels about 0.8 nm apart, each at 10–400 Gbps. It's the backbone technology of long-haul fibre.
+
+### Synchronous TDM
+
+Each input gets a fixed **time slot** in every **frame**, whether it has data or not. Interleaving can be by bit or by byte (character).
+
+For n inputs each at R bps, with one unit (bit or byte) per input per frame:
+- Output rate = n × R (plus framing bits).
+- Frame duration = duration of one input unit.
+
+Examples:
+- 4 inputs at 1 kbps, bit interleaving: each frame has 4 bits, 1000 frames/s, output **4 kbps**, output bit duration **250 µs**. Adding 1 framing bit per frame: 5 bits × 1000 = **5 kbps**.
+- 3 inputs at 100 kbps, byte interleaving: frame = 24 bits; frame rate = 100,000/8 = 12,500 frames/s; frame duration **80 µs**; output **300 kbps**.
+
+Problems and fixes:
+- **Empty slots** waste capacity when a source is idle (statistical TDM fixes this).
+- **Different input rates**: if rates are integer multiples, use **multilevel** multiplexing (combine slow inputs first) or **multiple-slot allocation** (a fast input gets more slots). Otherwise **pulse stuffing** (bit padding) raises a slow input to the nearest usable rate with dummy bits.
+- **Synchronization**: framing bits (often alternating 1010…) let the receiver find frame boundaries.
+
+### Digital hierarchy (T and E lines)
+
+| Line | Channels | Rate | Built from |
+|---|---|---|---|
+| DS-0 | 1 | 64 kbps | 8000 × 8 bits |
+| **T-1 / DS-1** | 24 | **1.544 Mbps** | (24 × 8 + 1 framing bit) × 8000 frames/s = 193 bits per frame |
+| T-3 / DS-3 | 672 | 44.736 Mbps | 28 T-1s |
+| **E-1** | 32 slots (30 voice) | **2.048 Mbps** | 32 × 8 × 8000 |
+| E-3 | 480 voice | 34.368 Mbps | 16 E-1s |
+
+The 8000 frames/s comes straight from the PCM voice sampling rate: one sample per channel per frame, one frame every 125 µs.
+
+**SONET/SDH** (synchronous optical network) is the TDM standard for fibre. STS-1 / OC-1 = 810 bytes per frame × 8000 frames/s = **51.84 Mbps**; STS-n = n × 51.84 Mbps (OC-3 = 155.52, OC-12 = 622.08, OC-48 = 2488.32 Mbps). SDH's STM-1 = OC-3. Frames are 9 rows × 90 columns, sent every 125 µs.
+
+### Statistical TDM
+
+Slots are allocated **dynamically** to inputs that have data. Each slot must carry an **address** (which input it belongs to), so with 8 inputs each slot carries 3 address bits. The output rate can be lower than the sum of input rates, sized for average load; buffers absorb bursts. No synchronization between frames is needed. A **concentrator** works on this principle.
+
+### Spread spectrum
+
+Each station's signal is spread over bandwidth $B_{SS} \gg B$. Goals: resist jamming and interference, hide the signal, allow many users to share a band.
+
+**FHSS** (frequency hopping): a pseudorandom code generator picks one of M frequencies for each hop period; sender and receiver hop in step. An eavesdropper or narrowband jammer sees only short bursts. Original Bluetooth hops 1600 times/s over 79 channels of 1 MHz.
+
+**DSSS** (direct sequence): each data bit is replaced by n **chips** (a spreading code), so the chip rate (and bandwidth) is n times the bit rate. Original 802.11 used an 11-chip **Barker** sequence: 1 Mbps data → 11 Mchips/s, bandwidth expanded 11×. The receiver correlates with the same code; narrowband interference is spread out and mostly rejected.
+
+### Multiple access: FDMA, TDMA, CDMA
+
+Multiplexing at one device vs **multiple access** by independent stations sharing a medium:
+
+| | FDMA | TDMA | CDMA |
+|---|---|---|---|
+| Each user gets | A frequency band | A time slot on a shared band | A code; everyone uses the whole band all the time |
+| Example | 1G AMPS, satellite | GSM (8 slots per 200 kHz carrier), D-AMPS | IS-95, 3G (WCDMA) |
+| Key need | Guard bands | Tight time sync and guard times | Orthogonal codes and power control |
+
+**CDMA with Walsh codes.** The codes are rows of a Walsh table; any two different rows have inner product 0 (orthogonal). Bit 1 → +1, bit 0 → −1, silence → 0. Each station multiplies its data by its code; the channel adds everything. A receiver takes the inner product with the wanted code and divides by the code length.
+
+$W_4$ codes: A = (+1 +1 +1 +1), B = (+1 −1 +1 −1), C = (+1 +1 −1 −1), D = (+1 −1 −1 +1).
+
+A sends 1, B sends 0, C is silent, D sends 1:
+
+```
+channel = (+1)A + (−1)B + 0·C + (+1)D = (+1, +1, −1, +3)
+decode A: (1·1 + 1·1 + 1·(−1) + 1·3) / 4 = +1 → bit 1
+decode B: (1 − 1 − 1 − 3) / 4 = −1 → bit 0
+decode C: (1 + 1 + 1 − 3) / 4 =  0 → silent
+decode D: (1 − 1 + 1 + 3) / 4 = +1 → bit 1
+```
+
+Walsh tables grow recursively: $W_{2N} = \begin{bmatrix} W_N & W_N \\ W_N & \overline{W_N} \end{bmatrix}$, so the number of codes (and stations) is a power of 2.

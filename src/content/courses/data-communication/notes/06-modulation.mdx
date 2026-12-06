@@ -1,0 +1,64 @@
+---
+title: Digital-to-analog and analog-to-analog modulation
+order: 6
+---
+
+A band-pass channel (telephone line, radio band) can't carry a baseband signal. **Modulation** varies one property of a high-frequency **carrier** $A\sin(2\pi f_c t + \phi)$ according to the data: amplitude, frequency or phase.
+
+### Digital-to-analog: ASK, FSK, PSK, QAM
+
+| Scheme | What changes | Bits per symbol | Bandwidth (d = filter factor, 0 to 1) | Notes |
+|---|---|---|---|---|
+| **ASK** | Amplitude | 1 (binary) | $B = (1 + d)S$ | Very sensitive to noise; **OOK** (on-off keying) is used in optical fibre |
+| **BFSK** | Frequency ($f_1$, $f_2$ around $f_c$, separated by $2\Delta f$) | 1 | $B = (1 + d)S + 2\Delta f$ | Robust, wasteful of bandwidth |
+| **MFSK** | One of L frequencies | $\log_2 L$ | $B = (1 + d) \times L \times S$ (approx.) | |
+| **BPSK** | Phase (0°, 180°) | 1 | $B = (1 + d)S$ | Same bandwidth as ASK, much less noise-sensitive |
+| **QPSK** | Phase (4 phases) | 2 | $B = (1 + d)S$ | Two BPSK signals on in-phase and quadrature carriers |
+| **8-PSK** | 8 phases | 3 | $B = (1 + d)S$ | |
+| **M-QAM** | Amplitude **and** phase | $\log_2 M$ | $B = (1 + d)S$ | 16-, 64-, 256-QAM in DSL, cable modems, Wi-Fi, LTE |
+
+Here S is the baud rate, $N = S \times \log_2 L$, and d depends on the modulation and filtering (d = 0 gives the minimum bandwidth $B = S$).
+
+Worked numbers:
+- ASK, 100 kHz band (say 200–300 kHz, carrier 250 kHz), d = 1 → S = 100/2 = **50 kbaud = 50 kbps**.
+- BFSK in a 120 kHz band, $2\Delta f$ = 40 kHz, d = 1 → $S = (120 - 40)/2$ = **40 kbaud = 40 kbps**.
+- QPSK at 2 Mbps → 1 Mbaud; with d = 0.5 the bandwidth is **1.5 MHz**.
+- 8-PSK at 4800 baud → **14.4 kbps**.
+- 16-QAM over a 1 MHz channel with d = 0 → S = 1 Mbaud → **4 Mbps**. 64-QAM at 1 Mbaud → **6 Mbps**.
+
+### Constellation diagrams
+
+A constellation diagram plots each signal element as a point: the distance from the origin is the peak amplitude, the angle is the phase. The x-axis is the **in-phase** (I) carrier component and the y-axis the **quadrature** (Q) component, 90° out of phase.
+
+| Scheme | Points |
+|---|---|
+| BASK (OOK) | 2 points on the I-axis (0 and A) |
+| BPSK | 2 points at 0° and 180° |
+| QPSK | 4 points at 45°, 135°, 225°, 315° |
+| 8-PSK | 8 points on a circle, 45° apart |
+| 16-QAM | 4 × 4 grid (3 amplitudes, 12 phases in the common square layout) |
+
+More points → more bits per symbol in the same bandwidth, but points are closer together, so a lower noise level is needed (Shannon again). Adaptive modems drop from 256-QAM to 16-QAM or QPSK when the SNR falls.
+
+**Gray coding**: neighbouring points differ in one bit, so a symbol error to an adjacent point costs only one bit error.
+
+<Callout type="interview" title="Why QAM, not just more amplitude levels?">
+Using both amplitude and phase spreads points across a 2-D plane rather than along a line. For the same peak power, points are farther apart, so noise causes fewer symbol errors. That's why every high-rate link (Wi-Fi, LTE, DOCSIS, DSL) uses QAM with OFDM.
+</Callout>
+
+### Analog-to-analog: AM, FM, PM
+
+Used when the data itself is analog (radio broadcasting) and the channel is band-pass.
+
+| Scheme | What changes | Bandwidth | Example |
+|---|---|---|---|
+| **AM** | Carrier amplitude follows the audio | $B_{AM} = 2B$ (two sidebands) | AM radio, 10 kHz channels in 530–1700 kHz |
+| **FM** | Carrier frequency follows the audio | $B_{FM} = 2(1 + \beta)B$ (Carson's rule) | FM radio, 200 kHz channels in 88–108 MHz |
+| **PM** | Carrier phase follows the audio | $B_{PM} = 2(1 + \beta)B$ (β smaller than FM) | Some systems; PM and FM are closely related |
+
+B = bandwidth of the modulating (audio) signal; β = modulation index (about 4 for FM radio).
+
+- AM: 5 kHz audio → 10 kHz channel; the AM band 530–1700 kHz holds (1700 − 530)/10 = **117** channels.
+- FM: 15 kHz stereo audio, β = 4 → 2 × 5 × 15 = **150 kHz**, so 200 kHz channels (with guard). 88–108 MHz holds 20 MHz / 200 kHz = **100** channels; neighbouring areas use alternate channels.
+- AM is cheap but noise directly changes the amplitude, which you hear. FM ignores amplitude noise, which is why it sounds cleaner.
+- **SSB** (single sideband) sends just one sideband (bandwidth B) and saves half the spectrum.
