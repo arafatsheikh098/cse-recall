@@ -1,0 +1,103 @@
+---
+title: App components, intents and background work
+order: 3
+---
+
+### The four app components
+
+| Component | Purpose | Entry |
+|---|---|---|
+| **Activity** | A screen the user interacts with | Started by an intent |
+| **Service** | Work without a UI: started (runs a task), bound (client-server interface), or foreground (ongoing, user-visible) | `startService`, `startForegroundService`, `bindService` |
+| **BroadcastReceiver** | Reacts to system or app-wide events (boot completed, battery low, a custom action) | Declared in the manifest or registered in code |
+| **ContentProvider** | Shares structured data with other apps through `content://` URIs (Contacts, MediaStore) | Queried through `ContentResolver` |
+
+Each is declared in the manifest. Any component can be the entry point that makes the system start your process.
+
+### Intents
+
+An **intent** is a message asking the system to start a component or deliver an event. It carries an action, data URI, category, extras (a key-value Bundle) and flags.
+
+- **Explicit intent**: names the target class. Used inside your own app.
+- **Implicit intent**: describes an action ("view this URL", "send this text", "pick a contact"), and the system finds activities whose **intent filters** match the action, category and data. If several match, the user picks.
+
+```kotlin
+// Explicit
+startActivity(Intent(this, DetailActivity::class.java).putExtra("id", 42L))
+
+// Implicit: share text with any app that accepts it
+val send = Intent(Intent.ACTION_SEND).apply {
+    type = "text/plain"
+    putExtra(Intent.EXTRA_TEXT, "Hello")
+}
+startActivity(Intent.createChooser(send, "Share via"))
+```
+
+Rules on modern Android:
+- A component with an intent filter must declare `android:exported` explicitly (targeting API 31+). Exported means other apps can start it, so validate its inputs.
+- Since Android 11, `<queries>` in the manifest is needed to see or query other installed apps (package visibility). Simply calling `startActivity` with an implicit intent doesn't need it; catch `ActivityNotFoundException`.
+- A **PendingIntent** is a token that lets another app (the notification system, AlarmManager) fire your intent later with your app's identity. Since API 31 you must say whether it is `FLAG_IMMUTABLE` (use this by default) or `FLAG_MUTABLE`.
+- **Deep links** map URLs to screens; **App Links** are verified https deep links that open your app directly without a chooser.
+
+### Getting results: the Activity Result API
+
+`startActivityForResult` and `onActivityResult` are deprecated. Register a contract instead; the callback survives recreation because it is registered unconditionally at creation.
+
+```kotlin
+val pickImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    if (uri != null) viewModel.onImagePicked(uri)
+}
+pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+```
+
+In Compose use `rememberLauncherForActivityResult`. Built-in contracts include `RequestPermission`, `TakePicture`, `GetContent`, `PickVisualMedia` (the system photo picker, which needs no storage permission).
+
+### Broadcasts
+
+- Since Android 8 (API 26), most **implicit broadcasts** can't wake manifest-declared receivers; register them in code while your app runs, or use WorkManager constraints instead (e.g. "when charging").
+- Context-registered receivers must pass `RECEIVER_EXPORTED` or `RECEIVER_NOT_EXPORTED` (targeting API 34+), unless they only receive system broadcasts.
+- `onReceive` runs on the main thread and must finish quickly; for longer work hand off to WorkManager or use `goAsync`.
+
+### Choosing how to run background work
+
+Android aggressively limits background execution to save battery (Doze since Android 6, background execution limits since Android 8, App Standby buckets since Android 9).
+
+| Need | Use |
+|---|---|
+| Work for the current screen (load data, save a form) | Coroutine in `viewModelScope` |
+| Deferrable work that must run even if the app exits or the device reboots (sync, upload logs, backups), possibly with constraints | **WorkManager** |
+| Urgent short work the user asked for | WorkManager **expedited** work |
+| Ongoing work the user is aware of: music, navigation, a call, a workout | **Foreground service** with a notification and a declared `foregroundServiceType` |
+| Something at an exact time (alarm clock, calendar reminder) | `AlarmManager` exact alarm (needs `SCHEDULE_EXACT_ALARM` or `USE_EXACT_ALARM`) |
+| Server-triggered update | Firebase Cloud Messaging push, then WorkManager if work is needed |
+
+**WorkManager** persists work in its own database, respects constraints (network type, charging, battery not low, storage not low), retries with backoff, chains work (`beginWith(a).then(b)`), and survives reboots. It uses JobScheduler underneath. Periodic work has a **minimum interval of 15 minutes**.
+
+```kotlin
+class SyncWorker(
+    ctx: Context,
+    params: WorkerParameters,
+    private val repository: SyncRepository,   // supplied by a WorkerFactory or @HiltWorker
+) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result =
+        try { repository.sync(); Result.success() }
+        catch (e: IOException) { Result.retry() }
+}
+
+val request = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS)
+    .setConstraints(
+        Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.UNMETERED)
+            .setRequiresCharging(true)
+            .build()
+    )
+    .build()
+WorkManager.getInstance(context)
+    .enqueueUniquePeriodicWork("sync", ExistingPeriodicWorkPolicy.KEEP, request)
+```
+
+**Services**: a started service runs on the **main thread** unless you create threads (it is not a background thread by itself). Since Android 8 an app in the background can't call `startService`; since Android 12 it generally can't start a foreground service from the background either. A foreground service must call `startForeground` with a notification within about 5 seconds, and since Android 14 (targeting API 34) must declare a type such as `mediaPlayback`, `location`, `dataSync` or `camera` with the matching permission. `IntentService` is deprecated: use WorkManager.
+
+<Callout type="interview" title="Service vs thread vs WorkManager">
+A **thread or coroutine** dies with the process and should be tied to a lifecycle (viewModelScope). A **Service** is a component the system knows about, which raises the process priority (a foreground service most of all), but it still runs on the main thread and is restricted in the background. **WorkManager** is for guaranteed, deferrable work: it persists the request and runs it later, even after a reboot, when constraints are met.
+</Callout>

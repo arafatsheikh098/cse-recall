@@ -1,0 +1,99 @@
+---
+title: Activity and fragment lifecycles, configuration changes and saved state
+order: 2
+---
+
+### The activity lifecycle
+
+An **activity** is one screen-level entry point with a window. The system, not your code, drives its state, calling six core callbacks:
+
+| Callback | State entered | Typical use |
+|---|---|---|
+| `onCreate(savedInstanceState)` | Created | One-time setup: `setContent` (Compose) or inflate views, get the ViewModel. The Bundle is null on a fresh start |
+| `onStart` | Started (visible) | Start work needed while visible |
+| `onResume` | Resumed (foreground, interactive) | Start camera preview, exclusive resources |
+| `onPause` | Paused (losing focus, may still be visible) | Pause what needs focus; keep it **very short** |
+| `onStop` | Stopped (not visible) | Release UI resources, save data if not done already |
+| `onDestroy` | Destroyed | Final cleanup. Called on `finish()` or a configuration change; **not guaranteed** if the process is killed |
+
+Plus `onRestart` (Stopped → Started again), `onSaveInstanceState(outState)` and `onRestoreInstanceState(savedInstanceState)`.
+
+<Mermaid code={`graph TD
+  L[Launch] --> C[onCreate]
+  C --> S[onStart]
+  S --> R[onResume]
+  R --> RUN((Running))
+  RUN -->|"loses focus"| P[onPause]
+  P -->|"focus back"| R
+  P -->|"no longer visible"| ST[onStop]
+  ST -->|"user returns"| RS[onRestart]
+  RS --> S
+  ST -->|"finish or config change"| D[onDestroy]
+  ST -->|"low memory"| K["Process killed: no callbacks"]
+  K -->|"user returns"| C`} caption="Activity lifecycle (Android 9+ saves instance state right after onStop)" />
+
+### Traces to memorize (Android 9+, API 28+)
+
+| Scenario | Callbacks in order |
+|---|---|
+| Launch | onCreate → onStart → onResume |
+| Press Home (or switch app) | onPause → onStop → onSaveInstanceState |
+| Return from Home | onRestart → onStart → onResume |
+| Rotate (default handling) | onPause → onStop → onSaveInstanceState → onDestroy, then a **new instance**: onCreate(bundle) → onStart → onRestoreInstanceState → onResume |
+| A starts B (full screen) | A.onPause → B.onCreate → B.onStart → B.onResume → A.onStop → A.onSaveInstanceState |
+| Back from B to A | B.onPause → A.onRestart → A.onStart → A.onResume → B.onStop → B.onDestroy |
+| Back on a non-root activity | onPause → onStop → onDestroy (no saved state: the user dismissed it) |
+| Semi-transparent activity or dialog-themed activity on top | onPause only (still visible) |
+
+Notes that interviewers probe:
+- Before API 28, `onSaveInstanceState` ran **before** `onStop` (and could run before or after `onPause`). From API 28 it runs **after** `onStop`.
+- `onRestoreInstanceState` runs **between onStart and onResume**, and only when there is saved state. The same Bundle is also passed to `onCreate`.
+- A plain `AlertDialog` or `DialogFragment` is a window inside the same activity: it causes **no** lifecycle callbacks at all.
+- Since Android 12, pressing Back on the **root launcher activity** moves the task to the background instead of finishing it, so you see onPause → onStop, not onDestroy.
+- In multi-window mode (Android 10+), all visible activities are Resumed; only one is the "top resumed" activity with focus.
+
+### Configuration changes
+
+A **configuration change** (rotation, window resize, dark mode, language, font scale, keyboard attached) by default **destroys and recreates** the activity so it can reload resources for the new configuration. Since Android 16, apps targeting API 36 can't lock orientation or resizability on large screens (smallest width at least 600 dp), so every app must handle recreation correctly.
+
+Declaring `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"` stops recreation for those changes and calls `onConfigurationChanged` instead. That's acceptable in Compose-only apps (Compose recomposes with the new configuration) but is not a substitute for saving state: **process death** still happens.
+
+### Where state survives
+
+| Holder | Recomposition | Rotation | Process death | User presses Back (finish) |
+|---|---|---|---|---|
+| Plain field in Activity, `remember` | `remember`: yes | Lost | Lost | Lost |
+| ViewModel | Yes | **Kept** | Lost | Cleared (`onCleared`) |
+| `onSaveInstanceState` Bundle, `SavedStateHandle`, `rememberSaveable` | Yes | **Kept** | **Kept** | Lost (by design) |
+| Room, DataStore, files | Yes | Kept | Kept | Kept |
+
+- The saved-state Bundle is serialized and held by the system, so keep it **small** (IDs, query text, scroll position): large Bundles throw `TransactionTooLargeException` (the Binder buffer is about 1 MB, shared).
+- Views with an `android:id` save their own state (EditText text, scroll position) automatically. Compose's `rememberLazyListState` and `rememberTextFieldState` are saveable.
+- Test process death: put the app in the background and run `adb shell am kill <package>`, or enable Developer options → "Don't keep activities" (that one destroys activities, not the process).
+
+### Fragments
+
+A **fragment** is a reusable piece of UI with its own lifecycle, hosted by an activity (common in View-based apps; Compose apps use composable destinations instead).
+
+Creation: onAttach → onCreate → onCreateView → onViewCreated → onViewStateRestored → onStart → onResume. Teardown: onPause → onStop → onSaveInstanceState → onDestroyView → onDestroy → onDetach. (`onActivityCreated` is deprecated: use `onViewCreated`.)
+
+A fragment has **two lifecycles**: the fragment's own and its **view's**. When a fragment is replaced and added to the back stack, its view is destroyed (onDestroyView) but the fragment instance stays; on Back the view is recreated from onCreateView. Therefore:
+- observe data with `viewLifecycleOwner`, not the fragment itself, or old observers pile up;
+- null out view binding in `onDestroyView` to avoid leaking the view hierarchy.
+
+### Tasks and launch modes
+
+A **task** is a stack of activities (the back stack) the user sees as one app in Recents. Launch modes change how a new activity enters it:
+
+| Launch mode | Behaviour |
+|---|---|
+| `standard` | Always a new instance on top |
+| `singleTop` | If already on **top**, reuse it and call `onNewIntent` instead of creating another |
+| `singleTask` | At most one instance in the task; if it exists, clear the activities above it and call `onNewIntent` |
+| `singleInstance` | Alone in its own task |
+
+Intent flags do the same at call time: `FLAG_ACTIVITY_NEW_TASK`, `FLAG_ACTIVITY_CLEAR_TOP`, `FLAG_ACTIVITY_SINGLE_TOP`. Modern apps mostly use a **single activity** with Navigation (Compose or fragments) and rarely need launch modes.
+
+<Callout type="exam" title="Lifecycle trace questions">
+Write the callbacks one per line with the instance (A, B, or "new A") in front. For rotation, remember that the old instance is fully destroyed before the new one is created, and that `onRestoreInstanceState` sits between onStart and onResume. For "A starts B", A pauses first, B comes all the way to Resumed, and only then A stops.
+</Callout>

@@ -1,0 +1,83 @@
+---
+title: The Android platform, build and cross-platform options
+order: 1
+---
+
+### The platform stack
+
+Android is a Linux-based software stack. From the bottom up:
+
+| Layer | What it provides |
+|---|---|
+| **Linux kernel** | Processes, memory, drivers, power management, the security model (each app is a separate Linux user) |
+| **Hardware abstraction layer (HAL)** | Standard interfaces for camera, Bluetooth, sensors, so the framework doesn't depend on a vendor's driver |
+| **Android Runtime (ART)** and native C/C++ libraries | Runs app bytecode; libraries such as SQLite, OpenGL ES/Vulkan, WebKit, media codecs |
+| **Java/Kotlin API framework** | Activity manager, window manager, package manager, content providers, notification manager, resource manager, View system |
+| **System and user apps** | Phone, Settings, your app; all use the same public APIs |
+
+Each app runs in **its own process** with its own ART instance and its own Linux user ID, so apps can't read each other's files: the **sandbox**. Apps talk to each other and to system services through **Binder** IPC, usually via intents.
+
+<Mermaid code={`graph TB
+  A["Apps: yours, Settings, Phone"] --> F["API framework: ActivityManager, WindowManager, PackageManager"]
+  F --> R["ART + native libraries: SQLite, OpenGL, media"]
+  R --> H["HAL: camera, sensors, Bluetooth"]
+  H --> K["Linux kernel: processes, drivers, Binder, power"]`} caption="The Android software stack" />
+
+### ART, DEX and the build
+
+Kotlin (or Java) source compiles to JVM bytecode, which **D8** converts to **DEX** (Dalvik Executable) bytecode, a compact register-based format. **R8** shrinks (removes unused code), optimizes and obfuscates in release builds.
+
+- **Dalvik** (up to Android 4.4) interpreted DEX with a JIT compiler.
+- **ART** (Android 5.0+) originally compiled ahead of time at install. Since Android 7 it is hybrid: interpret and JIT at first, record a profile of hot code, and compile that code ahead of time while the device is idle and charging. **Baseline Profiles** shipped with the app let hot paths be precompiled at install, speeding up startup.
+- A single DEX file can reference at most **65,536** methods (16-bit index, the "64K limit"). Larger apps use **multidex** (classes.dex, classes2.dex …), which ART supports natively from API 21.
+
+An **APK** is a zip of DEX files, compiled resources, native libraries, assets and the manifest, signed with the developer's key. Google Play requires **Android App Bundles (AAB)** for new apps (since August 2021): Play builds optimized APKs per device (only that device's screen density, CPU ABI and language), so downloads are smaller.
+
+### The manifest and Gradle
+
+`AndroidManifest.xml` declares what the system must know before running any code: the package's components (activities, services, receivers, providers) and their **intent filters**, required **permissions**, hardware features, the app theme and icon. A component the manifest doesn't declare can't be started.
+
+The Gradle build (Kotlin DSL, `build.gradle.kts`) sets the `applicationId`, `versionCode` (an integer that must increase with each upload) and `versionName` (shown to users), dependencies (often through a version catalog, `libs.versions.toml`), build types (debug, release) and product flavors (free, paid).
+
+### SDK levels
+
+| Setting | Meaning |
+|---|---|
+| `minSdk` | Lowest API level the app installs on. Using a newer API needs a runtime check (`Build.VERSION.SDK_INT`) or a Jetpack compat library |
+| `compileSdk` | API level the code is compiled against: which APIs are visible. Use the latest |
+| `targetSdk` | API level whose **behaviour changes** the app has opted into. The system applies newer restrictions (permissions, background limits, edge-to-edge) only when targetSdk is high enough |
+
+Google Play requires new apps and updates to target a recent API level: within about a year of each Android release. From 31 August 2026 that is **Android 16 (API 36)**. Raising targetSdk is therefore a regular chore: read the behaviour-change list for each version and test.
+
+### Resources, density and dp
+
+Screens differ in pixel density, so layouts use **density-independent pixels (dp)**: 1 dp is one pixel on a 160 dpi (mdpi) screen.
+
+$$\text{px} = \text{dp} \times \frac{\text{dpi}}{160}$$
+
+| Bucket | dpi | Scale | 48 dp in px |
+|---|---|---|---|
+| mdpi | 160 | 1× | 48 |
+| hdpi | 240 | 1.5× | 72 |
+| xhdpi | 320 | 2× | 96 |
+| xxhdpi | 480 | 3× | 144 |
+| xxxhdpi | 640 | 4× | 192 |
+
+Text uses **sp**, which is dp also scaled by the user's font-size setting (since Android 14 large text scales non-linearly so it doesn't grow out of control). 48 dp is the minimum touch target. Prefer vector drawables over a PNG per density bucket.
+
+Resources live in `res/` with **qualifiers** chosen at runtime: `values-night` (dark theme), `values-bn` (Bengali strings), `layout-sw600dp` (smallest width at least 600 dp, i.e. tablets), `drawable-xxhdpi`. Code refers to them through the generated `R` class (`R.string.app_name`). Never hard-code user-visible strings: put them in `strings.xml` so they can be translated.
+
+### Native vs cross-platform
+
+| | Native Android (Kotlin, Compose) | Flutter | React Native | Kotlin Multiplatform |
+|---|---|---|---|---|
+| Language | Kotlin | Dart | JavaScript/TypeScript | Kotlin |
+| UI | Platform UI toolkit | Own rendering engine (Impeller) draws every pixel | Real native views driven from JS (new architecture: JSI, Fabric) | Shared logic; UI native or Compose Multiplatform |
+| Code sharing | None with iOS | UI and logic | UI and logic | Business logic (optionally UI) |
+| Platform APIs | Immediate, full | Through plugins (platform channels) | Through native modules | Direct via expect/actual |
+
+Cross-platform saves effort when one team ships to Android and iOS with mostly standard UI. Native wins for deep platform integration (camera pipelines, background work, widgets, wearables), the newest APIs on day one, and the smallest app size and best performance. Many companies mix: native apps sharing a Kotlin Multiplatform core.
+
+<Callout type="interview" title="What happens when the user taps your app icon?">
+The launcher sends an intent for your launcher activity. If the app has no process, the system's activity manager asks **Zygote** (a pre-warmed process with the framework classes loaded) to fork a new process, which gets its own ART instance and Linux user. The `Application` object is created (`Application.onCreate`), then the launcher activity is created and goes through `onCreate`, `onStart`, `onResume`, and its first frame is drawn. That's a **cold start**; a **warm start** reuses the process, and a **hot start** just brings an existing activity forward. Keep `Application.onCreate` light to start fast.
+</Callout>
