@@ -1,0 +1,258 @@
+---
+---
+
+Numericals and short design exercises. Every number was computed by script; the block-mode examples were run with AES from Python's `cryptography` package, the SQL with SQLite and the digest with `hashlib`.
+
+## 1. Name the violated principle
+
+For each, name the Saltzer and Schroeder principle that is violated and give a fix.
+
+(a) A web app hides the "Delete user" button from non-admins, but the `/api/users/delete` endpoint doesn't check the role. (b) When the LDAP server is unreachable, the VPN lets everyone in "so work isn't blocked". (c) A vendor's router uses a proprietary encryption algorithm "nobody can break because nobody knows it". (d) The nightly backup script runs as root and also has write access to the production database. (e) A bank's internal tool requires a 20-character password changed every 30 days, and staff keep it on sticky notes. (f) A single administrator can create a vendor and approve payments to it.
+
+<Solution>
+(a) **Complete mediation** (every access must be checked on the server). Enforce authorization in the API, not just the UI.
+
+(b) **Fail-safe defaults** (fail closed). Deny access when the authentication back end is down, and make it highly available.
+
+(c) **Open design** / Kerckhoffs's principle. Use AES-GCM via a standard protocol; secrecy belongs in the key.
+
+(d) **Least privilege**. Run backups as a dedicated account with read-only access to what it backs up.
+
+(e) **Psychological acceptability**. Use a password manager or SSO with MFA and drop forced rotation (as NIST now advises); security that users can't live with gets bypassed.
+
+(f) **Separation of privilege** (separation of duties). Require a second person to approve payments to new vendors.
+</Solution>
+
+## 2. Annualized loss expectancy
+
+An e-commerce site's revenue platform is valued at 2,000,000 Tk. A successful attack takes it offline and costs 30 % of that value; such an attack is expected once every five years. Two controls are offered: (A) a managed WAF and patching service at 50,000 Tk a year that cuts the rate to once every 20 years; (B) a full rebuild with a security vendor at 100,000 Tk a year that cuts it to once every 50 years. Which, if any, should you buy?
+
+<Solution>
+SLE = 2,000,000 × 0.30 = **600,000 Tk**. ARO = 1/5 = 0.2, so ALE = 600,000 × 0.2 = **120,000 Tk/year**.
+
+| Control | ARO after | ALE after | Value = 120,000 − ALE after − cost |
+|---|---|---|---|
+| A | 0.05 | 30,000 | 120,000 − 30,000 − 50,000 = **40,000** |
+| B | 0.02 | 12,000 | 120,000 − 12,000 − 100,000 = **8,000** |
+
+Both pay for themselves, but **A** gives the larger net benefit. B reduces risk further, but the extra 50,000 Tk buys only 18,000 Tk of extra risk reduction. The answer is only as good as the ARO guesses, so also consider non-financial impact (reputation, regulators).
+</Solution>
+
+## 3. Fault tree
+
+The top event "attacker gains admin access" happens if **any** of these occurs: (1) an admin is phished ($p = 0.2$ per year) **and** the admin account lacks MFA (0.3); (2) a default admin password was left on a device (0.02); (3) a critical vulnerability is unpatched (0.1) **and** the service is exposed to the Internet (0.4). Assume independence. (a) Find the probability of the top event. (b) List the minimal cut sets. (c) Recompute after MFA coverage improves so that "no MFA" drops to 0.02.
+
+<Solution>
+(a) AND gates: $0.2 \times 0.3 = 0.06$ and $0.1 \times 0.4 = 0.04$. OR gate:
+
+$$P = 1 - (1 - 0.06)(1 - 0.02)(1 - 0.04) = 1 - 0.94 \times 0.98 \times 0.96 = 0.1156$$
+
+(**0.1156**, about 11.6 % per year; the rare-event sum 0.06 + 0.02 + 0.04 = 0.12 slightly overestimates.)
+
+(b) Minimal cut sets: `{phished, no MFA}`, `{default password}`, `{unpatched, exposed}`. The default password is a **single-event** cut set, a single point of failure.
+
+(c) The first AND becomes $0.2 \times 0.02 = 0.004$, so $P = 1 - 0.996 \times 0.98 \times 0.96 = $ **0.0630**, almost halving the risk. Removing default passwords and exposure would cut it further.
+</Solution>
+
+## 4. Access control matrix, ACLs and capabilities
+
+| | `grades.db` | `syllabus.pdf` | `backup.sh` |
+|---|---|---|---|
+| Teacher | read, write, own | read, write | |
+| Student | | read | |
+| Backup service | read | read | read, execute |
+
+(a) Write the ACL of each object and the capability list of each subject. (b) Which representation makes "who can read `grades.db`?" easy, and which makes "remove everything the Backup service can do" easy? (c) The teacher, as owner, grants a student write access to `grades.db`. What kind of access control allows this, and why is it risky?
+
+<Solution>
+(a) **ACLs** (columns): `grades.db`: Teacher (r, w, own), Backup (r). `syllabus.pdf`: Teacher (r, w), Student (r), Backup (r). `backup.sh`: Backup (r, x).
+
+**Capability lists** (rows): Teacher: grades.db (r, w, own), syllabus.pdf (r, w). Student: syllabus.pdf (r). Backup: grades.db (r), syllabus.pdf (r), backup.sh (r, x).
+
+(b) "Who can read `grades.db`?" is one lookup in the object's **ACL**. Revoking everything from one subject is easy with **capabilities** (delete its list), but with ACLs you must scan every object's ACL. Conversely, revoking everyone's access to one object is easy with ACLs and hard with capabilities that have been handed out.
+
+(c) **Discretionary** access control: the owner decides. Risk: owners make mistakes, and any program the teacher runs (a Trojan) can grant or leak access with the teacher's rights. A **mandatory** or **role-based** policy ("only staff roles may write grades") would block it regardless of the owner.
+</Solution>
+
+## 5. Bell-LaPadula
+
+Levels $U \lt C \lt S \lt TS$. Subjects: Alice (S, `{NUC}`), Bob (C, no categories), Carol (TS, `{NUC, EUR}`). Objects: O1 (S, `{NUC}`), O2 (TS, `{EUR}`), O3 (C, `{NUC, EUR}`), O4 (U, no categories). Under BLP (ignore the discretionary part), which reads and writes are allowed? Then: under Biba with the same labels as integrity levels, what may Bob do?
+
+<Solution>
+Read needs subject ⪰ object (no read up); write needs object ⪰ subject (no write down). ⪰ means level ≥ **and** categories ⊇.
+
+| | O1 (S, NUC) | O2 (TS, EUR) | O3 (C, NUC EUR) | O4 (U) |
+|---|---|---|---|---|
+| **Alice** (S, NUC) | read, write | none | **none** | read |
+| **Bob** (C) | write | write | write | read |
+| **Carol** (TS, NUC EUR) | read | read | read | read |
+
+Notes: Alice and O3 are **incomparable** (Alice's level is higher but she lacks EUR), so neither read nor write is allowed. Bob can write up into all three classified objects (blind write-up is allowed, which is BLP's integrity weakness) but read only O4. Carol dominates everything, so she can read all and write none of these objects (no write down); she could write only to a TS object with both categories.
+
+**Biba** flips the rules (read needs object ⪰ subject, write needs subject ⪰ object): Bob may **read** O1, O2 and O3 (higher integrity) and **write** only O4.
+</Solution>
+
+## 6. Key spaces and brute force
+
+(a) A phone locks after 3 wrong 4-digit PINs. What is a guessing attacker's success probability? (b) How long, on average, does it take to brute-force a 56-bit DES key and a 128-bit AES key at $10^{12}$ keys per second? (c) What is the smallest key length such that an attacker trying $10^{18}$ keys per second needs at least $10^9$ years on average?
+
+<Solution>
+(a) $3 / 10^4 = $ **0.03 %**. The tiny key space is safe only because of the attempt limit (and the hardware that enforces it).
+
+(b) Average work is half the key space. DES: $2^{55} / 10^{12} \approx 3.6 \times 10^4$ s ≈ **10 hours**. AES-128: $2^{127} / 10^{12} \approx 1.7 \times 10^{26}$ s ≈ **$5.4 \times 10^{18}$ years**, about 400 million times the age of the universe.
+
+(c) Need $2^{k-1} \ge 10^{18} \times 10^9 \times 3.156 \times 10^7$ s, i.e. $2^k \ge 6.3 \times 10^{34}$, so $k \ge 115.6$: **116 bits**. That is why 128 bits is the modern minimum: it leaves a margin for faster hardware and better attacks.
+</Solution>
+
+## 7. Password storage under attack
+
+A site with 1,000,000 users leaks its password table. The attacker has a dictionary of $10^9$ likely passwords. A GPU rig computes $10^{10}$ SHA-256 hashes per second, but only $10^4$ bcrypt (cost 12) hashes per second. How long does it take to try the whole dictionary against **all** users if passwords are stored (a) as unsalted SHA-256, (b) as salted SHA-256, (c) as salted bcrypt?
+
+<Solution>
+(a) **Unsalted**: hash the dictionary once ($10^9 / 10^{10} = $ **0.1 s**) and look up every user's hash in the result (or use a precomputed rainbow table). Users with the same password are visible at once.
+
+(b) **Salted fast hash**: each user needs their own pass over the dictionary: 0.1 s per user, $10^6 \times 0.1 = 10^5$ s ≈ **28 hours** for everyone. Salt stops precomputation but not a fast GPU.
+
+(c) **Salted bcrypt**: $10^9 / 10^4 = 10^5$ s ≈ **28 hours per user**, $10^{11}$ s ≈ **3,200 years** for all users. The attacker can still target a few high-value accounts, so weak passwords remain weak; block common passwords and use MFA too.
+</Solution>
+
+## 8. The birthday bound
+
+(a) A system tags messages with a 64-bit hash. What is the chance of any collision among $2^{20}$ (about a million) messages? Among $2^{32}$? (b) About how many random 32-bit values give a 50 % chance of a repeat? (c) How much data can be encrypted with 3DES (64-bit block) in CBC mode under one key before a block collision becomes likely (50 %)? Compare AES.
+
+<Solution>
+Use $p \approx 1 - e^{-k(k-1)/(2N)}$.
+
+(a) $k = 2^{20}$, $N = 2^{64}$: $p \approx 2.98 \times 10^{-8}$, negligible. $k = 2^{32}$: $p \approx 1 - e^{-1/2} = $ **0.39**. A 64-bit hash gives only 32-bit collision security.
+
+(b) $1.1774 \sqrt{2^{32}} = 1.1774 \times 65{,}536 \approx$ **77,000** values. So a 32-bit random ID collides after only tens of thousands of uses.
+
+(c) 50 % at $1.1774 \times 2^{32} \approx 5.06 \times 10^9$ blocks × 8 bytes ≈ **37.7 GiB** (about 39 % already at $2^{32}$ blocks = 32 GiB). A long HTTPS session can send that much, which the Sweet32 attack exploited. AES's 128-bit block moves the bound to about $1.1774 \times 2^{64} \times 16$ bytes ≈ **300 EiB**, never reached in practice. Rekey 3DES sessions far earlier, or better, stop using 64-bit block ciphers.
+</Solution>
+
+## 9. CTR nonce reuse
+
+Two messages were encrypted with AES-CTR under the same key **and the same nonce**:
+
+```
+C1 = 2b e2 82 bc 14 13 65 68 d9 1e 91 49
+C2 = 35 e2 8b a4 14 13 7d 04 b7 1f 91 50
+```
+
+You know $P_1$ = `MEET AT NOON` (hex `4d 45 45 54 20 41 54 20 4e 4f 4f 4e`). Recover $P_2$ without the key.
+
+<Solution>
+Both used the same keystream $S$: $C_1 = P_1 \oplus S$, $C_2 = P_2 \oplus S$, so $C_1 \oplus C_2 = P_1 \oplus P_2$ and $P_2 = C_1 \oplus C_2 \oplus P_1$.
+
+$C_1 \oplus C_2$ = `1e 00 09 18 00 00 18 6c 6e 01 00 19`. XOR with $P_1$ byte by byte: `1e ⊕ 4d = 53` (S), `00 ⊕ 45 = 45` (E), `09 ⊕ 45 = 4c` (L), `18 ⊕ 54 = 4c` (L), and so on, giving
+
+$P_2$ = **`SELL ALL NOW`**.
+
+Even without a known plaintext, $P_1 \oplus P_2$ of two English texts is usually breakable (crib dragging). The fix is a unique nonce per message (a counter, or a random 96-bit nonce with a key-usage limit) and an AEAD mode.
+</Solution>
+
+## 10. CBC bit flipping
+
+A server encrypts the 32-byte string `comment=hello;xx` + `amount=00100 Tk.` with AES-CBC (two blocks, no MAC). An attacker who knows the format wants block 2 to read `amount=90100 Tk.`. What should they change, and what side effect will they see?
+
+<Solution>
+In CBC, $P_2 = D_K(C_2) \oplus C_1$. Flipping bits in $C_1$ flips the same bits in $P_2$. The target is byte 7 of block 2 (`0` → `9`), so XOR byte 7 of $C_1$ with `'0' ⊕ '9'` = `0x30 ⊕ 0x39` = **`0x09`**.
+
+In the actual run, $C_1$ byte 7 went from `0x34` to `0x3d`, and decryption gave block 2 = `amount=90100 Tk.` exactly. **Side effect**: block 1 decrypts to random garbage, because $D_K$ of the modified $C_1$ is unpredictable. If the application ignores or tolerates that field (a free-text comment), the attack succeeds silently.
+
+Lesson: encryption without authentication gives no integrity. Use AES-GCM or encrypt-then-MAC and reject any ciphertext whose tag fails.
+</Solution>
+
+## 11. HTTP Digest authentication
+
+User `Mufasa`, password `Circle Of Life`, realm `testrealm@host.com`, request `GET /dir/index.html`, server nonce `dcd98b7102dd2f0e8b11d0f600bfb0c093`, `qop=auth`, `nc=00000001`, client nonce `0a4f113b`, algorithm MD5. Compute the response. What can a passive eavesdropper do with what they see?
+
+<Solution>
+- $HA1 = \text{MD5}(\text{Mufasa:testrealm@host.com:Circle Of Life})$ = `939e7578ed9e3c518a452acee763bce9`
+- $HA2 = \text{MD5}(\text{GET:/dir/index.html})$ = `39aff3a2bab6126f332b942af96d3366`
+- response = MD5(HA1 `:` nonce `:` nc `:` cnonce `:` qop `:` HA2) = **`6629fae49393a05397450978507c4ef1`** (the value in RFC 2617's example)
+
+The eavesdropper sees the username, realm, nonces and response, but not the password. Replaying the response fails once the server's nonce or counter changes. But they can run an **offline dictionary attack**: for each candidate password compute the response and compare; MD5 is fast, so a weak password falls quickly. They also see the full request and response content, since Digest doesn't encrypt anything. Use TLS.
+</Solution>
+
+## 12. TLS and forward secrecy
+
+An agency records all traffic to a server for a year, then seizes the server's private key. Which recorded sessions can it decrypt if the server used (a) TLS 1.2 with RSA key transport, (b) TLS 1.2 with ECDHE-RSA, (c) TLS 1.3 but with a session-ticket encryption key that was never rotated and was also seized? What can it do in the future in each case?
+
+<Solution>
+(a) **All of them.** Each session's premaster secret was encrypted under the server's RSA public key; with the private key it decrypts every recorded handshake and derives all session keys. No forward secrecy.
+
+(b) **None.** Session keys came from ephemeral ECDH key pairs deleted after each handshake; the RSA key only signed them. **Perfect forward secrecy** holds.
+
+(c) Full handshakes used ECDHE and stay safe, but **resumed** sessions whose keys were derived from tickets encrypted under the seized ticket key can be decrypted (if resumption did not also do a fresh DHE exchange). Rotate ticket keys frequently.
+
+In all three cases the key holder can **impersonate** the server in future sessions (a man-in-the-middle), so the certificate must be revoked and replaced. PFS protects the past, not the future.
+</Solution>
+
+## 13. SQL injection
+
+```python
+def login(u, pw):
+    q = f"SELECT name FROM users WHERE name = '{u}' AND pw = '{pw}'"
+    return db.execute(q).fetchall()
+```
+
+(a) What query runs for `u = admin' --` and any password? (b) For `u = x` and `pw = ' OR '1'='1`? (c) Fix the function. (d) A second endpoint sorts results by a user-chosen column name. Why can't you parameterize that, and what do you do instead?
+
+<Solution>
+(a) `SELECT name FROM users WHERE name = 'admin' --' AND pw = 'anything'`. Everything after `--` is a comment, so the password check disappears and the query returns **admin**: login bypass.
+
+(b) `... WHERE name = 'x' AND pw = '' OR '1'='1'`. Since `AND` binds tighter, this is `(name = 'x' AND pw = '') OR '1'='1'`, true for **every row** (all three users in the test table).
+
+(c) Parameterize, and stop storing plaintext passwords while you're at it:
+
+```python
+row = db.execute("SELECT name, pw_hash FROM users WHERE name = ?", (u,)).fetchone()
+ok = row is not None and argon2_verify(row[1], pw)
+```
+
+With parameters, both malicious inputs simply match no user.
+
+(d) Placeholders stand for **values**, not identifiers like column names or keywords like `ASC`. Map the user's choice through an **allowlist**: `{"date": "created_at", "price": "price"}`, rejecting anything else, and build the SQL only from the fixed strings.
+</Solution>
+
+## 14. Firewall rules for a DMZ
+
+A company has a public web server (DMZ, 192.0.2.10) serving HTTPS, which reads a PostgreSQL database on the internal network (10.0.1.20, port 5432). Staff (10.0.2.0/24) browse the web through a proxy in the DMZ (192.0.2.20, port 3128). Admins (10.0.9.0/24) manage the web server by SSH. Write the rules for the external and internal firewalls of a screened subnet.
+
+<Solution>
+**External firewall** (Internet ↔ DMZ), first match wins:
+
+| # | Action | Source | Destination | Port |
+|---|---|---|---|---|
+| 1 | allow | any | 192.0.2.10 | TCP 443 (and 80 to redirect) |
+| 2 | allow | 192.0.2.20 (proxy) | any | TCP 80, 443 |
+| 3 | deny | any | any | any (log) |
+
+**Internal firewall** (DMZ ↔ LAN):
+
+| # | Action | Source | Destination | Port |
+|---|---|---|---|---|
+| 1 | allow | 192.0.2.10 (web) | 10.0.1.20 (DB) | TCP 5432 |
+| 2 | allow | 10.0.2.0/24 (staff) | 192.0.2.20 (proxy) | TCP 3128 |
+| 3 | allow | 10.0.9.0/24 (admins) | 192.0.2.10 | TCP 22 |
+| 4 | deny | any | any | any (log) |
+
+Key points: the Internet can reach only port 443 on the web server; **the DMZ can open only one connection into the LAN** (web to DB on 5432), so a compromised web server can't scan the LAN; staff never connect to the Internet directly; default deny and logging at both. Replies are allowed by the stateful connection table. Still needed: the DB account used by the web app should have least privilege, because SQL injection passes straight through rule 1.
+</Solution>
+
+## 15. Classify the web attack
+
+Name the attack and the main fix. (a) A forum post containing a script steals other readers' session cookies. (b) A page on `cats.example` contains a hidden form that, when a logged-in user of `bank.example` visits, posts a transfer to the bank. (c) Changing `/invoice?id=5521` to `id=5522` shows another customer's invoice. (d) An image-preview feature fetches `http://169.254.169.254/latest/meta-data/` and shows the cloud credentials. (e) After logging in, the session ID in the cookie is the same one the user had before logging in, which was set by a link the attacker sent.
+
+<Solution>
+(a) **Stored XSS**. Contextual output encoding (auto-escaping templates), sanitize rich text, CSP; HttpOnly cookies so the script can't read the session ID.
+
+(b) **CSRF**. SameSite=Lax/Strict session cookies, anti-CSRF tokens, Origin or `Sec-Fetch-Site` checks; re-authentication for transfers.
+
+(c) **Broken access control (IDOR)**. Check on the server that the invoice belongs to the logged-in user on every request (complete mediation); unguessable IDs alone are not a fix.
+
+(d) **SSRF**. Allowlist the hosts the server may fetch, block private and link-local ranges after DNS resolution, use IMDSv2 and least-privilege cloud roles.
+
+(e) **Session fixation**. Issue a new session ID at login (and on any privilege change) and ignore session IDs supplied in URLs.
+</Solution>
