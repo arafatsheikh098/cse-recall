@@ -1,0 +1,62 @@
+---
+title: Automata, linguistics and morphology
+order: 2
+---
+
+### Finite-state automata
+
+A **finite-state automaton (FSA)** has a finite set of states, a start state, accepting (final) states and transitions labelled with symbols. It **accepts** a string if some path from the start state, consuming the string, ends in an accepting state. FSAs recognize exactly the **regular languages**, the same class as regular expressions.
+
+Jurafsky and Martin's "sheeptalk" language `baa+!` (b, then two or more a's, then !) accepts "baa!" and "baaaa!" but not "ba!":
+
+<Mermaid code={`graph LR
+  q0((q0)) -->|b| q1((q1))
+  q1 -->|a| q2((q2))
+  q2 -->|a| q3((q3))
+  q3 -->|a| q3
+  q3 -->|"!"| q4(((q4)))`} caption="A deterministic FSA for baa+!; q4 is the accepting state" />
+
+- **Deterministic (DFA)**: one transition per state and symbol; recognition is linear time.
+- **Non-deterministic (NFA)**: several choices or ε-moves; same power (any NFA converts to a DFA, possibly exponentially larger); search by backtracking or by tracking all reachable states.
+- Regular languages are closed under union, concatenation, Kleene star, intersection and complement, so automata compose.
+
+### Where finite-state methods fit linguistically
+
+The **Chomsky hierarchy**: regular ⊂ context-free ⊂ context-sensitive ⊂ recursively enumerable. Morphology and many local patterns are (nearly) regular, so FSAs and transducers handle them efficiently. Syntax has nested structure ("the cat the dog chased ran"), which needs at least context-free grammars; a few phenomena (Swiss German cross-serial dependencies) go beyond context-free.
+
+### Morphology
+
+A **morpheme** is the smallest meaning-bearing unit: "unhappiness" = un + happy + ness.
+- **Stems** carry the main meaning; **affixes** add to it: prefixes (un-), suffixes (-ness), infixes, circumfixes.
+- **Inflectional** morphology adds grammatical information without changing the word class: cat → cats (plural), walk → walked (past). Regular and productive.
+- **Derivational** morphology creates new words, often of a new class: happy → happiness (adjective → noun), compute → computer → computerize. Less regular.
+- **Compounding** joins stems (notebook); **cliticization** attaches reduced words (I'm, the 's in John's).
+- Languages differ hugely: English morphology is modest; Turkish and Finnish are **agglutinative** (long chains of suffixes); Arabic and Hebrew use **templatic** root-and-pattern morphology; Bengali inflects verbs for person, tense and honorific level.
+
+### Morphological parsing with finite-state transducers
+
+A **morphological parser** maps a surface word to its stem and features: "cats" → cat +N +PL; "foxes" → fox +N +PL; "geese" → goose +N +PL.
+
+A **finite-state transducer (FST)** is an automaton whose transitions read one symbol and write another: it defines a **relation between two strings**, so it can parse (surface → lexical) or generate (lexical → surface). Building one requires:
+1. A **lexicon** of stems and affixes with their classes (regular nouns, irregular nouns, verbs).
+2. **Morphotactics**: which morphemes can follow which (an FSA over morpheme classes: stem, then optional plural).
+3. **Orthographic (spelling) rules**, each an FST: **e-insertion** adds an e between a sibilant (s, x, z, ch, sh) and the plural -s (fox^s → foxes); **y-replacement** (try → tries); consonant doubling (big → bigger).
+
+**Two-level morphology** (Koskenniemi) runs the lexicon FST and the rule FSTs in parallel (or composes them into one FST), mapping directly between lexical and surface levels. FSTs compose, so a whole pipeline becomes a single machine.
+
+### Stemmers as cascaded rewrite rules
+
+The **Porter stemmer** is a cascade of rewrite rules applied in steps, each a simple FST-like substitution guarded by conditions on the remaining stem:
+- SSES → SS (caresses → caress), IES → I (ponies → poni), S → ∅ (cats → cat),
+- (stem contains a vowel) ING → ∅ (running → run, with doubling removed),
+- later steps handle -ATIONAL, -IZER, -NESS and so on.
+
+It needs no lexicon, so it's fast and robust, but it over-stems (university and universe both become "univers") and under-stems (does not conflate "absorb" and "absorption").
+
+### Word classes and lexicons
+
+**Word modeling** in NLP starts from what kind of word each token is: open classes (nouns, verbs, adjectives, adverbs, which keep growing) vs closed classes (determiners, prepositions, pronouns, conjunctions, which rarely change). A computational **lexicon** stores each word's stems, inflectional class, part of speech and, for parsing, its **subcategorization** (what complements a verb takes: "give" takes two objects, "sleep" none).
+
+<Callout type="interview" title="When are regular expressions or FSTs enough?">
+For tokenization, morphology, pattern extraction (dates, phone numbers), simple chunking and spelling rules: these are local, regular phenomena, and finite-state machines run in linear time with tiny memory (phone keyboards and spell checkers use them). They can't capture arbitrarily nested structure such as centre-embedded clauses or balanced brackets; for syntax you need context-free grammars or neural models.
+</Callout>

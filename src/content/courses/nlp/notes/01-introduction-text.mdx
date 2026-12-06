@@ -1,0 +1,60 @@
+---
+title: Introduction, text normalization and edit distance
+order: 1
+---
+
+### What makes language hard
+
+**Ambiguity** appears at every level:
+- **Lexical**: "bank" (river or money), "duck" (noun or verb).
+- **Syntactic**: "I saw the man with the telescope" (who has the telescope?).
+- **Semantic**: "Every student read a book" (one book or one each?).
+- **Pragmatic**: "Can you pass the salt?" is a request, not a question.
+- **Referential**: "John told Bill he was late" (who is "he"?).
+
+Plus **variation** (dialects, slang, spelling, code-switching between languages), **creativity** (new words and phrases daily), **long-range dependencies** and the need for **world knowledge**. Zipf's law adds a data problem: a few words are extremely frequent and most words are rare, so many words and phrases are seen only once or never in training.
+
+### A short history
+
+Rule-based systems (1950s–80s: grammars, ELIZA, SHRDLU) → **statistical NLP** (1990s: n-grams, HMMs, probabilistic parsing, statistical MT, learned from corpora) → **neural NLP** (2010s: word embeddings, RNNs, attention) → **pre-trained transformers** (2018+: BERT, GPT and large language models).
+
+### Words, tokens and corpora
+
+- A **corpus** is a collection of text (the Brown corpus, Penn Treebank, Wikipedia).
+- **Types** are distinct words; **tokens** are running words. "the cat and the hat" has 5 tokens and 4 types. Vocabulary grows with corpus size roughly as $|V| = k N^\beta$ (Heaps' law, β ≈ 0.5–0.7).
+- **Tokenization** splits text into tokens: handle punctuation, contractions ("don't" → "do", "n't"), URLs, numbers, hyphens, and languages without spaces (Chinese, Japanese need word segmentation). Modern models use **subword** tokenization (**byte-pair encoding**, WordPiece): start from characters and repeatedly merge the most frequent adjacent pair, so common words are single tokens and rare words split into pieces (no unknown words).
+- **Sentence segmentation**: periods are ambiguous (abbreviations like "Dr.", decimals).
+
+### Normalization
+
+- **Case folding** (lowercasing), helpful for search, harmful when case matters (US vs us).
+- **Stemming**: crude rule-based suffix stripping. The **Porter stemmer** applies cascaded rewrite rules: caresses → **caress**, ponies → **poni**, running → **run**, studies → **studi**. Stems needn't be real words.
+- **Lemmatization**: map to the dictionary form using morphology and part of speech: studies → study, was → be, better → good.
+- Removing **stop words** helps some retrieval tasks but hurts others (negation in sentiment).
+
+### Regular expressions
+
+Regular expressions describe patterns of strings: character classes `[A-Za-z]`, repetition `*` `+` `?` `{n,m}`, anchors `^` `$`, alternation `|`, groups and back-references. They drive tokenizers, information extraction (dates, emails, phone numbers) and the classic **ELIZA** chatbot, which rewrote "I am X" into "Why are you X?". Every regular expression corresponds to a finite-state automaton (next note).
+
+### Minimum edit distance
+
+The **edit distance** between two strings is the minimum number of insertions, deletions and substitutions turning one into the other. Uses: spelling correction, comparing DNA, evaluating speech recognition (word error rate).
+
+Dynamic programming over a table D where D[i][j] is the distance between the first i characters of the source and the first j of the target:
+
+$$D[i][j] = \min\begin{cases} D[i-1][j] + 1 & \text{(delete)} \\ D[i][j-1] + 1 & \text{(insert)} \\ D[i-1][j-1] + \text{sub}(s_i, t_j) & \text{(substitute, 0 if equal)}\end{cases}$$
+
+with D[i][0] = i and D[0][j] = j. Time and space O(nm); keep **backpointers** to recover the **alignment**.
+
+| Pair | Substitution cost 1 (Levenshtein) | Substitution cost 2 |
+|---|---|---|
+| kitten → sitting | **3** (k→s, e→i, insert g) | 5 |
+| intention → execution | **5** | **8** (the version in Jurafsky and Martin) |
+
+With substitution cost 2, a substitution costs the same as a deletion plus an insertion.
+
+**Weighted** edit distance uses costs that reflect likely errors (adjacent keys on a keyboard, similar-sounding letters); the noisy-channel spelling corrector combines such an error model with a language model to pick the most probable intended word.
+
+<Callout type="interview" title="Stemming vs lemmatization">
+Stemming chops suffixes by fixed rules: fast, language-specific, and produces non-words ("studi"), sometimes conflating unrelated words. Lemmatization uses a dictionary and the word's part of speech to return the real base form ("better" → "good"): more accurate, slower, needs resources. For search, stemming usually suffices; for analysis or generation, lemmatize.
+</Callout>
