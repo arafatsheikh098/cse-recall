@@ -1,0 +1,59 @@
+---
+summary: How to make programs act intelligently. Agents and problem formulation, uninformed and heuristic search (A*, hill climbing, simulated annealing, genetic algorithms), constraint satisfaction, game playing with minimax and alpha-beta, knowledge representation in propositional and first-order logic with resolution, rule-based reasoning and Prolog, reasoning under uncertainty with Bayes and Bayesian networks, planning, language understanding and expert systems. Exams love search traces, A* with heuristics, alpha-beta pruning, resolution proofs and Bayes calculations.
+prereqs:
+  - Data Structures (queues, stacks, priority queues, graphs)
+  - Algorithms (BFS, DFS, Dijkstra, complexity)
+  - Discrete Mathematics (propositional and predicate logic)
+  - Probability & Statistics (conditional probability, Bayes' theorem)
+focus:
+  - Agents, PEAS and environment types; rational vs intelligent behaviour
+  - Problem formulation as state-space search and production systems
+  - BFS, DFS, uniform-cost, depth-limited and iterative deepening search with their complexity, completeness and optimality
+  - Greedy best-first and A* search; admissible and consistent heuristics
+  - Hill climbing and its failures, simulated annealing, genetic algorithms
+  - CSPs with backtracking, MRV, forward checking and arc consistency
+  - Minimax and alpha-beta pruning on a game tree
+  - Propositional and first-order logic, CNF, unification and resolution refutation
+  - Forward vs backward chaining, Prolog, expert systems
+  - Bayes' rule, naive Bayes and Bayesian networks
+  - Goal stack planning in the blocks world, STRIPS operators
+pitfalls:
+  - mistake: Stopping A* as soon as the goal is generated.
+    fix: A* is optimal only if it stops when the goal is **selected for expansion** (popped from the priority queue). A goal generated through an expensive path may later be reached more cheaply.
+  - mistake: Calling a heuristic admissible because it is "close" to the true cost.
+    fix: |-
+      Admissible means it **never overestimates**: h(n) ≤ h*(n) for every node. One overestimate anywhere can make A* return a suboptimal path.
+  - mistake: Assuming DFS finds the shortest path.
+    fix: DFS returns the first path it reaches, which can be long and costly; on infinite or cyclic spaces without a visited set it may never finish. BFS gives the fewest edges; uniform-cost and A* give the lowest cost.
+  - mistake: Claiming alpha-beta pruning changes the minimax value.
+    fix: Alpha-beta returns exactly the same root value as minimax; it only skips branches that cannot affect it. Good move ordering prunes more (best case about $O(b^{d/2})$ nodes).
+  - mistake: Using the resolution rule without converting to CNF or standardizing variables apart.
+    fix: Convert every sentence to clause form first (eliminate implications, move negations in, standardize variables, Skolemize, drop universal quantifiers, distribute), and rename variables so no two clauses share one.
+  - mistake: Confusing P(A|B) with P(B|A).
+    fix: Use Bayes' rule $P(A|B) = P(B|A)P(A)/P(B)$. A 99%-accurate test for a 1% disease gives only about a 17% chance of disease after a positive result when the false-positive rate is 5%.
+  - mistake: Thinking hill climbing finds the global optimum.
+    fix: It stops at local maxima, plateaus and ridges. Random restarts, simulated annealing or a population (beam search, genetic algorithms) are needed to escape.
+---
+
+## Why this course matters
+
+AI is about building agents that choose good actions. Before machine learning took over the headlines, the field built the tools that are still everywhere: search and heuristics run route planners, game engines, schedulers and compilers; constraint solvers schedule exams and configure products; logic and rules drive type checkers, Prolog, Datalog and business-rule engines; Bayesian networks reason under uncertainty in diagnosis and spam filtering. Interviews ask you to explain BFS vs A*, design a heuristic, trace alpha-beta or apply Bayes' rule, and job exams ask the same as short numericals.
+
+<Mermaid code={`graph LR
+  AG[Agents and environments] --> PF[Problem formulation]
+  PF --> US[Uninformed search]
+  US --> HS["Heuristic search (A*)"]
+  HS --> LS[Local search and GAs]
+  PF --> CSP[Constraint satisfaction]
+  HS --> GP["Game playing (minimax, alpha-beta)"]
+  AG --> KR[Knowledge representation]
+  KR --> PL[Propositional logic]
+  PL --> FOL["First-order logic and resolution"]
+  FOL --> RU["Rules, Prolog, expert systems"]
+  KR --> UN["Uncertainty (Bayes nets)"]
+  FOL --> PLN[Planning]
+  KR --> NLU[Language understanding]`} caption="Course map: search on the left branch, knowledge on the right" />
+
+The Machine Learning course picks up learning from data; the NLP course covers modern language processing in depth.
+
+Every trace and number in this course (search orders, A* costs, minimax and alpha-beta values, heuristic values, Bayes and Bayesian-network probabilities, annealing probabilities, genetic-algorithm fitness values, the SEND + MORE solution) was computed by script.
