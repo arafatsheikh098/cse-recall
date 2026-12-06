@@ -1,0 +1,344 @@
+questions:
+  - q: Which property of data communication concerns uneven delay between packets?
+    options: ["Accuracy", "Delivery", "Jitter", "Throughput"]
+    answer: 2
+    explanation: |-
+      Jitter is variation in packet delay; it breaks real-time audio and video even when the average delay is fine. Delivery and accuracy are about reaching the right place without errors.
+    difficulty: easy
+    tags: [fundamentals]
+  - q: A walkie-talkie, where both sides can talk but not at the same time, is
+    options: ["Half duplex", "Isochronous", "Full duplex", "Simplex"]
+    answer: 0
+    explanation: |-
+      Half duplex allows both directions, one at a time. Simplex is one direction only (TV broadcast); full duplex is both at once (phone call).
+    difficulty: easy
+    tags: [fundamentals]
+  - q: An asynchronous line at 19,200 bps uses 8N1 framing. At most how many characters per second does it carry?
+    options: ["2400", "1920", "19,200", "2133"]
+    answer: 1
+    explanation: |-
+      8N1 sends 1 start + 8 data + 1 stop = 10 bits per character, so 19,200 / 10 = 1920. 2400 forgets the start and stop bits; 2133 assumes a parity bit (11 bits).
+    difficulty: easy
+    tags: [fundamentals]
+  - q: A periodic signal has components at 200, 400, 600, 800 and 1000 Hz. Its bandwidth is
+    options: ["800 Hz", "200 Hz", "1000 Hz", "3000 Hz"]
+    answer: 0
+    explanation: |-
+      Bandwidth is highest minus lowest frequency: 1000 − 200 = 800 Hz. 3000 Hz is the sum of the frequencies, which means nothing here.
+    difficulty: easy
+    tags: [signals]
+  - q: A digital signal has infinite bandwidth because
+    options: ["Its sharp transitions need infinitely many harmonics", "It uses many voltage levels", "Its bit rate is unlimited", "It is periodic"]
+    answer: 0
+    explanation: |-
+      By Fourier analysis, an instantaneous change contains components at arbitrarily high frequencies. A real channel passes only some of them, which rounds the edges.
+    difficulty: medium
+    tags: [signals]
+  - q: A 64-QAM signal runs at 1000 baud. Its bit rate is
+    options: ["64,000 bps", "8000 bps", "1000 bps", "6000 bps"]
+    answer: 3
+    explanation: |-
+      Each of the 64 symbols carries log₂ 64 = 6 bits, so N = 1000 × 6 = 6000 bps.
+    difficulty: easy
+    tags: [signals, modulation]
+  - q: An 8-PSK modem sends 9600 bps. Its baud rate is
+    options: ["9600 baud", "3200 baud", "1200 baud", "4800 baud"]
+    answer: 1
+    explanation: |-
+      8-PSK carries log₂ 8 = 3 bits per symbol, so S = 9600 / 3 = 3200 baud. 1200 would be dividing by 8 instead of log₂ 8.
+    difficulty: easy
+    tags: [signals, modulation]
+  - q: Signal power drops from 10 W to 5 W. The change in decibels is about
+    options: ["−6 dB", "−3 dB", "−0.5 dB", "−5 dB"]
+    answer: 1
+    explanation: |-
+      10 log₁₀(5/10) = −3.01 dB. −6 dB is halving the voltage (power quartered).
+    difficulty: easy
+    tags: [impairments]
+  - q: Decibel gains and losses along a path are
+    options: ["Added", "Multiplied", "Converted to ratios before every step", "Averaged"]
+    answer: 0
+    explanation: |-
+      dB is logarithmic, so multiplying power ratios becomes adding dB values: −3 + 7 − 3 = +1 dB.
+    difficulty: easy
+    tags: [impairments]
+  - q: An SNR of 20 dB is a power ratio of
+    options: ["20", "10", "100", "1000"]
+    answer: 2
+    explanation: |-
+      SNR = 10^(20/10) = 10² = 100. Using 20 directly in Shannon's formula is the classic mistake.
+    difficulty: easy
+    tags: [impairments]
+  - q: Which noise is present in every conductor and cannot be eliminated?
+    options: ["Thermal noise", "Induced noise", "Crosstalk", "Impulse noise"]
+    answer: 0
+    explanation: |-
+      Thermal noise comes from the random motion of electrons at any temperature above absolute zero. Crosstalk and induced noise can be reduced by shielding and twisting; impulse noise comes in bursts from external events.
+    difficulty: easy
+    tags: [impairments]
+  - q: A noiseless channel of bandwidth 4 kHz uses 8 signal levels. Its maximum bit rate (Nyquist) is
+    options: ["64 kbps", "32 kbps", "24 kbps", "12 kbps"]
+    answer: 2
+    explanation: |-
+      2B log₂ L = 2 × 4000 × 3 = 24,000 bps.
+    difficulty: easy
+    tags: [capacity]
+  - q: A channel has bandwidth 1 MHz and SNR 255. Its Shannon capacity is
+    options: ["8 Mbps", "2 Mbps", "255 Mbps", "16 Mbps"]
+    answer: 0
+    explanation: |-
+      C = 10⁶ × log₂(1 + 255) = 10⁶ × 8 = 8 Mbps.
+    difficulty: easy
+    tags: [capacity]
+  - q: To carry 10 Mbps over a 2 MHz channel, the SNR must be at least about
+    options: ["31 dB", "15 dB", "10 dB", "5 dB"]
+    answer: 1
+    explanation: |-
+      log₂(1 + SNR) = 10/2 = 5, so SNR = 2⁵ − 1 = 31, which is 10 log₁₀ 31 ≈ 14.9 dB. 31 is the ratio, not dB.
+    difficulty: medium
+    tags: [capacity]
+  - q: Why can't you increase Nyquist's bit rate forever by adding more levels?
+    options: ["Bandwidth doubles with each level", "Baud rate falls as levels rise", "Noise makes closely spaced levels indistinguishable", "The formula only allows 2 levels"]
+    answer: 2
+    explanation: |-
+      Nyquist assumes no noise. With noise, levels must stay far enough apart to be told apart, and Shannon's capacity sets the ceiling regardless of the level count.
+    difficulty: medium
+    tags: [capacity]
+  - q: Which line code has a guaranteed transition in the middle of every bit and no DC component?
+    options: ["AMI", "NRZ-I", "NRZ-L", "Manchester"]
+    answer: 3
+    explanation: |-
+      Manchester's mid-bit transition gives self-synchronization and equal time at each level. NRZ-L and NRZ-I have DC and lose sync on long runs; AMI has no DC but goes flat on long runs of 0s.
+    difficulty: easy
+    tags: [line-coding]
+  - q: In NRZ-I, a 1 is represented by
+    options: ["A positive level", "An inversion at the start of the bit", "A mid-bit transition", "Zero voltage"]
+    answer: 1
+    explanation: |-
+      NRZ-I flips the level on each 1 and holds it on each 0, so long runs of 1s still have transitions but long runs of 0s don't.
+    difficulty: easy
+    tags: [line-coding]
+  - q: In 10 Mbps Ethernet with Manchester coding, the worst-case signal rate is
+    options: ["10 Mbaud", "20 Mbaud", "12.5 Mbaud", "5 Mbaud"]
+    answer: 1
+    explanation: |-
+      Manchester uses two signal elements per bit, so a run of identical bits produces 2 changes per bit: 20 Mbaud. That is why Manchester needs about twice the bandwidth of NRZ.
+    difficulty: medium
+    tags: [line-coding]
+  - q: The main weakness of AMI (bipolar) encoding is
+    options: ["Long runs of 0s give no transitions", "It needs four voltage levels", "It cannot detect any errors", "It has a large DC component"]
+    answer: 0
+    explanation: |-
+      Zeros are 0 V, so a long run of them is a flat line and the receiver loses sync. B8ZS and HDB3 scrambling fix this. AMI has no DC (1s alternate) and detects some errors as bipolar violations.
+    difficulty: medium
+    tags: [line-coding]
+  - q: Fast Ethernet sends 100 Mbps of data with 4B/5B. The line rate is
+    options: ["80 Mbps", "500 Mbps", "125 Mbps", "100 Mbps"]
+    answer: 2
+    explanation: |-
+      Every 4 data bits become 5 code bits: 100 × 5/4 = 125 Mbps, a 25 % overhead.
+    difficulty: easy
+    tags: [line-coding]
+  - q: B8ZS replaces eight consecutive 0s with
+    options: ["000V", "000VB0VB", "B00V", "11111111"]
+    answer: 1
+    explanation: |-
+      B8ZS (North America) uses 000VB0VB, where V repeats the previous pulse's polarity and B alternates normally. 000V and B00V are HDB3's four-zero substitutions.
+    difficulty: medium
+    tags: [line-coding]
+  - q: A low-pass signal has its highest frequency at 20 kHz and is digitized with 16 bits per sample. The minimum PCM bit rate is
+    options: ["640 kbps", "1.28 Mbps", "320 kbps", "40 kbps"]
+    answer: 0
+    explanation: |-
+      Nyquist sampling at 2 × 20 kHz = 40,000 samples/s; × 16 bits = 640,000 bps.
+    difficulty: easy
+    tags: [pcm]
+  - q: How many bits per sample are needed for an SNQR of at least 50 dB?
+    options: ["9", "8", "7", "10"]
+    answer: 0
+    explanation: |-
+      SNQR ≈ 6.02n + 1.76 ≥ 50 → n ≥ 8.01, so 9 bits. 8 bits gives only 49.9 dB.
+    difficulty: medium
+    tags: [pcm]
+  - q: Undersampling a signal causes
+    options: ["Baseline wandering", "Aliasing", "Crosstalk", "Slope overload"]
+    answer: 1
+    explanation: |-
+      Frequencies above half the sampling rate fold back and appear as false lower frequencies. An anti-aliasing low-pass filter removes them before sampling.
+    difficulty: easy
+    tags: [pcm]
+  - q: A PCM system quantizes the range −8 V to +8 V into 16 levels. The quantization step and maximum error are
+    options: ["0.5 V and ±0.25 V", "16 V and ±8 V", "1 V and ±0.5 V", "1 V and ±1 V"]
+    answer: 2
+    explanation: |-
+      Δ = (8 − (−8))/16 = 1 V. Each sample is replaced by its zone midpoint, so the error is at most Δ/2 = 0.5 V.
+    difficulty: medium
+    tags: [pcm]
+  - q: In delta modulation, slope overload happens when
+    options: ["The signal is flat", "The step size is too large", "Too many bits are used per sample", "The signal changes faster than one step per sample"]
+    answer: 3
+    explanation: |-
+      The staircase can move only δ per sample, so it lags a steep signal. A step size that is too large causes granular noise on flat signals instead.
+    difficulty: medium
+    tags: [pcm]
+  - q: Which digital-to-analog scheme is most affected by amplitude noise?
+    options: ["PSK", "ASK", "BPSK", "FSK"]
+    answer: 1
+    explanation: |-
+      ASK carries the data in the amplitude, which is exactly what noise disturbs. FSK and PSK carry it in frequency or phase.
+    difficulty: easy
+    tags: [modulation]
+  - q: Why does QAM give fewer errors than an amplitude-only scheme with the same number of points?
+    options: ["It uses more bandwidth", "It has no phase component", "Points spread over a 2-D plane are farther apart for the same peak power", "It sends each bit twice"]
+    answer: 2
+    explanation: |-
+      Using both amplitude and phase places the points on a grid instead of a line, increasing the distance between neighbours, so noise moves fewer of them across a decision boundary. The bandwidth depends only on the baud rate.
+    difficulty: medium
+    tags: [modulation]
+  - q: AM radio carries 5 kHz audio. Each AM channel needs a bandwidth of
+    options: ["15 kHz", "10 kHz", "200 kHz", "5 kHz"]
+    answer: 1
+    explanation: |-
+      AM produces two sidebands, so B_AM = 2 × 5 = 10 kHz. 200 kHz is the FM channel spacing.
+    difficulty: easy
+    tags: [modulation]
+  - q: Four 4 kHz voice channels are combined with FDM using 1 kHz guard bands between them. The minimum link bandwidth is
+    options: ["19 kHz", "16 kHz", "20 kHz", "17 kHz"]
+    answer: 0
+    explanation: |-
+      4 × 4 kHz + 3 guard bands × 1 kHz = 19 kHz. Four channels need only three guards between them.
+    difficulty: medium
+    tags: [multiplexing]
+  - q: Four 250 kbps sources are combined by synchronous TDM with bit interleaving. The output rate and frame duration are
+    options: ["1 Mbps and 4 µs", "1 Mbps and 1 µs", "250 kbps and 4 µs", "4 Mbps and 1 µs"]
+    answer: 0
+    explanation: |-
+      Output = 4 × 250 kbps = 1 Mbps. Each frame holds one bit from each input, so it lasts one input bit time: 1/250,000 s = 4 µs. Each output bit lasts 1 µs.
+    difficulty: medium
+    tags: [multiplexing]
+  - q: A T-1 frame contains how many bits?
+    options: ["192", "256", "193", "24"]
+    answer: 2
+    explanation: |-
+      24 channels × 8 bits + 1 framing bit = 193 bits, sent 8000 times a second: 1.544 Mbps. 256 bits is an E-1 frame.
+    difficulty: easy
+    tags: [multiplexing]
+  - q: A statistical TDM multiplexer serves 16 inputs. Each slot needs at least how many address bits?
+    options: ["4", "8", "16", "1"]
+    answer: 0
+    explanation: |-
+      Slots are assigned dynamically, so each must say which input it belongs to: log₂ 16 = 4 bits. Synchronous TDM needs no address because slot position implies the input.
+    difficulty: easy
+    tags: [multiplexing]
+  - q: In DSSS, each data bit is replaced by
+    options: ["A sequence of chips (a spreading code)", "A parity bit", "A time slot in a frame", "A burst on a randomly chosen frequency"]
+    answer: 0
+    explanation: |-
+      Direct sequence multiplies each bit by an n-chip code (11-chip Barker in original 802.11), spreading the bandwidth n times. Hopping between frequencies is FHSS.
+    difficulty: easy
+    tags: [spread-spectrum]
+  - q: In CDMA with Walsh codes, a receiver recovers one station's bit by
+    options: ["Waiting for that station's time slot", "Subtracting all other codes one by one", "Filtering that station's frequency band", "Taking the inner product of the channel signal with that station's code"]
+    answer: 3
+    explanation: |-
+      Different Walsh codes are orthogonal, so their inner products are 0. Correlating with station A's code and dividing by the code length gives +1, −1 or 0 for A only.
+    difficulty: medium
+    tags: [spread-spectrum]
+  - q: Light stays inside an optical fibre core because of
+    options: ["Diffraction", "Total internal reflection", "Absorption by the jacket", "Refraction into the cladding"]
+    answer: 1
+    explanation: |-
+      The cladding has a lower refractive index; light hitting the boundary beyond the critical angle reflects back into the core.
+    difficulty: easy
+    tags: [media]
+  - q: Which fibre type has the lowest dispersion and is used for the longest links?
+    options: ["Single-mode", "Multimode graded-index", "Plastic optical fibre", "Multimode step-index"]
+    answer: 0
+    explanation: |-
+      A core of about 8–10 µm allows one path, so there is no modal dispersion. Multimode cores allow many paths of different lengths, which smear pulses.
+    difficulty: easy
+    tags: [media]
+  - q: The one-way ground-to-ground delay through a geostationary satellite is about
+    options: ["1 s", "24 ms", "2.4 ms", "240 ms"]
+    answer: 3
+    explanation: |-
+      Up and down 35,786 km each: 71,572 km / (3 × 10⁵ km/s) ≈ 239 ms. A request and reply take about half a second.
+    difficulty: medium
+    tags: [media]
+  - q: What is the wavelength of a 2.4 GHz Wi-Fi signal in air?
+    options: ["1.25 cm", "1.25 m", "125 m", "12.5 cm"]
+    answer: 3
+    explanation: |-
+      λ = c/f = 3 × 10⁸ / 2.4 × 10⁹ = 0.125 m.
+    difficulty: easy
+    tags: [media]
+  - q: A 50 × 50 crossbar switch needs how many crosspoints?
+    options: ["100", "1225", "50", "2500"]
+    answer: 3
+    explanation: |-
+      An n × m crossbar has a crosspoint at every intersection: 50 × 50 = 2500. Multistage (Clos) switches cut this for large N.
+    difficulty: easy
+    tags: [switching]
+  - q: Which is true of virtual-circuit packet switching but not datagram switching?
+    options: ["Each packet is routed independently", "Packets arrive in order along a path fixed at setup", "No setup phase is needed", "Every packet carries the full destination address"]
+    answer: 1
+    explanation: |-
+      A virtual circuit fixes the route at setup and uses short VCIs, so packets follow one path in order. The other options describe datagrams.
+    difficulty: medium
+    tags: [switching]
+  - q: An 8000-bit message crosses 2 links of 1 Mbps as eight 1000-bit packets (ignore propagation and headers). The total delay is
+    options: ["8 ms", "10 ms", "9 ms", "16 ms"]
+    answer: 2
+    explanation: |-
+      Pipelining: (n + k − 1) × P/R = (8 + 2 − 1) × 1 ms = 9 ms. Message switching would take 2 × 8 = 16 ms.
+    difficulty: hard
+    tags: [switching]
+  - q: What is the Hamming distance between 01011 and 11110?
+    options: ["5", "4", "3", "2"]
+    answer: 2
+    explanation: |-
+      01011 ⊕ 11110 = 10101, which has three 1s.
+    difficulty: easy
+    tags: [error-control]
+  - q: A code with minimum Hamming distance 5 can correct up to
+    options: ["1 error", "2 errors", "5 errors", "4 errors"]
+    answer: 1
+    explanation: |-
+      Correcting t errors needs d_min ≥ 2t + 1, so t = 2. It can instead detect up to 4.
+    difficulty: medium
+    tags: [error-control]
+  - q: Simple (single-bit) even parity detects
+    options: ["Any number of errors", "All 2-bit errors", "Only burst errors", "Any odd number of bit errors"]
+    answer: 3
+    explanation: |-
+      Each flip changes the parity, so an even number of flips restores it and goes unnoticed. Its d_min is 2.
+    difficulty: easy
+    tags: [error-control]
+  - q: The CRC for data 100100 with generator 1101 is
+    options: ["001", "1101", "000", "101"]
+    answer: 0
+    explanation: |-
+      Append 3 zeros (the generator has degree 3) and XOR-divide 100100000 by 1101; the remainder is 001. The transmitted codeword is 100100001.
+    difficulty: hard
+    tags: [error-control]
+  - q: How many Hamming parity bits are needed for 10 data bits?
+    options: ["5", "3", "10", "4"]
+    answer: 3
+    explanation: |-
+      Smallest r with 2ʳ ≥ m + r + 1: r = 3 gives 8 < 14; r = 4 gives 16 ≥ 15.
+    difficulty: medium
+    tags: [error-control]
+  - q: With 4-bit one's-complement arithmetic, the checksum of the words 7, 11, 12 and 6 is
+    options: ["6", "0", "15", "9"]
+    answer: 3
+    explanation: |-
+      7 + 11 + 12 + 6 = 36 = 10 0100₂; wrap the carry: 0100 + 10 = 0110 (6). The checksum is the complement, 1001 = 9.
+    difficulty: hard
+    tags: [error-control]
+  - q: A link has transmission time 1 ms and propagation delay 2 ms. The stop-and-wait efficiency is
+    options: ["33 %", "100 %", "50 %", "20 %"]
+    answer: 3
+    explanation: |-
+      a = Tp/Tt = 2, so efficiency = 1/(1 + 2a) = 1/5 = 20 %. The sender is busy for 1 ms out of every 5 ms cycle.
+    difficulty: medium
+    tags: [error-control]
