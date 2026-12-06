@@ -1,0 +1,277 @@
+cards:
+  - q: What is web engineering?
+    a: |-
+      The application of systematic, disciplined and quantifiable approaches to the development, operation and evolution of web applications. It's software engineering adapted to the web's specific characteristics.
+    tags: [basics]
+  - q: Four dimensions of web application characteristics (Kappel et al.)?
+    a: |-
+      Product (content, hypertext, presentation), usage (social context, technical context, natural context such as time and place), development (team, technical infrastructure, process, integration), and evolution (continuous change).
+    tags: [basics]
+  - q: Name the main categories of web applications.
+    a: |-
+      Document-centric, interactive, transactional, workflow-based, collaborative, social web, portal-oriented, ubiquitous, semantic web.
+    tags: [basics]
+  - q: Web 1.0 vs Web 2.0 vs Semantic Web?
+    a: |-
+      Web 1.0: read-only published pages. Web 2.0: read-write, user-generated content, AJAX, APIs and mashups. Semantic Web (Web 3.0): machine-understandable, linked data (RDF, OWL, SPARQL).
+    tags: [basics, semantic-web]
+  - q: Layers of web application modeling?
+    a: |-
+      Requirements, content (domain data), hypertext/navigation (nodes, links, access structures), presentation (page layout), with customization (adaptation to user and context) across all of them.
+    tags: [modeling]
+  - q: What are UWE and WebML?
+    a: |-
+      Web modeling methods. UWE (UML-based Web Engineering) is a UML profile for content, navigation and presentation models. WebML models data plus hypertext units and links, and evolved into the OMG standard IFML.
+    tags: [modeling]
+  - q: Safe vs idempotent HTTP methods?
+    a: |-
+      Safe: doesn't change server state (GET, HEAD, OPTIONS). Idempotent: repeating it leaves the same server state as doing it once (all safe methods plus PUT and DELETE). POST is neither; PATCH isn't guaranteed idempotent.
+    tags: [http]
+  - q: PUT vs POST vs PATCH?
+    a: |-
+      PUT replaces the resource at a client-known URI (idempotent). POST creates a subordinate resource or runs a process (not idempotent). PATCH applies a partial modification.
+    tags: [http, rest]
+  - q: 401 vs 403?
+    a: |-
+      401 Unauthorized: not authenticated, send credentials. 403 Forbidden: authenticated (or not relevant) but not allowed.
+    tags: [http]
+  - q: 301 vs 302 vs 307 vs 308?
+    a: |-
+      301 and 308 are permanent redirects; 302 and 307 are temporary. 307 and 308 guarantee the method and body are kept (a POST stays a POST); with 301/302 browsers may switch to GET.
+    tags: [http]
+  - q: When do you return 201, 202 and 204?
+    a: |-
+      201 Created (with a Location header) after creating a resource; 202 Accepted when work is queued to finish later; 204 No Content for success with no body (e.g. DELETE).
+    tags: [http, rest]
+  - q: Cache-Control no-cache vs no-store?
+    a: |-
+      `no-cache`: may be stored but must be revalidated with the server before each reuse. `no-store`: must not be stored at all.
+    tags: [http, caching]
+  - q: What do ETag and If-None-Match do?
+    a: |-
+      The server tags a representation with an ETag. Later the client sends `If-None-Match` with that tag; if unchanged the server replies 304 Not Modified with no body, saving bandwidth.
+    tags: [http, caching]
+  - q: How do you cache static assets "forever" but still deploy updates?
+    a: |-
+      Content-hashed file names (`app.3f9a1c.js`) served with `Cache-Control: public, max-age=31536000, immutable`, while the HTML that references them uses `no-cache`. A new build changes the names in the HTML.
+    tags: [caching, performance]
+  - q: Main improvements of HTTP/2 over HTTP/1.1?
+    a: |-
+      Binary framing, multiplexing many streams over one TCP connection (no HTTP-level head-of-line blocking), HPACK header compression, stream prioritization.
+    tags: [http]
+  - q: Why HTTP/3?
+    a: |-
+      It runs over QUIC on UDP, so a lost packet only stalls its own stream (no TCP head-of-line blocking), the transport and TLS 1.3 handshakes are combined (fewer round trips, 0-RTT resumption), and connections survive network changes.
+    tags: [http]
+  - q: WebSocket vs Server-Sent Events vs long polling?
+    a: |-
+      WebSocket: full-duplex persistent connection (chat, games). SSE: one-way server-to-client stream over HTTP with auto-reconnect (live feeds). Long polling: the server holds each request until data is available; a fallback.
+    tags: [http]
+  - q: Order of the CSS cascade?
+    a: |-
+      Origin and importance (author over user over browser defaults, reversed for !important), then cascade layers, then specificity, then source order (last wins).
+    tags: [css]
+  - q: How is CSS specificity counted?
+    a: |-
+      (A, B, C): A = ID selectors; B = classes, attribute selectors and pseudo-classes; C = type selectors and pseudo-elements. Compare A first, then B, then C. Universal selector, combinators and `:where()` add nothing.
+    tags: [css]
+  - q: Specificity of `:is()`, `:not()`, `:has()` and `:where()`?
+    a: |-
+      `:is()`, `:not()` and `:has()` take the specificity of their most specific argument; `:where()` always has zero specificity.
+    tags: [css]
+  - q: content-box vs border-box?
+    a: |-
+      content-box (default): width sets the content only; padding and border are added outside it. border-box: width includes padding and border, so the content shrinks.
+    tags: [css]
+  - q: What is margin collapsing?
+    a: |-
+      Adjacent vertical margins between block boxes in normal flow combine into the larger of the two instead of adding up. It doesn't happen inside flex or grid containers or for horizontal margins.
+    tags: [css]
+  - q: position relative vs absolute vs fixed vs sticky?
+    a: |-
+      relative: offset from its normal spot, space kept. absolute: removed from flow, positioned against the nearest positioned ancestor. fixed: positioned against the viewport. sticky: normal until a scroll threshold, then sticks.
+    tags: [css]
+  - q: Flexbox or grid?
+    a: |-
+      Flexbox for one-dimensional layout (a row or a column, content-driven sizes, e.g. toolbars). Grid for two-dimensional layout (rows and columns, layout-driven, e.g. page structure, card galleries).
+    tags: [css]
+  - q: Well-formed vs valid XML?
+    a: |-
+      Well-formed: follows XML syntax (one root, properly nested and closed tags, quoted attributes). Valid: well-formed and also conforms to a DTD or XML Schema.
+    tags: [xml]
+  - q: == vs === in JavaScript?
+    a: |-
+      `===` compares without type conversion. `==` converts types first, so `0 == ""` and `null == undefined` are true. Prefer `===`.
+    tags: [javascript]
+  - q: List the falsy values in JavaScript.
+    a: |-
+      false, 0, -0, 0n, "" (empty string), null, undefined, NaN. Everything else, including "0", [] and empty objects, is truthy.
+    tags: [javascript]
+  - q: var vs let vs const?
+    a: |-
+      var: function-scoped, hoisted and initialized to undefined, re-declarable. let: block-scoped, in the temporal dead zone until declared. const: like let but can't be reassigned (the object it points to can still be mutated).
+    tags: [javascript]
+  - q: What is a closure?
+    a: |-
+      A function bundled with the variables of the scope where it was created; it keeps them alive after the outer function returns. Used for private state, factories, memoization and callbacks.
+    tags: [javascript]
+  - q: How is `this` decided in JavaScript?
+    a: |-
+      By the call: method call → the object; plain call → undefined in strict mode; `new` → the new object; call/apply/bind → the given value. Arrow functions don't have their own `this`; they use the enclosing scope's.
+    tags: [javascript]
+  - q: What is the prototype chain?
+    a: |-
+      Each object links to a prototype object. A property lookup that fails on the object continues up the chain until found or null. Classes are syntax over this; methods live on `Class.prototype`.
+    tags: [javascript]
+  - q: Debounce vs throttle?
+    a: |-
+      Debounce runs the handler only after events have stopped for a set time (search-as-you-type). Throttle runs it at most once per interval while events continue (scroll, resize).
+    tags: [javascript, performance]
+  - q: Microtasks vs macrotasks?
+    a: |-
+      Microtasks: promise callbacks, code after `await`, `queueMicrotask`, MutationObserver; the whole queue drains after each task. Macrotasks: setTimeout/setInterval, I/O, UI events; one per loop turn.
+    tags: [event-loop]
+  - q: Promise.all vs allSettled vs race vs any?
+    a: |-
+      all: all values, or rejects on the first rejection. allSettled: waits for all, returns each outcome, never rejects. race: settles like the first to settle. any: fulfils with the first fulfilment, rejects only if all reject.
+    tags: [async]
+  - q: Does fetch reject on HTTP 404 or 500?
+    a: |-
+      No. It rejects only on network failure, abort or a CORS block. Check `res.ok` (status 200–299) or `res.status`.
+    tags: [async, http]
+  - q: Event capture vs bubbling?
+    a: |-
+      An event travels down from window to the target (capture), fires at the target, then travels back up (bubble). Listeners run in the bubble phase unless registered with `capture: true`.
+    tags: [dom]
+  - q: What is event delegation?
+    a: |-
+      One listener on a common ancestor handles events from many children, using `event.target` (often with `closest()`). Less memory, and it works for elements added later.
+    tags: [dom]
+  - q: event.target vs event.currentTarget?
+    a: |-
+      target: the element where the event originated. currentTarget: the element whose listener is currently running.
+    tags: [dom]
+  - q: Steps of the critical rendering path?
+    a: |-
+      Parse HTML into the DOM, parse CSS into the CSSOM, combine into the render tree, layout (compute geometry), paint (pixels into layers), composite (GPU combines layers).
+    tags: [rendering]
+  - q: async vs defer on a script tag?
+    a: |-
+      Both download in parallel with parsing. async runs as soon as it arrives (order not guaranteed, may interrupt parsing). defer runs after parsing finishes, in document order, before DOMContentLoaded.
+    tags: [rendering]
+  - q: Reflow vs repaint?
+    a: |-
+      Reflow (layout) recomputes geometry after size or structure changes; it's expensive and can cascade. Repaint redraws pixels for visual-only changes such as colour. transform and opacity can skip both (compositing only).
+    tags: [rendering, performance]
+  - q: What is REST?
+    a: |-
+      An architectural style (Fielding, 2000) with constraints: client–server, stateless, cacheable, uniform interface (resources with URIs, representations, self-descriptive messages, hypermedia), layered system, optional code on demand.
+    tags: [rest]
+  - q: REST vs GraphQL?
+    a: |-
+      REST: many resource endpoints, server-shaped responses, easy HTTP caching. GraphQL: one endpoint and a typed schema; the client requests exactly the fields it needs (no over- or under-fetching), but caching is harder and N+1 resolver queries need batching.
+    tags: [rest]
+  - q: JSON vs XML?
+    a: |-
+      JSON is compact with native types (string, number, boolean, null, array, object) and maps directly to JS. XML is verbose but has attributes, namespaces, mixed content, mature schemas (XSD) and XPath/XSLT.
+    tags: [rest, xml]
+  - q: What does MVC split an application into?
+    a: |-
+      Model (data and business rules), View (presentation), Controller (handles input/requests, updates the model, selects the view).
+    tags: [architecture]
+  - q: SPA vs SSR vs SSG?
+    a: |-
+      SPA: the browser renders from JS and JSON (app-like, slower first load). SSR: the server renders HTML per request, then JS hydrates it (fast first paint, SEO). SSG: HTML generated at build time (fastest, CDN-friendly, rebuild to update).
+    tags: [architecture]
+  - q: What does LAMP stand for?
+    a: |-
+      Linux, Apache, MySQL (or MariaDB), PHP (or Perl/Python).
+    tags: [server-side]
+  - q: How does Node.js handle many connections on one thread?
+    a: |-
+      Non-blocking I/O with an event loop: I/O is handed to the OS or libuv's thread pool and callbacks run when it completes, so waiting doesn't occupy a thread. CPU-heavy work still blocks everyone.
+    tags: [server-side]
+  - q: What do the HttpOnly, Secure and SameSite cookie flags do?
+    a: |-
+      HttpOnly: JavaScript can't read the cookie. Secure: sent only over HTTPS. SameSite (Strict/Lax/None): controls whether it's sent on cross-site requests, a CSRF defence.
+    tags: [state, security]
+  - q: Session cookie vs JWT?
+    a: |-
+      Session: a random ID in a cookie, state stored on the server, easy to revoke, needs a shared store across servers. JWT: signed, self-contained claims verified without a lookup, scales easily, but hard to revoke before it expires and readable by anyone.
+    tags: [state]
+  - q: What is an origin?
+    a: |-
+      The combination of scheme, host and port. https://a.com and http://a.com are different origins, as are a.com and api.a.com.
+    tags: [cors]
+  - q: When does the browser send a CORS preflight?
+    a: |-
+      For requests that aren't "simple": methods other than GET/HEAD/POST, a Content-Type other than form-urlencoded, multipart/form-data or text/plain (so JSON triggers it), or non-safelisted headers such as Authorization. It sends an OPTIONS request first.
+    tags: [cors]
+  - q: The test pyramid?
+    a: |-
+      Many fast unit tests at the base, fewer integration/API tests in the middle, few slow end-to-end UI tests at the top.
+    tags: [testing]
+  - q: Name the Core Web Vitals and their good thresholds.
+    a: |-
+      LCP (loading) ≤ 2.5 s, INP (responsiveness) ≤ 200 ms, CLS (visual stability) ≤ 0.1, measured at the 75th percentile of page loads.
+    tags: [performance]
+  - q: How is a layout shift score computed?
+    a: |-
+      Impact fraction (share of the viewport affected by the unstable element, before and after) × distance fraction (largest move divided by the viewport's largest dimension).
+    tags: [performance]
+  - q: What does a CDN do?
+    a: |-
+      Caches content on edge servers near users: lower latency, less origin load and bandwidth, absorbs spikes and DDoS, terminates TLS close to the user.
+    tags: [performance]
+  - q: State Little's law.
+    a: |-
+      $L = \lambda W$: the average number in the system equals the arrival rate times the average time spent in the system. 200 req/s × 0.25 s = 50 concurrent requests.
+    tags: [performance]
+  - q: WCAG's four principles?
+    a: |-
+      POUR: Perceivable, Operable, Understandable, Robust. Level AA is the usual target (e.g. 4.5 : 1 text contrast).
+    tags: [usability]
+  - q: XSS vs CSRF?
+    a: |-
+      XSS: the attacker's script runs inside your site's origin (fix: output encoding, CSP). CSRF: another site makes the victim's browser send a request to your site with their cookies (fix: SameSite cookies, CSRF tokens).
+    tags: [security]
+  - q: What is an RDF triple?
+    a: |-
+      A statement of subject (IRI or blank node), predicate (IRI) and object (IRI, blank node or literal). A set of triples forms a directed labelled graph.
+    tags: [semantic-web]
+  - q: What do rdfs:domain and rdfs:range do?
+    a: |-
+      They let a reasoner infer the type of a property's subject (domain) and object (range). They don't validate: wrong data just leads to extra inferred types.
+    tags: [semantic-web]
+  - q: SPARQL query forms?
+    a: |-
+      SELECT (table of bindings), CONSTRUCT (new RDF graph), ASK (true/false), DESCRIBE (RDF about a resource).
+    tags: [sparql]
+  - q: What does OPTIONAL do in SPARQL?
+    a: |-
+      Includes a pattern's bindings when they exist, without dropping solutions where it doesn't match; like a left outer join.
+    tags: [sparql]
+  - q: What is an ontology?
+    a: |-
+      A formal, explicit specification of a shared conceptualization: classes, properties, individuals and axioms describing a domain, with semantics machines can reason over.
+    tags: [ontology]
+  - q: What does OWL add over RDFS?
+    a: |-
+      Richer semantics: equivalent and disjoint classes, boolean class expressions, property restrictions (some/all values, cardinality), property characteristics (transitive, symmetric, functional, inverse), and owl:sameAs.
+    tags: [ontology]
+  - q: Open-world vs closed-world assumption?
+    a: |-
+      Open world (Semantic Web): what isn't stated is unknown. Closed world (databases): what isn't stored is false.
+    tags: [ontology]
+  - q: Ontology learning, integration and population?
+    a: |-
+      Learning: building ontologies (semi-)automatically from text or data. Integration: aligning, mapping or merging ontologies that overlap. Population: adding instances to an existing ontology.
+    tags: [ontology]
+  - q: The four Linked Data principles?
+    a: |-
+      Use URIs as names for things; use HTTP URIs so they can be looked up; return useful information in standard formats (RDF, SPARQL) when looked up; include links to other URIs.
+    tags: [linked-data]
+  - q: What are DBpedia and owl:sameAs used for?
+    a: |-
+      DBpedia is structured data extracted from Wikipedia, a hub of the Linked Open Data cloud. owl:sameAs links two IRIs that denote the same real-world thing, connecting datasets.
+    tags: [linked-data]
