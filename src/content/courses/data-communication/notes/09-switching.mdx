@@ -1,0 +1,97 @@
+---
+title: Switching (circuit, packet, datagram and virtual circuit)
+order: 9
+---
+
+Connecting every pair of devices directly is impossible at scale, so networks use **switches**: devices that create temporary connections between links.
+
+<Mermaid code={`graph TD
+  S[Switching] --> C[Circuit switching]
+  S --> P[Packet switching]
+  S --> M["Message switching (historic)"]
+  C --> SD[Space-division]
+  C --> TD[Time-division]
+  P --> DG["Datagram (connectionless)"]
+  P --> VC["Virtual circuit (connection-oriented)"]`} caption="Switching taxonomy" />
+
+### Circuit switching
+
+A dedicated path (a channel on each link, via FDM or TDM) is reserved for the whole call in three phases: **setup**, **data transfer**, **teardown**. The telephone network is the classic example.
+
+- Resources are reserved even during silence, so efficiency is low for bursty data.
+- Once set up, delay is low and constant: no per-hop queuing, no headers per packet.
+- Delay = setup time + transmission time (once) + propagation; plus teardown.
+- Happens at the physical layer.
+
+#### Space-division switches
+
+Paths are separated in **space** (physical wires).
+
+**Crossbar**: n inputs × m outputs with a crosspoint (micro-switch) at every intersection, so **n × m** crosspoints. A 1000 × 1000 crossbar needs 10⁶ crosspoints, and at any time at most 1000 of them (0.1 %) are in use.
+
+**Multistage switch (Clos)**: N inputs split into N/n groups of n.
+- Stage 1: N/n crossbars of size n × k.
+- Stage 2: k crossbars of size (N/n) × (N/n).
+- Stage 3: N/n crossbars of size k × n.
+- Total crosspoints $= 2kN + k(N/n)^2$.
+- With few middle switches the switch can **block** (no free path though input and output are idle). **Clos criterion**: nonblocking if $k \ge 2n - 1$.
+- Minimum nonblocking total is $4N(\sqrt{2N} - 1)$, at $n = \sqrt{N/2}$.
+
+Example, N = 200: crossbar 200² = **40,000** crosspoints. Clos with n = 20, k = 2n − 1 = 39: 2 × 39 × 200 + 39 × 10² = **19,500**. Optimal n = 10, k = 19: 2 × 19 × 200 + 19 × 20² = **15,200** = 4 × 200 × (20 − 1). All three are nonblocking.
+
+#### Time-division switches
+
+Paths are separated in **time** using TDM inside the switch.
+
+- **TSI** (time-slot interchange): incoming slots are written into RAM in arrival order and read out in the order of the desired outputs, controlled by a table. It adds delay (one frame) but needs no crosspoints.
+- **TST** switch: time stage, space stage, time stage. Combines the strengths of both; used in digital telephone exchanges.
+
+### Message switching (historic)
+
+The whole message is stored at each node and forwarded (store-and-forward), like telegrams. Large buffers, large delays, no pipelining. Replaced by packet switching.
+
+### Packet switching
+
+Data is split into packets (each with a header) that share links on demand. No reservation: resources are allocated per packet, so bandwidth isn't wasted, but packets can queue and arrive with variable delay.
+
+| | Datagram | Virtual circuit |
+|---|---|---|
+| Setup | None | Setup phase before data, teardown after |
+| Addressing | Full destination address in every packet | Short **VCI** (virtual circuit identifier) per packet, local to each link and rewritten at each switch |
+| Routing | Each packet routed independently | Route fixed at setup; all packets follow it |
+| Order | May arrive out of order | In order |
+| Switch state | Routing table only | Per-connection table entries |
+| Failure of a switch | Packets rerouted | All circuits through it are lost |
+| Resource reservation | Not possible | Possible (QoS) |
+| Layer / examples | Network layer: IP | Data link or network: X.25, Frame Relay, ATM, MPLS |
+
+### Delay comparison
+
+Message of M bits, k links each of rate R and propagation delay $t_p$, no queuing.
+
+- **Circuit**: $t_{setup} + M/R + k\,t_p$.
+- **Message switching**: $k \times M/R + k\,t_p$ (whole message retransmitted at each hop).
+- **Packet switching** with n packets of P bits each: $(n + k - 1) \times P/R + k\,t_p$. Pipelining overlaps hops: the first packet takes k transmission times, and each later packet adds one.
+
+Example: M = 10,000 bits, k = 3 links, R = 1 Mbps, $t_p$ = 1 ms.
+
+| Method | Calculation | Total |
+|---|---|---|
+| Circuit (setup 20 ms) | 20 + 10 + 3 | **33 ms** |
+| Message switching | 3 × 10 + 3 | **33 ms** |
+| Packets of 1000 bits (no header) | (10 + 3 − 1) × 1 + 3 | **15 ms** |
+| Packets of 1000 data + 100 header bits | (10 + 3 − 1) × 1.1 + 3 | **16.2 ms** |
+
+Smaller packets pipeline better, but each carries a header, so too small hurts. There's an optimal packet size.
+
+### Data communication services (brief)
+
+| Service | Key facts |
+|---|---|
+| **ISDN** | Digital telephone service. BRI = 2B + D = 2 × 64 + 16 = **144 kbps**. PRI (US) = 23B + D = 23 × 64 + 64 = **1.536 Mbps** (fits a T-1). B channels carry data/voice; the D channel carries signalling |
+| **ATM** | Virtual-circuit, cell-switched: fixed **53-byte cells** (5-byte header, 48-byte payload; 9.4 % overhead). Small fixed cells make switching fast in hardware and keep voice delay low. Uses VPI/VCI; adaptation layers (AAL) map traffic types |
+| **SMDS** | Connectionless, packet-switched high-speed data service for linking LANs across a metropolitan area; carried on ATM-like cells; obsolete |
+| **SONET/SDH** | Synchronous TDM over fibre (see the multiplexing note); the carrier for ATM and later IP |
+| **SS7** | Signalling System 7: the **out-of-band, common-channel** signalling network of the phone system. Sets up and tears down calls, translates toll-free numbers, supports SMS and roaming. Nodes: SSP (switch), STP (signal transfer point), SCP (database) |
+
+Out-of-band signalling (SS7) keeps control messages off the voice channels, so users can't spoof tones (a weakness of in-band signalling) and setup is faster.

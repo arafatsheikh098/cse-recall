@@ -1,0 +1,130 @@
+---
+title: Error detection, error correction and flow control basics
+order: 10
+---
+
+Noise flips bits. A **single-bit error** changes one bit of a data unit; a **burst error** changes two or more, and its length is counted from the first corrupted bit to the last (bits in between may be fine). Bursts are far more common, because a 1 ms noise spike at 10 Mbps hits 10,000 bits.
+
+All schemes add **redundancy**. Then either the receiver **detects** the error and asks for retransmission (**ARQ**), or it **corrects** the error itself (**forward error correction**, FEC), which is preferred when retransmission is slow or impossible (satellite, deep space, broadcast, storage).
+
+### Block codes and Hamming distance
+
+Split the message into **datawords** of k bits and map each to an n-bit **codeword** (r = n − k redundant bits). Only $2^k$ of the $2^n$ possible n-bit words are valid, so a corrupted word that lands on an invalid one is detected.
+
+**Hamming distance** d(x, y) = number of differing bit positions = number of 1s in $x \oplus y$. d(10101, 11110) = 3.
+
+The **minimum Hamming distance** $d_{min}$ of a code is the smallest distance between any two valid codewords.
+
+| Guarantee | Requirement |
+|---|---|
+| Detect up to s errors | $d_{min} \ge s + 1$ |
+| Correct up to t errors | $d_{min} \ge 2t + 1$ |
+
+A code with $d_{min}$ = 3 detects up to 2 errors **or** corrects 1. A code with $d_{min}$ = 4 detects 3, or corrects 1 and detects 2.
+
+**Linear block codes**: the XOR of any two codewords is also a codeword. Then $d_{min}$ = the smallest number of 1s in a nonzero codeword. Example: `{00000, 01101, 10110, 11011}` is linear (01101 ⊕ 10110 = 11011) and its nonzero weights are 3, 3, 4, so $d_{min}$ = **3**. Parity, Hamming and cyclic codes are all linear.
+
+### Parity check
+
+Add one bit so the number of 1s is even (even parity) or odd. Dataword 1011 → even-parity codeword **10111**. $d_{min}$ = 2: detects any **odd** number of errors, misses any even number.
+
+**Two-dimensional parity**: arrange data in rows, add a parity bit to each row and a parity row for each column.
+
+```
+1100111 | 1
+1011101 | 1
+0111001 | 0
+0101001 | 1
+-------------
+0101010 | 1     ← column parities
+```
+
+It detects all 1-, 2- and 3-bit errors and can **correct** a single-bit error (the failing row and column intersect at the bad bit). Four errors at the corners of a rectangle go undetected.
+
+### Cyclic redundancy check (CRC)
+
+Treat bits as polynomial coefficients over GF(2): 1101 = $x^3 + x^2 + 1$. Arithmetic is XOR, with no carries or borrows.
+
+**Sender**: with generator G of degree r (r + 1 bits):
+1. Append r zeros to the dataword.
+2. Divide by G using XOR long division.
+3. The r-bit remainder is the CRC; append it to the data (replacing the zeros).
+
+**Receiver**: divide the received codeword by G. Remainder 0 → accept; otherwise an error is detected.
+
+Example: data 1011001, G = 1101 ($x^3 + x^2 + 1$), r = 3. Dividend 1011001**000**.
+
+```
+1011 XOR 1101 → 110, bring down 0 → 1100
+1100 XOR 1101 → 001, bring down 0 → 0010
+0010 (leading 0: XOR 0000)       → 0101
+0101 (leading 0: XOR 0000)       → 1010
+1010 XOR 1101 → 111, bring down 0 → 1110
+1110 XOR 1101 → 011, bring down 0 → 0110
+0110 (leading 0: XOR 0000)       → remainder 110
+```
+
+CRC = **110**; transmitted codeword **1011001110**. If bit 4 flips (1010001110), the receiver's remainder is 110, not 000, so the error is caught.
+
+What a CRC detects (G of degree r):
+- All **single-bit** errors, if G has at least two terms.
+- All **double-bit** errors if G doesn't divide $x^t + 1$ for t up to the frame length.
+- All **odd** numbers of errors if G has the factor $(x + 1)$.
+- All **bursts of length ≤ r**; most longer bursts (a burst of length r + 1 slips through with probability $2^{-(r-1)}$; longer ones with $2^{-r}$).
+
+Standard generators: CRC-8 (ATM header), CRC-16-CCITT (HDLC, Bluetooth), **CRC-32** (Ethernet, Wi-Fi, ZIP, PNG). Hardware computes CRC with a shift register and XOR gates.
+
+### Checksum (Internet checksum)
+
+Used by IP (header only), TCP and UDP. Cheap in software but weaker than CRC.
+
+**Sender**: split data into 16-bit words, add them with **one's-complement** arithmetic (carry out of the top bit wraps around and is added back), then complement the sum. That's the checksum.
+**Receiver**: add all words including the checksum; complement. Result 0 → accept.
+
+Small 4-bit example, words 9, 13, 6, 11: sum = 39 = 100111₂ → wrap: 0111 + 10 = 1001 (9) → checksum = complement = 0110 (**6**). Receiver: 9 + 13 + 6 + 11 + 6 wraps to 1111, complement 0 → accept.
+
+16-bit example, words 0x4F2A, 0x9C31, 0xE205: plain sum 0x1CD60 → wrap: 0xCD60 + 1 = 0xCD61 → checksum = **0x329E**. Receiver: sum of all four = 0xFFFF → complement 0x0000 → accept.
+
+Weakness: reordering words or errors that cancel (one word +1, another −1) go undetected. Fletcher and Adler checksums weight words by position to catch reordering.
+
+### Hamming code (single-error correction)
+
+For m data bits, the number of parity bits r is the smallest value with
+
+$$2^r \ge m + r + 1$$
+
+(r bits must point to any of the m + r positions, or "no error"). m = 4 → r = 3 (Hamming(7,4)); m = 7 or 8 → r = 4; m = 16 → r = 5; m = 32 → r = 6; m = 64 → r = 7.
+
+Construction (even parity):
+- Number positions from 1. Parity bits go at powers of 2 (1, 2, 4, 8, …); data fills the rest in order.
+- Parity bit $p_{2^i}$ covers every position whose binary index has bit i set: $p_1$ covers 1, 3, 5, 7, 9, 11; $p_2$ covers 2, 3, 6, 7, 10, 11; $p_4$ covers 4–7; $p_8$ covers 8–11.
+
+Hamming(7,4), layout $p_1\,p_2\,d_1\,p_4\,d_2\,d_3\,d_4$, data **1001**:
+- $p_1 = d_1 \oplus d_2 \oplus d_4 = 1 \oplus 0 \oplus 1 = 0$
+- $p_2 = d_1 \oplus d_3 \oplus d_4 = 1 \oplus 0 \oplus 1 = 0$
+- $p_4 = d_2 \oplus d_3 \oplus d_4 = 0 \oplus 0 \oplus 1 = 1$
+- Codeword: **0011001**.
+
+**Correction**: the receiver recomputes each check; the failing checks form the **syndrome**, which is the binary position of the bad bit (equivalently, XOR the positions of all 1 bits). If position 5 flips (0011101): checks for $p_1$ and $p_4$ fail → syndrome 101 = **5** → flip bit 5 back.
+
+Hamming(7,4) has $d_{min}$ = 3: it corrects 1 error or detects 2, but not both. Adding an overall parity bit (SECDED, $d_{min}$ = 4) corrects 1 and detects 2, which is what ECC memory uses.
+
+A 7-bit ASCII character 1001101 needs 4 parity bits; with the data in positions 3, 5, 6, 7, 9, 10, 11 (left to right), the 11-bit codeword is **01110010101**.
+
+### Convolutional codes, TCM and others (brief)
+
+- **Convolutional codes** encode a continuous stream: each output depends on the current input and the previous K − 1 inputs (K = constraint length), held in a shift register with XOR taps. A rate-½, K = 3 encoder with taps 111 and 101 turns 1011 (plus two flushing 0s) into 11 10 00 01 01 11. Decoded with the **Viterbi algorithm** (maximum-likelihood path through a **trellis**). Used in GSM, Wi-Fi, satellite and deep-space links.
+- **Trellis coded modulation (TCM)** merges convolutional coding with modulation: it adds redundancy by enlarging the constellation (e.g. 8-PSK instead of QPSK) rather than adding bandwidth, gaining several dB on telephone modems.
+- **Majority-logic decodable codes** are cyclic codes that can be decoded by simple voting circuits, trading some efficiency for very cheap, fast decoders.
+- Modern FEC: Reed-Solomon (CDs, QR codes, DVB), turbo codes (3G/4G), LDPC (Wi-Fi, 5G, 10GBASE-T), polar codes (5G control).
+
+### Flow control basics
+
+**Flow control** stops a fast sender from overwhelming a slow receiver. With $a = T_p / T_t$ (propagation over transmission time):
+
+- **Stop-and-wait**: send one frame, wait for the ACK. Efficiency $= 1/(1 + 2a)$.
+- **Sliding window** of W frames: efficiency $= \min(1,\; W/(1 + 2a))$; the window needed to fill the pipe is $1 + 2a$.
+
+Example: 2 Mbps link, 4000-bit frames, 6000 km at 2 × 10⁸ m/s. $T_t$ = 2 ms, $T_p$ = 30 ms, a = 15. Stop-and-wait efficiency = 1/31 ≈ **3.2 %**. A window of **31** frames keeps the link busy; with Go-Back-N ($W \le 2^m - 1$) that needs **5** sequence-number bits.
+
+Error control combines these with retransmission (**ARQ**): stop-and-wait ARQ, Go-Back-N and Selective Repeat. Their windows, sequence-number limits and examples are worked in the Computer Networks course (data link layer note).
