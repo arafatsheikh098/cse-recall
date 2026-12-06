@@ -1,0 +1,249 @@
+cards:
+  - q: Sampling vs quantization?
+    a: |-
+      Sampling digitizes the spatial coordinates (number of pixels); quantization digitizes the amplitude (number of grey levels).
+    tags: [fundamentals]
+  - q: What does too little sampling or quantization cause?
+    a: |-
+      Too few samples: blockiness and aliasing (moiré, jagged edges). Too few grey levels: false contouring (visible bands in smooth gradients).
+    tags: [fundamentals]
+  - q: How much storage does an M × N image with k bits per pixel need?
+    a: |-
+      M × N × k bits. A 1024 × 1024 8-bit image is 1 MB; in 24-bit RGB it's 3 MB.
+    tags: [fundamentals]
+  - q: What are N4, ND and N8 of a pixel?
+    a: |-
+      N4: the 4 horizontal and vertical neighbours. ND: the 4 diagonal neighbours. N8: all 8.
+    tags: [fundamentals]
+  - q: Why use m-adjacency?
+    a: |-
+      8-adjacency can create multiple (ambiguous) paths between pixels; m-adjacency uses a diagonal link only when the two pixels share no 4-neighbour in the set, removing the ambiguity.
+    tags: [fundamentals]
+  - q: Euclidean, city-block and chessboard distances?
+    a: |-
+      $D_e = \sqrt{dx^2 + dy^2}$, $D_4 = |dx| + |dy|$, $D_8 = \max(|dx|, |dy|)$. From (0, 0) to (3, 4): 5, 7, 4.
+    tags: [fundamentals]
+  - q: What is a chain code, and how is it made rotation invariant?
+    a: |-
+      A boundary stored as a start point and a sequence of 4- or 8-direction moves. Its first difference (number of direction changes between steps) is invariant to rotation by multiples of the direction step.
+    tags: [fundamentals]
+  - q: What is a quadtree?
+    a: |-
+      A tree where each node is an image square that's recursively split into four quadrants until each is uniform. Used for compression and split-and-merge segmentation.
+    tags: [fundamentals]
+  - q: What does the log transform do and where is it used?
+    a: |-
+      $s = c\log(1 + r)$ expands dark values and compresses bright ones; used to display Fourier spectra, whose dynamic range is huge.
+    tags: [intensity]
+  - q: Effect of gamma below and above 1 in $s = c r^\gamma$?
+    a: |-
+      γ below 1 brightens (expands dark levels); γ above 1 darkens (expands bright levels). Gamma correction compensates for display response.
+    tags: [intensity]
+  - q: What is bit-plane slicing?
+    a: |-
+      Separating an image into its bit planes (bit 7 down to bit 0). The high-order planes carry most visual information; the low ones look like noise.
+    tags: [intensity]
+  - q: Histogram equalization formula?
+    a: |-
+      $s_k = (L - 1)\sum_{j=0}^{k} p(r_j)$, the scaled cumulative distribution, then round. It spreads intensities over the whole range automatically.
+    tags: [intensity]
+  - q: Why isn't a discrete equalized histogram flat?
+    a: |-
+      Pixels at one input level all map to one output level, and several input levels can merge, so counts can't be split; only the CDF is linearized approximately.
+    tags: [intensity]
+  - q: What is histogram matching?
+    a: |-
+      Mapping an image so its histogram approximates a specified one: equalize the input (T), equalize the target (G), then map $z = G^{-1}(T(r))$.
+    tags: [intensity]
+  - q: What is CLAHE?
+    a: |-
+      Contrast-limited adaptive histogram equalization: equalize in local tiles, clipping each local histogram to limit noise amplification, then interpolate between tiles.
+    tags: [intensity]
+  - q: Correlation vs convolution?
+    a: |-
+      Convolution is correlation with the kernel rotated by 180°. They're identical for symmetric kernels; convolution is associative and commutative.
+    tags: [spatial]
+  - q: Box vs Gaussian smoothing?
+    a: |-
+      Both reduce noise and blur. A box filter averages uniformly and can cause blocky artifacts; a Gaussian weights by distance, is isotropic, separable and has no ringing.
+    tags: [spatial]
+  - q: Why is the median filter good for salt-and-pepper noise?
+    a: |-
+      An isolated extreme value never becomes the median of its neighbourhood, so impulses vanish, and step edges are preserved, unlike with averaging.
+    tags: [spatial]
+  - q: Max, min and midpoint filters?
+    a: |-
+      Max removes pepper (dark) noise, min removes salt (bright) noise, midpoint (max + min)/2 suits Gaussian or uniform noise.
+    tags: [spatial]
+  - q: Laplacian kernel and sharpening rule?
+    a: |-
+      0 1 0 / 1 −4 1 / 0 1 0 (or 1s with −8 centre). With a negative centre, sharpen by $g = f - \nabla^2 f$.
+    tags: [spatial]
+  - q: Unsharp masking and high-boost filtering?
+    a: |-
+      Subtract a blurred copy to get the mask, add it back: $g = f + k(f - \bar f)$. k = 1 is unsharp masking; k above 1 is high-boost.
+    tags: [spatial]
+  - q: Sobel kernels and gradient magnitude?
+    a: |-
+      $g_x$: −1 0 1 / −2 0 2 / −1 0 1; $g_y$ is its transpose. $M = \sqrt{g_x^2 + g_y^2}$ (≈ $|g_x| + |g_y|$), direction $\tan^{-1}(g_y/g_x)$.
+    tags: [spatial, segmentation]
+  - q: First vs second derivative for edges?
+    a: |-
+      First derivative (gradient) is non-zero along an edge ramp, giving thick edges. Second derivative (Laplacian) gives a double response whose zero crossing locates the edge centre, but it's more sensitive to noise.
+    tags: [spatial, segmentation]
+  - q: What is the DC component of the 2-D DFT?
+    a: |-
+      F(0, 0), the sum of all pixel values (MN × mean intensity).
+    tags: [frequency]
+  - q: State the convolution theorem.
+    a: |-
+      Convolution in the spatial domain equals multiplication in the frequency domain ($f * h \Leftrightarrow FH$), and vice versa.
+    tags: [frequency]
+  - q: How do you centre the Fourier spectrum?
+    a: |-
+      Multiply the image by $(-1)^{x + y}$ before the transform, which shifts F(0, 0) to (M/2, N/2).
+    tags: [frequency]
+  - q: Why does the ideal low-pass filter ring?
+    a: |-
+      Its sharp cutoff corresponds to a sinc function in the spatial domain, whose ripples show up as rings around edges. Butterworth and Gaussian filters roll off smoothly.
+    tags: [frequency]
+  - q: Butterworth and Gaussian low-pass formulas?
+    a: |-
+      Butterworth: $1 / [1 + (D/D_0)^{2n}]$. Gaussian: $e^{-D^2/2D_0^2}$. High-pass versions are 1 minus these.
+    tags: [frequency]
+  - q: What is homomorphic filtering?
+    a: |-
+      Take the log so illumination × reflectance becomes a sum, filter to suppress low frequencies (illumination) and boost high ones (reflectance), then exponentiate: evens out lighting and increases contrast.
+    tags: [frequency]
+  - q: Cost of the 2-D DFT, direct vs FFT?
+    a: |-
+      Direct $O(N^4)$ for an N × N image; using separability $O(N^3)$; with the FFT $O(N^2 \log N)$.
+    tags: [frequency]
+  - q: Define the Z-transform and give a basic pair.
+    a: |-
+      $X(z) = \sum x[n] z^{-n}$. $a^n u[n] \leftrightarrow 1/(1 - az^{-1})$ with ROC |z| above |a|. A delay of k samples multiplies by $z^{-k}$.
+    tags: [frequency]
+  - q: When is a causal digital filter stable in terms of its Z-transform?
+    a: |-
+      When all poles of H(z) lie inside the unit circle.
+    tags: [frequency]
+  - q: Why is the DCT preferred over the DFT for compression?
+    a: |-
+      It's real-valued and its implied even extension avoids artificial discontinuities at block boundaries, giving better energy compaction (close to the optimal KLT).
+    tags: [transforms]
+  - q: How is the Hadamard matrix built?
+    a: |-
+      $H_1 = [1]$, $H_{2N} = \begin{pmatrix} H_N & H_N \\ H_N & -H_N \end{pmatrix}$. Entries are ±1, so the transform needs only additions and subtractions.
+    tags: [transforms]
+  - q: Hadamard (natural) order vs Walsh (sequency) order?
+    a: |-
+      The recursive Hadamard matrix's rows have sign-change counts 0, 3, 1, 2 (for N = 4). Sorting rows by sign changes (sequency) gives the Walsh order, which behaves like increasing frequency.
+    tags: [transforms]
+  - q: What is the slant transform designed for?
+    a: |-
+      Images with linearly varying brightness: its second basis vector is a uniform sawtooth (ramp), capturing gradual shading compactly.
+    tags: [transforms]
+  - q: How does the Haar transform work?
+    a: |-
+      Replace pairs by their average and half-difference, then repeat on the averages. 9, 7, 3, 5 → averages 8, 4, details 1, −1; then 6 and 2.
+    tags: [transforms]
+  - q: What are the four subbands of a 2-D wavelet level?
+    a: |-
+      LL (approximation), LH, HL, HH (horizontal, vertical and diagonal details). Repeat on LL for more levels.
+    tags: [transforms]
+  - q: Why is the KLT optimal but rarely used?
+    a: |-
+      Its basis (eigenvectors of the data covariance) gives the best energy compaction, but it's data-dependent, must be computed and transmitted, and has no fast algorithm.
+    tags: [transforms]
+  - q: What are the steps of the Canny edge detector?
+    a: |-
+      Gaussian smoothing, gradient magnitude and direction, non-maximum suppression (thin edges), double threshold with hysteresis (keep weak edges only if connected to strong ones).
+    tags: [segmentation]
+  - q: What is the Laplacian of Gaussian (Marr-Hildreth)?
+    a: |-
+      Smooth with a Gaussian and apply the Laplacian (one "Mexican hat" kernel), then mark zero crossings as edges; σ sets the scale.
+    tags: [segmentation]
+  - q: How does the Hough transform detect lines?
+    a: |-
+      Each edge pixel votes for all (ρ, θ) with $\rho = x\cos\theta + y\sin\theta$ in an accumulator; collinear points' curves intersect, so accumulator peaks are lines.
+    tags: [segmentation]
+  - q: Why use (ρ, θ) instead of slope-intercept in Hough?
+    a: |-
+      The slope is infinite for vertical lines; ρ and θ are bounded for all orientations.
+    tags: [segmentation]
+  - q: Basic iterative global thresholding algorithm?
+    a: |-
+      Start with T = mean; split into two groups; set T to the average of their means; repeat until T stops changing.
+    tags: [segmentation]
+  - q: What does Otsu's method maximize?
+    a: |-
+      The between-class variance $\omega_0\omega_1(\mu_0 - \mu_1)^2$ over all thresholds, equivalently minimizing within-class variance.
+    tags: [segmentation]
+  - q: When do you need adaptive (local) thresholding?
+    a: |-
+      When illumination is uneven or the background varies across the image, so no single global threshold separates object from background everywhere.
+    tags: [segmentation]
+  - q: Region growing vs split-and-merge?
+    a: |-
+      Region growing starts from seeds and adds similar neighbours. Split-and-merge recursively splits non-uniform regions into quadrants, then merges adjacent regions whose union is uniform.
+    tags: [segmentation]
+  - q: Why does plain watershed over-segment, and what's the fix?
+    a: |-
+      Every local minimum (often caused by noise) becomes a basin. Marker-controlled watershed floods only from chosen object and background markers.
+    tags: [segmentation]
+  - q: Opening vs closing?
+    a: |-
+      Opening (erosion then dilation) removes small objects and smooths outlines. Closing (dilation then erosion) fills small holes and gaps.
+    tags: [segmentation]
+  - q: What are accumulative difference images?
+    a: |-
+      Per-pixel counts of how often each frame differed from a reference frame. Absolute, positive and negative ADIs show where an object moved, its direction and speed.
+    tags: [segmentation]
+  - q: RGB to CMY and CMYK?
+    a: |-
+      C = 1 − R, M = 1 − G, Y = 1 − B; K = min(C, M, Y) is pulled out as black ink and subtracted from C, M, Y.
+    tags: [color]
+  - q: RGB to HSI intensity and saturation?
+    a: |-
+      I = (R + G + B)/3; S = 1 − 3 min(R, G, B)/(R + G + B). Hue comes from an arccos formula, using 360° − θ when B above G.
+    tags: [color]
+  - q: Luma formula (BT.601)?
+    a: |-
+      Y = 0.299R + 0.587G + 0.114B, weighting green most because the eye is most sensitive to it. It's the standard greyscale conversion.
+    tags: [color]
+  - q: Why do JPEG and video subsample chroma?
+    a: |-
+      The eye resolves colour detail less finely than brightness detail, so Cb and Cr can be stored at lower resolution (4:2:0) with little visible loss.
+    tags: [color]
+  - q: Three types of redundancy in images?
+    a: |-
+      Coding redundancy (inefficient codes), interpixel/spatial and temporal redundancy (correlated neighbours), and psychovisual redundancy (information the eye ignores).
+    tags: [compression]
+  - q: Compression ratio, relative redundancy and PSNR?
+    a: |-
+      C = original bits / compressed bits; R = 1 − 1/C; PSNR = 10 log₁₀(255²/MSE) dB for 8-bit images.
+    tags: [compression]
+  - q: How does Huffman coding work?
+    a: |-
+      Repeatedly merge the two least probable symbols, then read codes from the tree. Frequent symbols get short codes; no code is a prefix of another.
+    tags: [compression]
+  - q: What is entropy in compression?
+    a: |-
+      $H = -\sum p_k\log_2 p_k$ bits/symbol, the lower bound on average code length for lossless coding of independent symbols.
+    tags: [compression]
+  - q: When does run-length coding work well?
+    a: |-
+      For long runs of identical values, as in binary documents and fax (CCITT Group 3/4). On detailed or noisy images it can expand the data.
+    tags: [compression]
+  - q: Steps of baseline JPEG?
+    a: |-
+      RGB → YCbCr (chroma subsampling), 8 × 8 blocks, level shift, DCT, quantization (the lossy step), zig-zag scan, DC differences and AC run-length coding, Huffman coding.
+    tags: [compression]
+  - q: JPEG vs JPEG 2000?
+    a: |-
+      JPEG uses 8 × 8 DCT blocks (blocking artifacts at high compression). JPEG 2000 uses wavelets and arithmetic coding: no blocking, better quality at low bit rates, progressive and lossless modes.
+    tags: [compression]
+  - q: I, P and B frames in video?
+    a: |-
+      I-frames are coded independently; P-frames are predicted from earlier frames with motion vectors; B-frames from earlier and later frames. Only motion and residuals are coded for P and B.
+    tags: [compression]
