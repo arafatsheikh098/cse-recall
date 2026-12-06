@@ -1,0 +1,297 @@
+cards:
+  - q: Define machine learning (Mitchell).
+    a: |-
+      A program learns from experience E with respect to task T and performance measure P if its performance at T, measured by P, improves with E.
+    tags: [basics]
+  - q: Supervised vs unsupervised vs reinforcement learning?
+    a: |-
+      Supervised: learn a mapping from labelled examples (classification, regression). Unsupervised: find structure in unlabelled data (clustering, PCA). Reinforcement: learn a policy from rewards by acting in an environment.
+    tags: [basics]
+  - q: Parameter vs hyperparameter?
+    a: |-
+      Parameters are learned during training (weights, split thresholds). Hyperparameters are set beforehand and tuned on validation data (learning rate, k, tree depth, regularization strength).
+    tags: [basics]
+  - q: What is inductive bias?
+    a: |-
+      The assumptions a learner uses to generalize beyond the training data, such as "the target is a conjunction" or "prefer shorter trees". Without bias a learner can only memorize.
+    tags: [basics, concept-learning]
+  - q: What is data leakage?
+    a: |-
+      Information from the test set or the future sneaking into training, for example fitting a scaler on all data or using a feature recorded after the outcome. It makes evaluation look better than real performance.
+    tags: [basics, evaluation]
+  - q: What does Find-S do, and what are its weaknesses?
+    a: |-
+      Starts with the most specific hypothesis and minimally generalizes it to cover each positive example, ignoring negatives. It can't tell if other hypotheses are consistent, can't detect noise, and arbitrarily prefers the most specific one.
+    tags: [concept-learning]
+  - q: What is a version space?
+    a: |-
+      The set of all hypotheses in H consistent with the training data, represented by its most specific boundary S and most general boundary G.
+    tags: [concept-learning]
+  - q: How does candidate elimination update S and G?
+    a: |-
+      Positive example: remove from G hypotheses that exclude it; minimally generalize S to include it. Negative example: remove from S hypotheses that include it; minimally specialize G to exclude it.
+    tags: [concept-learning]
+  - q: Why can't an unbiased learner generalize?
+    a: |-
+      If H contains every possible concept, exactly half the version space labels any unseen instance positive and half negative, so the data say nothing about new instances.
+    tags: [concept-learning]
+  - q: Define entropy for a set of examples.
+    a: |-
+      $H(S) = -\sum_i p_i \log_2 p_i$. It's 0 for a pure set and 1 for an even binary split. PlayTennis (9 Yes, 5 No) has H = 0.940.
+    tags: [trees]
+  - q: Define information gain.
+    a: |-
+      The expected reduction in entropy from splitting on A: $H(S) - \sum_v \frac{|S_v|}{|S|} H(S_v)$. ID3 splits on the attribute with the highest gain (Outlook, 0.247, for PlayTennis).
+    tags: [trees]
+  - q: Why use gain ratio instead of gain?
+    a: |-
+      Gain favours attributes with many values (an ID splits perfectly but generalizes not at all). Gain ratio divides by split information to penalize such splits (C4.5).
+    tags: [trees]
+  - q: What is Gini impurity?
+    a: |-
+      $1 - \sum_i p_i^2$, the probability of misclassifying a random example labelled by the class distribution. Used by CART; behaves much like entropy.
+    tags: [trees]
+  - q: How do decision trees avoid overfitting?
+    a: |-
+      Pre-pruning (max depth, minimum samples, significance tests) or post-pruning (reduced-error pruning on a validation set, rule post-pruning, cost-complexity pruning).
+    tags: [trees]
+  - q: Why does Occam's razor justify short trees?
+    a: |-
+      There are far fewer short hypotheses than long ones, so a short hypothesis that fits the data is unlikely to do so by coincidence, while a long one easily fits noise.
+    tags: [trees]
+  - q: Bagging vs boosting?
+    a: |-
+      Bagging trains models independently on bootstrap samples and averages them (reduces variance; random forests). Boosting trains models sequentially, each focusing on earlier errors (reduces bias; AdaBoost, gradient boosting).
+    tags: [trees]
+  - q: What makes a random forest different from plain bagged trees?
+    a: |-
+      Each split considers only a random subset of features, which decorrelates the trees so averaging reduces variance more.
+    tags: [trees]
+  - q: AdaBoost model weight formula?
+    a: |-
+      $\alpha = \frac12 \ln \frac{1 - \epsilon}{\epsilon}$ for weighted error ε. Misclassified examples' weights are multiplied by $e^\alpha$, correct ones by $e^{-\alpha}$, then normalized.
+    tags: [trees]
+  - q: What is k-fold cross-validation?
+    a: |-
+      Split data into k folds; train on k − 1 and test on the remaining fold, rotating so each fold is tested once; average the k scores. Stratify for classification.
+    tags: [evaluation]
+  - q: What fraction of distinct examples does a bootstrap sample contain?
+    a: |-
+      About 1 − 1/e ≈ 63.2 %. The rest (out-of-bag) can serve as a test set; the .632 bootstrap combines test and training error.
+    tags: [evaluation]
+  - q: Precision vs recall?
+    a: |-
+      Precision = TP / (TP + FP): of predicted positives, how many are right. Recall = TP / (TP + FN): of actual positives, how many were found.
+    tags: [evaluation]
+  - q: What is the F1 score?
+    a: |-
+      The harmonic mean of precision and recall, 2PR / (P + R). It's high only if both are high.
+    tags: [evaluation]
+  - q: What does ROC AUC measure?
+    a: |-
+      The probability that a random positive is scored above a random negative; the area under the TPR-vs-FPR curve. 0.5 is random, 1 perfect.
+    tags: [evaluation]
+  - q: Confidence interval for a classifier's error?
+    a: |-
+      $e \pm z_N\sqrt{e(1-e)/n}$ for sample error e on n test examples (z = 1.96 for 95 %). 0.15 error on 200 examples gives ± 0.049.
+    tags: [evaluation]
+  - q: How do you test whether one model beats another?
+    a: |-
+      Paired t-test on per-fold differences ($t = \bar d / (s_d/\sqrt k)$), or McNemar's test on one test set using only the disagreements.
+    tags: [evaluation]
+  - q: State the bias-variance decomposition.
+    a: |-
+      Expected squared error = bias² + variance + irreducible noise. Simple models have high bias; flexible models have high variance.
+    tags: [evaluation]
+  - q: How do you diagnose high bias vs high variance from learning curves?
+    a: |-
+      High bias: training and validation errors converge at a high value (more data won't help). High variance: large gap between low training and higher validation error (more data, regularization help).
+    tags: [evaluation]
+  - q: What does PAC learning guarantee?
+    a: |-
+      With probability at least 1 − δ, the learned hypothesis has true error at most ε, using a number of examples and time polynomial in 1/ε, 1/δ and the problem size.
+    tags: [theory]
+  - q: Sample complexity for a consistent learner with finite H?
+    a: |-
+      $m \ge \frac1\epsilon(\ln|H| + \ln\frac1\delta)$: logarithmic in |H| and 1/δ, linear in 1/ε. Conjunctions of 10 literals (|H| = 3¹⁰), ε = 0.1, δ = 0.05 → 140.
+    tags: [theory]
+  - q: What is the VC dimension?
+    a: |-
+      The size of the largest set of points H can shatter (label in every possible way). Lines in the plane: 3; hyperplanes in n dimensions: n + 1.
+    tags: [theory]
+  - q: Is k-term DNF PAC learnable?
+    a: |-
+      Not efficiently as k-term DNF (finding a consistent one is NP-hard), but yes when represented as k-CNF, which includes it.
+    tags: [theory]
+  - q: What is sequential covering?
+    a: |-
+      Learn one high-accuracy rule, remove the positive examples it covers, repeat until no good rule remains (separate-and-conquer; CN2, RIPPER).
+    tags: [rules]
+  - q: What does FOIL learn and how does it choose literals?
+    a: |-
+      First-order Horn clauses (possibly recursive). It adds the literal with the highest FOIL gain: $t(\log_2\frac{p_1}{p_1+n_1} - \log_2\frac{p_0}{p_0+n_0})$.
+    tags: [rules]
+  - q: What is inverse resolution?
+    a: |-
+      Running resolution backward: given a resolvent and one parent clause, construct the other parent, generalizing constants into variables. A way to induce rules.
+    tags: [rules]
+  - q: Golem vs Progol?
+    a: |-
+      Golem builds clauses bottom-up from pairs of examples using relative least general generalization. Progol uses inverse entailment to build a bottom clause per example and searches general-to-specific under mode declarations.
+    tags: [rules]
+  - q: Closed-form least-squares line?
+    a: |-
+      $w_1 = \sum(x - \bar x)(y - \bar y) / \sum(x - \bar x)^2$, $w_0 = \bar y - w_1\bar x$. For many features: $w = (X^\top X)^{-1}X^\top y$.
+    tags: [linear]
+  - q: Batch, stochastic and mini-batch gradient descent?
+    a: |-
+      Batch uses all examples per step (smooth, slow); SGD uses one (noisy, fast); mini-batch uses a small batch (the standard trade-off, GPU-friendly).
+    tags: [linear]
+  - q: Why scale features before gradient descent?
+    a: |-
+      Different scales stretch the loss surface into a narrow valley, so gradient descent zig-zags and converges slowly. Standardizing makes it round.
+    tags: [linear]
+  - q: L1 vs L2 regularization?
+    a: |-
+      L2 (ridge) shrinks all weights smoothly and handles collinearity. L1 (lasso) drives some weights exactly to zero, performing feature selection.
+    tags: [linear]
+  - q: What does logistic regression model?
+    a: |-
+      $P(y = 1|x) = \sigma(w^\top x)$; the log-odds are linear in x. Trained by minimizing log loss (cross-entropy), which is convex.
+    tags: [linear]
+  - q: How do you interpret a logistic regression coefficient?
+    a: |-
+      A one-unit increase in the feature adds w to the log-odds, i.e. multiplies the odds by $e^w$.
+    tags: [linear]
+  - q: Perceptron training rule?
+    a: |-
+      $w_i \leftarrow w_i + \eta(t - o)x_i$, applied on mistakes. It converges if and only if the data are linearly separable.
+    tags: [neural]
+  - q: Why can't a single perceptron learn XOR?
+    a: |-
+      It draws one straight line (hyperplane), and XOR's positive points (01, 10) can't be separated from (00, 11) by any line. One hidden layer solves it.
+    tags: [neural]
+  - q: What is the delta rule?
+    a: |-
+      Gradient descent on squared error for a linear (unthresholded) unit: $\Delta w_i = \eta\sum_d (t_d - o_d)x_{id}$. It converges to the best fit even when data aren't separable.
+    tags: [neural]
+  - q: Backprop error term for a sigmoid output unit and hidden unit?
+    a: |-
+      Output: $\delta_k = o_k(1 - o_k)(t_k - o_k)$. Hidden: $\delta_h = o_h(1 - o_h)\sum_k w_{kh}\delta_k$. Update $w_{ji} \mathrel{+}= \eta\,\delta_j x_{ji}$.
+    tags: [neural]
+  - q: What is the vanishing gradient problem?
+    a: |-
+      Sigmoid and tanh derivatives are below 1 (sigmoid at most 0.25), so gradients shrink as they're multiplied back through many layers, and early layers barely learn. ReLU, good initialization, normalization and residual connections help.
+    tags: [neural]
+  - q: How do you prevent overfitting in neural networks?
+    a: |-
+      Early stopping on validation error, weight decay (L2), dropout, data augmentation, smaller networks, more data.
+    tags: [neural]
+  - q: What are recurrent networks and LSTMs for?
+    a: |-
+      Sequences: an RNN feeds its hidden state into the next time step and trains by backpropagation through time. LSTM gates keep information over long spans, fixing vanishing gradients.
+    tags: [neural]
+  - q: What does an SVM maximize?
+    a: |-
+      The margin, 2/‖w‖, between the separating hyperplane and the closest points of each class, by minimizing ½‖w‖² subject to $y_i(w^\top x_i + b) \ge 1$.
+    tags: [svm]
+  - q: What are support vectors?
+    a: |-
+      The training points on the margin (α above 0 in the dual). Only they determine the hyperplane; other points can be removed without changing it.
+    tags: [svm]
+  - q: What does C control in a soft-margin SVM?
+    a: |-
+      The penalty for margin violations. Large C: narrow margin, fits training data closely (high variance). Small C: wide margin, more violations (more bias).
+    tags: [svm]
+  - q: What is the kernel trick?
+    a: |-
+      The SVM dual uses data only through dot products, so replacing them with a kernel K(x, z) = φ(x)·φ(z) finds a linear separator in a high-dimensional feature space without computing φ.
+    tags: [svm]
+  - q: Name common SVM kernels.
+    a: |-
+      Linear, polynomial $(x^\top z + c)^p$, RBF $\exp(-\gamma\|x - z\|^2)$, sigmoid. RBF's γ controls how local each point's influence is.
+    tags: [svm]
+  - q: MAP vs ML hypothesis?
+    a: |-
+      MAP maximizes $P(D|h)P(h)$ (uses a prior). ML maximizes $P(D|h)$; it equals MAP when the prior is uniform.
+    tags: [bayes]
+  - q: What is the naive Bayes classifier?
+    a: |-
+      $v = \arg\max_v P(v)\prod_i P(a_i|v)$, assuming attributes are conditionally independent given the class. Train by counting.
+    tags: [bayes]
+  - q: Why smooth naive Bayes estimates?
+    a: |-
+      An unseen attribute value gives probability 0 and zeroes the whole product. Laplace smoothing $(n + 1)/(N + k)$ or the m-estimate avoids this.
+    tags: [bayes]
+  - q: Generative vs discriminative models?
+    a: |-
+      Generative models learn P(x, y) (naive Bayes, HMMs) and can sample data; discriminative models learn P(y | x) or a boundary directly (logistic regression, SVMs). Generative ones need less data; discriminative ones usually win with more.
+    tags: [bayes]
+  - q: Bayes nets vs Markov nets?
+    a: |-
+      Bayes nets are directed acyclic graphs with conditional probability tables (often causal). Markov nets are undirected, with potential functions on cliques normalized by Z (images, sequences; CRFs).
+    tags: [bayes]
+  - q: How does k-NN classify?
+    a: |-
+      Find the k training points nearest the query and take a majority (or distance-weighted) vote. It's lazy: no training, all work at query time.
+    tags: [instance]
+  - q: Why scale features for k-NN?
+    a: |-
+      Distances are dominated by features with large numeric ranges (income vs age). Standardize so each feature contributes fairly.
+    tags: [instance]
+  - q: What is the curse of dimensionality?
+    a: |-
+      In high dimensions data become sparse and all points are nearly equidistant, so distance-based methods degrade and exponentially more data are needed.
+    tags: [instance]
+  - q: What are the four steps of case-based reasoning?
+    a: |-
+      Retrieve similar cases, reuse their solution, revise it after testing, retain the new case.
+    tags: [instance]
+  - q: What is TF-IDF?
+    a: |-
+      Term frequency times inverse document frequency, $tf \times \log(N/df)$: words frequent in a document but rare in the collection get high weight.
+    tags: [text]
+  - q: Why cosine similarity for documents?
+    a: |-
+      It compares the direction of term vectors, ignoring document length, so long and short documents on the same topic score as similar.
+    tags: [text]
+  - q: What does the Rocchio algorithm do?
+    a: |-
+      Moves the query vector toward the centroid of relevant documents and away from non-relevant ones: $q_m = \alpha q_0 + \beta\bar D_r - \gamma\bar D_{nr}$. As a classifier it assigns documents to the nearest class centroid.
+    tags: [text]
+  - q: Multinomial vs Bernoulli naive Bayes for text?
+    a: |-
+      Multinomial models word counts (better for longer documents). Bernoulli models presence or absence of each vocabulary word, counting absent words as evidence.
+    tags: [text]
+  - q: The k-means algorithm?
+    a: |-
+      Pick k centroids; assign each point to the nearest; move each centroid to the mean of its points; repeat until stable. Minimizes within-cluster SSE, converging to a local minimum.
+    tags: [clustering]
+  - q: How do you choose k and avoid bad k-means solutions?
+    a: |-
+      Look for the elbow in SSE or the best silhouette score; use k-means++ initialization and several restarts, keeping the lowest SSE.
+    tags: [clustering]
+  - q: Single vs complete linkage?
+    a: |-
+      Single: distance between the closest points of two clusters (finds elongated clusters, suffers chaining). Complete: farthest points (compact clusters, sensitive to outliers).
+    tags: [clustering]
+  - q: What do the E and M steps of EM do for a Gaussian mixture?
+    a: |-
+      E-step: compute each component's responsibility for each point. M-step: re-estimate means, variances and mixing weights using responsibility-weighted points. Repeat; likelihood never decreases.
+    tags: [clustering]
+  - q: How is EM used for semi-supervised learning?
+    a: |-
+      Train on labelled data, estimate class probabilities for unlabelled data (E-step), retrain using all data weighted by those probabilities (M-step), and repeat.
+    tags: [clustering]
+  - q: PCA steps?
+    a: |-
+      Centre (and usually scale) the data, compute the covariance matrix, take its eigenvectors sorted by eigenvalue, project onto the top k. Variance explained = λᵢ / Σλ.
+    tags: [dim-reduction]
+  - q: What does kernel PCA add?
+    a: |-
+      It performs PCA in a kernel-induced feature space using the kernel matrix, capturing nonlinear structure such as concentric circles.
+    tags: [dim-reduction]
+  - q: How does LDA differ from PCA?
+    a: |-
+      LDA is supervised: it maximizes between-class separation over within-class scatter, $w \propto S_W^{-1}(m_2 - m_1)$, giving at most C − 1 dimensions. PCA ignores labels and maximizes variance.
+    tags: [dim-reduction]
