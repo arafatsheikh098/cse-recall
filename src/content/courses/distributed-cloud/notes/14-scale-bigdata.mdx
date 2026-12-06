@@ -1,0 +1,119 @@
+---
+title: Load balancing, partitioning, MapReduce and GFS/HDFS
+order: 14
+---
+
+### Load balancing
+
+A load balancer spreads requests over a pool of servers, removes unhealthy ones (**health checks**), and gives clients one stable address.
+
+- **Layer 4** (transport): routes TCP/UDP connections by IP and port; fast, content-blind (AWS NLB, LVS).
+- **Layer 7** (application): reads HTTP (path, host, headers, cookies); can terminate TLS, route `/api` and `/images` differently, and add sticky sessions (AWS ALB, Nginx, HAProxy, Envoy).
+- **DNS load balancing** / GeoDNS and **anycast** spread traffic across regions.
+
+Algorithms: **round robin**, **weighted round robin**, **least connections**, **least response time**, **IP hash** / consistent hashing (session affinity), **random with two choices** (pick the less loaded of two random servers; much better than pure random).
+
+**Sticky sessions** pin a user to one server, but make scaling and failover harder; prefer **stateless** application servers with sessions in a shared store (Redis) or in signed tokens.
+
+### Autoscaling
+
+Add or remove instances automatically to track load.
+
+- **Reactive / target tracking**: keep a metric (CPU 60%, requests per instance, queue length) near a target.
+- **Step / threshold** policies with **cooldown** periods to avoid flapping.
+- **Scheduled** scaling for known peaks; **predictive** scaling from history.
+- Horizontal (more instances) is preferred to vertical (bigger instances; usually needs a restart).
+
+Requirements: stateless instances, fast startup (pre-baked images or containers), a load balancer that registers new instances, and **graceful shutdown** (connection draining).
+
+### Caching
+
+Cache-aside (lazy loading), read-through, write-through, write-back. Eviction: LRU, LFU, TTL. Problems: stale data, **cache stampede** (many misses at once; fix with request coalescing or jittered TTLs), and cold caches after restart. CDNs cache static content at the edge.
+
+### Partitioning (sharding)
+
+Split a dataset so each node stores and serves a part; combine with replication so each partition has copies.
+
+- **Range partitioning**: contiguous key ranges per node (HBase, Bigtable, Spanner). Efficient range scans; risk of **hot spots** (timestamps as keys all hit the last range).
+- **Hash partitioning**: node chosen by a hash of the key; even spread, but range queries hit every partition.
+- **Directory-based**: a lookup service maps keys to partitions; flexible but the directory must be highly available.
+
+**Rebalancing**: never use `hash(key) mod N` because changing N moves almost every key. Use a fixed number of partitions much larger than the node count (move whole partitions), dynamic splitting (split ranges that grow too big), or **consistent hashing**.
+
+### Consistent hashing
+
+Hash both **nodes** and **keys** onto the same ring (e.g. $0 \ldots 2^{32}-1$). A key is stored on the first node found **clockwise** from its position (its successor).
+
+- Adding a node takes over keys only from its successor; removing a node hands its keys only to its successor. On average only $K/N$ keys move.
+- **Virtual nodes**: each physical node owns many points on the ring, which evens out the load and lets stronger machines take more points.
+- **Replication**: store a key on the next $N$ distinct physical nodes clockwise (the **preference list** in Dynamo).
+- Used by Dynamo, Cassandra, Riak, memcached clients, CDNs, and load balancers for affinity.
+
+<Mermaid code={`graph LR
+  K1["k1 @5"] --> A["Node A @10"]
+  K2["k2 @12"] --> B["Node B @40"]
+  K4["k4 @41"] --> C["Node C @75"]
+  K6["k6 @76"] --> A`} caption="Each key goes to the next node clockwise; k6 wraps around past 99 to A" />
+
+### Amdahl's and Gustafson's laws
+
+If a fraction $p$ of a job can be parallelized over $N$ processors:
+
+$$S(N) = \frac{1}{(1 - p) + p/N} \qquad \lim_{N \to \infty} S = \frac{1}{1 - p}$$
+
+With $p = 0.9$, no number of machines gives more than 10× speedup. **Gustafson's law** looks at scaled problems (bigger data with more machines): $S = N - s(N - 1)$ for serial fraction $s$, which is why big-data jobs scale well. **Efficiency** = $S/N$.
+
+### MapReduce
+
+A programming model for batch processing huge datasets on clusters of commodity machines (Google 2004; Hadoop is the open-source version).
+
+1. **Split** the input into chunks (typically one per file-system block).
+2. **Map**: each mapper processes a chunk and emits intermediate `(key, value)` pairs.
+3. **Combine** (optional): a local reducer on the mapper's output cuts network traffic (only valid for associative, commutative operations like sum and max).
+4. **Shuffle and sort**: pairs are **partitioned** by key (`hash(key) mod R` for R reducers), sent to reducers and sorted by key.
+5. **Reduce**: each reducer gets `(key, list of values)` and emits the final output.
+
+<Mermaid code={`graph LR
+  I[Input splits] --> M1[Map]
+  I --> M2[Map]
+  I --> M3[Map]
+  M1 --> SH[Shuffle and sort by key]
+  M2 --> SH
+  M3 --> SH
+  SH --> R1[Reduce]
+  SH --> R2[Reduce]
+  R1 --> O[Output files]
+  R2 --> O`} caption="MapReduce data flow" />
+
+```python
+def map(doc_id, text):
+    for word in text.split():
+        emit(word, 1)
+
+def reduce(word, counts):
+    emit(word, sum(counts))
+```
+
+**Fault tolerance**: the master pings workers; tasks on a failed worker are re-executed (completed map output is lost too, since it is on the worker's local disk). **Stragglers** are handled with **speculative (backup) execution**. **Data locality**: the master schedules map tasks on machines that already hold the input block, moving code to data.
+
+**Limits and successors**: every job writes to disk between stages, so iterative algorithms (machine learning, graph processing) are slow. **Apache Spark** keeps data in memory as **RDDs** (resilient distributed datasets) that are rebuilt from their **lineage** after a failure, and runs DAGs of stages: often 10 to 100× faster for iterative work. Stream processing: Kafka Streams, Flink, Spark Structured Streaming.
+
+### GFS and HDFS
+
+**Google File System** and its open-source clone **HDFS** store very large files for batch processing on commodity hardware, where failures are normal.
+
+| | GFS | HDFS |
+|---|---|---|
+| Metadata server | Master | NameNode |
+| Data servers | Chunkservers | DataNodes |
+| Block size | 64 MB chunks | 128 MB blocks (default) |
+| Replication | 3 replicas | 3 replicas (rack-aware) |
+| Writes | Record append, concurrent appends | Write once, append, single writer |
+
+- The **master/NameNode** holds the namespace and the block-to-server map **in memory**, logs changes (edit log / operation log) and checkpoints them. Clients ask it only for metadata, then read and write data **directly** with data servers, so the master isn't a data bottleneck.
+- Data servers send **heartbeats** and block reports; lost replicas are re-replicated.
+- **Rack awareness** (HDFS): the first replica on the writer's node, the second and third on two nodes of a different rack, surviving a whole rack failure.
+- Writes are **pipelined** through the replicas. Large blocks keep metadata small and favour long sequential reads over random access; small files are a known weakness.
+- The single master was a single point of failure: HDFS added a standby NameNode with shared edit logs (via JournalNodes and ZooKeeper failover) and **federation** of namespaces. Google replaced GFS with **Colossus**.
+
+**Related systems**: Bigtable/HBase (wide-column store on top of GFS/HDFS), Dynamo/Cassandra (leaderless key-value), object storage such as Amazon S3 (flat namespace of buckets and keys, HTTP API, 11 nines of durability through replication and erasure coding).

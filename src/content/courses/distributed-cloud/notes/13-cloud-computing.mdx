@@ -1,0 +1,113 @@
+---
+title: Cloud computing, virtualization, containers and Kubernetes
+order: 13
+---
+
+**Cloud computing** (NIST definition): on-demand network access to a shared pool of configurable resources that can be rapidly provisioned and released with minimal management effort. Five essential characteristics:
+
+1. **On-demand self-service** (an API call, not a purchase order)
+2. **Broad network access**
+3. **Resource pooling** (multi-tenancy)
+4. **Rapid elasticity** (scale out and in, seemingly unlimited)
+5. **Measured service** (pay per use)
+
+### Service models
+
+<Mermaid code={`graph LR
+  OP["On-premises: you manage everything"] --> IA["IaaS: you manage the OS and up"]
+  IA --> PA["PaaS: you manage the app and data"]
+  PA --> FA["FaaS: you manage functions"]
+  FA --> SA["SaaS: you just use the app"]`} caption="Moving right hands more of the stack to the provider" />
+
+| Layer | On-premises | IaaS | PaaS | Serverless (FaaS) | SaaS |
+|---|---|---|---|---|---|
+| Application and data | You | You | You | You (function code) | Provider |
+| Runtime, middleware | You | You | Provider | Provider | Provider |
+| OS | You | You | Provider | Provider | Provider |
+| Virtualization, servers, storage, network | You | Provider | Provider | Provider | Provider |
+| Examples | Own data centre | EC2, Compute Engine, Azure VMs | Heroku, App Engine, Elastic Beanstalk | AWS Lambda, Cloud Functions, Azure Functions | Gmail, Salesforce, Microsoft 365 |
+
+**Serverless** (FaaS + managed backends such as DynamoDB, S3): no servers to manage, scales to zero, billed per invocation and duration. Trade-offs: **cold starts** (latency when a new instance boots), execution time limits, statelessness (state goes to external stores), vendor lock-in, harder local debugging. Containers-as-a-service (Cloud Run, Fargate) sit between PaaS and FaaS.
+
+### Deployment models
+
+- **Public** (AWS, Azure, GCP): shared infrastructure, pay as you go.
+- **Private**: dedicated to one organization (OpenStack, VMware), on or off premises.
+- **Hybrid**: private plus public, workloads move between them (burst to the cloud).
+- **Community**: shared by organizations with common concerns (government cloud).
+- **Multi-cloud**: several public providers to avoid lock-in or for resilience.
+
+Geography: **regions** (independent geographic areas) contain **availability zones** (isolated data centres with separate power and networking). Deploy across AZs for high availability, across regions for disaster recovery and latency.
+
+**Shared responsibility model**: the provider secures the cloud (hardware, facilities, hypervisor); the customer secures what they put **in** the cloud (data, IAM, OS patches on IaaS, application code). The split shifts toward the provider as you move from IaaS to SaaS.
+
+**Economics**: capital expenditure becomes operating expenditure; elasticity avoids over-provisioning for peak. Pricing: on-demand, reserved/committed-use (discount for 1 to 3 years), **spot/preemptible** (cheap, can be reclaimed).
+
+### Virtualization
+
+A **hypervisor** (virtual machine monitor) runs several guest OSes on one physical machine.
+
+- **Type 1 (bare metal)**: runs directly on hardware: Xen, VMware ESXi, Microsoft Hyper-V, KVM (Linux becomes the hypervisor).
+- **Type 2 (hosted)**: runs as an application on a host OS: VirtualBox, VMware Workstation.
+
+Techniques: **full virtualization** with trap-and-emulate or binary translation (unmodified guests); **paravirtualization** (guest OS modified to call the hypervisor, Xen originally); **hardware-assisted** virtualization (Intel VT-x, AMD-V, nested page tables). Popek-Goldberg: a machine is virtualizable if all sensitive instructions are privileged (classic x86 wasn't, hence binary translation).
+
+**Live migration** copies a running VM's memory pages to another host (pre-copy rounds while dirty pages shrink, then a short stop-and-copy), so maintenance needs no downtime.
+
+### Containers
+
+A container is a group of processes isolated by the **host kernel**:
+- **Namespaces** isolate what a process can see: PID, network, mount, UTS (hostname), IPC, user.
+- **cgroups** limit what it can use: CPU, memory, I/O.
+- **Union / overlay file systems** stack read-only image layers with a thin writable layer.
+
+**Docker** packages an app and its dependencies into an **image** (built from a Dockerfile, layered, stored in a registry); a running instance is a **container**. Standards: OCI image and runtime specs; runtimes containerd and runc.
+
+| | Virtual machine | Container |
+|---|---|---|
+| Isolates at | Hardware (hypervisor) | OS (namespaces, cgroups) |
+| Guest kernel | Its own full OS | Shares the host kernel |
+| Size | Gigabytes | Megabytes |
+| Startup | Tens of seconds to minutes | Milliseconds to seconds |
+| Isolation | Stronger | Weaker (kernel shared); gVisor, Kata, Firecracker microVMs close the gap |
+| Density | Tens per host | Hundreds per host |
+
+### Kubernetes basics
+
+Kubernetes (K8s) orchestrates containers across a cluster. You declare the **desired state**; **controllers** run reconciliation loops that continuously drive the actual state toward it.
+
+<Mermaid code={`graph TD
+  subgraph CP["Control plane"]
+    API[kube-apiserver]
+    ETCD[("etcd")]
+    SCH[kube-scheduler]
+    CM[controller-manager]
+  end
+  subgraph WN["Worker node"]
+    KL[kubelet]
+    KP[kube-proxy]
+    P1[Pod]
+    P2[Pod]
+  end
+  API --- ETCD
+  SCH --> API
+  CM --> API
+  KL --> API
+  KL --> P1
+  KL --> P2`} caption="Kubernetes architecture" />
+
+- **Control plane**: **kube-apiserver** (the only component that talks to etcd; everything goes through it), **etcd** (Raft-replicated key-value store holding cluster state), **scheduler** (assigns pods to nodes by resource requests, affinity, taints and tolerations), **controller manager** (Deployment, ReplicaSet, Node and other controllers).
+- **Worker nodes**: **kubelet** (starts pods via the container runtime and reports health), **kube-proxy** (implements Service virtual IPs with iptables/IPVS), container runtime (containerd).
+
+Objects:
+- **Pod**: the smallest unit; one or more containers sharing a network namespace (one IP) and volumes. Pods are ephemeral.
+- **ReplicaSet** keeps N identical pods running; a **Deployment** manages ReplicaSets to do **rolling updates** and rollbacks.
+- **StatefulSet**: stable identities and per-pod storage (databases). **DaemonSet**: one pod per node (log agents). **Job / CronJob**: run to completion.
+- **Service**: a stable virtual IP and DNS name that load-balances to pods selected by **labels** (ClusterIP, NodePort, LoadBalancer). **Ingress** / Gateway: HTTP routing from outside.
+- **ConfigMap** and **Secret** for configuration; **PersistentVolume / PersistentVolumeClaim** for storage; **Namespace** for multi-tenancy.
+- **Probes**: liveness (restart if failing), readiness (remove from Service endpoints until ready), startup.
+- **Autoscaling**: **HPA** (more pods based on CPU or custom metrics), **VPA** (bigger pod requests), **Cluster Autoscaler** (more nodes when pods can't be scheduled).
+
+**Microservices**: small independently deployable services, each owning its data, communicating over APIs or events. Benefits: independent scaling and deployment, team autonomy. Costs: network calls everywhere, distributed transactions (sagas), observability (logs, metrics, distributed tracing), and operational complexity. A **service mesh** (Istio, Linkerd) adds mTLS, retries and traffic shaping through sidecar proxies.
+
+**DevOps practices**: infrastructure as code (Terraform, CloudFormation), CI/CD pipelines, immutable infrastructure, blue-green and canary deployments, GitOps.

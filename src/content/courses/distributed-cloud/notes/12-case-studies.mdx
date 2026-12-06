@@ -1,0 +1,89 @@
+---
+title: Case studies, objects, file systems, web and grids
+order: 12
+---
+
+### Distributed object-based systems
+
+Clients call methods on remote objects through a **proxy**; the server's **skeleton** dispatches to the object. Interfaces are defined in an IDL so clients and servers can be written in different languages.
+
+**CORBA** (Common Object Request Broker Architecture, OMG standard):
+- The **ORB** (object request broker) carries invocations between clients and objects; ORBs from different vendors talk using **GIOP**, which runs over TCP/IP as **IIOP**.
+- **CORBA IDL** is compiled into client stubs and server skeletons for C++, Java and other languages. The **Object Adapter** (POA) activates objects and routes requests.
+- Object references are **IORs** (interoperable object references) carrying the host, port and object key.
+- Invocation models: synchronous, one-way (best effort), deferred synchronous; the **Dynamic Invocation Interface** builds calls at run time.
+- Services: Naming, Event, Notification, Transaction, Security, Trading. Interceptors hook into requests. Failure semantics: at-most-once.
+
+**DCOM** (Distributed COM, Microsoft):
+- Extends COM across machines using **binary interfaces** (a table of function pointers), not a language-level object model. Interfaces are defined in Microsoft IDL; every interface and class has a **GUID** (IID, CLSID).
+- Objects are created by **class factories**; all interfaces derive from **IUnknown** (`QueryInterface`, `AddRef`, `Release`: reference counting).
+- Uses DCE RPC (ORPC) underneath; distributed garbage collection uses pinging (a client stops pinging, the object's references expire).
+- Monikers name persistent objects. Superseded by .NET Remoting, then WCF and gRPC.
+
+| | CORBA | DCOM |
+|---|---|---|
+| Origin | OMG standard, multi-vendor | Microsoft, mainly Windows |
+| Object model | Language-independent remote objects | Binary interfaces, objects identified by GUIDs |
+| Naming | Naming service, IORs | Monikers, CLSIDs in the registry |
+| Lifecycle | Object adapter, explicit | Reference counting plus pinging |
+
+### Distributed file systems
+
+**Sun NFS** (Network File System):
+- A client mounts a remote directory into its local tree; the **VFS** layer sends operations to the NFS client, which makes **RPCs** to the server. Clients may mount different trees, so there is no single global name space.
+- **NFSv3 is stateless**: each request carries a **file handle** and an offset; no open/close on the server, crash recovery is trivial. Operations are designed to be idempotent; file locking needs a separate lock manager.
+- **NFSv4 is stateful**: open/close, locks with **leases**, compound procedures (many operations in one RPC), delegation of files to clients, and integrated security (Kerberos).
+- Caching: clients cache data and attributes and revalidate after a few seconds, giving only approximate **session semantics** (close-to-open consistency).
+
+**Coda** (Carnegie Mellon, descended from AFS):
+- Designed for **high availability** and **disconnected operation** (laptops).
+- Whole-file caching on the client; servers make **callback promises** to tell clients when a cached file changes.
+- Files are grouped into volumes replicated on a **Volume Storage Group (VSG)**; the client writes to the **Accessible VSG** (AVSG) it can reach.
+- Disconnected states: **hoarding** (prefetch files the user needs, guided by a hoard database), **emulation** (work locally while disconnected, logging updates), **reintegration** (replay the log on reconnect, detect write-write conflicts with version vectors, resolve automatically or by the user).
+- Optimistic replication: availability over consistency (an early AP design).
+
+**Plan 9** (Bell Labs):
+- "Everything is a file", taken further than UNIX: all resources, including the network, windows and processes, are presented as file servers.
+- One protocol, **9P**, to access any resource locally or remotely.
+- **Per-process name spaces**: each process builds its own view by mounting and **binding** (union directories) file servers. Importing a remote machine's `/net` directory gives you its network interface, a form of transparent gateway.
+- Influenced Linux's `/proc`, FUSE, and the 9P protocol in WSL and container VMs.
+
+| | NFS (v3) | Coda | Plan 9 |
+|---|---|---|---|
+| Server state | Stateless | Stateful (callbacks) | Stateful file servers |
+| Caching | Blocks, timed revalidation | Whole files, callbacks | Client caches with qid versions |
+| Disconnected work | No | Yes | No |
+| Name space | Per-client mounts | Shared `/coda` tree | Per-process |
+
+### The World Wide Web as a distributed system
+
+A **distributed document-based system**: documents (HTML) identified by **URLs**, transferred with **HTTP**, a stateless request-response protocol (state lives in cookies, tokens and server sessions).
+
+- Architecture: browser, web server, application server, database; scaled with **reverse proxies**, **load balancers** and **CDNs** (server-initiated replication close to users).
+- **Caching**: browser and proxy caches use `Cache-Control`, `Expires` and validators (`ETag`, `Last-Modified`) with conditional GETs. Web consistency is weak by design.
+- **Web services**: SOAP and WSDL (heavyweight, XML), REST (resources plus HTTP verbs), GraphQL. Naming via DNS and URLs; security via TLS and OAuth.
+
+### Coordination-based systems
+
+Processes coordinate through a shared medium instead of calling each other directly, decoupled in **time** (not alive together) and/or **reference** (don't know each other).
+
+- **Publish-subscribe**: subscribers register interest in topics or content; publishers emit events; middleware matches and delivers (JMS, Kafka, cloud Pub/Sub).
+- **Generative communication / tuple spaces**: **Linda** offers `out` (write a tuple), `in` (remove a matching tuple, blocking) and `rd` (read without removing); JavaSpaces and TIB/Rendezvous are descendants.
+
+### Volunteer and grid computing
+
+**SETI@home** (1999-2020, Berkeley): split radio-telescope data into small **work units**, sent to millions of volunteers' PCs that analysed them in idle time and returned results.
+- A master-worker, embarrassingly parallel design. Workers are untrusted and unreliable, so each work unit is sent to several clients and results are **cross-checked** (redundant computation).
+- Generalized into **BOINC**, which also runs Einstein@Home, Rosetta@home and others. Folding@home is a similar project.
+
+**Grid computing**: share heterogeneous resources (compute, storage, instruments) across organizations that form a **virtual organization**.
+- Layered architecture: fabric (local resources), connectivity (communication, security), resource (manage a single resource), collective (discovery, scheduling across many), application.
+- **Globus Toolkit**: security (GSI, certificates), resource management (GRAM), data transfer (GridFTP), information services.
+- Used for scientific workloads such as the LHC Computing Grid.
+
+| | Grid | Cloud |
+|---|---|---|
+| Ownership | Many organizations federate resources | One provider owns them |
+| Access | Batch jobs, certificates, VOs | On-demand self-service, APIs |
+| Payment | Shared or allocated | Pay-as-you-go |
+| Abstraction | Jobs on heterogeneous machines | Virtualized, elastic resources |
