@@ -1,0 +1,95 @@
+---
+title: Access control models (resource protection)
+order: 5
+---
+
+Access control decides whether a **subject** (user, process) may perform an **operation** (read, write, execute, own) on an **object** (file, record, device).
+
+### The access control matrix
+
+Lampson's **access control matrix** has a row per subject, a column per object, and each cell lists the rights.
+
+| | `payroll.db` | `report.doc` | `backup.sh` | Bob (as object) |
+|---|---|---|---|---|
+| **Alice** | read, write, own | read | | |
+| **Bob** | read | read, write, own | execute | |
+| **Backup daemon** | read | read | read, execute, own | |
+| **Admin** | | | | control |
+
+The matrix is huge and sparse, so systems store it in one of two ways:
+
+| | **Access control list (ACL)** | **Capability list** |
+|---|---|---|
+| Stored | By **column**, with each object: who may do what | By **row**, with each subject: unforgeable tickets naming object and rights |
+| "Who can access file F?" | Easy | Hard (search every subject) |
+| "What can user U access?" | Hard (search every object) | Easy |
+| Revocation | Easy: edit the object's list | Hard: tickets are spread around |
+| Delegation | Needs the owner to edit the ACL | Easy: pass the capability |
+| Examples | Unix permissions, Windows NTFS ACLs, S3 bucket policies | Open file descriptors, OAuth bearer tokens, Kerberos tickets, signed URLs |
+
+Unix keeps a tiny ACL per file: owner, group, others × read, write, execute. `chmod 640 file` gives `rw-r-----`: owner reads and writes, group reads, others nothing. Setuid programs run with the file owner's rights, which is powerful and dangerous (a bug in a setuid-root program is root for everyone).
+
+### Discretionary access control (DAC)
+
+The **owner** of an object decides who else may access it (Unix, Windows, Google Docs sharing).
+
+- **Pros**: flexible, simple, matches how people share work.
+- **Cons**: users make mistakes; and the **Trojan horse problem**: any program you run has your rights, so a malicious program can copy your secret file into a world-readable one. DAC controls who accesses an object, not where the **information** flows afterwards.
+
+### Mandatory access control (MAC)
+
+A central **policy** set by the system administrator (or security officer) decides; users, even owners, can't override it. Objects carry **labels** (classifications) and subjects carry **clearances**.
+
+- **Pros**: controls information flow, resists Trojan horses, enforces organization-wide policy (military, intelligence, health records).
+- **Cons**: rigid, hard to administer, data tends to drift up to high labels ("label creep"), needs trusted software to declassify.
+- Examples: SELinux and AppArmor (type enforcement and profiles rather than pure levels), Android app sandboxes, Windows integrity levels.
+
+### Role-based access control (RBAC)
+
+Permissions attach to **roles** (nurse, doctor, cashier); users are assigned roles. Changing jobs means changing roles, not hundreds of permissions. It supports **least privilege** (activate only the roles needed in a session), **separation of duty** (no user may hold both "request payment" and "approve payment") and role hierarchies (a senior doctor inherits doctor). Most enterprise and cloud IAM systems are RBAC.
+
+**Attribute-based access control (ABAC)** evaluates rules over attributes of the subject, object, action and environment: "doctors may read records of patients in their own ward during their shift". More expressive than RBAC, harder to audit.
+
+### Bell-LaPadula (confidentiality)
+
+A formal MAC model for military secrecy. Security levels are ordered, e.g. Unclassified ≤ Confidential ≤ Secret ≤ Top Secret, optionally combined with **categories** (compartments such as `{NUC, EUR}`); level $(L_1, C_1)$ **dominates** $(L_2, C_2)$ if $L_1 \ge L_2$ and $C_1 \supseteq C_2$.
+
+- **Simple security property: no read up.** A subject may read an object only if the subject's clearance dominates the object's label.
+- **\*-property (star property): no write down.** A subject may write an object only if the object's label dominates the subject's current level. This stops a Secret process (perhaps a Trojan) from copying Secret data into an Unclassified file.
+- **Discretionary security property**: the access must also be allowed by an access matrix.
+- **Tranquility**: labels don't change while in use (strong) or change only in ways that don't violate policy (weak).
+
+Limitations: BLP says nothing about **integrity** (a low subject may write up, blindly overwriting top-secret files); it can't stop **covert channels** (signalling through timing or resource use); and legitimate **declassification** needs trusted subjects that break the rules.
+
+### Biba (integrity)
+
+The mirror image of BLP, protecting **integrity** levels:
+
+- **Simple integrity property: no read down.** Don't read lower-integrity data (it might corrupt your decisions).
+- **\*-integrity property: no write up.** Don't write to higher-integrity objects.
+
+Windows integrity levels apply "no write up": a low-integrity browser process can't modify medium-integrity user files.
+
+<Mermaid code={`graph TB
+  subgraph BLP["Bell-LaPadula: confidentiality"]
+    S1((Subject at Secret)) --x|read up| H1[Top Secret]
+    S1 -->|read down| L1[Unclassified]
+    S1 -->|write up| H1
+    S1 --x|write down| L1
+  end
+  subgraph Biba["Biba: integrity"]
+    S2((Subject at Medium)) -->|read up| H2[High]
+    S2 --x|read down| L2[Low]
+    S2 -->|write down| L2
+    S2 --x|write up| H2
+  end`} caption="Arrows ending in x are denied. BLP allows read down and write up; Biba allows read up and write down" />
+
+### Other models
+
+- **Clark-Wilson** (commercial integrity): data is changed only through certified **transformation procedures** (well-formed transactions), with **separation of duty** and an audit log. Users never touch constrained data items directly. Think double-entry bookkeeping.
+- **Chinese Wall (Brewer-Nash)**: conflict-of-interest classes; once a consultant reads Bank A's data, they can't access Bank B's. Access rights depend on history.
+- **Lattice-based** models generalize BLP: labels form a lattice and information may flow only upward.
+
+<Callout type="exam" title="BLP vs Biba mnemonic">
+BLP is about **secrets**: information must not flow **down**, so no read up and no write down. Biba is about **trust**: contamination must not flow **up**, so no read down and no write up. If you remember one, flip both arrows for the other.
+</Callout>

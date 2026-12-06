@@ -1,0 +1,94 @@
+---
+title: Vulnerabilities, exploitation and the vulnerability lifecycle
+order: 6
+---
+
+### Common vulnerability classes
+
+| Class | What goes wrong | Example |
+|---|---|---|
+| **Buffer overflow** | Writing past the end of a buffer overwrites adjacent memory (return address, function pointers) | `strcpy(buf, input)` with a 64-byte `buf` |
+| **Out-of-bounds read** | Reading past a buffer leaks memory | Heartbleed |
+| **Use-after-free** | Using memory after it was freed and reused | Browser exploits |
+| **Integer overflow** | A size calculation wraps, so too small a buffer is allocated | `count * size` overflowing 32 bits |
+| **Format string** | User input used as a format string | `printf(input)` instead of `printf("%s", input)` |
+| **Injection** | Data interpreted as code or commands | SQL, OS command, LDAP, template injection |
+| **Race condition (TOCTOU)** | State changes between check and use | `access()` then `open()` on a symlinked file |
+| **Broken access control** | Missing or wrong authorization checks | Changing `?id=1001` to `?id=1002` (IDOR) |
+| **Insecure deserialization** | Untrusted data rebuilt into live objects | Java/PHP gadget chains |
+| **Misconfiguration / insecure defaults** | Unsafe settings shipped or left on | Default passwords, open S3 buckets, debug mode in production |
+
+### Stack buffer overflow and its mitigations
+
+On a classic stack, a function's local buffer sits below the saved frame pointer and **return address**. Copying unchecked input into the buffer overwrites the return address, so when the function returns the CPU jumps where the attacker chose: originally to shellcode in the buffer itself.
+
+```c
+void greet(const char *name) {
+    char buf[64];
+    strcpy(buf, name);              // no length check: overflow
+    printf("Hello %s\n", buf);
+}
+// Fix: snprintf(buf, sizeof buf, "%s", name); or use a memory-safe language
+```
+
+| Mitigation | How it helps | Bypass |
+|---|---|---|
+| **Stack canary** | A random value before the return address is checked on return | Leaking the canary; overwriting other pointers |
+| **DEP / NX (W^X)** | Stack and heap are not executable | **Return-oriented programming** (chain existing code "gadgets") |
+| **ASLR** | Randomizes addresses of stack, heap, libraries | Information leaks reveal addresses |
+| **Control-flow integrity, shadow stacks** | Indirect jumps and returns must hit valid targets | Harder; data-only attacks |
+| **Safe APIs, bounds checking** | Prevent the bug | |
+| **Memory-safe languages** (Rust, Go, Java, C#) | Remove the whole class | `unsafe` blocks, native libraries |
+
+Microsoft and Google have each reported that about 70 % of their serious security bugs were memory-safety issues, which is why governments now urge memory-safe languages for new code.
+
+### Insecure defaults
+
+A product is only as secure as how people actually configure it, and most never change defaults. Insecure defaults include default or blank admin passwords (the Mirai botnet), services and debug interfaces enabled out of the box, permissive CORS or firewall rules, sample apps left installed, directory listing on, verbose error pages, and storage buckets created public. **Fail-safe defaults** says ship locked down and make the user opt in to risk, with a unique per-device password or forced setup.
+
+### Finding vulnerabilities
+
+**Code review**: humans reading code catch logic and authorization flaws that tools miss (a missing ownership check, a wrong comparison). Make reviews routine for every change, use a security checklist (input validation, authN/authZ, crypto use, error handling, secrets in code), and focus extra effort on code that crosses trust boundaries. Many eyes help only if the eyes actually look: Heartbleed sat in open source for two years.
+
+**Static analysis (SAST)** scans source for patterns (tainted input reaching `exec`); **dynamic analysis (DAST)** attacks the running app; **software composition analysis** flags vulnerable dependencies; **penetration testing** has humans attack the system with permission.
+
+**Fuzz testing** feeds a program huge numbers of malformed, random or mutated inputs and watches for misbehaviour. Coverage-guided fuzzers (AFL++, libFuzzer, OSS-Fuzz) mutate inputs that reach new code paths. Run with sanitizers (AddressSanitizer, UBSan) so silent memory corruption becomes a visible crash.
+
+Errors fuzzing finds well:
+
+- Crashes from memory errors: buffer overflows, use-after-free, null dereferences, double frees
+- Assertion failures, unhandled exceptions, integer overflows
+- Hangs and infinite loops, excessive memory or CPU use (denial of service)
+- Parser bugs in file formats, protocols, image and font decoders
+- Differences between two implementations of the same spec (differential fuzzing)
+
+What it finds poorly: logic and authorization flaws (the program "works" but does the wrong thing), crypto weaknesses, bugs behind checksums or complex state unless the fuzzer is taught the format.
+
+### The difficulty of updating deployed systems
+
+Finding a fix is often the easy part. Deployed systems stay vulnerable because:
+
+- Embedded and IoT devices have no update mechanism, or vendors stop shipping updates.
+- Industrial and medical systems can't be rebooted or need recertification after any change.
+- Updates break things, so organizations test for weeks; attackers reverse-engineer the patch within days ("Patch Tuesday, exploit Wednesday").
+- Organizations don't know what they run (no asset inventory or software bill of materials), as with Log4j hidden inside other products.
+- Users postpone updates; long supply chains (chip vendor → OS → device maker → carrier) each add delay.
+- The update channel itself must be secured: signed updates, rollback protection, and protection of the build system (SolarWinds).
+
+Good practice: automatic, signed, staged updates with rollback; prioritization by exploitability (e.g. known-exploited lists, CVSS plus context); compensating controls (firewall rules, disabling a feature) when patching must wait.
+
+### Responsible (coordinated) disclosure
+
+When a researcher finds a vulnerability, the options trade off differently:
+
+| Approach | For | Against |
+|---|---|---|
+| **Full disclosure** (publish immediately) | Users learn at once and can protect themselves; pressure on vendors | Attackers get a working recipe before a patch exists |
+| **Coordinated disclosure** (tell vendor, publish after a deadline, typically 90 days) | Patch ready at publication; deadline keeps vendors honest | Users unaware during the embargo; the bug may already be exploited |
+| **Non-disclosure / selling** | | Leaves everyone exposed; exploit brokers serve attackers |
+
+Supporting structures: a `security.txt` file and a vulnerability disclosure policy, **bug bounties**, CERT/CC as coordinator, and **CVE** identifiers with **CVSS** severity scores (0 to 10). A **zero-day** is a vulnerability attackers know before the vendor has a fix.
+
+<Callout type="interview" title="How would you secure a code base you just inherited?">
+Inventory first (dependencies, secrets, entry points). Turn on dependency and secret scanning and SAST in CI, fix criticals. Threat-model the trust boundaries and review authentication, authorization and input handling there. Add fuzzing for parsers. Then make it routine: reviews on every change, patch SLAs, logging and monitoring.
+</Callout>
