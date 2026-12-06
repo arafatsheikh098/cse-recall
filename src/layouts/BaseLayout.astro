@@ -8,8 +8,10 @@ interface Props {
   description?: string;
   /** Mark the page body for the Pagefind search index. */
   searchable?: boolean;
+  /** Reading page: the "full page" toggle can hide sidebars and widen the layout. */
+  reading?: boolean;
 }
-const { title, description = 'Revise every CSE course you took: notes, cheat sheets, flashcards, quizzes and interview Q&A.', searchable = false } = Astro.props;
+const { title, description = 'Revise every CSE course you took: notes, cheat sheets, flashcards, quizzes and interview Q&A.', searchable = false, reading = false } = Astro.props;
 
 const nav = [
   { href: '/', label: 'Dashboard' },
@@ -36,13 +38,17 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
         const saved = localStorage.getItem('cse-aio-theme');
         const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.classList.toggle('dark', dark);
+        try {
+          // Full-page reading mode (sidebars hidden), toggled on course pages.
+          document.documentElement.classList.toggle('sidebar-hidden', localStorage.getItem('cse-aio-sidebar') === 'hidden');
+        } catch {}
       })();
     </script>
   </head>
-  <body class="min-h-screen">
+  <body class="min-h-screen" data-reading={reading ? '' : undefined}>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 btn-primary">Skip to content</a>
     <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur dark:border-slate-800 dark:bg-slate-950/85">
-      <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
+      <div class="layout-container mx-auto flex max-w-7xl items-center gap-4 px-4 py-3">
         <a href={url('/')} class="flex shrink-0 items-center gap-2 font-bold tracking-tight">
           <span class="grid size-8 place-items-center rounded-lg bg-accent-600 text-sm text-white">CSE</span>
           <span class="hidden sm:inline">Recall</span>
@@ -72,11 +78,11 @@ const isActive = (href: string) => (href === '/' ? current === '/' : current.sta
       </div>
     </header>
 
-    <main id="main" class="mx-auto max-w-7xl px-4 py-6 sm:py-8" data-pagefind-body={searchable ? '' : undefined}>
+    <main id="main" class="layout-container mx-auto max-w-7xl px-4 py-6 sm:py-8" data-pagefind-body={searchable ? '' : undefined}>
       <slot />
     </main>
 
-    <footer class="mx-auto max-w-7xl px-4 pb-10 pt-6 text-xs text-slate-500">
+    <footer class="layout-container mx-auto max-w-7xl px-4 pb-10 pt-6 text-xs text-slate-500">
       Built for revising the B.Sc. CSE curriculum (University of Chittagong). Your progress stays in this browser; back it up from the Progress page.
     </footer>
 

@@ -21,8 +21,8 @@ const sections = await Promise.all(
 ---
 
 <CourseLayout slug={slug} tab="notes">
-  <div class="grid gap-8 lg:grid-cols-[14rem_1fr]">
-    <nav class="no-print hidden lg:block" aria-label="Sections">
+  <div class="grid gap-8 lg:grid-cols-[14rem_1fr]" data-sidebar-grid>
+    <nav class="no-print hidden lg:block" aria-label="Sections" data-sidebar>
       <ol class="sticky top-24 space-y-1 border-l border-slate-200 text-sm dark:border-slate-800">
         {
           sections.map((s, i) => (

@@ -91,3 +91,14 @@ span.content > p { margin: 0; }
   .content { font-size: 10.5pt; }
   .card { border: none; box-shadow: none; }
 }
+
+/* Full-page reading mode: the toggle on course pages adds .sidebar-hidden to <html>.
+   Unlayered rules, so they win over the Tailwind utilities they override. */
+.when-sidebar-hidden { display: none; }
+html.sidebar-hidden .when-sidebar-shown { display: none; }
+html.sidebar-hidden .when-sidebar-hidden { display: inline; }
+@media (min-width: 64rem) {
+  html.sidebar-hidden body[data-reading] [data-sidebar] { display: none; }
+  html.sidebar-hidden body[data-reading] [data-sidebar-grid] { grid-template-columns: minmax(0, 1fr); }
+  html.sidebar-hidden body[data-reading] .layout-container { max-width: none; }
+}
