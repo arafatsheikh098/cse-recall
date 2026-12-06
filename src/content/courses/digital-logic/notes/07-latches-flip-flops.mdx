@@ -1,0 +1,88 @@
+---
+title: Latches and flip-flops
+order: 7
+---
+
+A **sequential** circuit's output depends on its inputs **and** stored state. The storage elements are latches and flip-flops, each holding one bit. **Synchronous** circuits change state only at clock edges; **asynchronous** ones respond to input changes at any time.
+
+### SR latch
+
+Two cross-coupled gates. With NOR gates the inputs are active-high:
+
+| S | R | Q next | |
+|---|---|---|---|
+| 0 | 0 | Q | hold |
+| 0 | 1 | 0 | reset |
+| 1 | 0 | 1 | set |
+| 1 | 1 | ? | **forbidden**: Q = Q' = 0, and if both return to 0 together the final state is unpredictable (race) |
+
+The **NAND** version (written S'R' latch) is active-low: 11 holds, and 00 is the forbidden input (both outputs 1). Characteristic equation: $Q^+ = S + R'Q$ with the constraint $SR = 0$.
+
+A **gated (clocked) SR latch** adds an enable: inputs only matter while EN = 1. A **D latch** removes the forbidden case by making R = S': when EN = 1 the output follows D (**transparent**); when EN = 0 it holds.
+
+### Latch vs flip-flop
+
+- A **latch** is **level-sensitive**: transparent for the whole time the enable is active.
+- A **flip-flop** is **edge-triggered**: it samples its input only at the clock edge (rising or falling) and ignores it otherwise.
+
+This matters in a feedback loop (a counter or a register feeding its own logic): a latch can let a value race around the loop several times during one clock pulse; a flip-flop updates exactly once per edge.
+
+### The four flip-flops
+
+| FF | Characteristic table | Characteristic equation |
+|---|---|---|
+| **SR** | 00 hold, 01 reset, 10 set, 11 invalid | $Q^+ = S + R'Q$ (SR = 0) |
+| **D** | output = D | $Q^+ = D$ |
+| **JK** | 00 hold, 01 reset, 10 set, 11 **toggle** | $Q^+ = JQ' + K'Q$ |
+| **T** | 0 hold, 1 toggle | $Q^+ = T \oplus Q = TQ' + T'Q$ |
+
+**Excitation tables** (what input causes a given transition; used for design):
+
+| Q → Q⁺ | S R | J K | D | T |
+|---|---|---|---|---|
+| 0 → 0 | 0 x | 0 x | 0 | 0 |
+| 0 → 1 | 1 0 | 1 x | 1 | 1 |
+| 1 → 0 | 0 1 | x 1 | 0 | 1 |
+| 1 → 1 | x 0 | x 0 | 1 | 0 |
+
+The JK table has the most don't-cares, which is why JK designs often give the simplest input logic; D designs are simplest to derive (D = next state) and dominate in practice (FPGAs, ASIC standard cells).
+
+### Race-around and master-slave
+
+In a **level-triggered** JK with J = K = 1, the output toggles, feeds back, and toggles again for as long as the clock stays high. This **race-around condition** happens when the pulse width $t_w$ exceeds the FF's propagation delay $t_{pd}$. Fixes:
+
+- Make the clock pulse narrower than the propagation delay ($t_w \lt t_{pd} \lt T$), so the output can't change until the pulse is over. This is hard to guarantee in practice.
+- **Master-slave JK**: two latches clocked on opposite phases. The master captures inputs while CLK = 1; the slave copies the master when CLK falls. The output changes once per clock cycle. (Drawback: **1s catching**, where a glitch on J or K while CLK = 1 is captured by the master.)
+- **Edge-triggered** flip-flops, which sample only at the edge; modern designs use these.
+
+### Asynchronous inputs
+
+**Preset** (set Q = 1) and **clear** (reset Q = 0) act immediately, overriding the clock. They are usually active-low and are used to initialise a circuit at power-on, or to reset a counter early.
+
+### Converting one flip-flop to another
+
+Write the target's characteristic table, then use the available FF's **excitation** table to find what its inputs must be, and minimize.
+
+| Build | From | Input logic |
+|---|---|---|
+| JK | D | $D = JQ' + K'Q$ |
+| T | D | $D = T \oplus Q$ |
+| D | T | $T = D \oplus Q$ |
+| T | JK | J = K = T |
+| D | JK | J = D, K = D' |
+| JK | T | $T = JQ' + KQ$ |
+| T | SR | S = TQ', R = TQ |
+
+A JK with J = K = 1, or a T with T = 1, toggles every clock, dividing the clock frequency by 2. A D FF with $D = Q'$ does the same.
+
+### Timing parameters
+
+- **Setup time** $t_{su}$: the input must be stable this long **before** the clock edge.
+- **Hold time** $t_h$: and this long **after** it.
+- **Clock-to-Q** delay $t_{cq}$ (propagation delay): from edge to output change.
+- **Maximum clock frequency** for a path from one FF through logic to another: $T_{clk} \ge t_{cq} + t_{logic} + t_{su}$ (plus clock skew if the capturing clock arrives early). With $t_{cq} = 5$, $t_{logic} = 12$, $t_{su} = 3$ ns: $T \ge 20$ ns, so $f_{max} = 50$ MHz.
+- **Hold check**: $t_{cq} + t_{logic,min} \ge t_h$ (plus skew); violating it can't be fixed by slowing the clock.
+
+<Callout type="interview" title="Metastability">
+If an input changes inside the setup/hold window (typical for signals from another clock domain or a push-button), the FF can sit at an intermediate voltage for an unbounded time before resolving. You can't prevent it, only make it unlikely: pass the signal through a **two-flip-flop synchronizer** so the first FF has a whole clock period to settle before the second one samples it. Multi-bit values crossing domains use handshakes or Gray-coded pointers in an asynchronous FIFO.
+</Callout>

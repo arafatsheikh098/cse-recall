@@ -1,0 +1,91 @@
+---
+title: Sequential circuit analysis, design and state minimization
+order: 8
+---
+
+A synchronous sequential circuit is a **finite state machine (FSM)**: flip-flops hold the present state, and combinational logic computes the next state and the outputs. With k flip-flops there are at most $2^k$ states; a machine with s states needs $\lceil \log_2 s \rceil$ flip-flops (binary encoding) or s flip-flops (one-hot).
+
+### Mealy vs Moore
+
+| | Moore | Mealy |
+|---|---|---|
+| Output depends on | present state only | present state **and** input |
+| Output written | inside the state circle (S/z) | on the transition arc (x/z) |
+| States needed | often one more | fewer |
+| Output timing | changes only after a clock edge; glitch-free, one cycle later | responds in the same cycle as the input; can glitch if inputs glitch |
+
+Every Mealy machine has an equivalent Moore machine and vice versa (a Moore machine may need more states, since outputs attached to transitions become separate states).
+
+### Analysis
+
+Given a circuit: (1) write the flip-flop input equations and output equations from the logic, (2) substitute them into the characteristic equations to get next-state equations ($Q^+ = D$, or $JQ' + K'Q$, or $T \oplus Q$), (3) tabulate the **state table** (present state, input → next state, output), (4) draw the **state diagram**.
+
+### Design procedure
+
+1. Turn the word description into a **state diagram**.
+2. Build the **state table**; **minimize** the states.
+3. **Assign** binary codes to states.
+4. Choose the flip-flop type; use its **excitation table** to get FF inputs for every transition.
+5. Minimize the FF input and output equations with K-maps (unused state codes are don't-cares).
+6. Draw the circuit and check what unused states do (**self-starting / lock-out**).
+
+### Example: overlapping "101" sequence detector
+
+Output z = 1 when the last three inputs were 1, 0, 1 (overlaps allowed, so 10101 gives two detections).
+
+<Mermaid code={`graph LR
+  S0((S0)) -->|"0/0"| S0
+  S0 -->|"1/0"| S1((S1))
+  S1 -->|"1/0"| S1
+  S1 -->|"0/0"| S2((S2))
+  S2 -->|"0/0"| S0
+  S2 -->|"1/1"| S1`} caption="Mealy machine: 3 states. S1 = seen 1, S2 = seen 10. After 101 the final 1 can start a new match, so go to S1" />
+
+<Mermaid code={`graph LR
+  S0(("S0/0")) -->|0| S0
+  S0 -->|1| S1(("S1/0"))
+  S1 -->|1| S1
+  S1 -->|0| S2(("S2/0"))
+  S2 -->|0| S0
+  S2 -->|1| S3(("S3/1"))
+  S3 -->|1| S1
+  S3 -->|0| S2`} caption="Moore machine: 4 states. S3 means 101 was just seen, and its output is 1" />
+
+For input 0101101 both machines output 0001001 (the Moore output appears in the state entered at that clock). For a **non-overlapping** detector, the Mealy arc S2 →(1/1) goes to S0 instead of S1; on input 10101 the overlapping detector gives 00101 and the non-overlapping one 00100.
+
+**Implementing the Mealy machine with D flip-flops**: assign S0 = 00, S1 = 01, S2 = 10 (state AB; 11 unused). From the state table, with 11 as don't-care:
+
+$$D_A = Bx', \quad D_B = x, \quad z = Ax$$
+
+From the unused state 11 the machine goes to 10 (x = 0) or 01 (x = 1) in one clock, so it is self-starting, though it can give a false z = 1 on that first clock.
+
+### State minimization
+
+Two states are **equivalent** if, for every input sequence, they produce the same output sequence. Equivalently: for every input they give the same output **and** go to equivalent next states. Merging equivalent states never changes the machine's behaviour.
+
+**Partition method** (Moore's algorithm):
+1. $P_0$: group states by their outputs (for all inputs).
+2. $P_{k+1}$: split a block if two of its states go, on some input, to states in different blocks of $P_k$.
+3. Stop when the partition doesn't change; each block is one state.
+
+Example (next state / output for x = 0 and x = 1):
+
+| State | x = 0 | x = 1 |
+|---|---|---|
+| A | B/0 | C/0 |
+| B | D/0 | E/0 |
+| C | F/0 | E/0 |
+| D | A/0 | D/1 |
+| E | A/1 | C/0 |
+| F | A/0 | F/1 |
+| G | A/1 | C/0 |
+
+- $P_0$ (by output pattern 00, 01, 10): $\{A, B, C\}, \{D, F\}, \{E, G\}$.
+- $P_1$: A goes to B, C (both in the first block) on 0 and 1, but B and C go to D or F and to E, in other blocks. Split: $\{A\}, \{B, C\}, \{D, F\}, \{E, G\}$.
+- $P_2$ = $P_1$, so stop. **7 states reduce to 4**: A, B (= C), D (= F), E (= G), which needs 2 flip-flops instead of 3.
+
+The **implication table** (pair chart) method gives the same result: cross out pairs with different outputs, record the next-state pairs each remaining pair implies, and repeatedly cross out pairs that imply a crossed-out pair.
+
+### State assignment
+
+Different codes give different logic cost. Common choices: **binary** (fewest FFs), **Gray** (adjacent states differ in one bit), **one-hot** (one FF per state; more FFs but very simple next-state logic, favoured in FPGAs, which have plenty of FFs). Heuristic: give adjacent codes to states that share a next state or are next states of the same state.
