@@ -1,0 +1,90 @@
+---
+---
+
+## Classical ciphers
+
+- Kerckhoffs: only the key is secret · attack models: ciphertext-only, known-plaintext, chosen-plaintext, chosen-ciphertext
+- Shift $x + k$ (26 keys) · affine $ax + b$, $\gcd(a, 26) = 1$, 12 × 26 = **312 keys**, decrypt $a^{-1}(y - b)$ · substitution $26! \approx 2^{88}$ keys, broken by frequencies
+- Inverses mod 26: 3↔9, 5↔21, 7↔15, 11↔19, 17↔23, 25↔25
+- Caesar 3: ATTACK AT DAWN → DWWDFN DW GDZQ · affine (5, 8): AFFINE CIPHER → IHHWVC SWFRCP
+- Vigenère ATTACKATDAWN + LEMON → LXFOPVEFRNHR · key length by Kasiski (gcd of repeat distances) and index of coincidence (English 0.066, random 0.038)
+- Hill $y = xK$, needs $\gcd(\det K, 26) = 1$, $K^{-1} = (\det K)^{-1}\operatorname{adj}K$; [[11, 8], [3, 7]]: july → DELW; known plaintext: $K = X^{-1}Y$
+- English frequencies E 12.7 %, T 9.1 %, A 8.2 % · transposition keeps letter frequencies
+
+## Shannon theory
+
+- Perfect secrecy $P(x \mid y) = P(x)$; needs $|K| \ge |P|$ · OTP: random key, as long as the message, used once; two-time pad gives $x_1 \oplus x_2$
+- $H(X) = -\sum p \log_2 p$ · uniform 26 letters 4.70 bits · (1/2, 1/4, 1/4) → 1.5 bits
+- Key equivocation $H(K \mid C) = H(K) + H(P) - H(C)$
+- English $H_L$ ≈ 1.0 to 1.5 bits/letter, redundancy $R_L \approx 0.75$
+- Unicity distance $n_0 \approx \log_2|K| / (R_L \log_2 |P|)$: substitution ≈ 88.4 / 3.5 ≈ **25** letters
+- Idempotent ciphers (shift, affine, Vigenère, Hill) don't gain from iteration · confusion (S-boxes) and diffusion (permutation) · avalanche
+
+## DES and AES
+
+- Feistel: $L_i = R_{i-1}$, $R_i = L_{i-1} \oplus f(R_{i-1}, K_i)$; decrypt with reversed keys
+- DES: 64-bit block, **56-bit key**, 16 rounds, 48-bit subkeys, E 32→48, 8 S-boxes 6→4 (only nonlinear part), P; rotations 1 in rounds 1, 2, 9, 16
+- Differential (Biham-Shamir): chosen-plaintext pairs, key cancels in XOR differences, ≈ $2^{47}$ chosen plaintexts · linear (Matsui): ≈ $2^{43}$ known plaintexts
+- Brute force $2^{56} \approx 7.2 \times 10^{16}$ (EFF 1998) · 2DES meet-in-the-middle ≈ $2^{57}$ · 3DES EDE ≈ 112-bit security, 64-bit block (Sweet32)
+- AES: 128-bit block; 128/192/256-bit keys → 10/12/14 rounds; SubBytes, ShiftRows, MixColumns, AddRoundKey; last round no MixColumns; $GF(2^8)$ mod $x^8 + x^4 + x^3 + x + 1$
+- Modes: ECB (leaks patterns) · CBC (random IV, padding oracle) · CTR (unique nonce) · GCM (AEAD, use this)
+
+## Number theory
+
+- $\varphi(pq) = (p-1)(q-1)$ · Fermat $a^{p-1} \equiv 1$ · Euler $a^{\varphi(n)} \equiv 1$ · $a^{-1} \equiv a^{p-2} \pmod p$
+- Extended Euclid: $17^{-1} \bmod 3120 = 2753$ ($2 \cdot 3120 - 367 \cdot 17 = 1$)
+- CRT: $x = \sum a_iM_iy_i$, $y_i = M_i^{-1} \bmod m_i$ · x ≡ 1 (mod 5), 3 (mod 7) → 31
+- Square-and-multiply: square each bit, multiply on 1 · $7^{45} \bmod 101 = 32$
+- Prime density ≈ $1/\ln N$ (1 in 710 at 1024 bits) · Fermat test fooled by Carmichael 561 · Miller-Rabin $n - 1 = 2^sd$, error ≤ $4^{-t}$
+
+## RSA and factoring
+
+- n = pq, $ed \equiv 1 \pmod{\varphi(n)}$, $c = m^e$, $m = c^d$, sign $s = m^d$ · e = 65537
+- p = 61, q = 53: n = 3233, φ = 3120, e = 17, d = 2753; 65 → **2790** · sign 123 → 2746
+- CRT decryption: $d_p = 53$, $d_q = 49$, $m_p = 4$, $m_q = 12$, $h = 1$, m = 65 · ≈ 4× faster
+- φ(n) ⇒ factors: $p + q = n - \varphi + 1$ · knowing d ⇒ factors
+- Attacks: small e cube root · Håstad (e copies + CRT) · common modulus ($m = c_1^sc_2^t$) · malleability · Wiener ($d \lt \frac13 n^{1/4}$) · Bleichenbacher (PKCS#1 v1.5 oracle) · shared primes (gcd) · timing, faults · fix: OAEP, PSS
+- Factoring: trial $\sqrt n$ · Fermat $a^2 - b^2$ (8051 = 90² − 7² = 83 · 97) · Pollard p − 1 (smooth p − 1) · Pollard rho $O(n^{1/4})$ · QS, NFS $L_n[1/3, 1.923]$ · Shor
+- ≥ 2048-bit moduli; RSA-250 (829 bits) factored 2020
+
+## Discrete log, ElGamal, knapsack
+
+- DLP $\alpha^a = \beta$ · BSGS $O(\sqrt n)$: $2^x \equiv 21 \pmod{29}$ → 17 · Pohlig-Hellman (smooth order) · index calculus (not on EC)
+- ElGamal: $\beta = \alpha^a$; $(y_1, y_2) = (\alpha^k, x\beta^k)$; $x = y_2(y_1^a)^{-1}$ · p = 23, α = 5, a = 6, β = 8, x = 10, k = 4 → (4, 20)
+- Randomized, 2× expansion, homomorphic; reused k leaks plaintext ratios
+- ECC 256-bit ≈ RSA 3072 ≈ 128-bit security
+- Knapsack: superincreasing s, $t_i = Ws_i \bmod M$, decrypt $W^{-1}c$ then greedy · broken by Shamir (1982) and LLL
+
+## Signatures
+
+- RSA textbook forgery: any s signs $s^e$ · hash-then-sign, PSS
+- ElGamal: $\gamma = \alpha^k \bmod p$, $\delta = (x - a\gamma)k^{-1} \bmod (p-1)$, verify $\beta^\gamma\gamma^\delta \equiv \alpha^x$ · p = 23 example: (20, 17)
+- DSA: $q \mid p - 1$, $\gamma = (\alpha^k \bmod p) \bmod q$, $\delta = (H + a\gamma)k^{-1} \bmod q$; verify with $w = \delta^{-1}$, $e_1 = Hw$, $e_2 = \gamma w$ · toy q = 101, p = 7879: (94, 97)
+- Nonce reuse: $k = (H_1 - H_2)(\delta_1 - \delta_2)^{-1}$, then a (PS3) · RFC 6979 deterministic k
+- Fail-stop (proof of forgery), undeniable (interactive verification), blind signatures
+
+## Hashes and MACs
+
+- Preimage $2^n$, second preimage $2^n$, collision $2^{n/2}$
+- Birthday: $1 - e^{-k^2/2N}$; 50 % at $1.1774\sqrt N$ · 23 people 0.507 · 64-bit hash ≈ $5.1 \times 10^9$ · WEP 24-bit IV ≈ 4,800
+- Merkle-Damgård (MD5, SHA-1, SHA-2): length padding, length extension · sponge (SHA-3)
+- MD5 and SHA-1 broken (collisions) · SHA-256, SHA-3, BLAKE2 fine
+- HMAC $H((k \oplus opad) \Vert H((k \oplus ipad) \Vert m))$ · encrypt-then-MAC · passwords: salt + bcrypt/scrypt/Argon2
+
+## Keys and identification
+
+- Pairwise keys n(n − 1)/2 · Blom: $f(x, y) = a + b(x + y) + cxy$, $K_{UV} = g_U(r_V)$, k-secure
+- Needham-Schroeder: nonces; Denning-Sacco replay of old ticket → timestamps
+- Kerberos: AS → TGT → TGS → service ticket; authenticators with timestamps (5-min skew); golden ticket, Kerberoasting
+- DH: p = 23, g = 5, a = 6, b = 15 → A = 8, B = 19, K = 2 · MITM without authentication · STS signs $(g^a, g^b)$ · ephemeral → forward secrecy
+- Schnorr ID: $\gamma = \alpha^k$, challenge r, $y = k + ar \bmod q$, check $\alpha^yv^r = \gamma$ with $v = \alpha^{-a}$
+- Fiat-Shamir ID: $v = s^2$, $x = r^2$, $y = rs^e$, check $y^2 = xv^e$, cheat 1/2 per round · ZK: completeness, soundness, zero knowledge
+
+## Network security
+
+- PGP: sign → compress → encrypt (session key wrapped with RSA) → radix-64 · web of trust vs S/MIME X.509 · SPF, DKIM, DMARC
+- DNSSEC: RRSIG, DNSKEY (KSK, ZSK), DS in parent, NSEC/NSEC3; integrity, not confidentiality
+- WEP (RC4, 24-bit IV, CRC-32) broken · WPA2 AES-CCMP, PBKDF2(pass, SSID, 4096), 4-way handshake, offline dictionary, KRACK · WPA3 SAE (PAKE, forward secrecy)
+- IPsec: AH (51, integrity, breaks NAT) vs ESP (50, confidentiality + integrity) · transport vs tunnel · SA/SPI · IKEv2 UDP 500/4500
+- TLS 1.3: 1-RTT, (EC)DHE only, AEAD only, no RSA key transport · POODLE, BEAST, CRIME, Logjam, Heartbleed · HSTS
+- IDS signature vs anomaly; base-rate fallacy · firewalls: packet filter, stateful, application proxy, circuit gateway; DMZ, default deny
