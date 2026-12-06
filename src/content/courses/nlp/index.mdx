@@ -1,0 +1,51 @@
+---
+summary: How computers process human language. Text normalization and edit distance, finite-state automata and morphology, n-gram language models with smoothing and perplexity, part-of-speech tagging with hidden Markov models and the Viterbi algorithm, context-free grammars, CKY parsing, feature structures, probabilistic CFGs and treebanks, lexical and distributional semantics, machine translation from rules to transformers, topic models and unsupervised learning, language in social networks, and evolutionary models of language. Exams love bigram probabilities and perplexity, Viterbi traces, CKY charts, PCFG parse probabilities, minimum edit distance, PPMI and BLEU.
+prereqs:
+  - Probability & Statistics (conditional probability, Bayes' rule, maximum likelihood)
+  - Theory of Computation (regular expressions, finite automata, context-free grammars)
+  - Algorithms (dynamic programming)
+  - Machine Learning (classification, EM, embeddings) is helpful
+focus:
+  - Ambiguity at every level; tokenization, stemming, lemmatization; minimum edit distance
+  - Regular expressions, finite-state automata and transducers for morphology
+  - N-gram language models, Laplace and Kneser-Ney smoothing, interpolation, perplexity
+  - POS tagging; HMMs; the forward and Viterbi algorithms; Baum-Welch
+  - CFGs, Chomsky normal form, CKY and Earley parsing, feature structures and unification
+  - PCFGs from treebanks, probabilistic CKY, PARSEVAL, lexicalization
+  - WordNet, word sense disambiguation, TF-IDF, PPMI, word2vec, semantic roles
+  - Rule-based, statistical and neural MT; attention and transformers; BLEU
+  - LSA, LDA topic models, language in social networks
+  - Iterated learning, language games and the evolution of language
+pitfalls:
+  - mistake: Using maximum-likelihood n-gram estimates directly on new text.
+    fix: Any unseen n-gram gets probability zero, making the whole sentence probability zero and perplexity infinite. Smooth (add-k, interpolation, Kneser-Ney) and map rare words to an unknown-word token.
+  - mistake: Comparing perplexities computed with different vocabularies or tokenizations.
+    fix: Perplexity depends on the vocabulary and how text is split; compare models only on the same test set with the same vocabulary (or use bits per character).
+  - mistake: Running the forward algorithm when you need the best tag sequence (or Viterbi when you need the sentence probability).
+    fix: Forward sums over all paths (likelihood of the observations); Viterbi takes the max and keeps backpointers (the single most likely state sequence).
+  - mistake: Applying CKY to a grammar that isn't in Chomsky normal form.
+    fix: CKY needs rules of the form A → B C or A → word. Convert the grammar first (binarize long rules, remove unit productions) or use Earley's algorithm.
+  - mistake: Treating BLEU as a measure of translation quality for a single sentence.
+    fix: BLEU is a corpus-level n-gram precision with a brevity penalty; per-sentence scores are noisy, it ignores meaning and paraphrase, and higher BLEU doesn't always mean better translations. Use several references, human evaluation or learned metrics.
+  - mistake: Assuming stemming gives real words.
+    fix: Stemmers chop suffixes by rule (Porter turns "studies" into "studi"); lemmatization maps to dictionary forms using morphology and part of speech ("studies" → "study", "better" → "good").
+---
+
+## Why this course matters
+
+Language is how people store and share knowledge, so NLP sits behind search engines, spam filters, spell checkers, machine translation, voice assistants, chatbots, sentiment analysis, document classification and today's large language models. Modern systems are neural, but the classical ideas (n-gram language models, HMMs and dynamic programming, grammars and parsing, distributional semantics, evaluation metrics like perplexity and BLEU) are still the vocabulary for explaining what these systems do and where they fail, and they're what interviews and exams test.
+
+<Mermaid code={`graph LR
+  T["Text normalization, edit distance"] --> M["Morphology: automata, FSTs"]
+  T --> LM["N-gram language models"]
+  LM --> POS["POS tagging: HMM, Viterbi"]
+  POS --> P["Syntax: CFG, CKY, features"]
+  P --> PP["PCFGs and treebanks"]
+  PP --> S["Semantics: senses, vectors, roles"]
+  S --> MT["Machine translation"]
+  S --> U["Topic models, social language"]
+  U --> E["Evolution of language"]`} caption="From characters to meaning, then to applications and the origins of language" />
+
+The AI course covers knowledge-based language understanding; Machine Learning covers the classifiers and embeddings used here.
+
+Every number in this course (edit distances, stemmer outputs, bigram probabilities and perplexities, HMM forward and Viterbi trellises, CKY and PCFG parse probabilities, PARSEVAL scores, PPMI and cosine values, BLEU scores, LSA singular values and naming-game simulations) was computed by script, with NLTK where it provides the algorithm.
