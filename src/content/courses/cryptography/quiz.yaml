@@ -1,0 +1,379 @@
+questions:
+  - q: How many keys does the affine cipher $e(x) = ax + b \bmod 26$ have?
+    options: ["676", "312", "288", "26"]
+    answer: 1
+    explanation: |-
+      a must be coprime to 26 so it can be inverted: φ(26) = 12 choices. b can be anything: 26 choices. 12 × 26 = 312. (676 = 26² would allow non-invertible a.)
+    difficulty: easy
+    tags: [classical]
+  - q: What is $11^{-1} \bmod 26$?
+    options: ["19", "21", "7", "15"]
+    answer: 0
+    explanation: |-
+      11 × 19 = 209 = 8 × 26 + 1. (15 is the inverse of 7, and 21 the inverse of 5.)
+    difficulty: easy
+    tags: [classical]
+  - q: The index of coincidence of a long English text is about
+    options: ["0.066", "0.038", "0.5", "0.127"]
+    answer: 0
+    explanation: |-
+      It's the probability two random letters match, $\sum p_i^2$ over English letter frequencies ≈ 0.066. Uniform random text gives 1/26 ≈ 0.038; 0.127 is the frequency of E.
+    difficulty: easy
+    tags: [classical]
+  - q: Repeated fragments in a Vigenère ciphertext are 15, 25 and 35 letters apart. The most likely key length is
+    options: ["5", "15", "75", "3"]
+    answer: 0
+    explanation: |-
+      Repeats arise when the same plaintext meets the same key alignment, so the distances are multiples of the key length; gcd(15, 25, 35) = 5.
+    difficulty: medium
+    tags: [classical]
+  - q: Why does the Hill cipher fall easily to a known-plaintext attack?
+    options: ["It preserves single-letter frequencies", "It is linear, so K can be solved from enough plaintext–ciphertext block pairs", "Its key space is only 26", "It encrypts each letter independently"]
+    answer: 1
+    explanation: |-
+      $Y = XK$, so with m independent known blocks, $K = X^{-1}Y$. Hill actually hides single-letter frequencies and mixes letters within a block, and its key space is large.
+    difficulty: medium
+    tags: [classical]
+  - q: A padding-oracle attack, where the server reveals whether decrypted padding is valid, is an example of which attack model?
+    options: ["Chosen-plaintext", "Chosen-ciphertext", "Known-plaintext", "Ciphertext-only"]
+    answer: 1
+    explanation: |-
+      The attacker submits modified ciphertexts and learns something about their decryption, which is a (partial) decryption oracle: the chosen-ciphertext model.
+    difficulty: medium
+    tags: [classical]
+  - q: Perfect secrecy requires that the key space be
+    options: ["A prime number of keys", "At least as large as the plaintext space", "Exactly 128 bits", "Smaller than the ciphertext space"]
+    answer: 1
+    explanation: |-
+      Shannon showed $|K| \ge |P|$ is necessary: with fewer keys, some ciphertext rules out some plaintexts, so $P(x \mid y) \ne P(x)$ for some pair.
+    difficulty: medium
+    tags: [shannon]
+  - q: Two messages are encrypted with the same one-time pad. What does an eavesdropper get by XORing the ciphertexts?
+    options: ["Nothing useful", "The key", "The XOR of the two plaintexts", "The first plaintext"]
+    answer: 2
+    explanation: |-
+      $(m_1 \oplus k) \oplus (m_2 \oplus k) = m_1 \oplus m_2$. The key cancels, and natural-language statistics then recover both messages: why the pad is "one-time".
+    difficulty: easy
+    tags: [shannon]
+  - q: What is the entropy of a source with probabilities 1/2, 1/4, 1/4?
+    options: ["1 bit", "1.5 bits", "1.58 bits", "2 bits"]
+    answer: 1
+    explanation: |-
+      $H = \frac12 \cdot 1 + \frac14 \cdot 2 + \frac14 \cdot 2 = 1.5$. 1.58 = $\log_2 3$ would be the uniform case, the maximum for three outcomes.
+    difficulty: easy
+    tags: [shannon]
+  - q: The unicity distance of a simple substitution cipher on English is about
+    options: ["25 letters", "2 letters", "88 letters", "1000 letters"]
+    answer: 0
+    explanation: |-
+      $n_0 \approx \log_2 26! / (R_L \log_2 26) \approx 88.4 / 3.5 \approx 25$. 88 is the key entropy in bits, not the length.
+    difficulty: medium
+    tags: [shannon]
+  - q: Why doesn't encrypting twice with an affine cipher (two different keys) improve security?
+    options: ["Decryption becomes impossible", "Affine ciphers can't be composed", "The composition of two affine maps is another affine map", "The key space shrinks to 26"]
+    answer: 2
+    explanation: |-
+      $a_2(a_1x + b_1) + b_2 = (a_2a_1)x + (a_2b_1 + b_2)$: the affine cipher is idempotent, so the attacker just solves for one equivalent affine key.
+    difficulty: medium
+    tags: [shannon]
+  - q: How many effective key bits does DES have?
+    options: ["64", "56", "48", "112"]
+    answer: 1
+    explanation: |-
+      The 64-bit key includes 8 parity bits. 48 is the round-key size; 112 is the security of triple DES.
+    difficulty: easy
+    tags: [block]
+  - q: Each DES S-box maps
+    options: ["4 bits to 6 bits", "6 bits to 4 bits", "8 bits to 8 bits", "32 bits to 48 bits"]
+    answer: 1
+    explanation: |-
+      The 48-bit expanded and keyed half is split into eight 6-bit pieces, each S-box outputs 4 bits, giving 32 bits. (8 → 8 is the AES S-box; 32 → 48 is the expansion E.)
+    difficulty: easy
+    tags: [block]
+  - q: To decrypt with a Feistel cipher you
+    options: ["Run the rounds backwards with the same key order", "Need the inverse of the round function f", "Use a separate decryption S-box", "Run the same rounds with the round keys in reverse order"]
+    answer: 3
+    explanation: |-
+      Swapping halves and XORing with $f(R, K_i)$ undoes itself when keys are reversed, so f never has to be invertible. That's the Feistel structure's main advantage.
+    difficulty: medium
+    tags: [block]
+  - q: Why does the round key disappear when tracking XOR differences in differential cryptanalysis?
+    options: ["The attack needs the key first", "$(x \\oplus k) \\oplus (x^* \\oplus k) = x \\oplus x^*$", "The key is all zeros in the attack", "S-boxes cancel the key"]
+    answer: 1
+    explanation: |-
+      Both inputs are XORed with the same key, so their difference is unchanged by the key addition. Only the S-boxes change differences, probabilistically, which is what the attack exploits.
+    difficulty: hard
+    tags: [block]
+  - q: The meet-in-the-middle attack on double DES costs roughly
+    options: ["$2^{112}$ operations", "$2^{28}$ operations", "$2^{57}$ operations with $2^{56}$ memory", "$2^{56}$ operations with no memory"]
+    answer: 2
+    explanation: |-
+      Encrypt forward under all $2^{56}$ first keys and store, decrypt backward under all second keys and match: $2 \cdot 2^{56}$ work. That's why triple DES is used instead.
+    difficulty: medium
+    tags: [block]
+  - q: How many rounds does AES-256 use?
+    options: ["10", "14", "16", "12"]
+    answer: 1
+    explanation: |-
+      AES uses 10, 12 and 14 rounds for 128, 192 and 256-bit keys. 16 is the number of DES rounds.
+    difficulty: easy
+    tags: [block]
+  - q: Which AES step provides the nonlinearity?
+    options: ["AddRoundKey", "MixColumns", "SubBytes", "ShiftRows"]
+    answer: 2
+    explanation: |-
+      SubBytes applies the S-box (inversion in $GF(2^8)$ plus an affine map). ShiftRows and MixColumns are linear diffusion; AddRoundKey is an XOR.
+    difficulty: easy
+    tags: [block]
+  - q: Two messages are encrypted with AES-CTR under the same key and nonce. What leaks?
+    options: ["Nothing, AES is secure", "Only the message lengths", "The XOR of the plaintexts", "The AES key"]
+    answer: 2
+    explanation: |-
+      CTR XORs the plaintext with the keystream $E_k(\text{nonce} \Vert i)$; the same nonce means the same keystream, a two-time pad.
+    difficulty: medium
+    tags: [block]
+  - q: What is $17^{-1} \bmod 3120$?
+    options: ["183", "2753", "367", "1285"]
+    answer: 1
+    explanation: |-
+      Extended Euclid gives $2 \cdot 3120 - 367 \cdot 17 = 1$, so the inverse is −367 ≡ 2753. Check: 17 × 2753 = 46801 = 15 × 3120 + 1.
+    difficulty: medium
+    tags: [numtheory]
+  - q: What is $7^{45} \bmod 101$?
+    options: ["51", "41", "76", "32"]
+    answer: 3
+    explanation: |-
+      Square-and-multiply on 45 = 101101₂ gives the intermediate results 7, 49, 41, 51, 76 and finally 32. The other options are intermediate values.
+    difficulty: medium
+    tags: [numtheory]
+  - q: The Fermat primality test is fooled for every coprime base by
+    options: ["Perfect squares", "Even numbers", "Mersenne primes", "Carmichael numbers such as 561"]
+    answer: 3
+    explanation: |-
+      Carmichael numbers satisfy $a^{n-1} \equiv 1 \pmod n$ for all a coprime to n while being composite (561 = 3 · 11 · 17). Miller-Rabin catches them.
+    difficulty: easy
+    tags: [numtheory]
+  - q: Solve $x \equiv 1 \pmod 5$, $x \equiv 3 \pmod 7$.
+    options: ["21", "6", "16", "31"]
+    answer: 3
+    explanation: |-
+      CRT: x = 1·7·3 + 3·5·3 = 66 ≡ 31 (mod 35). Check: 31 = 6·5 + 1 and 31 = 4·7 + 3.
+    difficulty: medium
+    tags: [numtheory]
+  - q: In a single Miller-Rabin round, a composite n passes for a random base with probability at most
+    options: ["1/4", "1/2", "1/10", "0"]
+    answer: 0
+    explanation: |-
+      At most a quarter of bases are strong liars, so t independent rounds leave error at most $4^{-t}$. Unlike the Fermat test, there are no composites that fool every base.
+    difficulty: medium
+    tags: [numtheory]
+  - q: RSA with p = 5, q = 11, e = 3. What is d?
+    options: ["7", "13", "3", "27"]
+    answer: 3
+    explanation: |-
+      φ = 4 × 10 = 40 and 3 × 27 = 81 = 2 × 40 + 1. (Encrypting m = 2 gives 8, and $8^{27} \bmod 55 = 2$.)
+    difficulty: easy
+    tags: [rsa]
+  - q: With n = 3233 (p = 61, q = 53) and e = 17, the RSA encryption of m = 65 is
+    options: ["2753", "65", "2790", "3120"]
+    answer: 2
+    explanation: |-
+      $65^{17} \bmod 3233 = 2790$ by square-and-multiply. 2753 is d and 3120 is φ(n).
+    difficulty: medium
+    tags: [rsa]
+  - q: Why does leaking φ(n) break RSA?
+    options: ["φ(n) equals the private key d", "It reveals the plaintext directly", "p + q = n − φ(n) + 1, so p and q are roots of a known quadratic", "It doesn't; only d matters"]
+    answer: 2
+    explanation: |-
+      With pq = n and p + q known, solve $x^2 - (p+q)x + n = 0$. For n = 3233, φ = 3120: p + q = 114, giving 61 and 53. Then d follows.
+    difficulty: medium
+    tags: [rsa]
+  - q: Håstad's broadcast attack recovers m when
+    options: ["Two users share the same modulus", "The same unpadded m is sent with e = 3 to three different moduli", "d is smaller than $n^{1/4}$", "p and q are close together"]
+    answer: 1
+    explanation: |-
+      CRT combines the three ciphertexts into $m^3$ modulo $n_1n_2n_3$; since $m^3$ is smaller than that product, it's the exact integer and a cube root gives m. The other options are Wiener's, Fermat's and the common-modulus attacks.
+    difficulty: medium
+    tags: [rsa]
+  - q: Fermat's factorization method writes 8051 as $90^2 - 7^2$. The factors are
+    options: ["83 and 97", "89 and 91", "7 and 1151", "61 and 53"]
+    answer: 0
+    explanation: |-
+      $a^2 - b^2 = (a - b)(a + b) = 83 \times 97 = 8051$. Fermat's method is fast precisely because these primes are close to $\sqrt{8051} \approx 89.7$.
+    difficulty: easy
+    tags: [rsa]
+  - q: What is the main purpose of OAEP padding in RSA encryption?
+    options: ["To make encryption faster", "To allow messages longer than n", "To randomize RSA and make it secure against chosen-ciphertext attacks", "To compress the plaintext"]
+    answer: 2
+    explanation: |-
+      Textbook RSA is deterministic and malleable. OAEP mixes in randomness through hash-based masks, so equal messages encrypt differently and modified ciphertexts decrypt to garbage.
+    difficulty: medium
+    tags: [rsa]
+  - q: The expected running time of Pollard's rho factoring algorithm on n with smallest prime factor p is about
+    options: ["$O(n)$", "$O(\\log n)$", "$O(p)$", "$O(\\sqrt p)$, so at most $O(n^{1/4})$"]
+    answer: 3
+    explanation: |-
+      The sequence $x \mapsto x^2 + 1$ mod p repeats after about $\sqrt p$ steps by the birthday paradox, and $p \le \sqrt n$.
+    difficulty: hard
+    tags: [rsa]
+  - q: Diffie-Hellman with p = 23, g = 5, a = 6, b = 15. What is the shared key?
+    options: ["8", "6", "2", "19"]
+    answer: 2
+    explanation: |-
+      A = $5^6 \bmod 23$ = 8, B = $5^{15} \bmod 23$ = 19, and $19^6 \equiv 8^{15} \equiv 2 \pmod{23}$. 8 and 19 are the public values.
+    difficulty: medium
+    tags: [keys]
+  - q: Plain (unauthenticated) Diffie-Hellman is vulnerable to
+    options: ["Frequency analysis", "Birthday attacks on the key", "A passive eavesdropper computing $g^{ab}$ from $g^a$ and $g^b$", "A man-in-the-middle substituting their own public values"]
+    answer: 3
+    explanation: |-
+      A passive attacker faces the CDH problem, but an active one can run separate exchanges with each side. Authentication (signatures, certificates) prevents it.
+    difficulty: easy
+    tags: [keys]
+  - q: ElGamal with p = 23, α = 5, private a = 6 (β = 8). Encrypting x = 10 with k = 4 gives
+    options: ["(4, 10)", "(8, 20)", "(20, 4)", "(4, 20)"]
+    answer: 3
+    explanation: |-
+      $y_1 = 5^4 \bmod 23 = 4$; $\beta^k = 8^4 \bmod 23 = 2$; $y_2 = 10 \times 2 = 20$. Decrypting: $4^6 \bmod 23 = 2$, inverse 12, 20 × 12 mod 23 = 10.
+    difficulty: medium
+    tags: [dlog]
+  - q: Baby-step giant-step solves the discrete log in a group of order n in
+    options: ["$O(\\sqrt n)$ time and memory", "$O(n)$ time and $O(1)$ memory", "Polynomial time in log n", "$O(\\log n)$ time"]
+    answer: 0
+    explanation: |-
+      Write the exponent as im + j with $m = \lceil\sqrt n\rceil$, store m baby steps and take up to m giant steps. Pollard rho matches the time with almost no memory.
+    difficulty: medium
+    tags: [dlog]
+  - q: The private key of the Merkle-Hellman knapsack cryptosystem is built around
+    options: ["Two large primes", "A generator of a cyclic group", "A superincreasing sequence", "An elliptic curve"]
+    answer: 2
+    explanation: |-
+      Subset sum on a superincreasing sequence is solved greedily; multiplying by W mod M disguises it. Shamir showed in 1982 that the disguise can be removed efficiently.
+    difficulty: easy
+    tags: [dlog]
+  - q: Why can elliptic-curve cryptography use 256-bit keys where RSA needs about 3072 bits?
+    options: ["Only generic square-root attacks are known on elliptic-curve discrete logs", "ECC operations are slower, so attackers are slowed too", "Elliptic curves use longer hashes", "ECC keys are compressed"]
+    answer: 0
+    explanation: |-
+      Factoring and finite-field discrete logs have subexponential attacks (number field sieve, index calculus); good elliptic curves only face $O(\sqrt n)$ attacks, so $n \approx 2^{256}$ gives 128-bit security.
+    difficulty: medium
+    tags: [dlog]
+  - q: In an ElGamal signature, δ is computed modulo
+    options: ["n", "q", "p", "p − 1"]
+    answer: 3
+    explanation: |-
+      δ lives in the exponent, and exponents of α are taken mod the group order p − 1. That's also why k must be coprime to p − 1.
+    difficulty: medium
+    tags: [signatures]
+  - q: A DSA signer uses the same k for two different messages. What can an observer compute?
+    options: ["Only that the messages are related", "k, and then the private key", "The hash function's preimages", "Nothing; k is still secret"]
+    answer: 1
+    explanation: |-
+      $\delta_1 - \delta_2 = (H_1 - H_2)k^{-1}$ gives k, and then $a = (\delta_1 k - H_1)\gamma^{-1} \bmod q$. This is how the PS3 ECDSA key was extracted.
+    difficulty: medium
+    tags: [signatures]
+  - q: In DSA, the signature component γ is
+    options: ["$(\\alpha^k \\bmod p) \\bmod q$", "$H(x) \\bmod q$", "$k^{-1} \\bmod p$", "$\\alpha^k \\bmod q$"]
+    answer: 0
+    explanation: |-
+      The power is computed in the large group mod p, then reduced mod q so that signatures are only two q-sized numbers (in the toy example 2518 mod 101 = 94).
+    difficulty: medium
+    tags: [signatures]
+  - q: Why is unpadded "textbook" RSA signing insecure?
+    options: ["It cannot sign numbers below n", "Verification requires the private key", "Anyone can pick s and output the valid pair (s^e mod n, s)", "Signatures are too long"]
+    answer: 2
+    explanation: |-
+      $s^e$ is automatically a message with signature s (existential forgery), and signatures multiply. Hashing with padding (PSS) prevents both.
+    difficulty: medium
+    tags: [signatures]
+  - q: What does a fail-stop signature scheme add?
+    options: ["Signatures expire automatically", "Signatures can't be copied", "Verification needs the signer online", "The signer can prove that a forged signature is a forgery"]
+    answer: 3
+    explanation: |-
+      Many private keys match each public key, so even an unbounded forger produces a signature the true signer can expose by computing a discrete log; then the scheme stops. Interactive verification describes undeniable signatures.
+    difficulty: medium
+    tags: [signatures]
+  - q: A 256-bit hash gives about how many bits of collision resistance?
+    options: ["256", "128", "64", "512"]
+    answer: 1
+    explanation: |-
+      The birthday attack finds a collision after about $2^{n/2}$ evaluations. Preimage resistance is still about $2^{256}$.
+    difficulty: easy
+    tags: [hash]
+  - q: With 23 people, the probability that two share a birthday is about
+    options: ["0.99", "0.23", "0.507", "0.063"]
+    answer: 2
+    explanation: |-
+      $1 - \prod_{i=0}^{22}(365 - i)/365 \approx 0.507$. The number of pairs, 253, grows quadratically, which is why collisions come so early.
+    difficulty: easy
+    tags: [hash]
+  - q: Why is MAC = SHA-256(key ‖ message) insecure?
+    options: ["Length extension lets an attacker append data and compute a valid tag", "The key is too short", "SHA-256 has known collisions", "SHA-256 is not one-way"]
+    answer: 0
+    explanation: |-
+      Merkle-Damgård digests expose the full internal state, so from the tag and the message length anyone can continue hashing. HMAC's nested construction and SHA-3's sponge avoid it.
+    difficulty: medium
+    tags: [hash]
+  - q: HMAC is still considered secure with MD5 because
+    options: ["Its security doesn't depend on collision resistance", "HMAC hashes the key twice with the same pad", "HMAC uses a 256-bit key", "MD5 has no known weaknesses"]
+    answer: 0
+    explanation: |-
+      HMAC needs the compression function to behave like a pseudorandom function under a secret key; known MD5 collisions need no key and don't break it. New designs should still use SHA-256.
+    difficulty: hard
+    tags: [hash]
+  - q: How many keys are needed for every pair of 100 users to share a secret key?
+    options: ["4950", "10000", "9900", "100"]
+    answer: 0
+    explanation: |-
+      $\binom{100}{2} = 100 \times 99 / 2 = 4950$. That quadratic growth motivates KDCs, Blom's scheme and public-key key exchange.
+    difficulty: easy
+    tags: [keys]
+  - q: In Kerberos, the ticket-granting ticket is issued by
+    options: ["The client itself", "The authentication server", "A certification authority", "The service the user wants"]
+    answer: 1
+    explanation: |-
+      The AS checks the user's credentials once and issues a TGT encrypted for the ticket-granting server; the TGS then issues service tickets without the password.
+    difficulty: easy
+    tags: [keys]
+  - q: In Schnorr identification, after commitment $\gamma = \alpha^k$ and challenge r, the prover responds with
+    options: ["$y = k + ar \\bmod q$", "$y = a + k \\bmod p$", "$y = k \\cdot r \\bmod p$", "$y = \\alpha^{ar}$"]
+    answer: 0
+    explanation: |-
+      The verifier checks $\alpha^y v^r = \alpha^{k + ar}\alpha^{-ar} = \gamma$ with $v = \alpha^{-a}$. The random k masks the secret a.
+    difficulty: medium
+    tags: [identification]
+  - q: In PGP, the order of operations on a signed and encrypted message is
+    options: ["Radix-64, sign, encrypt, compress", "Compress, encrypt, sign, radix-64", "Encrypt, sign, compress, radix-64", "Sign, compress, encrypt, radix-64"]
+    answer: 3
+    explanation: |-
+      Signing first covers the original text; compressing before encrypting works because ciphertext doesn't compress; radix-64 makes the binary result mail-safe.
+    difficulty: medium
+    tags: [network]
+  - q: Which service does DNSSEC NOT provide?
+    options: ["Authenticated denial of existence", "Confidentiality of DNS queries", "Integrity of records", "Origin authentication of records"]
+    answer: 1
+    explanation: |-
+      DNSSEC signs records (RRSIG, DNSKEY, DS) and proves non-existence with NSEC/NSEC3, but everything travels in the clear. DoT and DoH encrypt queries.
+    difficulty: easy
+    tags: [network]
+  - q: A key weakness of WEP was
+    options: ["Use of AES with a short key", "A 24-bit IV that repeats quickly", "A 4-way handshake that leaks the PMK", "Too many encryption rounds"]
+    answer: 1
+    explanation: |-
+      With only $2^{24}$ IVs, a repeat is likely after about 4,800 frames (birthday bound), reusing RC4 keystream; the linear CRC-32 and related-key weaknesses finished it off.
+    difficulty: easy
+    tags: [network]
+  - q: What does WPA3-Personal's SAE handshake prevent that WPA2-PSK allowed?
+    options: ["Eavesdropping on broadcast traffic", "Offline dictionary attacks on a captured handshake", "Use of AES", "Roaming between access points"]
+    answer: 1
+    explanation: |-
+      SAE is a password-authenticated key exchange, so each password guess requires interacting with the network, and it also gives forward secrecy.
+    difficulty: medium
+    tags: [network]
+  - q: An IDS detects 99 % of attacks with a 1 % false-positive rate, and 1 in 10,000 events is an attack. Roughly what fraction of alarms are real attacks?
+    options: ["1 %", "99 %", "10 %", "50 %"]
+    answer: 0
+    explanation: |-
+      Bayes: 0.99 × 0.0001 / (0.99 × 0.0001 + 0.01 × 0.9999) ≈ 0.0098. False alarms on the huge number of normal events swamp the true ones (the base-rate fallacy).
+    difficulty: hard
+    tags: [network]
