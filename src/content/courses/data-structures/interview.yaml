@@ -25,6 +25,8 @@ questions:
       Why it works: if the distance from the head to the start is *a*, and the meeting point is *b* into the cycle of length *c*, then $2(a + b) = a + b + kc$, so $a = kc - b$. Walking *a* steps from the head and from the meeting point lands both at the start.
 
       Alternative: a hash set of visited nodes, O(n) extra space.
+    followUp: |-
+      How do you detect a cycle in a directed graph instead? (DFS with three colours: reaching a grey vertex, one still on the recursion stack, means a back edge and so a cycle.)
     tags: [linked-list]
 
   - q: Explain stack vs queue and give real uses of each.
@@ -38,6 +40,8 @@ questions:
   - q: Design a stack that returns the minimum element in O(1).
     a: |-
       Keep a second stack `mins`. On push(x), push `min(x, mins.top())` onto `mins` (or push x only when x ≤ current min). On pop, pop `mins` too (or only when the popped value equals the current min). `getMin()` = `mins.top()`. All operations O(1).
+    followUp: |-
+      Can you do it without a second stack? (Yes: when pushing a new minimum x, push 2x − min and set min = x; on popping a value below min, recover the old minimum as 2·min − top.)
     tags: [stack, design]
 
   - q: What is a hash table and how do you handle collisions?
@@ -56,6 +60,8 @@ questions:
   - q: Why must equal objects have equal hash codes?
     a: |-
       The hash table looks only in the bucket chosen by `hashCode()`. If two `equals()` objects hash differently, a lookup for one won't find the other, so you'd see duplicate keys and failed lookups. The reverse isn't required: unequal objects may share a hash code (that's just a collision).
+    followUp: |-
+      What happens if you mutate a key after inserting it into a hash map? (Its hash changes, so lookups probe the wrong bucket and the entry is effectively lost.)
     tags: [hashing]
 
   - q: BST vs hash table, which would you choose?
@@ -64,6 +70,8 @@ questions:
       - **Balanced BST**: O(log n) guaranteed, and it keeps keys **sorted**: in-order iteration, min/max, floor/ceiling, range queries, k-th smallest.
 
       Choose the BST when you need order or predictable worst-case time. Choose the hash table for pure key → value lookups.
+    followUp: |-
+      Which would you use to find every key between a and b? (A balanced BST: an in-order walk gives the range in O(log n + k); a hash table has to scan everything.)
     tags: [bst, hashing]
 
   - q: How do you check whether a binary tree is a valid BST?
@@ -71,6 +79,8 @@ questions:
       Recurse with an allowed range: `valid(node, lo, hi)` requires `lo < node.key < hi`, then checks `valid(left, lo, key)` and `valid(right, key, hi)`. Alternatively, do an inorder traversal and confirm the values are strictly increasing.
 
       A common bug is comparing a node only with its direct children: a grandchild can still violate an ancestor's bound.
+    followUp: |-
+      Why is comparing each node only with its children wrong? (A node deep in the left subtree can still be larger than an ancestor. Pass (min, max) bounds down, or check that the in-order sequence is strictly increasing.)
     tags: [bst]
 
   - q: What are self-balancing BSTs and why do we need them?
@@ -78,6 +88,8 @@ questions:
       A plain BST can become a chain (height n), making operations O(n). Self-balancing trees (AVL, Red-Black) restructure with O(1) **rotations** after updates to keep the height at O(log n).
 
       AVL keeps |balance factor| ≤ 1 (stricter, faster lookups). Red-Black uses coloring rules that guarantee the longest path ≤ 2× the shortest (fewer rotations; used in std::map, TreeMap and Linux's CFS scheduler).
+    followUp: |-
+      AVL or red-black tree, which is better? (AVL is more strictly balanced, so lookups are slightly faster; red-black needs fewer rotations, so it suits insert/delete-heavy workloads such as C++ std::map and Java's TreeMap.)
     tags: [balanced-trees]
 
   - q: Explain how a heap works and where you'd use one.
@@ -94,11 +106,15 @@ questions:
       1. Sort: O(n log n).
       2. **Min-heap of size k**: O(n log k). The heap's root is the answer. Good for streams.
       3. **Quickselect**: O(n) average, O(n²) worst case (median-of-medians gives O(n) worst case).
+    followUp: |-
+      What if the numbers arrive as an endless stream? (Keep a min-heap of size k; its top is always the k-th largest, at O(log k) per element.)
     tags: [heap]
 
   - q: Why do databases use B+ trees for indexes?
     a: |-
       Disks read whole blocks. A B+ tree node fills a block with hundreds of keys, so the tree is only 3–4 levels deep even for millions of rows: a lookup costs a few I/Os. Data lives only in the leaves, which are linked, so range queries and ORDER BY scans walk the leaves sequentially. Inserts and deletes keep the tree balanced through splits and merges.
+    followUp: |-
+      Why not use a hash index for everything? (Hash indexes answer only equality lookups; B+ trees also serve range queries, ORDER BY and prefix matches.)
     tags: [indexing]
 
   - q: BFS vs DFS, when do you use each?
@@ -107,6 +123,8 @@ questions:
       - **DFS** (stack/recursion): cycle detection, topological sort, connected components, path existence, backtracking (puzzles, permutations). Memory grows with depth.
 
       Both are O(V + E) with adjacency lists.
+    followUp: |-
+      Which needs more memory on a wide, shallow tree? (BFS: its queue holds a whole level, up to O(b^d) nodes; DFS holds only the current path.)
     tags: [graphs]
 
   - q: Explain Union-Find and an example problem it solves.
@@ -114,6 +132,8 @@ questions:
       Tracks disjoint sets with `find(x)` (the set's representative) and `union(a, b)`. With union by rank and path compression, each operation is nearly O(1) (O(α(n))).
 
       Examples: Kruskal's MST (skip edges whose endpoints are already connected), detecting cycles in an undirected graph, counting connected components or friend circles, merging accounts.
+    followUp: |-
+      Why does Kruskal's algorithm use Union-Find? (To check in near-constant time whether an edge's endpoints are already connected, since adding that edge would form a cycle.)
     tags: [disjoint-set]
 
   - q: Design an LRU cache.
@@ -132,6 +152,8 @@ questions:
       A tree where each edge is a character and each root-to-node path is a prefix. Insert and search are O(L) for key length L.
 
       Better than hashing when you need **prefix** operations (autocomplete, "starts with", longest-prefix match in routers) or sorted iteration of strings. Costs more memory per key.
+    followUp: |-
+      How do you reduce a trie's memory use? (Compress single-child chains into a radix tree, or store children in a small sorted array or map instead of a fixed 26-slot array.)
     tags: [trie]
 
   - q: Which sorting algorithm would you use, and why?
@@ -142,14 +164,20 @@ questions:
       - Nearly-sorted or tiny input: insertion sort.
       - Small integer range: counting or radix sort, O(n + k).
       - Data larger than RAM: external merge sort.
+    followUp: |-
+      Which sort is stable and guaranteed O(n log n)? (Merge sort. Quicksort is unstable with an O(n²) worst case; heapsort is O(n log n) but unstable.)
     tags: [sorting]
 
   - q: What is recursion, and what are its risks?
     a: |-
       A function solving a problem through smaller instances of itself, with a base case. Risks: **stack overflow** from deep recursion, and **exponential time** from recomputing overlapping subproblems (naive Fibonacci). Fixes: memoization or dynamic programming, iteration with an explicit stack, or tail recursion where the language optimizes it.
+    followUp: |-
+      How do you avoid a stack overflow in deep recursion? (Rewrite it iteratively with an explicit stack, or use tail recursion in a language that eliminates tail calls.)
     tags: [recursion]
 
   - q: What does amortized complexity mean? Give an example.
     a: |-
       The worst-case total cost of a sequence of operations, divided by the number of operations. Example: dynamic-array append is O(n) when it resizes, but doubling makes the total for n appends < 3n, so each append is **O(1) amortized**. Other examples: a queue built from two stacks, union-find, hash-table rehashing.
+    followUp: |-
+      How does amortized cost differ from average-case cost? (Amortized is a worst-case bound on the total cost of any sequence of operations; average case assumes a probability distribution over inputs.)
     tags: [complexity]

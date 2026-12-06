@@ -2,6 +2,8 @@ questions:
   - q: What is an operating system, and what are its main functions?
     a: |-
       The software that manages hardware and provides services to programs. Main functions: **process management** (creation, scheduling, synchronization), **memory management** (allocation, virtual memory), **storage and file management**, **I/O and device management**, and **protection and security**. It acts as a resource allocator and as an abstraction layer.
+    followUp: |-
+      What is the kernel, and how is it different from the OS? (The kernel is the core that runs in privileged mode; the OS also includes system libraries, shells and utilities.)
     tags: [basics]
 
   - q: Process vs thread?
@@ -22,6 +24,8 @@ questions:
       5. The new process's registers are restored and it resumes.
 
       It's pure overhead, and the bigger hidden cost is cold caches and TLB afterwards.
+    followUp: |-
+      Why is a thread switch cheaper than a process switch? (Threads share an address space, so there's no page-table switch and no TLB flush.)
     tags: [process]
 
   - q: What does fork() do, and how is it efficient?
@@ -29,6 +33,8 @@ questions:
       It creates a child process that is a copy of the parent. It returns 0 in the child, the child's PID in the parent, and −1 on error. Usually followed by `exec()` in the child to load a new program.
 
       It's efficient because of **copy-on-write**: pages are shared read-only and copied only when either process writes to them.
+    followUp: |-
+      What does exec() do after fork()? (It replaces the child's memory image with a new program; the PID stays the same.)
     tags: [process]
 
   - q: Compare the main CPU scheduling algorithms.
@@ -38,6 +44,8 @@ questions:
       - **Priority**: starvation fixed by aging.
       - **Round Robin**: fair and responsive; the quantum trades response time against switching overhead.
       - **MLFQ**: adapts to behaviour, favouring interactive jobs. Most real OSes use variants of it (Linux uses CFS, which is fairness-based).
+    followUp: |-
+      Which algorithm minimizes average waiting time, and why isn't it used directly? (SJF, or SRTF when preemptive. Burst lengths aren't known in advance and long jobs can starve, so real schedulers estimate bursts by exponential averaging or use multilevel feedback queues.)
     tags: [scheduling]
 
   - q: What is a race condition? How do you prevent it?
@@ -45,6 +53,8 @@ questions:
       A bug where the result depends on the timing of concurrent accesses to shared data. For example, `count++` is load–add–store, and two threads interleaving those steps can lose an update.
 
       Prevent it by making the critical section mutually exclusive (mutex, semaphore, monitor), using atomic operations (CAS, `std::atomic`), or avoiding shared mutable state (message passing, immutability).
+    followUp: |-
+      Is `count++` atomic? (No. It's a load, an add and a store, so two threads can interleave and lose an update; use an atomic increment or a lock.)
     tags: [sync]
 
   - q: Mutex vs semaphore?
@@ -52,6 +62,8 @@ questions:
       A **mutex** provides mutual exclusion and has **ownership**: the thread that locks it must unlock it (this allows priority inheritance and error checking). A **semaphore** is a counter with atomic wait/signal and no owner. It's used to limit access to N resources (counting) or to signal between threads (e.g. producer → consumer).
 
       A binary semaphore can act like a lock but lacks ownership semantics.
+    followUp: |-
+      What is priority inversion? (A high-priority task waits for a lock held by a low-priority task, which a medium-priority task keeps preempting. Priority inheritance fixes it; it famously hit the Mars Pathfinder.)
     tags: [sync]
 
   - q: Explain the producer–consumer problem and its solution.
@@ -77,6 +89,8 @@ questions:
       - **Deadlock**: processes block forever waiting on each other.
       - **Starvation**: a process waits indefinitely because others keep being favoured, though the system as a whole makes progress.
       - **Livelock**: processes are active and keep reacting to each other, but make no progress.
+    followUp: |-
+      How do you prevent starvation in priority scheduling? (Aging: gradually raise the priority of processes that have waited a long time.)
     tags: [deadlock]
 
   - q: Explain virtual memory and why it's useful.
@@ -84,6 +98,8 @@ questions:
       Each process gets its own large, contiguous-looking address space. Virtual pages map to physical frames via page tables, and pages not currently in RAM live on disk and are loaded on demand (page faults).
 
       Benefits: run programs larger than RAM, isolation between processes, more processes in memory, easy sharing (shared libraries, copy-on-write), and simpler programming (no manual overlays).
+    followUp: |-
+      Can a process's virtual address space be larger than physical memory? (Yes. Pages that don't fit stay on disk and are loaded on demand.)
     tags: [virtual-memory]
 
   - q: What is paging and how is an address translated?
@@ -91,6 +107,8 @@ questions:
       Memory is split into fixed-size pages (virtual) and frames (physical). A virtual address = page number + offset. The MMU looks up the page number, first in the **TLB**, then in the page table, to get the frame number. Physical address = frame × page size + offset.
 
       Paging eliminates external fragmentation. Multi-level page tables keep the tables small.
+    followUp: |-
+      Why is a TLB needed? (Without it, every memory access needs extra memory accesses to walk the page table; the TLB caches recent translations.)
     tags: [memory]
 
   - q: What is a page fault, and what does the OS do?
@@ -98,6 +116,8 @@ questions:
       An access to a page that isn't in physical memory. The OS: traps, validates the address (segfault if invalid), finds a free frame or evicts a victim (writing it back if dirty), reads the page from disk, updates the page table, and restarts the instruction.
 
       Page faults cost milliseconds versus nanoseconds for memory, so fault rates must be tiny.
+    followUp: |-
+      What is the difference between a minor and a major page fault? (Minor: the page is already in memory, for example in the page cache, and only needs mapping. Major: it has to be read from disk.)
     tags: [virtual-memory]
 
   - q: Compare page replacement algorithms.
@@ -106,6 +126,8 @@ questions:
       - **FIFO**: simple, but can evict hot pages and shows Belady's anomaly.
       - **LRU**: a good approximation of OPT, but exact tracking is expensive.
       - **Clock / second chance**: approximates LRU using reference bits. Used in practice.
+    followUp: |-
+      What is Belady's anomaly? (With FIFO, more frames can cause more faults: the string 1 2 3 4 1 2 5 1 2 3 4 5 gives 9 faults with 3 frames but 10 with 4. Stack algorithms such as LRU and OPT never show it.)
     tags: [virtual-memory]
 
   - q: What is thrashing and how do you handle it?
@@ -113,26 +135,36 @@ questions:
       Processes keep faulting because they don't have enough frames for their working sets, so the CPU mostly waits on disk. A naive OS sees low CPU utilization and admits even more processes, making it worse.
 
       Fixes: the working-set model (only run processes whose working sets fit), page-fault-frequency control, suspending processes, or adding RAM.
+    followUp: |-
+      How does the working-set model prevent thrashing? (Keep each process's recently used pages resident, and suspend a process when the total of all working sets exceeds the available frames.)
     tags: [virtual-memory]
 
   - q: Internal vs external fragmentation?
     a: |-
       **Internal**: allocated memory larger than requested; the leftover inside the block is wasted (fixed partitions, the last page with paging). **External**: free memory is split into small non-contiguous holes, so a large request fails despite enough total free space (variable partitions, segmentation). Fixes for external fragmentation: compaction, paging.
+    followUp: |-
+      How does paging affect each kind? (It eliminates external fragmentation but causes internal fragmentation in each process's last page, half a page on average.)
     tags: [memory]
 
   - q: What are user mode and kernel mode, and what is a system call?
     a: |-
       A hardware mode bit restricts privileged instructions to kernel mode, which protects the OS from applications. A system call is the controlled entry point: a program executes a trap instruction, the CPU switches to kernel mode and jumps to the handler, the kernel performs the service, and returns to user mode.
+    followUp: |-
+      Why is a system call slower than a function call? (It traps into the kernel: a mode switch, saving registers and validating arguments. Mitigations such as kernel page-table isolation add more.)
     tags: [basics]
 
   - q: How do processes communicate?
     a: |-
       **Shared memory** (fastest; needs synchronization) or **message passing** via the kernel: pipes (parent–child byte streams), named pipes (FIFOs), message queues, signals (asynchronous notifications), and sockets (local or over a network). RPC builds procedure-call semantics on top of message passing.
+    followUp: |-
+      Which IPC mechanism is fastest, and what's the catch? (Shared memory, since data isn't copied through the kernel, but the processes must synchronize explicitly, for example with semaphores.)
     tags: [ipc]
 
   - q: What is the difference between a hard link and a soft link?
     a: |-
       A **hard link** is another directory entry pointing to the same inode. The file exists until every link is removed; it can't cross file systems or link to directories. A **soft (symbolic) link** is a separate file storing a path. It can cross file systems, but it dangles if the target is deleted.
+    followUp: |-
+      What happens to each if you delete the original file? (The hard link still works, because the inode survives until its link count drops to 0; the soft link dangles.)
     tags: [files]
 
   - q: How does disk scheduling work, and which algorithm would you choose?
@@ -140,4 +172,6 @@ questions:
       It orders pending requests to minimize head movement (seek time). FCFS is fair but slow. SSTF minimizes movement but starves far requests. SCAN/LOOK sweep back and forth like an elevator. C-SCAN/C-LOOK sweep one way for more uniform waiting times.
 
       For HDDs, LOOK or C-LOOK is a good general choice. SSDs have no seek time, so Linux uses simple schedulers (`none`/`mq-deadline`) for them.
+    followUp: |-
+      Does disk scheduling matter for SSDs? (Much less: there's no seek time, so Linux usually runs NVMe drives with the none or mq-deadline scheduler.)
     tags: [disk]
