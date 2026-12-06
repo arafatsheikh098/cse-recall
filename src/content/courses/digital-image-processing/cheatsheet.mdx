@@ -1,0 +1,71 @@
+---
+---
+
+## Fundamentals
+
+- f(x, y) = illumination × reflectance · sampling → spatial resolution · quantization → grey levels ($L = 2^k$)
+- Storage = M × N × k bits (1024² × 8 bits = 1 MB; RGB × 3)
+- Too few samples: blockiness, aliasing (moiré) · too few levels: false contouring
+- $N_4$, $N_D$, $N_8$ · 4-, 8-, m-adjacency (m removes ambiguous diagonal paths)
+- $D_e = \sqrt{dx^2 + dy^2}$ · $D_4 = |dx| + |dy|$ · $D_8 = \max(|dx|, |dy|)$; (0, 0)–(3, 4): 5, 7, 4
+- Data structures: matrix, chain code (first difference for rotation), run-length, quadtree, pyramid, histogram
+
+## Intensity transforms
+
+- Negative $L - 1 - r$ · log $c\log(1 + r)$ (display spectra) · gamma $c r^\gamma$ (γ below 1 brightens)
+- Contrast stretching, thresholding, level slicing, bit-plane slicing
+- Equalization: $s_k = (L - 1)\sum_{j \le k} p(r_j)$, round · Gonzalez 8-level: 1, 3, 5, 6, 6, 7, 7, 7
+- Matching: $z = G^{-1}(T(r))$ · CLAHE = local, contrast-limited
+
+## Spatial filters
+
+- Correlation vs convolution (kernel rotated 180°) · padding
+- Box 1/9 · weighted (1 2 1; 2 4 2; 1 2 1)/16 · Gaussian (separable, no ringing)
+- Median (impulse noise, keeps edges) · max (pepper) · min (salt) · midpoint · alpha-trimmed · adaptive median · bilateral
+- Laplacian 0 1 0 / 1 −4 1 / 0 1 0 (or −8 with diagonals); $g = f - \nabla^2 f$
+- Unsharp mask $g = f + k(f - \bar f)$, k above 1 = high-boost
+- Sobel $g_x$: −1 0 1 / −2 0 2 / −1 0 1 · $M = \sqrt{g_x^2 + g_y^2} \approx |g_x| + |g_y|$ · α = atan($g_y/g_x$)
+- Averaging K noisy frames divides noise variance by K
+
+## Frequency domain
+
+- $F(u, v) = \sum\sum f(x, y)e^{-j2\pi(ux/M + vy/N)}$ · F(0, 0) = sum (DC) · phase carries structure
+- Separable · periodic · conjugate symmetric · $(-1)^{x+y}$ centres the spectrum · convolution ↔ multiplication
+- FFT $O(N^2\log N)$ vs direct $O(N^4)$
+- Ideal LPF (ringing) · Butterworth $1/[1 + (D/D_0)^{2n}]$ · Gaussian $e^{-D^2/2D_0^2}$ · HPF = 1 − LPF
+- Homomorphic (illumination vs reflectance) · notch filters for periodic noise
+- Z-transform $X(z) = \sum x[n]z^{-n}$ · $a^n u[n] \to 1/(1 - az^{-1})$, ROC |z| above |a| · delay $z^{-k}$ · stable if poles inside unit circle
+
+## Transforms
+
+- All orthogonal and separable: $T = AFA^\top$
+- DCT: real, near-KLT energy compaction, no boundary jump; JPEG 8 × 8
+- Hadamard $H_{2N} = [H_N\ H_N; H_N\ -H_N]$, ±1 entries; natural order sign changes 0, 3, 1, 2 → reorder for Walsh (sequency)
+- Slant: sawtooth basis for linear ramps · Haar: averages and differences; 2-D DWT → LL, LH, HL, HH; JPEG 2000
+- KLT/PCA optimal but data-dependent
+
+## Segmentation
+
+- Point: Laplacian above T · line masks (horizontal, ±45°, vertical)
+- Edges: gradient magnitude; LoG zero crossings; Canny = Gaussian → gradient → non-max suppression → hysteresis
+- Linking: local (similar magnitude and direction), regional (polygon fit), global Hough: $\rho = x\cos\theta + y\sin\theta$, accumulator peaks
+- Thresholding: iterative mean of means · Otsu maximizes $\omega_0\omega_1(\mu_0 - \mu_1)^2$ · adaptive/local
+- Region growing (seeds + similarity) · split and merge (quadtree, predicate Q) · watershed (markers to avoid over-segmentation)
+- Morphology: erosion, dilation, opening (removes specks), closing (fills holes)
+- Motion: difference images, accumulative difference images (absolute, positive, negative), background subtraction
+
+## Colour
+
+- RGB additive · CMY = 1 − RGB · CMYK K = min(C, M, Y)
+- HSI: I = (R + G + B)/3 · S = 1 − 3 min/(R + G + B) · H = θ or 360° − θ
+- Y = 0.299R + 0.587G + 0.114B · Cb, Cr = colour differences + 128 · 4:2:0 chroma subsampling
+- Pseudocolour: intensity slicing
+
+## Compression
+
+- C = b/b′ · R = 1 − 1/C · PSNR = 10 log(255²/MSE)
+- Redundancy: coding, interpixel (spatial/temporal), psychovisual · entropy = lower bound
+- Huffman (0.4, 0.3, 0.1, 0.1, 0.06, 0.04): 2.2 bits vs entropy 2.14 · arithmetic coding · LZW (GIF)
+- Run-length (fax G3/G4) · predictive coding (PNG filters, DPCM)
+- JPEG: YCbCr → 8 × 8 DCT → quantize (only lossy step) → zig-zag → DC difference + AC run-length + Huffman
+- JPEG 2000 (wavelets) · PNG (DEFLATE) · MPEG/H.264 (motion compensation, I/P/B frames)
