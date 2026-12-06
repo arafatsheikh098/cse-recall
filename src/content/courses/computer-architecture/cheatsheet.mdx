@@ -1,0 +1,101 @@
+---
+---
+
+## Performance
+
+- CPU time = IC × CPI × $T_{clk}$ = IC × CPI ÷ f · CPI = $\sum F_i \cdot \text{CPI}_i$
+- MIPS = f ÷ (CPI × 10⁶) = IC ÷ (time × 10⁶); misleading across ISAs and compilers
+- "X is n times faster than Y": n = $T_Y / T_X$
+- Amdahl: $S = 1 / ((1-f) + f/s)$, limit $1/(1-f)$; f measured on the original time
+- Gustafson (scaled): S = N − s(N − 1)
+- SPEC: geometric mean of SPECratios · dynamic power ∝ $C V^2 f$
+
+## ISA
+
+- 0-address (stack) · 1-address (accumulator) · 2-address (dest is a source) · 3-address (load-store RISC)
+- RISC: fixed length, load-store, many registers, hardwired, pipeline-friendly · CISC: variable length, memory operands, microcode, dense code
+- Expanding opcode: free patterns × $2^{\text{freed bits}}$ = codes at the next level
+- Big-endian: MSB at lowest address · little-endian (x86): LSB first
+
+## Addressing modes
+
+- Immediate · register · direct EA = A · indirect EA = M[A] · register indirect EA = R · displacement EA = R + A · indexed EA = A + Rx · PC-relative EA = PC(next) + A · autoinc/autodec
+- MIPS R: op6 rs5 rt5 rd5 shamt5 funct6 · I: op6 rs5 rt5 imm16 · J: op6 addr26
+- `beq` target = PC + 4 + offset × 4 · `j` target = (PC + 4)[31:28] ‖ addr × 4
+- `add $t0,$s1,$s2` = `0x02324020` · `lw $t0,32($s3)` = `0x8E680020`
+
+## Integer arithmetic
+
+- Two's complement n bits: $-2^{n-1}$ … $2^{n-1}-1$; negate = invert + 1
+- Overflow: same-sign operands, different-sign result (carry in ≠ carry out of MSB)
+- Ripple-carry: O(n) delay · CLA: $G_i = A_iB_i$, $P_i = A_i \oplus B_i$, $C_{i+1} = G_i + P_iC_i$, O(log n) hierarchical
+- Booth: $Q_0Q_{-1}$ = 10 → A − M · 01 → A + M · 00/11 → nothing; then arithmetic shift right A, Q, $Q_{-1}$; n steps
+- 7 × −3 (4-bit) = 1110 1011 = −21
+- Restoring division: shift A:Q left, A − M; negative → restore, $Q_0$ = 0, else $Q_0$ = 1 · non-restoring: add M next step instead of restoring
+
+## IEEE 754
+
+- Single: 1 · 8 (bias 127) · 23 · double: 1 · 11 (bias 1023) · 52
+- Value = $(-1)^S \times 1.F \times 2^{E-127}$
+- E = 0: zero/denormal ($0.F \times 2^{-126}$) · E = 255: ∞ (F = 0) or NaN (F ≠ 0)
+- −12.375 = `0xC1460000` · 1.0 = `0x3F800000` · 0.1 ≈ `0x3DCCCCCD` · `0xC0B00000` = −5.5
+- Add: align (shift smaller right) → add → normalize → round · guard, round, sticky · round to nearest even
+- Not associative; integers exact only up to $2^{24}$ in float
+
+## Datapath and control
+
+- Single-cycle: clock = slowest instruction (`lw`: IM + Reg + ALU + DM + Reg)
+- Multicycle: R 4, `lw` 5, `sw` 4, `beq` 3 cycles; control = FSM
+- R-type: RegDst 1, ALUSrc 0, MemtoReg 0, RegWrite 1 · `lw`: 0, 1, 1, 1, MemRead · `sw`: ALUSrc 1, MemWrite · `beq`: Branch, ALUOp 01
+- Hardwired (fast, RISC) vs microprogrammed (flexible, CISC) · horizontal (1 bit/signal) vs vertical (encoded: ⌈log₂(n+1)⌉ bits per group)
+
+## Pipelining
+
+- IF · ID · EX · MEM · WB · pipeline registers between stages
+- Time = (k + n − 1) × $t_p$ · $t_p$ = max stage + latch · ideal speedup → k
+- CPI = 1 + stalls/instr · speedup = depth ÷ (1 + stalls/instr)
+- RAW (true) · WAR (anti) · WAW (output); only RAW in the 5-stage pipeline
+- No forwarding: ALU-to-next 2 stalls · forwarding: 0 stalls, but **load-use 1 stall**
+- Branch CPI = 1 + $f_{br} \times f_{miss}$ × penalty · resolve in ID → 1-cycle penalty
+- 1-bit predictor: 2 misses per loop · 2-bit counter: 1 · BTB gives the target in IF
+
+## Caches
+
+- Offset = log₂(block bytes) · sets = size ÷ (block × ways) · index = log₂(sets) · tag = rest
+- Direct mapped: line = block mod lines · fully associative: no index
+- 64 KB, 64 B, 32-bit: DM 16/10/6 · 4-way 18/8/6 · FA 26/0/6
+- 3 Cs: compulsory, capacity, conflict (+ coherence)
+- Write-through + no-write-allocate · write-back (dirty bit) + write-allocate · write buffer
+- AMAT = hit + miss rate × penalty · two-level: $t_1 + m_1(t_2 + m_{2,local}\, t_{mem})$ · global $m_2$ = $m_1 \times m_{2,local}$
+- CPI = base + (I-miss + loads/stores × D-miss) × penalty
+- Row-major traversal: miss rate = word ÷ block (1/16 for int, 64 B) · column order can miss every time
+
+## Memory
+
+- SRAM: 6T, fast, cache · DRAM: 1T1C, refresh, main memory · ROM, PROM, EPROM (UV), EEPROM, flash (block erase)
+- Chips: (total ÷ chip) words × (width ÷ chip width) · decoder on high address bits
+- Interleaving: miss penalty = addr + access + words × transfer
+
+## Virtual memory hardware
+
+- VPN | offset → PFN | offset · PTE: valid, dirty, referenced, protection
+- 32-bit, 4 KB, 4 B PTE: 4 MB flat table · x86-64: 9 + 9 + 9 + 9 + 12, 4 levels
+- EAT = $h(t_{TLB} + m) + (1 - h)(t_{TLB} + 2m)$ · TLB reach = entries × page size
+- VIPT L1 ≤ page size × ways · ASID avoids TLB flush
+
+## I/O
+
+- Polling (busy wait) · interrupts (CPU moves data) · DMA (one interrupt per block)
+- DMA modes: burst, cycle stealing, transparent
+- Vectored interrupts, daisy chain, priority controller, masking, NMI
+- Memory-mapped vs isolated I/O · synchronous (clock) vs asynchronous (handshake) bus
+
+## Parallelism
+
+- Superscalar (hardware, run time) vs VLIW (compiler) · IPC = 1/CPI
+- Tomasulo: reservation stations, renaming kills WAR/WAW, CDB broadcast · ROB: in-order commit, speculation
+- SMT: several threads issue in the same cycle
+- Flynn: SISD, SIMD, MISD, MIMD · UMA vs NUMA · shared memory vs message passing
+- Crossbar $n^2$ · Omega $(n/2)\log_2 n$ · hypercube degree = diameter = $\log_2 n$
+- MESI: M (dirty, only) · E (clean, only) · S (clean, maybe shared) · I · E → M without bus traffic
+- Snooping (bus) vs directory (scalable) · false sharing · TAS, CAS, LL/SC
