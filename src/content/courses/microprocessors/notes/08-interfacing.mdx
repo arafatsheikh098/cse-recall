@@ -1,0 +1,109 @@
+---
+title: Memory and I/O interfacing (8255, 8253, 8237)
+order: 8
+---
+
+### Memory interfacing and address decoding
+
+A memory chip with $2^k$ locations uses the low **k** address lines directly; the remaining high lines go to a **decoder** that enables the chip only for its address range.
+
+| Chip | Address lines on the chip |
+|---|---|
+| 2K × 8 | 11 (A0–A10) |
+| 4K × 8 | 12 |
+| 16K × 8 | 14 |
+| 32K × 8 | 15 |
+| 64K × 8 | 16 |
+
+**Worked range**: a 32 KB EPROM uses A14–A0. If its chip select is active when A19–A15 = 11111, it occupies **F8000h–FFFFFh** (top of memory, where the reset address FFFF0h lies). A 4 KB chip selected by A19–A12 = 1111 1110 sits at **FE000h–FEFFFh**.
+
+- **Full (absolute) decoding** uses every high address line, so each location has exactly one address.
+- **Partial decoding** ignores some lines: cheaper, but each location appears at several addresses (**aliases** or fold-back). A 32 KB chip decoded only by A19 = 1 uses 15 + 1 = 16 lines, leaves 4 unused, and appears at $2^4 = 16$ addresses.
+- A **74LS138** 3-to-8 decoder is the usual tool. Driving its C, B, A inputs from A19, A18, A17 splits 1 MB into eight 128 KB blocks: Y0 = 00000h–1FFFFh, Y1 = 20000h–3FFFFh, …, Y5 = A0000h–BFFFFh, Y7 = E0000h–FFFFFh. Its enable inputs take further address bits or M/IO̅.
+- Chip count: 16 KB built from 2K × 8 chips needs 16 ÷ 2 = 8 chips.
+- **8086 banks**: 16-bit memory is built as an even-bank chip (D0–D7, enabled by A0 = 0) and an odd-bank chip (D8–D15, enabled by BHE̅ = 0). Each chip's address pins connect to A1 upward, because A0 and BHE̅ already choose the byte.
+
+### Memory-mapped vs isolated I/O
+
+| | Isolated (I/O-mapped) | Memory-mapped |
+|---|---|---|
+| Address space | Separate 64 K port space, chosen by M/IO̅ = 0 | Ports take part of the 1 MB memory space |
+| Instructions | Only `IN` and `OUT`, only via AL/AX | Any memory instruction (`MOV`, `AND`, `TEST` …) |
+| Memory lost | None | Some addresses used by devices |
+| Decoding | Fewer lines for 8-bit port addresses | Full 20-bit decoding |
+
+`IN AL, 80h` / `OUT 80h, AL` use a fixed 8-bit port (00h–FFh). `MOV DX, 0FFFAh` then `OUT DX, AL` reaches any 16-bit port.
+
+### 8255A Programmable Peripheral Interface
+
+Three 8-bit ports: **A**, **B** and **C** (C splits into upper PC7–PC4 and lower PC3–PC0). Group A = port A + upper C; group B = port B + lower C. A1 A0 select: 00 port A, 01 port B, 10 port C, 11 control register. On reset all ports are inputs.
+
+| Mode | Meaning |
+|---|---|
+| **0** | Simple I/O, no handshake. Any port in or out |
+| **1** | Strobed I/O: ports A and B with handshake lines taken from port C (STB̅, IBF, OBF̅, ACK̅, INTR) |
+| **2** | Bidirectional bus on port A only, handshake from PC3–PC7 |
+
+**I/O mode control word** (D7 = 1):
+
+| D7 | D6 D5 | D4 | D3 | D2 | D1 | D0 |
+|---|---|---|---|---|---|---|
+| 1 | Group A mode (00, 01, 1x) | Port A (1 = in) | Port C upper (1 = in) | Group B mode (0, 1) | Port B (1 = in) | Port C lower (1 = in) |
+
+Port A in, port B out, C upper out, C lower in, all mode 0: 1 00 1 0 0 0 1 = **91h**. All ports output in mode 0: **80h**. Port A out, B and C in: **8Bh**.
+
+**Bit set/reset (BSR) word** (D7 = 0): D3 D2 D1 pick the port C bit, D0 = 1 sets it, 0 clears it. Set PC5: 0000 1011 = **0Bh**; clear PC5: **0Ah**; set PC7: **0Fh**. BSR affects only port C and only in output mode, without disturbing the other bits.
+
+On an 8086, an 8255 on the low data bus is often wired with A1 A0 of the chip to A2 A1 of the CPU, so its four registers are at even addresses such as 80h, 82h, 84h, 86h.
+
+```asm
+    MOV AL, 80h         ; all ports output, mode 0
+    OUT 86h, AL         ; control register
+    MOV AL, 0FFh
+    OUT 80h, AL         ; drive port A high
+```
+
+### 8253/8254 Programmable Interval Timer
+
+Three independent **16-bit down counters**, each with CLK, GATE and OUT pins. A1 A0 select counter 0, 1, 2 or the control register. The 8254 is the faster, improved version (8 MHz, or 10 MHz for the 8254-2, vs 2.6 MHz for the 8253) and adds a read-back command and a status byte.
+
+**Control word**: SC1 SC0 (counter 00, 01, 10) · RW1 RW0 (00 latch the count, 01 LSB only, 10 MSB only, 11 LSB then MSB) · M2 M1 M0 (mode 0–5) · BCD (0 = binary, 1 = BCD).
+
+| Mode | Name | OUT behaviour |
+|---|---|---|
+| 0 | Interrupt on terminal count | Goes high when the count reaches 0 |
+| 1 | Hardware-retriggerable one-shot | Low pulse of N clocks after a GATE trigger |
+| 2 | Rate generator | One-clock low pulse every N clocks (divide by N) |
+| 3 | **Square-wave generator** | High for N/2, low for N/2 (odd N: high (N+1)/2, low (N−1)/2) |
+| 4 | Software-triggered strobe | One-clock low pulse when the count ends |
+| 5 | Hardware-triggered strobe | Same, started by GATE |
+
+**Count value** = input clock frequency ÷ desired output frequency. For a **1 kHz** square wave from a **2 MHz** clock on counter 0: N = 2,000,000 ÷ 1000 = **2000 = 07D0h**; control word 00 11 011 0 = **36h**; load D0h then 07h.
+
+```asm
+    MOV AL, 36h         ; counter 0, LSB then MSB, mode 3, binary
+    OUT 43h, AL         ; control register (example port map 40h-43h)
+    MOV AL, 0D0h
+    OUT 40h, AL         ; LSB of 2000
+    MOV AL, 07h
+    OUT 40h, AL         ; MSB
+```
+
+Loading 0 gives the maximum count, 65536 (binary). At 2 MHz that is a 32.768 ms period, so the lowest frequency one counter can produce is about 30.5 Hz; for slower signals, cascade two counters (OUT of one into CLK of the next). The PC runs its timer at 1.193182 MHz with count 0, giving the 18.2 Hz clock tick on IRQ0.
+
+### 8237 DMA controller
+
+**Direct memory access** lets a device and memory exchange a block of data without the CPU moving each byte, which matters for disks and sound. The 8237 has **4 channels**, each with a 16-bit address register and a 16-bit count register (loaded with N − 1), and it can be cascaded.
+
+1. The device raises **DREQ** on its channel.
+2. The 8237 asks the CPU for the bus with **HOLD**; the 8086 finishes its bus cycle, floats its buses and answers **HLDA**.
+3. The 8237 drives addresses and the MEMR̅/IOW̅ or IOR̅/MEMW̅ pairs and acknowledges the device with **DACK**; bytes move directly.
+4. When the count ends it raises **EOP̅** (terminal count), drops HOLD and the CPU resumes.
+
+Transfer modes: **single** (one byte per request, CPU gets the bus back in between), **block** (the whole block at once), **demand** (while DREQ stays active), **cascade**. Transfer types: read (memory → I/O), write (I/O → memory), verify; channels 0 and 1 together can do memory-to-memory.
+
+### Software delays
+
+Lab programs often time things by counting clock cycles. With the 8086 textbook timings (`MOV CX, n` = 4 T-states, `LOOP` = 17 taken / 5 not taken), a loop `MOV CX, N` / `L: LOOP L` takes 4 + 17(N − 1) + 5 T-states. At 5 MHz (0.2 µs per T-state) a 500 µs delay needs 2500 T-states, so N ≈ 148 (2508 T-states, 501.6 µs). Toggling a port bit with this delay between edges gives roughly a 1 kHz square wave. Real timings vary with queue state and wait states, so hardware timers (8253) are used when accuracy matters.
+
+Other peripheral chips worth naming: **8251** USART (serial), **8279** keyboard/display controller, **8087** math coprocessor, **8284** clock generator, **8288** bus controller.

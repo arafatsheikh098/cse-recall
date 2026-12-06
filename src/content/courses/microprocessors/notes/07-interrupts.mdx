@@ -1,0 +1,73 @@
+---
+title: Interrupts and the 8259 PIC
+order: 7
+---
+
+An **interrupt** suspends the current program, runs an **interrupt service routine** (ISR), and resumes the program where it stopped. The alternative, **polling**, has the CPU check each device's status in a loop, which wastes time when devices are rarely ready.
+
+### Sources of interrupts
+
+| Kind | Source | Examples |
+|---|---|---|
+| Hardware, non-maskable | **NMI** pin (rising edge) | Power failure, memory parity error. Always type 2 |
+| Hardware, maskable | **INTR** pin (level), accepted only when IF = 1 | Keyboard, timer, disk, usually through an 8259 |
+| Software | `INT n` instruction | `INT 21h` (DOS), `INT 10h` (BIOS video) |
+| Processor exceptions | Conditions inside the CPU | Divide error (type 0), single step with TF = 1 (type 1), `INTO` when OF = 1 (type 4), `INT 3` breakpoint (type 3) |
+
+### The interrupt vector table (IVT)
+
+The 8086 supports **256 interrupt types** (0–255). Each has a 4-byte **vector** (a far pointer to its ISR) stored at physical address **4 × type**: the ISR's IP at 4n (low word), its CS at 4n + 2. The table fills the first **1 KB** of memory, 00000h–003FFh.
+
+| Type | Vector address | Use |
+|---|---|---|
+| 0 | 00000h | Divide error |
+| 1 | 00004h | Single step |
+| 2 | 00008h | NMI |
+| 3 | 0000Ch | Breakpoint (`INT 3`, the one-byte opcode CCh) |
+| 4 | 00010h | Overflow (`INTO`) |
+| 5–31 | 00014h–0007Fh | Reserved by Intel (later used for PC exceptions and BIOS) |
+| 32–255 | 00080h–003FFh | Available to users and the OS. `INT 21h` uses 00084h |
+
+If the bytes at 00084h–00087h are 3C 12 00 F0, the DOS handler is at `F000:123C`, physical address F123Ch.
+
+### What the CPU does
+
+<Mermaid code={`graph TD
+  A["Finish the current instruction"] --> B["Push FLAGS"]
+  B --> C["Clear IF and TF"]
+  C --> D["Push CS, then push IP"]
+  D --> E["Get the type n: from the instruction, fixed, or from the 8259 during INTA"]
+  E --> F["IP = word at 4n, CS = word at 4n+2"]
+  F --> G["Run the ISR"]
+  G --> H["IRET pops IP, CS and FLAGS"]`} caption="8086 interrupt response" />
+
+Six bytes go on the stack (FLAGS, CS, IP). IF is cleared so another maskable interrupt can't break into the ISR unless it executes `STI`. `IRET`, unlike `RET`, also restores the flags, re-enabling interrupts if they were enabled before.
+
+For **INTR**, the 8086 answers with two INTA̅ pulses; on the second, the interrupting device (the 8259) puts the type number on D0–D7.
+
+**Priority** when several are pending: divide error, `INT n`, `INTO` (internal) highest, then NMI, then INTR, then single step.
+
+### Writing and installing an ISR
+
+An ISR saves every register it uses, does its work, sends an **EOI** to the 8259 if the interrupt came through one, restores registers and ends with `IRET`. DOS installs a vector with `INT 21h`, AH = 25h (AL = type, DS:DX = handler) and reads one with AH = 35h. Writing the vector directly at `0000:4n` also works if interrupts are disabled while you do it.
+
+### The 8259A Programmable Interrupt Controller
+
+The 8086 has only one INTR pin. The **8259A** takes 8 interrupt requests (IR0–IR7), prioritizes them, drives INTR and supplies the type number. One master with eight slaves cascaded on its inputs handles up to **64** requests.
+
+| Block | Role |
+|---|---|
+| **IRR** (interrupt request register) | Latches which IR lines are requesting |
+| **ISR** (in-service register) | Marks which requests are being serviced |
+| **IMR** (interrupt mask register) | 1 bits block (mask) individual lines |
+| **Priority resolver** | Picks the highest-priority unmasked request |
+| Cascade buffer (CAS0–CAS2, SP̅/EN̅) | Master/slave connection |
+
+- **Programming**: initialization command words **ICW1–ICW4** (edge or level triggering, single or cascade, the base type number, 8086 mode), then operation command words **OCW1** (write the IMR), **OCW2** (EOI and priority rotation), **OCW3** (read IRR/ISR, special mask, poll mode).
+- **Priority modes**: fully nested (default, IR0 highest), automatic rotation (equal priority, a serviced line goes to the bottom), specific rotation, special mask, poll.
+- **EOI**: in normal mode the ISR must clear its ISR bit with an end-of-interrupt command, or lower-priority interrupts stay blocked. On a PC: `MOV AL, 20h` then `OUT 20h, AL` (non-specific EOI to the master).
+- On the PC, the master's base type is 08h, so IRQ0 (system timer) is type 08h and IRQ1 (keyboard) is type 09h.
+
+<Callout type="interview" title="Hardware vs software interrupts">
+Hardware interrupts are asynchronous: a device raises them at any time, and maskable ones depend on IF. Software interrupts are synchronous: an `INT n` instruction raises them at a known point, they can't be masked, and they work like a call to a routine whose address is looked up in a table. That indirection is why DOS and BIOS use them as a system-call interface; a program doesn't need to know where the OS code lives.
+</Callout>
