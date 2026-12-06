@@ -1,0 +1,113 @@
+---
+title: Decision trees and ensembles
+order: 3
+---
+
+A **decision tree** classifies an instance by testing attributes from the root down: each internal node tests one attribute, each branch is one outcome, and each leaf gives a class. A tree is a **disjunction of conjunctions**: each root-to-leaf path is a rule.
+
+Good for: attribute-value data, discrete outputs, disjunctive concepts, noisy data, missing values, and when you need an explainable model.
+
+### ID3: recursive induction
+
+```
+ID3(examples, attributes):
+    if all examples have the same class: return a leaf with that class
+    if no attributes remain: return a leaf with the majority class
+    A = attribute with the highest information gain
+    for each value v of A:
+        subset = examples with A = v
+        child = leaf(majority class) if subset is empty else ID3(subset, attributes − A)
+    return node testing A
+```
+
+It's a **greedy**, top-down, hill-climbing search through the space of trees, without backtracking.
+
+### Entropy and information gain
+
+**Entropy** measures impurity of a set S with class proportions $p_i$:
+
+$$H(S) = -\sum_i p_i \log_2 p_i$$
+
+It's 0 for a pure set and 1 for a 50/50 binary split. **Information gain** is the expected drop in entropy from splitting on attribute A:
+
+$$\text{Gain}(S, A) = H(S) - \sum_{v} \frac{|S_v|}{|S|} H(S_v)$$
+
+**PlayTennis** (14 days, 9 Yes and 5 No):
+
+| Day | Outlook | Temperature | Humidity | Wind | Play |
+|---|---|---|---|---|---|
+| 1 | Sunny | Hot | High | Weak | No |
+| 2 | Sunny | Hot | High | Strong | No |
+| 3 | Overcast | Hot | High | Weak | Yes |
+| 4 | Rain | Mild | High | Weak | Yes |
+| 5 | Rain | Cool | Normal | Weak | Yes |
+| 6 | Rain | Cool | Normal | Strong | No |
+| 7 | Overcast | Cool | Normal | Strong | Yes |
+| 8 | Sunny | Mild | High | Weak | No |
+| 9 | Sunny | Cool | Normal | Weak | Yes |
+| 10 | Rain | Mild | Normal | Weak | Yes |
+| 11 | Sunny | Mild | Normal | Strong | Yes |
+| 12 | Overcast | Mild | High | Strong | Yes |
+| 13 | Overcast | Hot | Normal | Weak | Yes |
+| 14 | Rain | Mild | High | Strong | No |
+
+$H(S) = -\frac{9}{14}\log_2\frac{9}{14} - \frac{5}{14}\log_2\frac{5}{14} = 0.940$.
+
+Gain for Wind: Weak has 6 Yes / 2 No (H = 0.811), Strong has 3 / 3 (H = 1.0), so Gain = 0.940 − (8/14)(0.811) − (6/14)(1.0) = **0.048**.
+
+| Attribute | Gain |
+|---|---|
+| **Outlook** | **0.247** |
+| Humidity | 0.152 |
+| Wind | 0.048 |
+| Temperature | 0.029 |
+
+Outlook goes at the root. Overcast is pure (all Yes). Under Sunny (2 Yes, 3 No, H = 0.971) Humidity has gain 0.971 (perfect split); under Rain, Wind has gain 0.971. The final tree:
+
+<Mermaid code={`graph TD
+  O{Outlook} -->|Sunny| H{Humidity}
+  O -->|Overcast| Y1[Yes]
+  O -->|Rain| W{Wind}
+  H -->|High| N1[No]
+  H -->|Normal| Y2[Yes]
+  W -->|Strong| N2[No]
+  W -->|Weak| Y3[Yes]`} caption="The tree ID3 learns from PlayTennis; Temperature is never used" />
+
+As rules: IF Outlook = Sunny AND Humidity = High THEN No; IF Outlook = Overcast THEN Yes; and so on.
+
+### Other split measures
+
+- **Gain ratio** (C4.5): Gain divided by **split information** $-\sum \frac{|S_v|}{|S|}\log_2 \frac{|S_v|}{|S|}$, which penalizes attributes with many values (a Date attribute would otherwise win). Outlook's gain ratio is 0.156.
+- **Gini impurity** (CART): $1 - \sum_i p_i^2$. For PlayTennis, Gini(S) = 0.459; splitting on Outlook lowers the weighted Gini to 0.343.
+- **Continuous attributes**: sort values and consider thresholds midway between adjacent examples with different classes; pick the threshold with the highest gain.
+- **Missing values**: use the most common value at that node, or send fractional examples down every branch.
+- **Regression trees** predict the mean of the leaf and split to reduce variance (squared error).
+
+### Occam's razor and inductive bias
+
+ID3 prefers **shorter trees** and high-gain attributes near the root. Justification: **Occam's razor**: prefer the simplest hypothesis consistent with the data, because there are far fewer short hypotheses than long ones, so a short one that fits is less likely to fit by coincidence. Finding the smallest consistent tree is NP-hard, which is why ID3 is greedy.
+
+### Overfitting and pruning
+
+A tree grown until every leaf is pure fits noise. h **overfits** if another hypothesis h′ has higher training error but lower error over the whole distribution.
+
+- **Pre-pruning**: stop growing early (minimum samples per leaf, maximum depth, a chi-square significance test, minimum gain).
+- **Reduced-error pruning**: hold out a validation set; repeatedly replace the subtree whose removal most improves validation accuracy with a leaf; stop when pruning hurts.
+- **Rule post-pruning** (C4.5): convert the tree to rules, remove preconditions from each rule if that improves estimated accuracy, sort rules by accuracy.
+- **Cost-complexity pruning** (CART): minimize error + α × number of leaves, choosing α by cross-validation.
+
+Trees are **unstable**: small changes in the data can change the root split and the whole tree (high variance). Ensembles fix that.
+
+### Ensembles
+
+**Bagging** (bootstrap aggregating): train each model on a bootstrap sample (n draws with replacement, which contains about **63.2 %** of the distinct examples) and average or vote. It reduces **variance**. The left-out examples (**out-of-bag**) give a free validation estimate.
+
+**Random forest**: bagged trees where each split considers only a random subset of features (about √p for classification), which decorrelates the trees. Strong default for tabular data; gives feature importances.
+
+**Boosting** trains models **sequentially**, each focusing on the previous ones' mistakes. It reduces **bias** (and variance).
+- **AdaBoost**: a weak learner with weighted error ε gets vote weight $\alpha = \tfrac12 \ln\frac{1-\varepsilon}{\varepsilon}$; misclassified examples' weights are multiplied by $e^{\alpha}$ and correct ones by $e^{-\alpha}$, then normalized. With 10 equally weighted examples and 3 misclassified (ε = 0.3): α = 0.424; each misclassified example's weight rises from 0.1 to 0.167 and each correct one falls to 0.071, so the mistakes now carry half the total weight.
+- **Gradient boosting** (XGBoost, LightGBM, CatBoost): each new tree fits the gradient of the loss (the residuals for squared error); with shrinkage and subsampling it's the usual winner on tabular data.
+
+<Callout type="interview" title="Bagging vs boosting">
+Bagging trains models independently on bootstrap samples and averages them, reducing variance; it works best with high-variance models such as deep trees and parallelizes easily. Boosting trains models in sequence, reweighting or fitting residuals to fix earlier errors, reducing bias; it can overfit noisy labels if run too long, so use a learning rate and early stopping.
+</Callout>

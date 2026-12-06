@@ -1,0 +1,83 @@
+---
+title: Evaluating and comparing models
+order: 4
+---
+
+The question is always: how well will this model do on **new data** from the same distribution? Training error is optimistic, so we estimate the **true error** from data the model never saw.
+
+### Splitting the data
+
+| Method | How | Notes |
+|---|---|---|
+| **Holdout** | Train on, say, 2/3; test on 1/3 | Simple; the estimate depends on one random split and wastes data |
+| **Random subsampling** | Repeat holdout k times, average | Less variance; test sets overlap |
+| **k-fold cross-validation** | Split into k folds; train on k − 1, test on the remaining one, rotate; average the k scores | Every example is tested exactly once; k = 5 or 10 is standard |
+| **Stratified k-fold** | Each fold keeps the class proportions | Use for classification, especially imbalanced |
+| **Leave-one-out (LOOCV)** | k = n | Nearly unbiased, expensive, high variance |
+| **Bootstrap** | Sample n examples with replacement for training; test on the ones never drawn | A bootstrap sample contains about 1 − 1/e = **63.2 %** of distinct examples; the **.632 bootstrap** combines test and training error: 0.632 × test + 0.368 × train |
+
+Keep three roles separate: **training** data fits parameters, **validation** data (or CV inside the training set) chooses hyperparameters and models, and the **test** set is used once at the end. For time series, never shuffle: train on the past, test on the future.
+
+### Classification metrics
+
+The **confusion matrix** for a binary classifier:
+
+| | Predicted positive | Predicted negative |
+|---|---|---|
+| **Actual positive** | TP | FN |
+| **Actual negative** | FP | TN |
+
+| Metric | Formula | Meaning |
+|---|---|---|
+| Accuracy | (TP + TN) / total | Fraction correct |
+| **Precision** | TP / (TP + FP) | Of predicted positives, how many are right |
+| **Recall** (sensitivity, TPR) | TP / (TP + FN) | Of actual positives, how many we found |
+| Specificity (TNR) | TN / (TN + FP) | Of actual negatives, how many we cleared |
+| False positive rate | FP / (FP + TN) | 1 − specificity |
+| **F1 score** | 2PR / (P + R) | Harmonic mean of precision and recall |
+
+**Example**: TP = 40, FN = 10, FP = 20, TN = 130 (200 cases, 25 % positive). Accuracy = 170/200 = **0.85**, precision = 40/60 = **0.667**, recall = 40/50 = **0.80**, F1 = **0.727**, specificity = 130/150 = 0.867.
+
+Which to optimize depends on costs: **recall** when missing a positive is expensive (cancer screening, fraud), **precision** when false alarms are expensive (spam that hides real mail). Moving the decision threshold trades one for the other.
+
+- **ROC curve**: TPR against FPR as the threshold varies. **AUC** = probability that a random positive is scored above a random negative (0.5 = random, 1 = perfect). Insensitive to class balance.
+- **Precision-recall curve**: more informative when positives are rare.
+- Multi-class: per-class metrics, then **macro** average (each class equal) or **micro** average (each example equal).
+- Regression: MAE, MSE, RMSE, $R^2$.
+
+### Confidence intervals for accuracy
+
+If a model makes r errors on n independent test examples, the sample error $e = r/n$ estimates the true error, and for n above about 30 an approximate **N % confidence interval** is
+
+$$e \pm z_N \sqrt{\frac{e(1 - e)}{n}}$$
+
+with $z_N$ = 1.64 (90 %), 1.96 (95 %), 2.58 (99 %). An accuracy of 0.85 on 200 test examples gives 0.85 ± 1.96 × √(0.85 × 0.15 / 200) = 0.85 ± **0.049** at 95 % (± 0.065 at 99 %). More test data narrows the interval as $1/\sqrt n$.
+
+### Comparing two models
+
+**Paired t-test over k folds**: run both models on the same k folds and take the differences $d_i$ in accuracy. With 10 folds, mean difference 0.016 and standard deviation 0.00966:
+
+$$t = \frac{\bar d}{s_d / \sqrt k} = \frac{0.016}{0.00966 / \sqrt{10}} = 5.24$$
+
+The critical value for 9 degrees of freedom at 95 % (two-sided) is 2.262, so the difference is significant (p ≈ 0.0005). (Folds share training data, so this test is somewhat optimistic; 5×2 cross-validation tests are more careful.)
+
+**McNemar's test** compares two classifiers on one test set using only the cases where they disagree: $n_{01}$ = A wrong, B right; $n_{10}$ = A right, B wrong.
+
+$$\chi^2 = \frac{(|n_{01} - n_{10}| - 1)^2}{n_{01} + n_{10}}$$
+
+With 25 and 10: (15 − 1)² / 35 = **5.6**, above the 3.84 critical value of χ² with 1 degree of freedom, so the classifiers differ significantly at 5 %.
+
+### Bias, variance and learning curves
+
+Expected squared error decomposes as
+
+$$\text{Error} = \text{Bias}^2 + \text{Variance} + \text{irreducible noise}$$
+
+- **High bias** (underfitting): too simple a model; training and validation error both high and close together. Fix: more features, a more flexible model, less regularization.
+- **High variance** (overfitting): training error low, validation error much higher. Fix: more data, regularization, simpler model, fewer features, bagging, early stopping, dropout.
+
+A **learning curve** plots training and validation error against training-set size. If the curves have converged at a high error, more data won't help (bias); if a gap remains, more data will (variance). A **validation curve** plots error against a hyperparameter such as tree depth: validation error is U-shaped, and the bottom of the U is the best complexity.
+
+<Callout type="interview" title="Precision vs recall in one sentence each">
+Precision: when the model says "positive", how often is it right? Recall: of all the real positives, how many did the model catch? A spam filter needs high precision (don't bin real mail); a cancer screen needs high recall (don't miss cases), followed by a precise confirmatory test.
+</Callout>
