@@ -1,0 +1,217 @@
+---
+---
+
+Physical addresses, flag results, arithmetic and shift results, control words, counts and delays were computed by script with a model of the 8086 flag rules (checked against the worked tables in the notes).
+
+## 1. Physical addresses
+
+(a) CS = 3A00h, IP = 1C45h. Where is the next instruction? (b) SS = 2500h, SP = FFF0h. Where is the top of stack? (c) Which physical range does DS = 7F80h cover? (d) Give a segment:offset pair for 4A3F2h with offset 0002h.
+
+<Solution>
+Physical address = segment × 10h + offset.
+
+(a) 3A000h + 1C45h = **3BC45h**.
+
+(b) 25000h + FFF0h = **34FF0h**.
+
+(c) 7F800h to 7F800h + FFFFh = **7F800h–8F7FFh** (64 KB).
+
+(d) (4A3F2h − 0002h) ÷ 10h = 4A3Fh, so **4A3Fh:0002h**. (4A3Fh:0002h, 4A00h:03F2h and 4A3Eh:0012h all name the same byte.)
+</Solution>
+
+## 2. Effective addresses
+
+DS = 2000h, SS = 3000h, ES = 4000h, BX = 0400h, BP = 0800h, SI = 0010h, DI = 0020h. Find the physical address of the memory operand in each instruction.
+
+<Solution>
+| Instruction | EA | Segment | Physical |
+|---|---|---|---|
+| `MOV AL, [0100h]` | 0100h | DS | **20100h** |
+| `MOV AL, [BX]` | 0400h | DS | **20400h** |
+| `MOV AL, [BP+06h]` | 0806h | SS | **30806h** |
+| `MOV AL, [BX+DI]` | 0420h | DS | **20420h** |
+| `MOV AL, [SI+0100h]` | 0110h | DS | **20110h** |
+| `MOV AL, [BP+SI+04h]` | 0814h | SS | **30814h** |
+| `MOV AL, ES:[DI]` | 0020h | ES (override) | **40020h** |
+
+Any address using BP defaults to SS; everything else defaults to DS.
+</Solution>
+
+## 3. Flags after arithmetic
+
+Give the result and CF, PF, AF, ZF, SF, OF for: (a) `ADD AL, BL` with AL = 6Ch, BL = 9Ah; (b) `SUB AL, BL` with AL = 3Ah, BL = 7Fh; (c) `CMP AL, 10h` with AL = 90h; (d) `ADD AX, 1` with AX = 7FFFh.
+
+<Solution>
+| | Result | CF | PF | AF | ZF | SF | OF |
+|---|---|---|---|---|---|---|---|
+| (a) 6Ch + 9Ah | 06h | 1 | 1 | 1 | 0 | 0 | 0 |
+| (b) 3Ah − 7Fh | BBh | 1 | 1 | 1 | 0 | 1 | 0 |
+| (c) 90h − 10h (CMP) | (80h) | 0 | 0 | 0 | 0 | 1 | 0 |
+| (d) 7FFFh + 1 | 8000h | 0 | 1 | 1 | 0 | 1 | 1 |
+
+(a) 108 + 154 = 262 overflows unsigned (CF = 1), but as signed 108 + (−102) = 6 is fine (OF = 0). (b) 58 − 127 borrows (CF = 1); signed it's −69, in range. (c) AL is unchanged by CMP; −112 − 16 = −128 just fits, so OF = 0. (d) 32767 + 1 overflows signed 16-bit (OF = 1) but not unsigned. PF looks only at the low byte (00h, even).
+</Solution>
+
+## 4. Signed vs unsigned jumps
+
+After `CMP AL, BL` with AL = E0h and BL = 30h, which of JA, JB, JG and JL jump?
+
+<Solution>
+E0h − 30h = B0h with CF = 0, ZF = 0, SF = 1, OF = 0.
+
+- **JA** jumps (CF = 0 and ZF = 0): unsigned 224 is above 48.
+- JB doesn't (CF = 0).
+- JG doesn't (SF ≠ OF).
+- **JL** jumps (SF ≠ OF): signed −32 is less than 48.
+
+The same bits compare differently depending on which jump you choose, so the programmer must pick the one matching the data's type.
+</Solution>
+
+## 5. Multiply and divide
+
+(a) AL = C8h, BL = 02h, `MUL BL`. (b) Same registers, `IMUL BL`. (c) AX = 0190h, BL = 0Ch, `DIV BL`. (d) AX = FF9Ch (−100), BL = 07h, `IDIV BL`. Give the results and, for (a) and (b), CF and OF.
+
+<Solution>
+(a) 200 × 2 = 400 → **AX = 0190h**, CF = OF = **1** (AH holds significant bits).
+
+(b) −56 × 2 = −112 → **AX = FF90h**. AH = FFh is just the sign extension of AL = 90h, so CF = OF = **0**.
+
+(c) 400 ÷ 12 = 33 remainder 4 → **AL = 21h, AH = 04h**.
+
+(d) −100 ÷ 7 = −14 remainder −2 (IDIV truncates toward zero; the remainder takes the dividend's sign) → **AL = F2h, AH = FEh**.
+</Solution>
+
+## 6. BCD adjustment
+
+(a) Add packed BCD 67 and 58 with `ADD` then `DAA`. (b) Subtract BCD 27 from 52 with `SUB` then `DAS`.
+
+<Solution>
+(a) 67h + 58h = **BFh** (AF = 0, CF = 0). DAA: the low nibble F is above 9, so add 06h → C5h; the original AL was above 99h, so add 60h → **25h with CF = 1**. That reads as BCD 125.
+
+(b) 52h − 27h = **2Bh** with AF = 1 (borrow from the low nibble). DAS: the low nibble B is above 9 (and AF = 1), so subtract 06h → **25h**, CF = 0. 52 − 27 = 25.
+</Solution>
+
+## 7. Shifts and rotates
+
+AL = B6h and CF = 0. Execute in sequence `SHL AL, 1`, `ROR AL, 1`, `RCR AL, 1`, `SAR AL, 1`. Give AL and CF after each.
+
+<Solution>
+| Instruction | AL (binary) | AL | CF |
+|---|---|---|---|
+| Start | 1011 0110 | B6h | 0 |
+| `SHL AL, 1` | 0110 1100 | **6Ch** | 1 |
+| `ROR AL, 1` | 0011 0110 | **36h** | 0 |
+| `RCR AL, 1` (CF = 0 goes into bit 7) | 0001 1011 | **1Bh** | 0 |
+| `SAR AL, 1` (bit 7 = 0 is copied) | 0000 1101 | **0Dh** | 1 |
+
+Each step puts the bit shifted out into CF; RCR also feeds the old CF into the top.
+</Solution>
+
+## 8. Count the 1 bits
+
+What does this program leave in BL?
+
+```asm
+    MOV AL, 0B6h
+    XOR BL, BL          ; BL = 0, CF = 0
+    MOV CX, 8
+L:  SHL AL, 1           ; MSB -> CF
+    ADC BL, 0           ; BL = BL + CF
+    LOOP L
+```
+
+<Solution>
+Each SHL moves one bit of AL into CF, and ADC adds it to BL. B6h = 1011 0110 has five 1s, so **BL = 5**. LOOP doesn't touch the flags, and nothing between SHL and ADC changes CF.
+</Solution>
+
+## 9. Stack and parameters
+
+SP = 0200h, AX = 1111h, BX = 2222h. The code below runs, with the 3-byte CALL at offset 0100h. Give SP after each step and the value in AX at the end.
+
+```asm
+    PUSH AX
+    PUSH BX
+    CALL PROC1          ; at 0100h, so the return address is 0103h
+    ...
+PROC1 PROC NEAR
+    PUSH BP
+    MOV BP, SP
+    MOV AX, [BP+4]
+    POP BP
+    RET 4
+PROC1 ENDP
+```
+
+<Solution>
+| Step | SP | Stack contents (word at SP) |
+|---|---|---|
+| Start | 0200h | |
+| `PUSH AX` | 01FEh | 1111h |
+| `PUSH BX` | 01FCh | 2222h |
+| `CALL PROC1` | 01FAh | return address 0103h |
+| `PUSH BP` | 01F8h | old BP |
+| `MOV BP, SP` | 01F8h | BP = 01F8h |
+| `MOV AX, [BP+4]` | 01F8h | reads the word at SS:01FCh |
+| `POP BP` | 01FAh | |
+| `RET 4` | 0200h | IP = 0103h, then SP + 4 |
+
+[BP+4] is the last value pushed before the call, so **AX = 2222h**. `RET 4` discards both parameters, so SP is back at **0200h**.
+</Solution>
+
+## 10. Interrupt vectors
+
+(a) Where is the vector for `INT 1Ch`? (b) If those bytes are 50 02 00 0F, where is the handler? (c) What happens to the stack and flags when the interrupt is taken?
+
+<Solution>
+(a) 4 × 1Ch = **00070h–00073h**.
+
+(b) IP = 0250h (first word, little-endian), CS = 0F00h → handler at **0F00h:0250h** = physical **0F250h**.
+
+(c) The CPU pushes FLAGS, CS and IP (**SP decreases by 6**), clears IF and TF, and loads CS:IP from the vector. IRET pops all three back.
+</Solution>
+
+## 11. Address decoding
+
+(a) A 16K × 8 RAM is enabled when A19–A14 = 000101. What range does it occupy? (b) A 74LS138 has C, B, A = A16, A15, A14 and is enabled only when A19–A17 = 000. Which output selects the same range? (c) If the enable lines were left unconnected (always enabled), how many addresses would each location answer to?
+
+<Solution>
+(a) 16K = $2^{14}$, so A13–A0 address inside the chip. Range = 0001 01 followed by 14 zeros to 14 ones = **14000h–17FFFh**.
+
+(b) Each output selects a 16 KB block in the first 128 KB: Yn starts at n × 4000h. 14000h = 5 × 4000h → **Y5**.
+
+(c) A19–A17 (3 lines) would be ignored, so each location appears at $2^3$ = **8** addresses (partial decoding with fold-back).
+</Solution>
+
+## 12. 8255 control words
+
+Give the control word for mode 0 with port A output, port B input, port C upper input and port C lower output. Then the BSR words to set PC2 and to clear PC6.
+
+<Solution>
+I/O mode word: D7 = 1, group A mode 00, PA = 0 (out), PCU = 1 (in), group B mode 0, PB = 1 (in), PCL = 0 (out): 1000 1010 = **8Ah**.
+
+BSR words (D7 = 0, D3 D2 D1 = bit number, D0 = set/clear):
+- Set PC2: 0000 010 1 = **05h**.
+- Clear PC6: 0000 110 0 = **0Ch**.
+</Solution>
+
+## 13. 8253 timer counts
+
+An 8253 is clocked at 2.5 MHz. (a) Program counter 1 for a 10 kHz square wave. (b) Program counter 2 as a 100 Hz rate generator. Give the counts and control words.
+
+<Solution>
+Count = input frequency ÷ output frequency.
+
+(a) 2,500,000 ÷ 10,000 = **250 = FAh**. It fits in one byte, so load the LSB only: SC = 01, RW = 01, mode 3 = 011, binary → 0101 0110 = **56h**, then write FAh to counter 1.
+
+(b) 2,500,000 ÷ 100 = **25,000 = 61A8h**. SC = 10, RW = 11 (LSB then MSB), mode 2 = 010, binary → 1011 0100 = **B4h**, then write A8h, then 61h to counter 2.
+</Solution>
+
+## 14. Software delay
+
+Using `MOV CX, N` (4 T-states) and `L: LOOP L` (17 T-states when taken, 5 when not), find N for a 1 ms delay on an 8 MHz 8086.
+
+<Solution>
+1 ms at 8 MHz is 8000 T-states. Total = 4 + 17(N − 1) + 5 = 8000 → N − 1 = 7991 / 17 ≈ 470.06 → **N = 471** gives 4 + 17 × 470 + 5 = **7999 T-states = 999.875 µs**.
+
+This assumes no wait states or queue effects; for accurate timing use an 8253 instead.
+</Solution>
