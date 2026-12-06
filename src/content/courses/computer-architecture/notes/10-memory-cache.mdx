@@ -1,0 +1,115 @@
+---
+title: Memory organization and cache mapping
+order: 10
+---
+
+### Characteristics of memory
+
+- **Location**: CPU registers, internal (main memory, cache), external (disk, tape).
+- **Access method**: **random** (RAM, any address in the same time), **sequential** (tape), **direct** (disk: jump to a track, then wait), **associative** (search by content: caches, TLBs).
+- **Performance**: access time (latency), memory cycle time (access time plus recovery before the next access), transfer rate.
+- **Volatility**: volatile (SRAM, DRAM lose data without power) vs non-volatile (ROM, flash, disk).
+
+### Semiconductor memory types
+
+| Type | Cell | Speed | Density / cost | Notes |
+|---|---|---|---|---|
+| **SRAM** | 6-transistor flip-flop | Fast (≈1 ns) | Low density, expensive | No refresh; used for caches and register files |
+| **DRAM** | 1 transistor + 1 capacitor | Slower (≈50–100 ns) | High density, cheap | Charge leaks, so it must be **refreshed** (every row within ≈64 ms); used for main memory |
+| **ROM** | Fixed at manufacture | | | Firmware |
+| **PROM** | Programmable once (fuses) | | | |
+| **EPROM** | Erased by UV light | | | Whole chip erased |
+| **EEPROM** | Erased electrically, byte by byte | | | Slow writes |
+| **Flash** | EEPROM erased in blocks | | | SSDs, USB drives; limited write cycles |
+
+DRAM addresses are split into **row** and **column** halves sent on the same pins (RAS then CAS), halving the pin count. **SDRAM** is synchronized to a clock and bursts consecutive columns; **DDR** transfers on both clock edges.
+
+### Building memory from chips
+
+A chip organized as $W \times b$ has W words of b bits. To build a larger memory: chips **side by side** widen the word; **rows** of chips add words, selected by a decoder on the high address bits.
+
+<Callout type="exam" title="Chip count">
+Build 1M × 32 from 256K × 8 chips: 4 chips side by side make 256K × 32; 4 such rows make 1M × 32. Total **16 chips**. Addresses: 20 bits; the low 18 go to every chip, the high 2 drive a **2-to-4 decoder** that enables one row.
+</Callout>
+
+### Memory interleaving
+
+Split memory into banks so consecutive words are in different banks (**low-order interleaving**: bank = address mod number of banks). Bank accesses overlap, so a block transfer costs one access time plus one transfer per word.
+
+Fetching a 4-word block (1 cycle to send the address, 15 cycles per DRAM access, 1 cycle per word transferred):
+
+| Organization | Miss penalty | Bytes per cycle (4-byte words) |
+|---|---|---|
+| One-word-wide memory | 1 + 4 × 15 + 4 × 1 = **65** | 0.25 |
+| Four-word-wide memory and bus | 1 + 15 + 1 = **17** | 0.94 |
+| Four interleaved banks, one-word bus | 1 + 15 + 4 × 1 = **20** | 0.80 |
+
+### The memory hierarchy
+
+| Level | Typical size | Latency | Managed by |
+|---|---|---|---|
+| Registers | ≈ 1 KB | under 1 ns | Compiler |
+| L1 cache | 32–64 KB per core | ≈ 1 ns (4 cycles) | Hardware |
+| L2 cache | 256 KB–2 MB per core | ≈ 3–5 ns | Hardware |
+| L3 cache | 8–64 MB shared | ≈ 10–20 ns | Hardware |
+| Main memory (DRAM) | GBs | ≈ 60–100 ns | OS (virtual memory) |
+| SSD / disk | TBs | ≈ 100 µs / 10 ms | OS, file system |
+
+It works because of **locality of reference**:
+- **Temporal locality**: a recently used item is likely to be used again soon (loop variables, instructions in a loop). Exploited by keeping recently used data.
+- **Spatial locality**: items near a recently used item are likely to be used soon (array elements, sequential code). Exploited by moving whole **blocks** (cache lines).
+
+Terms: **hit** (found), **miss**, **hit rate** h, **miss rate** 1 − h, **hit time**, **miss penalty** (time to bring the block from the next level), **block/line** (unit of transfer, typically 64 bytes).
+
+### Cache mapping
+
+Main memory is viewed as numbered blocks: block number = ⌊byte address / block size⌋.
+
+- **Direct mapped**: each block can go in exactly one line: line = block number mod number of lines. Fast and simple (one tag comparison) but suffers **conflict misses** when two hot blocks map to the same line.
+- **Fully associative**: a block can go in any line; all tags are compared in parallel. Fewest conflicts, but expensive comparators; used for small structures (TLBs).
+- **k-way set associative**: lines grouped into sets of k; block goes into set = block number mod number of sets, in any of its k ways. Direct mapped is 1-way; fully associative is one set with all lines.
+
+### Address breakdown
+
+$$\underbrace{\text{Tag}}_{\text{remaining bits}} \;\Big|\; \underbrace{\text{Index}}_{\log_2(\text{sets})} \;\Big|\; \underbrace{\text{Offset}}_{\log_2(\text{block bytes})}$$
+
+Sets = cache size ÷ (block size × associativity). The tag is stored with the line and compared on every access, along with a **valid bit** (and a **dirty bit** for write-back caches).
+
+<Callout type="exam" title="64 KB cache, 64-byte blocks, 32-bit byte addresses">
+1024 lines. Offset = log₂64 = 6 bits.
+
+| Organization | Sets | Index | Tag |
+|---|---|---|---|
+| Direct mapped | 1024 | 10 | 32 − 10 − 6 = **16** |
+| 4-way set associative | 256 | 8 | **18** |
+| Fully associative | 1 | 0 | **26** |
+
+Address `0x12345678` in the direct-mapped cache: offset = 0x38 = 56, index = 345, tag = `0x1234`. In the 4-way cache: index = 89, tag = `0x48D1`.
+
+Each doubling of associativity removes one index bit and adds one tag bit.
+</Callout>
+
+**Total storage**: a direct-mapped cache with 16 KB of data, 16-byte blocks and 32-bit addresses has 1024 lines, 4 offset bits, 10 index bits and an 18-bit tag. Each line stores 128 data bits + 18 tag bits + 1 valid bit = 147 bits; total 1024 × 147 = **147 Kbits** (about 1.15 times the data alone).
+
+### A direct-mapped trace
+
+An 8-line direct-mapped cache, one word per block, accessed with block addresses 22, 26, 22, 26, 16, 3, 16, 18 (line = address mod 8):
+
+| Access | 22 | 26 | 22 | 26 | 16 | 3 | 16 | 18 |
+|---|---|---|---|---|---|---|---|---|
+| Line | 6 | 2 | 6 | 2 | 0 | 3 | 0 | 2 |
+| Result | miss | miss | hit | hit | miss | miss | hit | miss (evicts 26) |
+
+5 misses, 3 hits (simulated). The first four misses are compulsory; the last one replaces block 26.
+
+### Same accesses, different associativity
+
+Four one-word blocks, block addresses 0, 8, 0, 6, 8 (LRU replacement, simulated):
+
+| Cache | Contents after each access | Misses |
+|---|---|---|
+| Direct mapped (4 lines) | 0 → line 0; 8 evicts 0; 0 evicts 8; 6 → line 2; 8 evicts 0 | **5** |
+| 2-way, 2 sets | set 0 holds 0, 8; 0 hits; 6 evicts LRU 8; 8 evicts LRU 0 | **4** |
+| Fully associative | 0, 8 miss; 0 hits; 6 misses; 8 hits | **3** |
+
+Higher associativity cuts conflict misses but lengthens hit time (more comparators and a wider multiplexer).

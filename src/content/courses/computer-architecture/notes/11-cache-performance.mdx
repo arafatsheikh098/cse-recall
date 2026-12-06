@@ -1,0 +1,101 @@
+---
+title: Cache policies, AMAT and multilevel caches
+order: 11
+---
+
+### Replacement policies
+
+Needed only in set-associative and fully associative caches (direct mapped has no choice).
+
+| Policy | Evicts | Notes |
+|---|---|---|
+| **LRU** | Least recently used line in the set | Best of the practical ones; exact LRU is costly beyond 4–8 ways |
+| **Pseudo-LRU** | Approximation using a tree of bits | What real L1/L2 caches use |
+| **FIFO** | Oldest line | Simple; can be worse or (occasionally) better than LRU |
+| **Random** | Any line | Cheap; close to LRU for large associativity |
+| **LFU** | Least frequently used | Rare in hardware |
+
+### Write policies
+
+On a **write hit**:
+- **Write-through**: update cache and memory. Memory is always current, simple coherence, but every store goes to memory. A **write buffer** absorbs stores so the CPU doesn't wait (it stalls only if the buffer fills).
+- **Write-back**: update only the cache and set the **dirty bit**; write the line to memory when it is evicted. Much less memory traffic for repeated writes; a miss that evicts a dirty line costs an extra write.
+
+On a **write miss**:
+- **Write-allocate** (fetch on write): load the block, then write it. Usually paired with write-back.
+- **No-write-allocate** (write around): write to memory only, don't load the block. Usually paired with write-through.
+
+### Classifying misses: the 3 Cs
+
+| Miss | Cause | Reduced by |
+|---|---|---|
+| **Compulsory** (cold) | First access to a block | Larger blocks, prefetching |
+| **Capacity** | Cache can't hold the working set | Larger cache |
+| **Conflict** (collision) | Too many blocks map to one set | Higher associativity, victim cache |
+
+A fourth C, **coherence** misses, appears in multiprocessors when another core invalidates a line.
+
+**Block size trade-off**: larger blocks exploit spatial locality and cut compulsory misses, but for a fixed cache size there are fewer blocks (more conflict/capacity misses) and each miss takes longer. Miss rate falls and then rises as the block size grows.
+
+### Average memory access time
+
+$$\text{AMAT} = \text{hit time} + \text{miss rate} \times \text{miss penalty}$$
+
+Hit time 1 cycle, miss rate 5%, penalty 100 cycles → AMAT = 1 + 0.05 × 100 = **6 cycles**.
+
+A slower but better cache can still win: direct mapped (hit 1, miss rate 5%) gives 6.0 cycles; 4-way with a 20% longer hit time (1.2) and miss rate 3.5% gives 1.2 + 3.5 = **4.7 cycles**.
+
+Some textbooks use the hit-rate form $T = h\,t_c + (1-h)(t_c + t_m)$, which is the same thing; others write $h\,t_c + (1-h)\,t_m$ when the cache is not checked first (simultaneous access). Read the question's assumption.
+
+### Memory stalls and CPI
+
+$$\text{CPI} = \text{CPI}_{base} + \text{(I-cache misses per instr)} \times \text{penalty} + \text{(D-cache misses per instr)} \times \text{penalty}$$
+
+<Callout type="exam" title="Worked example">
+Base CPI 1.0, I-cache miss rate 2%, D-cache miss rate 4%, 36% of instructions are loads/stores, miss penalty 100 cycles.
+
+Stalls = 0.02 × 100 + 0.36 × 0.04 × 100 = 2 + 1.44 = 3.44. CPI = **4.44**, so a perfect cache would be 4.44× faster. Memory stalls, not the pipeline, dominate.
+</Callout>
+
+As the processor gets faster (lower base CPI, higher clock), the *same* miss penalty in nanoseconds costs more cycles and a larger fraction of total time. This is the memory wall.
+
+### Multilevel caches
+
+L1 is small and fast (optimized for hit time); L2/L3 are larger (optimized for miss rate) and catch most L1 misses before they reach DRAM.
+
+$$\text{AMAT} = t_{L1} + m_{L1} \times \left(t_{L2} + m_{L2,\,local} \times t_{mem}\right)$$
+
+- **Local miss rate** of L2 = L2 misses ÷ accesses that reach L2. It looks high (L1 already filtered the easy hits).
+- **Global miss rate** of L2 = L2 misses ÷ all CPU accesses = $m_{L1} \times m_{L2,local}$.
+
+L1 hit 1 cycle, L1 miss rate 4%, L2 hit 10 cycles, L2 local miss rate 25%, memory 200 cycles:
+AMAT = 1 + 0.04 × (10 + 0.25 × 200) = 1 + 0.04 × 60 = **3.4 cycles** (without L2: 1 + 0.04 × 200 = 9). Global L2 miss rate = 0.04 × 0.25 = **1%**.
+
+Adding an L2 to the CPI example above (L2 hit 20 cycles, local miss rate 25%, memory 100 cycles): L1 miss penalty becomes 20 + 0.25 × 100 = 45 cycles, CPI = 1 + (0.02 + 0.0144) × 45 = **2.548**, a 1.74× speedup.
+
+**Inclusive** hierarchies keep every L1 line in L2 too (simplifies coherence: snoop only L2). **Exclusive** ones store a line in only one level (more total capacity, used by some AMD designs).
+
+### Reducing miss penalty and miss rate
+
+- **Early restart / critical word first**: send the requested word to the CPU as soon as it arrives.
+- **Non-blocking (lockup-free) caches**: keep serving hits ("hit under miss") while misses are outstanding (MSHRs track them).
+- **Victim cache**: a tiny fully associative buffer of recently evicted lines, catching conflict misses of a direct-mapped cache.
+- **Hardware prefetching**: detect sequential or strided access and fetch ahead. **Software prefetch** instructions do the same under compiler control.
+- **Split vs unified**: split L1 I/D caches double bandwidth (a pipeline fetches and loads in the same cycle); unified L2/L3 share capacity flexibly.
+- **Way prediction**, small and simple L1s, and **virtually indexed, physically tagged** L1s keep hit time low (see the virtual memory notes).
+
+### Writing cache-friendly code
+
+C stores 2D arrays row by row. For a 1024 × 1024 `int` array, a 32 KB direct-mapped cache and 64-byte lines (simulated):
+
+```c
+for (i = 0; i < N; i++)        // row order: miss rate 1/16 = 6.25%
+  for (j = 0; j < N; j++) sum += a[i][j];
+
+for (j = 0; j < N; j++)        // column order: miss rate 100%
+  for (i = 0; i < N; i++) sum += a[i][j];
+```
+
+Row order uses all 16 ints of each fetched line. Column order jumps 4 KB each access; the 1024 lines it touches per column don't fit in a 512-line cache, so every access misses.
+
+Other techniques: **loop interchange** (as above), **blocking/tiling** (process sub-matrices that fit in cache, as in fast matrix multiplication), **structure of arrays** instead of array of structures when only some fields are used, and avoiding large power-of-two strides that map many accesses to the same set.
