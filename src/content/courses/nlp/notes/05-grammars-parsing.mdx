@@ -1,0 +1,89 @@
+---
+title: Grammars, parsing algorithms and the lexicon
+order: 5
+---
+
+### Constituency and context-free grammars
+
+Words group into **constituents** (phrases) that behave as units: they can move ("On Monday, she left"), be replaced by a pronoun, or be coordinated. Main phrase types: noun phrase (NP), verb phrase (VP), prepositional phrase (PP), adjective phrase (AP), sentence (S).
+
+A **context-free grammar** has terminals (words), non-terminals (categories), a start symbol S and rules A → β:
+
+```
+S  -> NP VP            NP -> Det N | NP PP | Pronoun | ProperNoun
+VP -> V NP | VP PP     PP -> P NP
+```
+
+A **parse tree** shows how the rules derive the sentence. A **treebank** (the Penn Treebank: about a million words of Wall Street Journal text) is a corpus of hand-built trees from which grammars and statistics are extracted.
+
+Important grammatical phenomena:
+- **Agreement**: "the dog barks" vs "the dogs bark" (number and person must match).
+- **Subcategorization**: verbs take different complements: "sleep" (none), "find" (NP), "give" (NP NP or NP PP), "want" (an infinitive VP), "think" (a sentential complement).
+- **Coordination**: "cats and dogs", "ran and jumped".
+- **Long-distance dependencies**: "What did she say he bought ___?"
+
+### Dependency grammar
+
+Instead of phrases, link each word to its **head** with a labelled relation: "barked" is the root; "dog" is its nsubj (subject); "The" is the det of "dog". Dependency trees are flatter, handle free word order well (Bengali, Czech, Turkish) and expose predicate-argument structure directly; Universal Dependencies provides treebanks for over 100 languages.
+
+### Parsing as search
+
+- **Top-down** parsing expands from S toward the words: never builds subtrees that can't fit under S, but wastes effort on expansions that don't match the input, and naive versions loop on left recursion (NP → NP PP).
+- **Bottom-up** parsing combines words into larger constituents: always consistent with the input but builds subtrees that never connect to an S.
+- Backtracking parsers redo the same sub-analyses again and again, which is exponential. **Dynamic programming (chart parsing)** stores each sub-analysis once.
+
+### The CKY algorithm
+
+CKY needs the grammar in **Chomsky normal form** (CNF): every rule is A → B C or A → word. Any CFG converts to CNF: binarize long rules (VP → V NP PP becomes VP → V X, X → NP PP), remove unit productions (A → B) and ε-rules.
+
+Fill a triangular table where cell [i, j] holds every non-terminal that can derive words i to j:
+
+```
+for j = 1 to n:
+    cell[j−1, j] = { A : A → word_j }
+    for i = j−2 down to 0:
+        for k = i+1 to j−1:
+            for each rule A → B C with B in cell[i, k] and C in cell[k, j]:
+                add A to cell[i, j]
+```
+
+Time $O(n^3 |G|)$; the sentence is grammatical if S is in cell [0, n].
+
+**Example**: "astronomers saw stars with ears" with rules S → NP VP, VP → V NP, VP → VP PP, NP → NP PP, PP → P NP ("saw" can be V or NP).
+
+| Span | Constituents found |
+|---|---|
+| Single words | NP, `{NP, V}`, NP, P, NP |
+| saw stars | VP |
+| with ears | PP |
+| astronomers saw stars | S |
+| stars with ears | NP |
+| saw stars with ears | **VP** (two ways: VP → V NP[stars with ears], or VP → VP[saw stars] PP) |
+| whole sentence | **S** |
+
+The two ways of building the top VP are the two parses: the ears belong to the stars (NP attachment) or are the instrument of seeing (VP attachment). CKY finds that the sentence is grammatical and, with backpointers in each cell, can enumerate both trees. The number of parses can grow exponentially (PP-attachment ambiguity follows the Catalan numbers), which is why probabilistic parsing (next note) picks the best one.
+
+### Earley parsing
+
+**Earley's algorithm** works with any CFG (no CNF needed). It keeps a chart of **dotted rules** (states) per position, e.g. VP → V • NP [1, 2], and applies three operations: **predict** (expand non-terminals after the dot), **scan** (match the next word) and **complete** (advance states waiting for a finished constituent). It's top-down guided, handles left recursion, and runs in $O(n^3)$ (faster for unambiguous grammars).
+
+### Partial parsing (chunking)
+
+Many applications only need flat, non-overlapping phrases: [NP The quick fox] [VP jumped] [PP over] [NP the dog]. Chunkers use regular expressions over POS tags or sequence labelling with BIO tags; they're fast and robust.
+
+### The lexicon and feature structures
+
+Plain CFG categories can't express agreement and subcategorization compactly: you'd need separate rules for singular and plural NPs, and for every verb class. **Feature structures** attach attribute-value matrices to categories:
+
+```
+dog:   [CAT N, AGR [NUM sg, PERS 3]]
+barks: [CAT V, AGR [NUM sg, PERS 3], SUBCAT ⟨⟩]
+```
+
+Rules state constraints with **unification**: S → NP VP with ⟨NP AGR⟩ = ⟨VP AGR⟩. Unifying [NUM sg] with [NUM sg] succeeds; with [NUM pl] it **fails**, ruling out "the dog bark". Unification merges compatible information (and can share values through **reentrancy**, shown by tags like ① in both places). **Feature parsing** adds unification to the chart parser: a constituent is added only if its features unify.
+
+Lexicalized grammar formalisms built on this idea, such as **HPSG**, **LFG** and **CCG**, put most grammatical knowledge in rich lexical entries with a few general combination rules.
+
+<Callout type="exam" title="Filling a CKY table">
+Write the words along the diagonal with their lexical categories. Then fill spans of length 2, 3, … : for each cell, try every split point k and every rule A → B C with B in the left part and C in the right part. Record backpointers if you need the trees; S in the top-right cell means the sentence parses.
+</Callout>

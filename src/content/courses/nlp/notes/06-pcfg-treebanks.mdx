@@ -1,0 +1,64 @@
+---
+title: Probabilistic CFGs, treebanks and probabilistic parsing
+order: 6
+---
+
+Real grammars give most sentences many parses. A **probabilistic CFG (PCFG)** attaches a probability to each rule so we can choose the most likely parse.
+
+### PCFGs
+
+Each rule A → β has probability $P(A \to \beta \mid A)$, and the probabilities of all rules with the same left side sum to 1. The probability of a parse tree T is the **product** of the probabilities of the rules used:
+
+$$P(T, S) = \prod_{\text{rules } A \to \beta \text{ in } T} P(A \to \beta)$$
+
+The sentence's probability is the sum over all its trees; the best parse is $\hat T = \arg\max_T P(T)$.
+
+**Example** (Manning and Schütze): S → NP VP 1.0, PP → P NP 1.0, VP → V NP 0.7, VP → VP PP 0.3, NP → NP PP 0.4, P → with 1.0, V → saw 1.0, NP → astronomers 0.1, NP → ears 0.18, NP → saw 0.04, NP → stars 0.18, NP → telescopes 0.1.
+
+"astronomers saw stars with ears":
+- **NP attachment** (stars with ears): 1.0 × 0.1 × 0.7 × 1.0 × 0.4 × 0.18 × 1.0 × 1.0 × 0.18 = **0.0009072**
+- **VP attachment** (saw … with ears): 1.0 × 0.1 × 0.3 × 0.7 × 1.0 × 0.18 × 1.0 × 1.0 × 0.18 = **0.0006804**
+
+The NP attachment wins (the right answer here). The sentence probability is their sum, **0.0015876**.
+
+### Learning PCFGs from treebanks
+
+With a treebank, estimate rule probabilities by counting (maximum likelihood):
+
+$$P(A \to \beta \mid A) = \frac{C(A \to \beta)}{C(A)}$$
+
+Without trees, the **inside-outside algorithm** (EM, the PCFG version of forward-backward) estimates them from raw text, though unsupervised grammars rarely match linguists' trees.
+
+### Probabilistic CKY
+
+Like CKY, but each cell stores, for each non-terminal, the **best probability** of deriving that span and a backpointer:
+
+$$\text{best}[i, j, A] = \max_{k,\ A \to B C} P(A \to B C) \times \text{best}[i, k, B] \times \text{best}[k, j, C]$$
+
+Summing instead of maximizing gives the **inside probability** (total probability of the span), the parsing analogue of the forward algorithm. Run in log space.
+
+### Problems with plain PCFGs
+
+1. **Independence assumptions**: a rule's probability doesn't depend on where it's used. But subject NPs are much more often pronouns than object NPs are. Fix: **parent annotation** (split NP into NP^S and NP^VP).
+2. **Lack of lexical sensitivity**: the attachment decision above depended only on rule probabilities, not on the words. "ate pizza with a fork" (VP attachment) and "ate pizza with anchovies" (NP attachment) get the same answer.
+
+**Lexicalized PCFGs** annotate each constituent with its **head word** (VP(saw), NP(stars)), so rules like VP(ate) → VP(ate) PP(with) can learn that "with" plus an instrument attaches to the verb. The Collins and Charniak parsers made this practical, reaching about 90 % on the Penn Treebank. Lexicalization creates huge numbers of rules, so it needs heavy smoothing.
+
+### Evaluating parsers: PARSEVAL
+
+Compare the constituents (label, start, end) in the parser's tree with those in the gold tree:
+- **Labelled precision** = correct constituents / constituents in the parser's tree,
+- **Labelled recall** = correct constituents / constituents in the gold tree,
+- F1 combines them; also count **crossing brackets**.
+
+**Example**: gold has 7 constituents; the parser outputs 7, of which 6 are correct (it built VP over "saw stars" instead of NP over "stars with ears"): precision = recall = 6/7 = **0.857**.
+
+Dependency parsers are evaluated by **attachment scores**: UAS (correct heads) and LAS (correct heads and labels).
+
+### Modern parsing
+
+Neural parsers dominate: **transition-based** dependency parsers predict shift/reduce actions with a classifier (fast, linear time); **graph-based** parsers score every possible head-dependent pair and find the maximum spanning tree; constituency parsers score spans with BiLSTM or transformer encoders. Accuracy on the Penn Treebank exceeds 95 % F1. Treebanks remain essential for training and evaluation.
+
+<Callout type="interview" title="How would you resolve prepositional phrase attachment?">
+Purely structural preferences (attach low, to the nearest NP) are right only about two-thirds of the time. Lexical statistics help much more: learn from a treebank how often a verb–preposition–noun combination (ate … with fork) attaches to the verb versus the object noun, as lexicalized PCFGs do. Modern neural parsers learn these preferences from contextual word representations, but truly ambiguous cases still need world knowledge or context.
+</Callout>
