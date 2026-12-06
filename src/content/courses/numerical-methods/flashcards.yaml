@@ -1,0 +1,209 @@
+cards:
+  - q: Absolute vs relative error?
+    a: |-
+      Absolute: $|x - \tilde x|$. Relative: $|x - \tilde x|/|x|$. Relative error is the one to compare when magnitudes differ (an error of 1 matters in 10, not in 10⁶).
+    tags: [errors]
+  - q: When is an approximation correct to n significant digits?
+    a: |-
+      When its relative error is below $5 \times 10^{-n}$.
+    tags: [errors]
+  - q: Round-off vs truncation error?
+    a: |-
+      Round-off: storing numbers with finitely many digits (0.1 isn't exact in binary). Truncation: cutting off an infinite process, such as a Taylor series after a few terms or a finite step h.
+    tags: [errors]
+  - q: Layout and precision of an IEEE 754 double?
+    a: |-
+      64 bits: 1 sign, 11 exponent, 52 fraction. About 15–16 significant decimal digits. Machine epsilon $2^{-52} \approx 2.22 \times 10^{-16}$.
+    tags: [errors]
+  - q: What is machine epsilon?
+    a: |-
+      The gap between 1 and the next representable number: $2^{-52} \approx 2.22 \times 10^{-16}$ for doubles, $2^{-23} \approx 1.19 \times 10^{-7}$ for floats. It bounds the relative round-off of one operation.
+    tags: [errors]
+  - q: Why is 0.1 + 0.2 != 0.3 in most languages?
+    a: |-
+      0.1, 0.2 and 0.3 have no exact binary representation, so each is rounded; the rounded sum is 0.30000000000000004. Compare floats with a tolerance instead of ==.
+    tags: [errors]
+  - q: What is catastrophic cancellation, and how do you avoid it?
+    a: |-
+      Subtracting two nearly equal numbers cancels the leading digits and leaves mostly round-off. Rewrite the formula, e.g. $\sqrt{x+1} - \sqrt x = 1/(\sqrt{x+1} + \sqrt x)$, or use $2c/(-b \mp \sqrt{b^2 - 4ac})$ for the small root of a quadratic.
+    tags: [errors]
+  - q: How do errors propagate through sums and products?
+    a: |-
+      Sums and differences: absolute errors add. Products and quotients: relative errors add. For y = f(x), $\Delta y \approx |f'(x)|\Delta x$.
+    tags: [errors]
+  - q: Ill-conditioned problem vs unstable algorithm?
+    a: |-
+      Ill-conditioned is a property of the **problem**: small input changes cause large output changes (large condition number). Unstable is a property of the **method**: it amplifies round-off even on a well-conditioned problem.
+    tags: [errors]
+  - q: How does bisection work, and when is it guaranteed to work?
+    a: |-
+      If f is continuous and f(a), f(b) have opposite signs, a root lies in [a, b]. Take the midpoint and keep the half where the sign changes. It always converges once a root is bracketed.
+    tags: [roots]
+  - q: How many bisection steps reach tolerance ε?
+    a: |-
+      $n \ge \log_2((b - a)/\varepsilon)$, because each step halves the bracket. [1, 2] to $10^{-6}$ needs 20 steps.
+    tags: [roots]
+  - q: False position (regula falsi) formula?
+    a: |-
+      $c = \dfrac{af(b) - bf(a)}{f(b) - f(a)}$: where the chord through the two bracket ends meets the x-axis. Faster than bisection in practice, but one end can stay fixed and slow it down.
+    tags: [roots]
+  - q: Newton–Raphson formula and convergence order?
+    a: |-
+      $x_{n+1} = x_n - f(x_n)/f'(x_n)$. Quadratic near a simple root: correct digits roughly double each step.
+    tags: [roots]
+  - q: When does Newton–Raphson fail or slow down?
+    a: |-
+      Bad starting point (divergence or cycling), f′ ≈ 0 near an iterate (huge jump), and multiple roots (convergence drops to linear). It also needs the derivative.
+    tags: [roots]
+  - q: Newton's iteration for √N?
+    a: |-
+      Apply Newton to $x^2 - N$: $x_{n+1} = \frac12(x_n + N/x_n)$. √10 from 3: 3.16667, 3.162281, 3.16227766.
+    tags: [roots]
+  - q: Secant method formula and order?
+    a: |-
+      $x_{n+1} = x_n - f(x_n)\dfrac{x_n - x_{n-1}}{f(x_n) - f(x_{n-1})}$. Order ≈ 1.618 (golden ratio). No derivative needed, but the root isn't bracketed, so it can diverge.
+    tags: [roots]
+  - q: When does fixed-point iteration x = g(x) converge?
+    a: |-
+      When $|g'(x)| < 1$ near the root; the smaller |g′|, the faster. The rearrangement matters: for $x^3 - x - 2 = 0$, $g = (x + 2)^{1/3}$ converges but $g = x^3 - 2$ diverges.
+    tags: [roots]
+  - q: What do library root finders like Brent's method do?
+    a: |-
+      Combine methods: keep a bracket for guaranteed convergence (bisection) and take secant or inverse quadratic steps for speed when they are safe.
+    tags: [roots]
+  - q: How many points determine an interpolating polynomial of degree n?
+    a: |-
+      n + 1 distinct points determine a unique polynomial of degree at most n. Newton, Lagrange and divided differences just write it differently.
+    tags: [interpolation]
+  - q: What does a constant n-th difference column tell you?
+    a: |-
+      For equally spaced data, the values come from a polynomial of degree n.
+    tags: [interpolation]
+  - q: Newton forward vs backward interpolation?
+    a: |-
+      Forward ($p = (x - x_0)/h$, top diagonal Δ) for x near the **start** of the table. Backward ($p = (x - x_n)/h$, bottom diagonal ∇) for x near the **end**. Both need equal spacing.
+    tags: [interpolation]
+  - q: Newton's forward interpolation formula?
+    a: |-
+      $y = y_0 + p\Delta y_0 + \frac{p(p-1)}{2!}\Delta^2y_0 + \frac{p(p-1)(p-2)}{3!}\Delta^3y_0 + \cdots$ with $p = (x - x_0)/h$.
+    tags: [interpolation]
+  - q: Lagrange basis polynomial $L_i(x)$?
+    a: |-
+      $L_i(x) = \prod_{j \ne i}\dfrac{x - x_j}{x_i - x_j}$: 1 at $x_i$, 0 at every other node. Then $P(x) = \sum y_i L_i(x)$. Works for unequal spacing.
+    tags: [interpolation]
+  - q: Advantage of divided differences over Lagrange?
+    a: |-
+      Adding a data point adds one term; Lagrange must be recomputed from scratch. Both handle unequal spacing.
+    tags: [interpolation]
+  - q: What is Runge's phenomenon, and how do you avoid it?
+    a: |-
+      High-degree polynomial interpolation on equally spaced points oscillates wildly near the ends. Use cubic splines (piecewise cubics with continuous first and second derivatives) or Chebyshev-spaced points.
+    tags: [interpolation]
+  - q: Interpolation vs curve fitting?
+    a: |-
+      Interpolation passes exactly through every point. Curve fitting (least squares) finds a simple curve that best follows noisy data without passing through each point.
+    tags: [fitting]
+  - q: What does least squares minimize?
+    a: |-
+      The sum of squared residuals $S = \sum (y_i - \hat y_i)^2$. Setting its partial derivatives to zero gives the normal equations.
+    tags: [fitting]
+  - q: Normal equations for y = a + bx?
+    a: |-
+      $\sum y = na + b\sum x$ and $\sum xy = a\sum x + b\sum x^2$.
+    tags: [fitting]
+  - q: How do you fit $y = ae^{bx}$ and $y = ax^b$?
+    a: |-
+      Linearize. Exponential: fit ln y against x (intercept ln a, slope b). Power: fit log y against log x (intercept log a, slope b). This minimizes error in the transformed variable, not in y.
+    tags: [fitting]
+  - q: Forward, backward and central difference error orders?
+    a: |-
+      Forward and backward: O(h). Central $\frac{f(x+h) - f(x-h)}{2h}$: O(h²), because the even Taylor terms cancel.
+    tags: [calculus]
+  - q: Finite-difference formula for f″(x)?
+    a: |-
+      $\dfrac{f(x+h) - 2f(x) + f(x-h)}{h^2}$, error O(h²).
+    tags: [calculus]
+  - q: Why can't you just make h tiny in numerical differentiation?
+    a: |-
+      Truncation error falls with h but round-off error grows like ε/h. Total error is smallest at an intermediate h (about $\sqrt\varepsilon \approx 10^{-8}$ for forward differences in double).
+    tags: [calculus]
+  - q: Trapezoidal rule and its error order?
+    a: |-
+      $\frac h2[y_0 + y_n + 2(y_1 + \dots + y_{n-1})]$. Global error O(h²); exact for straight lines.
+    tags: [calculus]
+  - q: Simpson's 1/3 rule and its requirement?
+    a: |-
+      $\frac h3[y_0 + y_n + 4(\text{odd } y) + 2(\text{even interior } y)]$. Needs an **even** number of intervals. Error O(h⁴); exact for cubics.
+    tags: [calculus]
+  - q: Interval requirements for Simpson's 3/8 and Weddle's rule?
+    a: |-
+      Simpson's 3/8: n a multiple of 3. Weddle's: n a multiple of 6.
+    tags: [calculus]
+  - q: Halving h divides the error of trapezoidal and Simpson's rules by how much?
+    a: |-
+      Trapezoidal (O(h²)): about 4. Simpson's (O(h⁴)): about 16.
+    tags: [calculus]
+  - q: What are Romberg integration and Gaussian quadrature?
+    a: |-
+      Romberg: combine trapezoidal results at h, h/2, h/4, … (Richardson extrapolation) to cancel error terms. Gaussian quadrature: choose sample points and weights optimally, so n points integrate polynomials of degree 2n − 1 exactly.
+    tags: [calculus]
+  - q: Euler's method and its order?
+    a: |-
+      $y_{n+1} = y_n + hf(x_n, y_n)$: follow the slope at the start of the step. Global error O(h).
+    tags: [odes]
+  - q: Modified Euler (Heun's) method?
+    a: |-
+      Predict with Euler, then average the slopes: $k_1 = f(x_n, y_n)$, $k_2 = f(x_n + h, y_n + hk_1)$, $y_{n+1} = y_n + \frac h2(k_1 + k_2)$. Global error O(h²).
+    tags: [odes]
+  - q: RK4 formulas?
+    a: |-
+      $k_1 = hf(x, y)$, $k_2 = hf(x + \frac h2, y + \frac{k_1}2)$, $k_3 = hf(x + \frac h2, y + \frac{k_2}2)$, $k_4 = hf(x + h, y + k_3)$, then $y_{n+1} = y + \frac{k_1 + 2k_2 + 2k_3 + k_4}6$. Global error O(h⁴), 4 evaluations per step.
+    tags: [odes]
+  - q: How do you solve a second-order ODE with RK4?
+    a: |-
+      Convert it to a first-order system: for y″ = g(x, y, y′), set $y_1 = y$, $y_2 = y'$, so $y_1' = y_2$ and $y_2' = g(x, y_1, y_2)$, then step both together.
+    tags: [odes]
+  - q: What is a stiff ODE?
+    a: |-
+      One with widely different time scales, so explicit methods (Euler, RK4) need tiny steps just to stay stable. Implicit methods (backward Euler, BDF) handle it with reasonable steps.
+    tags: [odes]
+  - q: Taylor series method and Picard's method for ODEs?
+    a: |-
+      Taylor: expand y about $x_0$, getting y″, y‴ by differentiating the ODE; accurate but needs derivatives of f. Picard: iterate $y_{n+1}(x) = y_0 + \int_{x_0}^x f(t, y_n)\,dt$; mainly theoretical (existence and uniqueness).
+    tags: [odes]
+  - q: Jacobi vs Gauss–Seidel?
+    a: |-
+      Jacobi computes every new component from the **previous** iterate (parallelizable). Gauss–Seidel uses each new value **immediately** in the same sweep, typically converging about twice as fast with one vector of storage.
+    tags: [systems]
+  - q: Sufficient condition for Jacobi and Gauss–Seidel to converge?
+    a: |-
+      Strict diagonal dominance: $|a_{ii}| > \sum_{j \ne i}|a_{ij}|$ in every row. Gauss–Seidel also converges for symmetric positive-definite matrices.
+    tags: [systems]
+  - q: Why use partial pivoting in Gaussian elimination?
+    a: |-
+      Dividing by a small pivot magnifies round-off. Swapping in the row with the largest entry in the column keeps multipliers at most 1 in magnitude and makes the method stable in practice.
+    tags: [systems]
+  - q: Direct vs iterative linear solvers?
+    a: |-
+      Direct (Gaussian elimination, LU): exact up to round-off in about $\frac23n^3$ operations; best for small or medium dense systems. Iterative (Jacobi, Gauss–Seidel, CG): cheap sweeps that preserve sparsity; best for large sparse systems.
+    tags: [systems]
+  - q: Where does a linear program attain its optimum?
+    a: |-
+      At a corner point (vertex) of the convex feasible region, if an optimum exists. That is why the graphical method checks corners and simplex walks from vertex to vertex.
+    tags: [lp]
+  - q: Simplex method in four steps?
+    a: |-
+      Add slacks and start at the origin. Entering variable: most negative objective-row coefficient. Leaving variable: minimum ratio test (RHS ÷ positive entries in the entering column). Pivot; stop when no objective-row coefficient is negative.
+    tags: [lp]
+  - q: What is a shadow price?
+    a: |-
+      How much the optimal objective improves per extra unit of a resource. It is the final objective-row coefficient of that constraint's slack, and equals the corresponding dual variable. A non-binding constraint has shadow price 0.
+    tags: [lp]
+  - q: How does simplex handle ≥ and = constraints?
+    a: |-
+      Add artificial variables to get a starting basis, then drive them out with the Big-M method (penalize them by a huge M in the objective) or the two-phase method (first minimize their sum).
+    tags: [lp]
+  - q: Special cases in linear programming?
+    a: |-
+      Infeasible (no point satisfies all constraints), unbounded (the objective improves forever), multiple optima (objective parallel to a binding edge) and degeneracy (a basic variable equals 0, which can cause cycling).
+    tags: [lp]
