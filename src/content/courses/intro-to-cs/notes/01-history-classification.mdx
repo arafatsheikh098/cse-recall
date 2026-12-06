@@ -1,0 +1,81 @@
+---
+title: What a computer is, history and classification
+order: 1
+---
+
+A **computer** is an electronic machine that accepts **data** (input), **processes** it under the control of a stored **program**, **stores** data and results, and produces **information** (output). This input → process → output cycle, with storage, is the IPO model.
+
+- **Data**: raw facts (marks 72, 65, 88). **Information**: processed, meaningful data (average 75, grade A−).
+- **Characteristics**: speed, accuracy (errors are almost always human: "garbage in, garbage out", GIGO), diligence (no fatigue), versatility, large storage. Limitations: no intelligence of its own, no feelings, does only what it is programmed to do.
+- **Hardware** is the physical machine; **software** is the programs; **firmware** is software stored in ROM/flash on the hardware (the BIOS/UEFI); **liveware/peopleware** is the users.
+
+### Computational thinking
+
+The course's central ideas: **decomposition** (split a problem into parts), **pattern recognition**, **abstraction** (keep only the details that matter; hide the rest behind an interface) and **algorithms** (a precise step-by-step solution). Abstraction is everywhere in computing: a programmer uses `print` without knowing how pixels are drawn, and the OS hides disk sectors behind files.
+
+### Milestones before electronic computers
+
+| Device | Who / when | Why it matters |
+|---|---|---|
+| Abacus | Ancient (Mesopotamia, China) | First known calculating aid |
+| Napier's bones | John Napier, 1617 | Multiplication by rods; Napier also introduced logarithms |
+| Slide rule | William Oughtred, 1620s | Analog device based on logarithms |
+| Pascaline | Blaise Pascal, 1642 | Mechanical adding and subtracting machine using gears; the best-known early calculator |
+| Stepped reckoner | Gottfried Leibniz, 1670s | Mechanical multiplication; Leibniz described binary arithmetic |
+| Jacquard loom | Joseph-Marie Jacquard, 1804 | **Punched cards** controlled weaving patterns: the idea of a program |
+| Difference Engine / Analytical Engine | Charles Babbage, 1822 / 1837 | Analytical Engine had a "mill" (ALU), a "store" (memory), card input and printed output. Babbage is the **father of the computer** |
+| Notes on the Analytical Engine | Ada Lovelace, 1843 | Wrote an algorithm for it: the **first programmer** |
+| Tabulating machine | Herman Hollerith, 1890 US census | Punched-card data processing; his company became part of **IBM** |
+| Turing machine | Alan Turing, 1936 | Mathematical model of computation; father of theoretical computer science and AI |
+
+### Early electronic and electromechanical machines
+
+- **Harvard Mark I** (Howard Aiken with IBM, 1944): electromechanical (relays), not electronic.
+- **ABC** (Atanasoff–Berry Computer, around 1942): first electronic digital computing device, but not programmable.
+- **ENIAC** (Eckert and Mauchly, 1946): first general-purpose electronic digital computer; about 18,000 vacuum tubes, decimal, programmed by rewiring.
+- **EDVAC**: John von Neumann's 1945 report on it described the **stored-program concept** (program and data in the same memory).
+- **EDSAC** (Maurice Wilkes, Cambridge, 1949): first practical stored-program computer.
+- **UNIVAC I** (1951): first commercial computer in the USA.
+- In Bangladesh (then East Pakistan), the first computer was an **IBM 1620**, installed at the Atomic Energy Centre, Dhaka, in **1964**.
+
+### Generations of computers
+
+Generations are defined by the **switching technology**. Boundary years differ between textbooks (for example 1946–1959 vs 1940–1956 for the first), so learn the technology and the features, not exact years.
+
+| Gen. | Technology | Approx. period | Features | Examples |
+|---|---|---|---|---|
+| 1st | **Vacuum tubes** | 1940s–late 1950s | Huge, hot, unreliable; machine language; punched cards, magnetic drum memory | ENIAC, EDVAC, UNIVAC I, IBM 701 |
+| 2nd | **Transistors** (invented 1947, Bell Labs) | late 1950s–mid 1960s | Smaller, cooler, cheaper; magnetic core memory; assembly and early high-level languages (FORTRAN, COBOL); batch processing | IBM 1401, IBM 7090, CDC 1604 |
+| 3rd | **Integrated circuits** (Jack Kilby 1958, Robert Noyce 1959) | mid 1960s–1971 | Keyboards and monitors; operating systems; multiprogramming and time-sharing | IBM System/360, PDP-11 |
+| 4th | **Microprocessors** (VLSI); Intel 4004 in 1971 | 1971–present | Personal computers, GUIs, networks and the Internet | IBM PC, Apple Macintosh |
+| 5th | **ULSI**, parallel processing, AI | 1980s–present / future | Artificial intelligence, natural-language processing, robotics, quantum research | AI systems, supercomputers |
+
+<Callout type="exam" title="Common MCQ traps">
+Vacuum tube = 1st, transistor = 2nd, IC = 3rd, microprocessor = 4th. The **first microprocessor** is the Intel 4004 (4-bit, 1971). Magnetic **core** memory is 2nd generation; magnetic **drum** is 1st. ENIAC was not a stored-program machine.
+</Callout>
+
+### Classification
+
+**By how data is represented**
+
+| Type | Works on | Examples |
+|---|---|---|
+| **Analog** | Continuous physical quantities (voltage, pressure, rotation) | Speedometer, analog thermometer, slide rule, old tide predictors |
+| **Digital** | Discrete values (binary digits) | PCs, phones, calculators |
+| **Hybrid** | Both: analog measurement + digital processing | ICU patient monitors, ECG machines, fuel dispensers at petrol pumps |
+
+Digital computers are more accurate and programmable; analog ones are fast for continuous problems but less precise.
+
+**By purpose**: **general-purpose** (any program can run) vs **special-purpose** (fixed task: washing machine controller, traffic signal, ATM).
+
+**By size and power**
+
+| Class | Typical use | Notes |
+|---|---|---|
+| **Supercomputer** | Weather forecasting, climate, nuclear simulation, drug discovery | Fastest; speed in **FLOPS** (top systems are exascale, $10^{18}$ FLOPS). CDC 6600 (1964, Seymour Cray) is called the first supercomputer |
+| **Mainframe** | Banks, airlines, census, large transaction processing | Many simultaneous users, very high reliability and I/O throughput (IBM Z) |
+| **Minicomputer** (midrange) | Departments, small businesses | Between mainframe and micro (DEC PDP series) |
+| **Microcomputer** | Personal use | Built around a microprocessor: desktop, laptop, tablet, smartphone |
+| **Embedded** | Inside other devices | Microcontrollers in cars, appliances, IoT sensors |
+
+A **server** is a role, not a size: any computer that provides services to clients over a network. A **workstation** is a powerful single-user microcomputer for engineering or graphics.

@@ -1,0 +1,103 @@
+---
+title: Computer organization, the CPU and I/O
+order: 2
+---
+
+Every computer has four functional parts: **input**, **CPU** (processing and control), **memory** (storage) and **output**, connected by the **system bus**.
+
+<Mermaid code={`graph LR
+  IN[Input devices] --> CPU
+  subgraph CPU["CPU"]
+    CU[Control unit]
+    ALU[ALU]
+    REG[Registers]
+  end
+  CPU <--> MEM["Main memory (RAM)"]
+  CPU --> OUT[Output devices]
+  MEM <--> SEC["Secondary storage"]`} caption="Functional units of a computer" />
+
+### The CPU
+
+The **central processing unit** (processor) is the "brain". Its parts:
+
+- **ALU** (arithmetic logic unit): arithmetic (add, subtract, compare) and logic (AND, OR, NOT, shifts). Comparisons set **flags** (zero, carry, sign, overflow) in the status register.
+- **CU** (control unit): fetches and decodes instructions and sends control signals that tell the ALU, memory and I/O what to do. It does not process data itself.
+- **Registers**: tiny, fastest storage inside the CPU.
+
+| Register | Holds |
+|---|---|
+| **PC** (program counter) | Address of the **next** instruction |
+| **IR** (instruction register) | The instruction being decoded/executed |
+| **MAR** (memory address register) | Address to read or write |
+| **MDR / MBR** (memory data/buffer register) | Data just read from or about to be written to memory |
+| **ACC** (accumulator) | Intermediate ALU results |
+| General-purpose registers | Operands and results (R0–R15, EAX, …) |
+| SP (stack pointer), status/flags | Top of stack; condition codes |
+
+### Buses
+
+A **bus** is a set of parallel wires shared by components.
+
+| Bus | Carries | Direction |
+|---|---|---|
+| **Address bus** | Memory/I/O address | One-way, CPU → memory |
+| **Data bus** | The data itself | Two-way |
+| **Control bus** | Read/write, clock, interrupt, bus request signals | Both |
+
+- An address bus of $n$ lines can address $2^n$ locations. 16 lines → 65,536 = 64 KiB (byte-addressable); 32 lines → 4 GiB. This is why 32-bit systems are limited to 4 GiB of RAM.
+- Data bus width (the CPU's **word size**: 8, 16, 32, 64 bits) is how much data moves per transfer.
+
+### Fetch–decode–execute (instruction cycle)
+
+1. **Fetch**: MAR ← PC; memory puts the instruction in MDR; IR ← MDR; PC ← PC + 1 (next instruction).
+2. **Decode**: the CU interprets the **opcode** (what to do) and **operands** (on what).
+3. **Execute**: the ALU computes, or data moves, or PC is changed (a jump).
+4. (Store / write-back the result, then check for **interrupts**.) Repeat.
+
+The **clock** synchronizes the steps. Clock speed is in hertz: 3 GHz = $3 \times 10^9$ cycles per second, one cycle every 0.33 ns. Higher clock speed is not the only factor: cores, cache size, instructions per cycle and pipelining also matter. Other measures: **MIPS** (million instructions per second) and **FLOPS** (floating-point operations per second).
+
+- **Multi-core**: several processors (cores) on one chip run threads in parallel.
+- **Pipelining**: overlap the stages of different instructions, like an assembly line.
+- **CISC** (complex instructions, many addressing modes, x86) vs **RISC** (small set of simple, fixed-length instructions, load/store, ARM, RISC-V).
+
+### Von Neumann vs Harvard architecture
+
+| | Von Neumann (Princeton) | Harvard |
+|---|---|---|
+| Memory | **One** memory for program and data | **Separate** instruction and data memories |
+| Buses | Shared bus | Separate buses; fetch instruction and data at the same time |
+| Drawback | **Von Neumann bottleneck**: CPU waits on one shared path | More hardware |
+| Used in | General-purpose computers | Microcontrollers, DSPs |
+
+Modern CPUs are **modified Harvard**: one main memory, but separate L1 instruction and data caches.
+
+### Input and output devices
+
+**Input**: keyboard, mouse, touchpad, touchscreen, scanner, microphone, webcam, joystick, light pen, graphics tablet, biometric readers (fingerprint, iris, face), barcode and QR readers.
+
+Data-capture devices that exams love:
+
+| Device | Reads | Typical use |
+|---|---|---|
+| **MICR** (magnetic ink character recognition) | Characters printed in magnetic ink | **Bank cheques** (cheque number, routing number) |
+| **OMR** (optical mark recognition) | Filled bubbles/marks | MCQ answer sheets, surveys |
+| **OCR** (optical character recognition) | Printed (or handwritten) text from an image | Digitizing documents |
+| **Barcode reader** | Bars of varying width | Retail point of sale |
+| **RFID reader** | Radio tags (no line of sight needed) | Access cards, toll, inventory |
+
+**Output**: monitors (CRT, LCD, LED, OLED), printers, plotters, speakers, headphones, projectors.
+
+- **Printers**: **impact** (strike a ribbon; can print carbon copies): dot-matrix, daisy-wheel, line printer. **Non-impact**: inkjet, laser (uses a drum and toner; fast, high quality), thermal (receipts). Print quality is measured in **DPI**; speed in pages per minute (or characters per second for dot-matrix).
+- **Plotter**: draws vector graphics with pens for large engineering drawings and maps.
+- **Monitors**: resolution (1920 × 1080 pixels), refresh rate (Hz), pixel density (PPI). **Pixel** = picture element, the smallest dot of an image.
+- Both input and output: touchscreen, modem, network card, headset.
+
+**Ports and connectors**: USB (general purpose, hot-pluggable), HDMI and DisplayPort (digital video and audio), VGA (old analog video), RJ-45 (Ethernet), 3.5 mm audio jack.
+
+### How the CPU talks to I/O
+
+- **Programmed I/O (polling)**: the CPU repeatedly checks the device's status; wastes CPU time.
+- **Interrupt-driven I/O**: the device signals an **interrupt** when ready; the CPU saves its state, runs the interrupt service routine (ISR), then resumes.
+- **DMA** (direct memory access): a DMA controller copies a whole block between device and memory without the CPU, interrupting once at the end. Used for disks and network cards.
+
+A **device driver** is OS software that knows how to control one kind of device, giving the rest of the OS a standard interface (abstraction again).
