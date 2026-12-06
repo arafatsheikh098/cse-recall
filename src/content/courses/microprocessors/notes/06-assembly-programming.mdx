@@ -1,0 +1,236 @@
+---
+title: Assembly programs, stack, procedures and macros
+order: 6
+---
+
+Lab programs are written for MASM/TASM or emu8086 and run under DOS. Every program below was assembled and run on an x86 emulator, and the stated results are its output.
+
+### Program skeleton
+
+```asm
+.MODEL SMALL            ; one code segment, one data segment
+.STACK 100h             ; 256-byte stack
+.DATA
+MSG  DB 'Hello$'        ; variables go here
+.CODE
+MAIN PROC
+    MOV AX, @DATA       ; DS can't be loaded with an immediate,
+    MOV DS, AX          ; so go through AX
+    ; ... program ...
+    MOV AH, 4Ch         ; terminate and return to DOS
+    INT 21h
+MAIN ENDP
+END MAIN                ; END names the entry point
+```
+
+**Directives** (instructions to the assembler, not the CPU): `DB`/`DW`/`DD` define bytes, words, doublewords; `DUP` repeats (`BUF DB 20 DUP(?)`); `EQU` names a constant; `OFFSET`, `PTR`, `SEGMENT`/`ENDS`, `ASSUME`, `PROC`/`ENDP`, `ORG`, `MACRO`/`ENDM`. Memory models: TINY (code + data in one 64 KB segment, a `.COM` file starting at `ORG 100h`), SMALL, MEDIUM (far code), COMPACT (far data), LARGE, HUGE.
+
+**Two-pass assembler**: pass 1 assigns addresses to labels (builds the symbol table); pass 2 generates code using them, which is how forward jumps are resolved.
+
+### DOS and BIOS services
+
+| Call | Function |
+|---|---|
+| `INT 21h`, AH = 01h | Read a key with echo; character in AL |
+| `INT 21h`, AH = 02h | Print the character in DL |
+| `INT 21h`, AH = 09h | Print the string at DS:DX, terminated by `$` |
+| `INT 21h`, AH = 0Ah | Buffered line input into DS:DX |
+| `INT 21h`, AH = 4Ch | Exit with return code in AL |
+| `INT 10h` | BIOS video (set mode, cursor, write pixel) |
+| `INT 16h` | BIOS keyboard |
+
+### Sum of an array
+
+```asm
+.MODEL SMALL
+.STACK 100h
+.DATA
+ARR  DB 25, 140, 200, 7, 98     ; five unsigned bytes
+SUM  DW ?
+.CODE
+MAIN PROC
+    MOV AX, @DATA
+    MOV DS, AX
+    LEA SI, ARR         ; SI -> first element
+    MOV CX, 5           ; element count
+    XOR AX, AX          ; AX = 0, also clears CF
+NEXT:
+    ADD AL, [SI]        ; add a byte
+    ADC AH, 0           ; carry into the high byte
+    INC SI
+    LOOP NEXT           ; CX = CX - 1, jump if CX != 0
+    MOV SUM, AX         ; 470 = 01D6h
+    MOV AH, 4Ch
+    INT 21h
+MAIN ENDP
+END MAIN
+```
+
+The byte sum overflows 8 bits, so the carry is collected in AH. `INC SI` doesn't touch CF, but it doesn't matter here because ADC consumes CF immediately.
+
+### Largest element (signed vs unsigned)
+
+```asm
+.DATA
+ARR  DB 12, 250, 47, 99, 3
+BIG  DB ?
+.CODE
+    ; (DS setup as above)
+    LEA SI, ARR
+    MOV CX, 4           ; n - 1 comparisons
+    MOV AL, [SI]        ; assume the first is largest
+AGAIN:
+    INC SI
+    CMP AL, [SI]
+    JAE SKIP            ; unsigned test; use JGE for signed data
+    MOV AL, [SI]        ; found a bigger one
+SKIP:
+    LOOP AGAIN
+    MOV BIG, AL         ; 250 (FAh)
+```
+
+With `JAE` the answer is 250. With `JGE` the bytes are treated as signed, 250 becomes −6 and the answer is **99**. For the smallest element, flip to `JBE`/`JLE`.
+
+### Reverse a string with the stack
+
+```asm
+.DATA
+STR  DB 'HELLO$'
+.CODE
+    LEA SI, STR
+    MOV CX, 5
+PUSHIT:
+    MOV AL, [SI]
+    PUSH AX             ; the stack works in words
+    INC SI
+    LOOP PUSHIT
+    LEA SI, STR
+    MOV CX, 5
+POPIT:
+    POP AX              ; last pushed comes out first
+    MOV [SI], AL
+    INC SI
+    LOOP POPIT
+    LEA DX, STR
+    MOV AH, 09h         ; prints OLLEH
+    INT 21h
+```
+
+### Print a number in decimal
+
+```asm
+    MOV AX, 4D2h        ; 1234 decimal
+    MOV BX, 10
+    XOR CX, CX          ; digit counter
+DIVIDE:
+    XOR DX, DX          ; DX:AX is the dividend
+    DIV BX              ; AX = quotient, DX = remainder (0..9)
+    PUSH DX             ; digits come out last-first, so stack them
+    INC CX
+    CMP AX, 0
+    JNE DIVIDE
+SHOW:
+    POP DX
+    ADD DL, '0'         ; digit -> ASCII
+    MOV AH, 02h
+    INT 21h             ; prints 1, 2, 3, 4
+    LOOP SHOW
+```
+
+Clearing DX before each `DIV BX` matters: a leftover DX makes the 32-bit dividend huge and the quotient overflows (divide error).
+
+### BCD and ASCII conversions
+
+```asm
+; two ASCII digits '4','7' -> packed BCD 47h
+    MOV AL, '4'         ; 34h
+    MOV BL, '7'         ; 37h
+    AND AL, 0Fh         ; 04h (strip the 3 of 3xh)
+    AND BL, 0Fh         ; 07h
+    MOV CL, 4
+    SHL AL, CL          ; 40h
+    OR  AL, BL          ; 47h
+
+; packed BCD 59h -> ASCII '5','9'
+    MOV AL, 59h
+    MOV AH, AL
+    AND AL, 0Fh         ; AL = 09h (low digit)
+    MOV CL, 4
+    SHR AH, CL          ; AH = 05h (high digit)
+    OR  AX, 3030h       ; AX = 3539h
+
+; hex nibble (0..15) in AL -> ASCII character
+    ADD AL, 30h         ; '0'..'9' are 30h..39h
+    CMP AL, 39h
+    JBE DONE
+    ADD AL, 7           ; skip 3Ah..40h: 0Bh becomes 42h = 'B'
+DONE:
+```
+
+### The stack
+
+The stack lives in SS, SP points at the **top** (last word pushed), and it **grows toward lower addresses**. With SP = 0100h and AX = 1234h, `PUSH AX` makes SP = 00FEh and stores 34h at SS:00FEh and 12h at SS:00FFh (little-endian: low byte at the lower address). `POP` reverses it. `PUSH AX`, `PUSH BX`, `POP AX`, `POP BX` swaps AX and BX.
+
+Uses: saving registers in procedures, return addresses for CALL, flags and CS:IP for interrupts, passing parameters, local variables, reversing data.
+
+### Procedures
+
+```asm
+; recursive factorial: input AX = n, output AX = n!  (5! = 120 = 0078h)
+FACT PROC
+    CMP AX, 1
+    JBE BASE
+    PUSH AX             ; save n
+    DEC AX
+    CALL FACT           ; AX = (n-1)!
+    POP BX              ; BX = n
+    MUL BX              ; DX:AX = AX * BX
+    RET
+BASE:
+    MOV AX, 1
+    RET
+FACT ENDP
+```
+
+A 16-bit result holds up to 8! = 40320; beyond that the product spills into DX.
+
+**Parameters on the stack** use BP as a frame pointer:
+
+```asm
+    MOV AX, 30
+    PUSH AX             ; second parameter
+    MOV AX, 12
+    PUSH AX             ; first parameter
+    CALL ADDTWO         ; AX = 42 on return
+
+ADDTWO PROC NEAR
+    PUSH BP
+    MOV BP, SP          ; [BP] = old BP, [BP+2] = return address
+    MOV AX, [BP+4]      ; first parameter (12)
+    ADD AX, [BP+6]      ; second parameter (30)
+    POP BP
+    RET 4               ; return and discard 4 bytes of parameters
+ADDTWO ENDP
+```
+
+`RET n` pops the return address and then adds n to SP, so the caller doesn't have to clean up (the Pascal/stdcall convention; C callers clean up with `ADD SP, n`). For a FAR procedure the parameters start at `[BP+6]`, because the CALL also pushed CS.
+
+### Macros vs procedures
+
+```asm
+PRINT MACRO MSG         ; define once
+    LEA DX, MSG
+    MOV AH, 09h
+    INT 21h
+ENDM
+
+    PRINT GREETING      ; each use is replaced by the three lines
+```
+
+| | Macro | Procedure |
+|---|---|---|
+| How it works | Text expanded by the assembler at every use | One copy, reached by CALL and RET |
+| Code size | Grows with every use | Fixed |
+| Speed | No call/return overhead | CALL and RET cost time and stack |
+| Parameters | Textual substitution | Registers, memory or stack |
+| Best for | Short sequences used often | Longer, reusable routines |

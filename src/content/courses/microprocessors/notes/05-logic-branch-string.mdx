@@ -1,0 +1,111 @@
+---
+title: Logic, shifts, branches, loops and strings
+order: 5
+---
+
+### Logic instructions
+
+| Instruction | Typical use | Flags |
+|---|---|---|
+| `AND dst, src` | Clear bits (mask): `AND AL, 0Fh` keeps the low nibble | CF = OF = 0; SF ZF PF set; AF undefined |
+| `OR dst, src` | Set bits: `OR AL, 20h` makes an ASCII letter lower case | Same as AND |
+| `XOR dst, src` | Toggle bits; `XOR AX, AX` zeroes AX and clears CF | Same as AND |
+| `NOT dst` | One's complement | **None** |
+| `TEST a, b` | AND without storing; `TEST AL, 01h` then `JZ even` | Same as AND |
+
+`OR AL, AL` or `TEST AL, AL` sets ZF, SF and PF from AL without changing it. That is the quickest **parity check**: AL = B5h (1011 0101, five 1s) gives PF = 0 (odd); B4h gives PF = 1.
+
+### Shifts and rotates
+
+The count is `1` or `CL` on the 8086 (an immediate count above 1 arrived with the 80186). The last bit shifted out goes to CF.
+
+| Instruction | What happens | AL = 85h (1000 0101), count 1 | CF |
+|---|---|---|---|
+| `SHL`/`SAL` | Shift left, 0 into LSB | 0Ah | 1 |
+| `SHR` | Shift right, 0 into MSB (unsigned ÷ 2) | 42h | 1 |
+| `SAR` | Shift right, MSB copied (signed ÷ 2) | C2h | 1 |
+| `ROL` | Rotate left, MSB into LSB and CF | 0Bh | 1 |
+| `ROR` | Rotate right, LSB into MSB and CF | C2h | 1 |
+| `RCL` (CF = 0 before) | 9-bit rotate left through CF | 0Ah | 1 |
+| `RCR` (CF = 1 before), AL = 04h | 9-bit rotate right through CF | 82h | 0 |
+
+- Shifts set SF, ZF and PF from the result; rotates change **only CF and OF**.
+- OF is defined only for a count of 1: it is 1 if the sign bit changed. `SHL AL, 1` with AL = 40h gives 80h, OF = 1. With AL = C3h it gives 86h, CF = 1, OF = 0 (sign stayed 1).
+- `SHL` by n multiplies by $2^n$; `SHR` divides unsigned by $2^n$. `SAR` rounds toward −∞: F9h (−7) `SAR 1` gives FCh (−4), whereas `IDIV` by 2 gives −3.
+
+```asm
+    MOV CL, 4
+    SHL AL, CL      ; move the low nibble to the high nibble (AL = 0B1h -> 10h)
+```
+
+### Unconditional jumps, calls and returns
+
+| Kind | Range | What changes |
+|---|---|---|
+| Short `JMP` | −128 to +127 bytes | IP (8-bit displacement) |
+| Near `JMP`/`CALL` | Anywhere in the current code segment | IP (16-bit displacement or register/memory) |
+| Far `JMP`/`CALL` | Any segment | CS and IP |
+
+A near CALL pushes IP; a far CALL pushes CS then IP. `RET` pops what the matching CALL pushed.
+
+### Conditional jumps
+
+All 8086 conditional jumps are **short** (−128 to +127 bytes). To branch further, invert the condition and jump over a near `JMP`.
+
+| After `CMP a, b` | Unsigned | Flags tested | Signed | Flags tested |
+|---|---|---|---|---|
+| a = b | `JE`/`JZ` | ZF = 1 | `JE`/`JZ` | ZF = 1 |
+| a ≠ b | `JNE`/`JNZ` | ZF = 0 | `JNE`/`JNZ` | ZF = 0 |
+| a > b | `JA`/`JNBE` | CF = 0 and ZF = 0 | `JG`/`JNLE` | ZF = 0 and SF = OF |
+| a ≥ b | `JAE`/`JNB`/`JNC` | CF = 0 | `JGE`/`JNL` | SF = OF |
+| a below b | `JB`/`JNAE`/`JC` | CF = 1 | `JL`/`JNGE` | SF ≠ OF |
+| a ≤ b | `JBE`/`JNA` | CF = 1 or ZF = 1 | `JLE`/`JNG` | ZF = 1 or SF ≠ OF |
+
+Single-flag jumps: `JS`/`JNS`, `JO`/`JNO`, `JP`/`JPE` and `JNP`/`JPO`, `JC`/`JNC`. **Above/below** are unsigned words; **greater/less** are signed. Example: `CMP AL, 5` with AL = FDh gives CF = 0 and SF = 1, OF = 0. `JA` jumps (253 is above 5) but `JG` doesn't (−3 is less than 5).
+
+### Loops
+
+| Instruction | Action |
+|---|---|
+| `LOOP label` | CX = CX − 1; jump if CX ≠ 0 |
+| `LOOPE`/`LOOPZ label` | CX = CX − 1; jump if CX ≠ 0 and ZF = 1 |
+| `LOOPNE`/`LOOPNZ label` | CX = CX − 1; jump if CX ≠ 0 and ZF = 0 |
+| `JCXZ label` | Jump if CX = 0 (guard before a loop) |
+
+The decrement inside LOOP **doesn't change any flag**. If CX = 0 on entry, LOOP decrements it to FFFFh and runs 65,536 times, which is why `JCXZ` exists.
+
+### String instructions
+
+| Instruction | Operation (byte form; W forms move 2 bytes) |
+|---|---|
+| `MOVSB` | ES:[DI] = DS:[SI]; SI and DI step |
+| `CMPSB` | Compare DS:[SI] with ES:[DI] (flags only); both step |
+| `SCASB` | Compare AL with ES:[DI]; DI steps |
+| `LODSB` | AL = DS:[SI]; SI steps |
+| `STOSB` | ES:[DI] = AL; DI steps |
+
+- The step is +1 (or +2) when **DF = 0** (`CLD`) and −1 (or −2) when DF = 1 (`STD`).
+- The source segment DS can be overridden; the destination ES:DI cannot.
+- Prefixes: `REP` repeats while CX ≠ 0 (MOVS, STOS); `REPE`/`REPZ` repeats while CX ≠ 0 and ZF = 1 (compare until a mismatch); `REPNE`/`REPNZ` repeats while CX ≠ 0 and ZF = 0 (search until a match). CX decreases once per element.
+- CMPS and SCAS set all six status flags like CMP; MOVS, LODS and STOS change none.
+
+```asm
+; copy 5 bytes, compare two strings, find a character
+    CLD
+    LEA SI, SRC
+    LEA DI, DST         ; (ES must point at DST's segment)
+    MOV CX, 5
+    REP MOVSB           ; DST = SRC
+
+    LEA SI, S1          ; S1 DB 'APPLE'
+    LEA DI, S2          ; S2 DB 'APPLY'
+    MOV CX, 5
+    REPE CMPSB          ; stops after E vs Y: CX = 0 but ZF = 0, so they differ
+
+    LEA DI, TXT         ; TXT DB 'HELLO', 0
+    MOV AL, 'L'
+    MOV CX, 6
+    REPNE SCASB         ; ZF = 1, CX = 3, DI points one past the first 'L'
+```
+
+After `REPE CMPSB`, test **ZF**, not CX: CX reaches 0 both when the strings are equal and when the last character is the first mismatch, as in APPLE vs APPLY.
