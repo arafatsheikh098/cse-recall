@@ -1,0 +1,185 @@
+questions:
+  - q: Walk through what the hardware does to execute "x = a[i] + 1" where a is an array in memory.
+    a: |-
+      The compiler emits roughly: compute the address `a + i*4`, `lw` the element, `addi` 1, then store x (or keep it in a register).
+
+      For the load:
+      1. **Fetch and decode**: the instruction comes from the L1 instruction cache; the branch predictor and fetch unit have usually fetched it well ahead.
+      2. **Address generation** in EX: base register + offset.
+      3. **Translation**: the virtual address goes to the **TLB** in parallel with indexing the L1 data cache (VIPT). On a TLB miss the hardware walks the page table (4 levels on x86-64), and those reads may themselves hit in the caches. If the page isn't present, a **page fault** traps to the OS.
+      4. **Cache lookup**: compare the physical tag in L1 (≈4 cycles). On a miss go to L2, L3, then DRAM (≈100 ns, hundreds of cycles). The whole 64-byte line is brought in, so a[i+1] … will hit next time (spatial locality).
+      5. **Forwarding**: the value goes straight to the `addi` (one load-use bubble in a simple pipeline; an out-of-order core runs other work meanwhile).
+      6. **Write-back/commit** in program order.
+    followUp: |-
+      Roughly how many cycles if a[i] misses all the way to DRAM on a 3 GHz CPU? (About 100 ns × 3 cycles/ns ≈ 300 cycles, versus 4 for an L1 hit. That's why cache behaviour often dominates performance.)
+    tags: [cache, virtual-memory]
+
+  - q: Why is iterating over a 2D array row by row much faster than column by column in C?
+    a: |-
+      C stores arrays in **row-major** order, so a[i][0], a[i][1], … are adjacent. Caches move whole lines (64 bytes = 16 ints). Row order uses all 16 ints of each line fetched: 1 miss per 16 accesses. Column order jumps a full row (4 KB for 1024 ints) every access, touching a new line each time; for a large array those lines are evicted before they're reused, so nearly every access misses. Hardware prefetchers also predict sequential access better than large strides.
+
+      In a simulation of a 1024 × 1024 int array with a 32 KB direct-mapped cache, the miss rates were 6.25 % vs 100 %. Fixes: loop interchange, blocking (tiling) for matrix code, and choosing data layouts (structure of arrays) that match the access pattern. Fortran and NumPy's `order='F'` are column-major, so the right loop order is reversed there.
+    followUp: |-
+      How does blocking speed up matrix multiplication? (Split the matrices into tiles small enough that the tiles being multiplied all fit in cache, so each loaded element is reused many times before eviction instead of once.)
+    tags: [cache]
+
+  - q: Explain direct-mapped, set-associative and fully associative caches. Why are cache lines 64 bytes?
+    a: |-
+      A cache stores blocks (lines) plus tags. The address splits into tag | index | offset.
+      - **Direct mapped**: each block has exactly one possible line (index = block mod lines). One tag comparison, fastest, but two hot blocks with the same index keep evicting each other (**conflict misses**).
+      - **k-way set associative**: the index picks a set of k lines; the block can go in any of them, and k tags are compared in parallel. L1s are typically 8–12-way.
+      - **Fully associative**: any line, compare all tags; no conflict misses but expensive. Used for small structures like TLBs.
+
+      **Line size** trades spatial locality against waste: bigger lines fetch more useful neighbours and need fewer tags, but cost more bandwidth per miss, hold more unused bytes and, for a fixed size, mean fewer lines (more conflicts). 64 bytes matches DRAM burst sizes and typical access patterns well.
+    followUp: |-
+      Why do L1 caches tend to be high-associativity and around 32–48 KB? (VIPT: the index must come from page-offset bits so the TLB lookup can run in parallel; with 4 KB pages the size is limited to 4 KB × ways, so designers add ways rather than sets.)
+    tags: [cache]
+
+  - q: How does pipelining speed up a processor, and what limits it?
+    a: |-
+      Split instruction execution into stages (fetch, decode, execute, memory, write-back) separated by registers, and start a new instruction every cycle. Each instruction still takes about as long, but throughput approaches one instruction per cycle, and the clock can be faster because each stage does less work.
+
+      Limits:
+      - **Hazards**: data dependences (forwarding helps; load-use still stalls), control hazards from branches (prediction), structural conflicts.
+      - **Imbalanced stages** and pipeline-register overhead: the clock is set by the slowest stage plus latch delay, so 5 stages rarely give 5×.
+      - **Deeper pipelines** cost more cycles per misprediction and more power; Pentium 4 went to 20–31 stages and was beaten by shorter designs.
+
+      CPI = 1 + stall cycles per instruction, e.g. load-use and branch penalties giving 1.18.
+    followUp: |-
+      Why can't forwarding eliminate a load-use stall? (The data arrives at the end of MEM, but the dependent instruction needs it at the start of EX in the same cycle; forwarding can't send data back in time, so one bubble is needed unless the compiler fills the slot.)
+    tags: [pipelining, hazards]
+
+  - q: Why does a loop like `if (a[i] >= 128) sum += a[i]` run much faster on sorted data?
+    a: |-
+      Modern CPUs **predict** branches and keep fetching down the predicted path; a misprediction flushes the pipeline, costing roughly 15–20 cycles. With random data the branch is taken about half the time with no pattern, so the predictor is wrong about 50 % of the time. With sorted data the branch is not taken for a long run and then taken for a long run; a 2-bit or history-based predictor is wrong only near the switch.
+
+      Fixes when data can't be sorted: write **branchless** code (`sum += (a[i] >= 128) * a[i]`, or let the compiler use a conditional move), or vectorize with SIMD compares and masks. Compilers often do this at higher optimization levels, so measure first.
+    followUp: |-
+      How does a 2-bit predictor behave differently from a 1-bit one on a loop branch? (A 1-bit predictor mispredicts twice per loop: at the exit and on re-entry. A 2-bit saturating counter needs two wrong outcomes to flip, so it mispredicts only at the exit.)
+    tags: [hazards]
+
+  - q: What is out-of-order execution, and how does the CPU keep the results correct?
+    a: |-
+      An in-order pipeline stalls everything behind an instruction waiting for, say, a cache miss. An **out-of-order** core decodes instructions in order, **renames** their registers onto a large physical register file (removing false WAR/WAW dependences), and places them in an issue queue (reservation stations). Any instruction whose operands are ready can execute, so independent work proceeds around the stalled load.
+
+      Correctness comes from the **reorder buffer**: results are held until the instruction reaches the head and **commits in program order**. Exceptions are taken at commit, so they are precise, and instructions after a mispredicted branch are discarded before they ever change architectural state. This also enables **speculation** past branches. Modern cores keep 200–500+ instructions in flight.
+    followUp: |-
+      How did Spectre exploit this? (Speculatively executed instructions are squashed architecturally, but they still load data into the cache. An attacker trains a branch to mispredict, makes the speculative path read a secret and touch a cache line that depends on it, then measures access times to recover the secret.)
+    tags: [parallel, hazards]
+
+  - q: Why did CPUs go multicore, and why doesn't doubling the cores double performance?
+    a: |-
+      Around 2005, Dennard scaling ended: supply voltage could no longer drop with each process shrink, so raising the clock increased power density ($P \propto CV^2f$) beyond what could be cooled (the power wall). Extracting more ILP from one thread also hit diminishing returns. Transistors kept arriving (Moore's law), so they went into more cores.
+
+      More cores help only parallel work:
+      - **Amdahl's law**: with a serial fraction s, speedup ≤ 1/s. 95 % parallel code on 16 cores gives about 9×, never more than 20×.
+      - Shared resources: memory bandwidth, the last-level cache, and the interconnect.
+      - **Coherence and synchronization** costs: locks, cache-line ping-pong, false sharing.
+      - Load imbalance, and the effort of writing correct parallel software.
+    followUp: |-
+      What is Gustafson's law and why is it more optimistic? (It assumes the problem grows with the number of processors, so the parallel part dominates: scaled speedup = N − s(N − 1). Big machines are usually used to solve bigger problems, not the same problem faster.)
+    tags: [parallel, performance]
+
+  - q: What is cache coherence, and what is false sharing?
+    a: |-
+      Each core has private caches, so two cores could hold different values for the same address. A **coherence protocol** makes all cores agree: a write must be seen by everyone, in the same order. Most CPUs use **write-invalidate** with MESI-style states: to write, a core gets the line in Modified state, which invalidates every other copy; a later read by another core fetches the latest data from the owner. Small systems snoop a shared bus or ring; large ones use a directory.
+
+      **False sharing**: coherence works on whole lines. If thread A writes `counter[0]` and thread B writes `counter[1]` in the same 64-byte line, each write invalidates the other core's copy, so the line bounces between cores and both threads slow down dramatically, though they never share data. Fix: pad or align per-thread data to separate cache lines (`alignas(64)`, `@Contended` in Java), or accumulate locally and combine at the end.
+    followUp: |-
+      Why does MESI have an Exclusive state? (A core that reads a line nobody else has gets E; if it later writes, it can move to M silently with no bus transaction. Without E, every read-then-write of private data would need an extra invalidation.)
+    tags: [parallel]
+
+  - q: Coherence vs memory consistency. Why do we need memory fences?
+    a: |-
+      **Coherence** concerns a single address: all cores see writes to x in the same order. **Consistency** concerns ordering across **different** addresses: if a core writes data then sets a flag, may another core see the flag before the data?
+
+      Sequential consistency would forbid that, but it blocks optimizations such as store buffers and out-of-order loads. Real machines are relaxed: x86's TSO lets a later load pass an earlier store to a different address; ARM and RISC-V allow much more reordering. Compilers reorder too.
+
+      So synchronization needs **fences/barriers** or **atomic operations with ordering** (acquire/release) to force the order where it matters. In practice, use the language's primitives (`std::atomic`, Java `volatile`/locks, mutexes), which emit the right fences for the platform.
+    followUp: |-
+      Why is double-checked locking broken without proper atomics? (Another thread can see the shared pointer set before the object's fields are written, because the stores can be reordered; publishing through a release store and reading with an acquire load fixes it.)
+    tags: [parallel]
+
+  - q: How does virtual memory work in hardware, and why do databases use huge pages?
+    a: |-
+      Each process uses virtual addresses. The **MMU** translates the virtual page number to a physical frame number through a per-process **page table** (multi-level: 4 levels on x86-64), checking permission bits. A **TLB** caches recent translations so most accesses need no table walk; a TLB miss triggers a hardware walk, and a non-present page raises a page fault for the OS.
+
+      **TLB reach** = entries × page size. A few thousand entries × 4 KB covers only a few megabytes, but a database buffer pool or JVM heap spans many gigabytes, so random access causes constant TLB misses, each costing a multi-level walk. **Huge pages** (2 MB or 1 GB) multiply reach by 512× or more and shorten walks. The costs are internal fragmentation and harder allocation, which is why some databases disable *transparent* huge pages and configure explicit ones.
+    followUp: |-
+      What happens to the TLB on a context switch? (Without tags it must be flushed, making the new process start cold. ASIDs/PCIDs tag entries by address space so they can stay, and only entries for remapped pages need invalidating, via TLB shootdowns across cores.)
+    tags: [virtual-memory]
+
+  - q: Is RISC vs CISC still meaningful? Why did Apple move from x86 to ARM?
+    a: |-
+      Inside, modern x86 cores decode variable-length CISC instructions into RISC-like micro-ops and execute them on out-of-order engines, so the cores look alike. The ISA still matters at the edges:
+      - **Decode**: fixed-length ARM instructions are easy to decode many at once (Apple's cores decode 8 per cycle); x86 must find instruction boundaries, which costs power and limits width, mitigated by micro-op caches.
+      - **Memory model**: ARM's weaker ordering gives hardware more freedom (Apple added a TSO mode for x86 emulation).
+      - Licensing and integration: Apple could design its own cores and put CPU, GPU, neural engine and unified memory on one chip optimized for performance per watt.
+
+      So the win was more about design freedom, integration and power efficiency than RISC purity, though the simpler ISA helped.
+    followUp: |-
+      How can Rosetta 2 run x86 binaries quickly? (It translates x86 code to ARM ahead of time where possible, and the M1 has hardware support for x86-style memory ordering and some flag calculations, so translated code doesn't need fences everywhere.)
+    tags: [isa]
+
+  - q: When is a GPU faster than a CPU, and when is it not?
+    a: |-
+      A CPU has a few powerful cores optimized for **latency**: large caches, branch prediction, out-of-order execution. A GPU has thousands of simple lanes optimized for **throughput**: threads run in warps of 32 in lockstep (SIMT), and memory latency is hidden by switching between many warps rather than by big caches.
+
+      GPUs win on **data-parallel** work with lots of arithmetic per byte and regular access: matrix multiplication and neural networks, image processing, simulations, crypto hashing. They lose when:
+      - Work is serial or has little parallelism.
+      - Threads in a warp take **different branches** (divergence serializes the paths).
+      - Memory access is irregular (non-coalesced) or pointer-chasing.
+      - Data must cross PCIe for a small amount of work (transfer cost dominates).
+    followUp: |-
+      What does "coalesced memory access" mean? (Neighbouring threads in a warp access neighbouring addresses, so the hardware combines them into a few wide memory transactions. Strided or random access needs many transactions and wastes bandwidth.)
+    tags: [parallel]
+
+  - q: Polling vs interrupts vs DMA. Is polling ever the better choice?
+    a: |-
+      - **Interrupts**: the device signals when ready; the CPU does other work meanwhile. Each interrupt costs a context save, handler and cache pollution, roughly hundreds to thousands of cycles.
+      - **DMA**: a controller moves whole blocks between device and memory and interrupts once per block; essential for disks and NICs.
+      - **Polling**: the CPU checks a status register in a loop. Wasteful when events are rare (and keyboard-type devices are rare), but when events are **very frequent**, polling avoids per-event interrupt overhead and gives the lowest latency.
+
+      Real systems mix them: Linux **NAPI** takes an interrupt, then disables it and polls the NIC while packets keep arriving; DPDK and SPDK poll in user space on dedicated cores to reach millions of packets or I/Os per second; NVMe uses deep queues with interrupt coalescing.
+    followUp: |-
+      What is interrupt coalescing? (The device waits until several events accumulate or a timer expires before raising one interrupt, trading a little latency for much lower CPU overhead.)
+    tags: [io]
+
+  - q: How would you find out why a CPU-bound program is slow at the hardware level?
+    a: |-
+      Start with a profiler to find hot functions, then use **hardware performance counters** (`perf stat`, VTune, `perf record`) to see why they are slow:
+      - **IPC** (instructions per cycle): below about 1 on a modern core suggests stalls.
+      - **Cache misses** (L1, LLC) and **TLB misses**: memory-bound code. Fix data layout, access order, blocking, prefetching, huge pages.
+      - **Branch mispredictions**: restructure, sort, or use branchless code.
+      - **Front-end stalls** (instruction cache misses, decode) in very large binaries: profile-guided optimization helps.
+      - Vectorization reports: is the hot loop using SIMD?
+      - In multithreaded code: lock contention and cache-line transfers (false sharing, `perf c2c`).
+
+      Top-down analysis classifies cycles into front-end bound, bad speculation, back-end (memory or core) bound and retiring, which points to the right fix.
+    followUp: |-
+      What does the roofline model tell you? (Whether a kernel is limited by memory bandwidth or compute: plot arithmetic intensity (FLOPs per byte) against achieved performance; below the ridge point, only reducing memory traffic helps.)
+    tags: [performance]
+
+  - q: What is endianness, and where does it bite programmers?
+    a: |-
+      Endianness is the byte order of multi-byte values in memory. **Little-endian** (x86, ARM as normally used) stores the least significant byte at the lowest address: 0x12345678 is 78 56 34 12. **Big-endian** stores the most significant byte first, and it's the **network byte order** used by TCP/IP headers.
+
+      It bites when bytes cross a boundary between systems:
+      - Network protocols: convert with `htonl`/`ntohl`.
+      - Binary file formats and serialization: define the byte order in the format (PNG is big-endian, many others little-endian).
+      - Casting a byte buffer to an `int*` or reading a struct directly from a file or socket, which also risks alignment and padding issues.
+      - Hex dumps look "backwards" on little-endian machines.
+    followUp: |-
+      How can you detect endianness at run time in C? (Store 1 in a uint32_t and read its first byte through a char pointer: 1 means little-endian. Most code should instead use explicit conversion functions.)
+    tags: [isa]
+
+  - q: Explain the IEEE 754 floating-point format. Why is the exponent biased and why are there denormals?
+    a: |-
+      A single-precision float has 1 sign bit, 8 exponent bits and 23 fraction bits; value = $(-1)^S \times 1.F \times 2^{E-127}$. Normalized numbers always start with 1, so that bit is hidden, giving 24 bits of precision (about 7 decimal digits). Double uses 11 exponent bits (bias 1023) and 52 fraction bits.
+
+      **Bias** instead of two's complement: positive floats then compare correctly as unsigned integers (sorting and comparisons are cheap), and all-zero bits are +0.0.
+
+      **Special patterns**: E = 255 gives ±∞ (F = 0) or NaN; E = 0 gives ±0 or **denormals** $0.F \times 2^{-126}$. Denormals fill the gap between 0 and the smallest normal ($2^{-126}$), giving gradual underflow so that x − y = 0 only when x = y. They can be very slow on some hardware, which is why flush-to-zero modes exist.
+    followUp: |-
+      Encode −12.375. (12.375 = 1100.011₂ = 1.100011 × 2³; S = 1, E = 130 = 1000 0010, F = 100011 then zeros → 0xC1460000.)
+    tags: [floating-point]
