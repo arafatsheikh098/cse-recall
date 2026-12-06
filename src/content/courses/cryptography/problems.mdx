@@ -1,0 +1,201 @@
+---
+---
+
+Every number here was computed and checked by script (Python's `pow(a, -1, m)` for inverses and `pow(b, e, m)` for modular powers): cipher outputs, inverses, Euclid tables, RSA, Diffie-Hellman, ElGamal and DSA values, factoring traces, birthday bounds and unicity distances. Letters are numbered A = 0, …, Z = 25.
+
+## 1. Affine cipher and a known-plaintext attack
+
+(a) Encrypt AFFINE with $e(x) = 5x + 8 \bmod 26$ and give the decryption function. (b) An affine ciphertext's most frequent letters are R and then D, with K third. Assuming plaintext e → R, find the key.
+
+<Solution>
+(a) A F F I N E = 0, 5, 5, 8, 13, 4 → 8, 33, 33, 48, 73, 28 → 8, 7, 7, 22, 21, 2 = **IHHWVC**. $5^{-1} \equiv 21 \pmod{26}$ (5 · 21 = 105 = 4 · 26 + 1), so $d(y) = 21(y - 8) \bmod 26$.
+
+(b) Guess t → D: $4a + b \equiv 17$ and $19a + b \equiv 3$. Subtract: $15a \equiv -14 \equiv 12$, $a = 12 \cdot 15^{-1} = 12 \cdot 7 = 84 \equiv 6$. But $\gcd(6, 26) = 2$, so this isn't a valid key: the guess is wrong.
+
+Guess t → K instead: $19a + b \equiv 10$, so $15a \equiv -7 \equiv 19$, $a = 19 \cdot 7 = 133 \equiv$ **3**, and $b = 17 - 4 \cdot 3 =$ **5**. The key (3, 5) is valid ($\gcd(3, 26) = 1$); decrypt with $d(y) = 9(y - 5)$ and check the text reads as English.
+</Solution>
+
+## 2. Vigenère cipher and the Kasiski test
+
+(a) Encrypt ATTACKATDAWN with key LEMON. (b) In a long Vigenère ciphertext the trigram QXZ appears at positions 10, 34, 64 and 94. What's the likely key length?
+
+<Solution>
+(a) Plaintext 0 19 19 0 2 10 0 19 3 0 22 13 plus key L E M O N L E M O N L E (11 4 12 14 13 …) mod 26:
+
+| A | T | T | A | C | K | A | T | D | A | W | N |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| L | E | M | O | N | L | E | M | O | N | L | E |
+| L | X | F | O | P | V | E | F | R | N | H | R |
+
+Ciphertext **LXFOPVEFRNHR**. The three A's became L, O and E.
+
+(b) Distances between repeats: 24, 30, 30 (and 54, 60, 84 between non-adjacent ones). gcd(24, 30) = **6**, so the key length is probably 6 (or a divisor: 2 or 3). Confirm by splitting the ciphertext into 6 columns and checking each column's index of coincidence is close to 0.066 rather than 0.038, then solve each column as a shift cipher.
+</Solution>
+
+## 3. Hill cipher
+
+With $K = \begin{pmatrix} 3 & 3 \\ 2 & 5 \end{pmatrix}$ and row vectors ($y = xK$): (a) encrypt HELP; (b) find $K^{-1}$ and decrypt; (c) show how an attacker who knows HELP ↔ DPLE recovers K.
+
+<Solution>
+(a) HE = (7, 4): (7 · 3 + 4 · 2, 7 · 3 + 4 · 5) = (29, 41) ≡ (3, 15) = DP. LP = (11, 15): (33 + 30, 33 + 75) = (63, 108) ≡ (11, 4) = LE. Ciphertext **DPLE**.
+
+(b) det K = 15 − 6 = 9, $\gcd(9, 26) = 1$, $9^{-1} \equiv 3$. $\operatorname{adj}K = \begin{pmatrix} 5 & -3 \\ -2 & 3 \end{pmatrix}$, so $K^{-1} = 3 \cdot \operatorname{adj}K \bmod 26 = \begin{pmatrix} 15 & 17 \\ 20 & 9 \end{pmatrix}$. DP = (3, 15): (45 + 300, 51 + 135) = (345, 186) ≡ (7, 4) = HE ✓.
+
+(c) Stack plaintext blocks $X = \begin{pmatrix} 7 & 4 \\ 11 & 15 \end{pmatrix}$ and ciphertext blocks $Y = \begin{pmatrix} 3 & 15 \\ 11 & 4 \end{pmatrix}$. det X = 105 − 44 = 61 ≡ 9, invertible, $X^{-1} = \begin{pmatrix} 19 & 14 \\ 19 & 21 \end{pmatrix}$, and $K = X^{-1}Y \bmod 26 = \begin{pmatrix} 3 & 3 \\ 2 & 5 \end{pmatrix}$. Linear ciphers fall to m known blocks.
+</Solution>
+
+## 4. Extended Euclid and modular inverses
+
+(a) Find gcd(240, 46) and integers s, t with 240s + 46t = gcd. Does 46 have an inverse mod 240? (b) Find $17^{-1} \bmod 3120$ and solve $17x \equiv 5 \pmod{3120}$.
+
+<Solution>
+(a) 240 = 5 · 46 + 10; 46 = 4 · 10 + 6; 10 = 1 · 6 + 4; 6 = 1 · 4 + 2; 4 = 2 · 2. **gcd = 2**. Back-substituting (or tracking s, t): $2 = -9 \cdot 240 + 47 \cdot 46$. Since the gcd isn't 1, **46 has no inverse** mod 240.
+
+(b)
+
+| r | q | t (coefficient of 17) |
+|---|---|---|
+| 3120 | | 0 |
+| 17 | | 1 |
+| 9 | 183 | −183 |
+| 8 | 1 | 184 |
+| 1 | 1 | −367 |
+
+$1 = 2 \cdot 3120 - 367 \cdot 17$, so $17^{-1} \equiv -367 \equiv$ **2753**. Then $x \equiv 5 \cdot 2753 = 13765 \equiv$ **1285** (mod 3120). Check: 17 · 1285 = 21845 = 7 · 3120 + 5 ✓.
+</Solution>
+
+## 5. Fast modular exponentiation
+
+(a) Compute $7^{45} \bmod 101$ by square-and-multiply. (b) Compute $5^{1003} \bmod 101$ using Fermat's little theorem.
+
+<Solution>
+(a) 45 = 101101₂. Left to right, square, then multiply by 7 on a 1 bit:
+
+| Bit | After squaring | After multiply |
+|---|---|---|
+| 1 | 1 | 7 |
+| 0 | 49 | |
+| 1 | 2401 ≡ 78 | 546 ≡ 41 |
+| 1 | 1681 ≡ 65 | 455 ≡ 51 |
+| 0 | 2601 ≡ 76 | |
+| 1 | 5776 ≡ 19 | 133 ≡ **32** |
+
+8 real multiplications (5 squarings and 3 multiplies by 7) instead of 44.
+
+(b) 101 is prime, so $5^{100} \equiv 1$. 1003 = 10 · 100 + 3, so $5^{1003} \equiv 5^3 = 125 \equiv$ **24** (mod 101).
+</Solution>
+
+## 6. RSA end to end
+
+p = 47, q = 59, e = 17. (a) Find n, φ(n) and d. (b) Encrypt m = 920. (c) Decrypt using the CRT. (d) Sign m = 100.
+
+<Solution>
+(a) n = 47 · 59 = **2773**, φ = 46 · 58 = **2668**, gcd(17, 2668) = 1. Euclid: 2668 = 156 · 17 + 16, 17 = 1 · 16 + 1, so $1 = 17 - 16 = 17 - (2668 - 156 \cdot 17) = 157 \cdot 17 - 2668$: **d = 157**. Check: 17 · 157 = 2669 = 2668 + 1 ✓.
+
+(b) 17 = 10001₂: 920 → square four times: 635, 1140, 1836, 1701 → multiply by 920: $c = 1701 \cdot 920 \bmod 2773$ = **948**.
+
+(c) $d_p = 157 \bmod 46 = 19$, $d_q = 157 \bmod 58 = 41$. $c \bmod 47 = 8$, $c \bmod 59 = 4$. $m_p = 8^{19} \bmod 47 = 27$, $m_q = 4^{41} \bmod 59 = 35$. $q^{-1} \bmod p = 59^{-1} \bmod 47 = 4$. $h = 4(27 - 35) \bmod 47 = -32 \bmod 47 = 15$. $m = 35 + 15 \cdot 59$ = **920** ✓.
+
+(d) $s = 100^{157} \bmod 2773$ = **1605**; anyone verifies $1605^{17} \bmod 2773 = 100$. (In practice sign a padded hash, not m itself.)
+</Solution>
+
+## 7. Breaking weak RSA
+
+(a) A careless key generator chose p and q close together: n = 8051, e = 7. Factor n with Fermat's method, find d, and decrypt c = 4383. (b) Confirm the factor with Pollard's rho ($x \mapsto x^2 + 1$, start 2). (c) The same m was encrypted under n = 3233 with $e_1 = 17$ ($c_1 = 2790$) and $e_2 = 7$ ($c_2 = 1317$). Recover m without factoring.
+
+<Solution>
+(a) $\lceil\sqrt{8051}\rceil = 90$ (89² = 7921 is too small). $90^2 - 8051 = 49 = 7^2$, so $8051 = (90 - 7)(90 + 7) = 83 \cdot 97$. φ = 82 · 96 = 7872. Euclid: 7872 = 1124 · 7 + 4, 7 = 1 · 4 + 3, 4 = 1 · 3 + 1 gives $1 = 2 \cdot 7872 - 2249 \cdot 7$, so d = −2249 mod 7872 = **5623**. $4383^{5623} \bmod 8051$ = **1234**.
+
+(b) (x, y) where x steps once and y twice: (5, 26), gcd(21, 8051) = 1; (26, 7474), gcd(7448, 8051) = 1; (677, 871), gcd(194, 8051) = **97** ✓.
+
+(c) Common modulus attack: gcd(17, 7) = 1 and $5 \cdot 17 - 12 \cdot 7 = 1$. So $m = c_1^5 \cdot (c_2^{-1})^{12} \bmod 3233 = m^{85 - 84}$ = **65**. Never let two users (or two keys) share a modulus.
+</Solution>
+
+## 8. Diffie-Hellman and a man in the middle
+
+p = 47, g = 5 (a generator: its order is 46). Alice picks a = 12, Bob picks b = 27. (a) Compute the exchanged values and the shared key. (b) Mallory intercepts both messages and substitutes $g^9$. Which keys result?
+
+<Solution>
+(a) $A = 5^{12} \bmod 47$ = **18**, $B = 5^{27} \bmod 47$ = **33**. Alice: $33^{12} \bmod 47 = 25$; Bob: $18^{27} \bmod 47 = 25$. **K = 25**.
+
+(b) Mallory sends $M = 5^9 \bmod 47 = 40$ to both. Alice computes $40^{12} \bmod 47$ = **17**, which Mallory gets as $18^9 \bmod 47 = 17$; Bob computes $40^{27} \bmod 47$ = **43** = $33^9 \bmod 47$. Mallory decrypts with one key and re-encrypts with the other, and neither victim notices. Fix: authenticate the exchange (sign the DH values, as in station-to-station or TLS).
+</Solution>
+
+## 9. ElGamal encryption
+
+p = 31, α = 3 (a generator), private a = 7. (a) Find the public key. (b) Encrypt x = 11 with k = 6. (c) Decrypt.
+
+<Solution>
+(a) $\beta = 3^7 \bmod 31 = 2187 \bmod 31$ = **17**.
+
+(b) $y_1 = 3^6 \bmod 31 = 729 \bmod 31 = 16$; $\beta^k = 17^6 \bmod 31 = 8$; $y_2 = 11 \cdot 8 = 88 \bmod 31 = 26$. Ciphertext **(16, 26)**.
+
+(c) $y_1^a = 16^7 \bmod 31 = 8$ (the same $\beta^k$), $8^{-1} \bmod 31 = 4$ (32 ≡ 1), $x = 26 \cdot 4 = 104 \bmod 31$ = **11** ✓. Equivalently $x = y_2 \cdot y_1^{p-1-a} = 26 \cdot 16^{23}$.
+</Solution>
+
+## 10. ElGamal signature
+
+p = 467, α = 2, a = 127. Sign x = 100 with k = 213 and verify.
+
+<Solution>
+β = $2^{127} \bmod 467$ = **132**. gcd(213, 466) = 1, so k is allowed.
+
+- γ = $2^{213} \bmod 467$ = **29**
+- $k^{-1} \bmod 466 = 431$
+- δ = (100 − 127 · 29) · 431 mod 466 = (−3583 mod 466) · 431 = 145 · 431 mod 466 = **51**
+
+Signature (29, 51). Verify: $\beta^\gamma\gamma^\delta = 132^{29} \cdot 29^{51} \equiv 216 \cdot 176 \equiv 189 \pmod{467}$, and $\alpha^x = 2^{100} \bmod 467 = 189$ ✓.
+</Solution>
+
+## 11. DSA and nonce reuse
+
+Toy DSA: q = 101, p = 7879, α = 170 (order 101), a = 75. (a) Find β, then sign a message with H(x) = 22 using k = 50, and verify. (b) A second message with H = 37 is signed with the same k, giving the same γ and δ = 67. Recover k and a.
+
+<Solution>
+(a) β = $170^{75} \bmod 7879$ = **4567**. $\alpha^k \bmod p = 170^{50} \bmod 7879 = 2518$, γ = 2518 mod 101 = **94**. $k^{-1} \bmod 101 = 99$. δ = (22 + 75 · 94) · 99 mod 101 = (7072 mod 101 = 2) · 99 mod 101 = **97**.
+
+Verify: w = $97^{-1} \bmod 101 = 25$, $e_1 = 22 \cdot 25 \bmod 101 = 45$, $e_2 = 94 \cdot 25 \bmod 101 = 27$. $170^{45} \cdot 4567^{27} \bmod 7879 = 6797 \cdot 5896 \bmod 7879 = 2518$, and 2518 mod 101 = 94 = γ ✓.
+
+(b) $k = (H_1 - H_2)(\delta_1 - \delta_2)^{-1} = (22 - 37)(97 - 67)^{-1} = 86 \cdot 30^{-1} = 86 \cdot 64 \bmod 101$ = **50**. Then $a = (\delta_1k - H_1)\gamma^{-1} = (97 \cdot 50 - 22) \cdot 94^{-1} \bmod 101$ = **75**: the private key is gone.
+</Solution>
+
+## 12. Birthday-bound sizing
+
+(a) How many random 64-bit hashes give a 50 % chance of a collision? (b) A system issues $2^{30}$ random identifiers and wants collision probability at most $10^{-6}$. How many bits are needed? (c) Why is a 128-bit hash too short for signatures?
+
+<Solution>
+(a) $1.1774 \cdot 2^{32} \approx 5.06 \times 10^9 \approx 2^{32.2}$. With exactly $2^{32}$ hashes, $P \approx 1 - e^{-2^{64}/2^{65}} = 1 - e^{-1/2} \approx 0.39$.
+
+(b) $P \approx k^2/2N \le 10^{-6}$ ⇒ $N \ge 2^{60}/(2 \times 10^{-6})$ ⇒ $\log_2 N \ge 78.9$: at least **79 bits** (use 128 for margin).
+
+(c) Collisions cost about $2^{64}$ hashes, within reach of large attackers, and a collision lets someone get one document signed and transfer the signature to another (Yuval's attack). 128-bit security needs a 256-bit hash.
+</Solution>
+
+## 13. Merkle-Hellman knapsack
+
+Private superincreasing s = (2, 3, 7, 14, 30, 57, 120, 251), M = 491, W = 41. (a) Compute the public key. (b) Encrypt 01101001. (c) Decrypt.
+
+<Solution>
+(a) s is superincreasing and sums to 484, below M; gcd(41, 491) = 1. $t_i = 41s_i \bmod 491$: **(82, 123, 287, 83, 248, 373, 10, 471)**.
+
+(b) Bits 2, 3, 5, 8 are set: c = 123 + 287 + 248 + 471 = **1129**.
+
+(c) $41^{-1} \bmod 491 = 12$ (41 · 12 = 492). $c' = 1129 \cdot 12 \bmod 491 = 13548 \bmod 491 = 291$. Greedy from the largest: 291 ≥ 251 (1), rest 40: 120 (0), 57 (0), 30 (1) rest 10, 14 (0), 7 (1) rest 3, 3 (1) rest 0, 2 (0). Bits **01101001** ✓.
+</Solution>
+
+## 14. Entropy and unicity distance
+
+(a) Find the entropy of a source emitting A, B, C, D with probabilities 1/2, 1/4, 1/8, 1/8. (b) Taking English redundancy as $R_L \log_2 26 \approx 3.5$ bits per letter, estimate the unicity distance of the affine cipher, a substitution cipher and a Vigenère cipher with a 10-letter key. (c) What's the unicity distance of the one-time pad?
+
+<Solution>
+(a) $H = \frac12 \cdot 1 + \frac14 \cdot 2 + 2 \cdot \frac18 \cdot 3$ = **1.75 bits** (a Huffman code 0, 10, 110, 111 achieves it exactly).
+
+(b) $n_0 = \log_2|K| / 3.5$:
+- Affine: $\log_2 312 = 8.29$ → **≈ 2.4 letters**
+- Substitution: $\log_2 26! = 88.4$ → **≈ 25 letters**
+- Vigenère, m = 10: $10 \log_2 26 = 47.0$ → **≈ 13.4 letters**
+
+Beyond these lengths only one key is expected to give meaningful plaintext (finding it is another matter).
+
+(c) **Infinite**: the key grows with the message, so every plaintext of the right length remains possible no matter how much ciphertext is seen (perfect secrecy).
+</Solution>
