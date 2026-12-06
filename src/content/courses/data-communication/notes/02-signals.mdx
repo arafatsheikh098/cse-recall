@@ -1,0 +1,77 @@
+---
+title: Analog and digital signals, bandwidth, bit rate and baud rate
+order: 2
+---
+
+To travel over a medium, data must become a **signal**: an electromagnetic quantity that varies over time. Data and signals can each be analog (continuous values) or digital (a limited set of values).
+
+### Periodic analog signals: the sine wave
+
+A sine wave $s(t) = A\sin(2\pi f t + \phi)$ is described by three parameters:
+
+| Parameter | Meaning | Unit |
+|---|---|---|
+| **Peak amplitude** A | Highest intensity (voltage, power) | V, W |
+| **Frequency** f | Cycles per second; $f = 1/T$ | Hz |
+| **Phase** φ | Position of the wave relative to time 0 | Degrees or radians |
+
+- Period and frequency are inverses: a 60 Hz power line has $T = 1/60 \approx 16.67$ ms; a 1 kHz tone has T = 1 ms.
+- A phase shift of 1/6 cycle is 360°/6 = **60°** = π/3 rad.
+- **Wavelength** $\lambda = c / f$ (c = propagation speed). In air, 100 MHz → λ = 3 m; 2.4 GHz Wi-Fi → 12.5 cm. In cable or fibre the speed is about 2 × 10⁸ m/s, so the wavelength is shorter.
+- A signal that never changes has frequency 0; one that changes instantly has infinite frequency. Frequency measures **rate of change**.
+
+### Time domain vs frequency domain
+
+The **time-domain** plot shows amplitude against time. The **frequency-domain** plot shows, for each frequency component, its peak amplitude. A single sine wave is one spike in the frequency domain.
+
+**Fourier analysis**: any composite signal is a sum of sine waves of different frequencies, amplitudes and phases.
+
+- A **periodic** composite signal has **discrete** frequencies (the fundamental f and its harmonics 3f, 5f, …).
+- A **nonperiodic** signal has a **continuous** range of frequencies.
+- A square wave of frequency f is $\frac{4}{\pi}\left(\sin 2\pi f t + \frac{1}{3}\sin 2\pi 3f t + \frac{1}{5}\sin 2\pi 5f t + \dots\right)$: odd harmonics with amplitudes falling as 1/n. Keeping only the first few harmonics gives a rounded but recognisable square wave.
+
+### Bandwidth (in Hz)
+
+The **bandwidth** of a composite signal is the range of frequencies it contains: highest − lowest.
+
+- A periodic signal with components at 100, 300, 500, 700 and 900 Hz has bandwidth 900 − 100 = **800 Hz** (five spikes).
+- A signal with bandwidth 20 Hz whose highest frequency is 60 Hz has lowest frequency **40 Hz**.
+
+A **medium** also has a bandwidth: the range of frequencies it passes without heavy attenuation. A **low-pass** channel passes 0 to f; a **band-pass** channel passes f₁ to f₂.
+
+"Bandwidth" has two meanings. **Bandwidth in hertz** is a frequency range (signal or channel). **Bandwidth in bits per second** is the data rate a channel or link can carry. They're related (by Nyquist and Shannon, next note) but not the same thing.
+
+### Digital signals
+
+A digital signal has L discrete levels, so each level (signal element) carries $\log_2 L$ bits: 2 levels carry 1 bit, 4 levels carry 2 bits, 8 levels carry 3 bits.
+
+- **Bit rate** N: bits per second.
+- **Bit interval** (bit duration) = 1/N; at 2000 bps it's 0.5 ms.
+- **Bit length** = propagation speed × bit duration (the distance one bit occupies on the medium).
+- A digital signal is a composite analog signal with **infinite bandwidth** (sharp edges need infinitely high harmonics). A real channel keeps only part of it.
+
+Example rates: 64 kbps for digitized voice (8000 samples/s × 8 bits); uncompressed 1080p video at 30 frames/s and 24 bits/pixel is 1920 × 1080 × 30 × 24 ≈ **1.49 Gbps**.
+
+### Baseband vs broadband transmission
+
+- **Baseband**: send the digital signal as is, which needs a low-pass channel (a dedicated wire). Rough rule: the worst case (alternating 0101…) is a square wave of frequency N/2, so a channel of bandwidth **about N/2** carries N bps using only the first harmonic; more harmonics (3N/2, 5N/2) give a cleaner shape.
+- **Broadband** (modulated): shift the signal onto a carrier so it fits a band-pass channel (phone line, radio). This is digital-to-analog conversion.
+
+### Bit rate vs baud rate
+
+| | Bit rate N | Signal (baud) rate S |
+|---|---|---|
+| Counts | Data elements (bits) per second | Signal elements per second |
+| Unit | bps | baud |
+| Determines | Throughput | Required bandwidth |
+
+With r = data elements per signal element: $N = S \times r$. For L levels, $r = \log_2 L$.
+
+- An analog signal carrying 4 bits per element at 1000 baud gives **4000 bps**.
+- A 16-level signal at 2400 baud carries 2400 × 4 = **9600 bps**.
+
+For line codes, Forouzan's average-case formula is $S = c \times N \times \frac{1}{r}$, where c (0 to 1, typically ½) is a case factor for the data pattern, and the minimum bandwidth is $B_{min} = c \times N \times \frac{1}{r}$. Fewer signal elements per second means less bandwidth needed.
+
+<Callout type="interview" title="Why does more bandwidth mean more data?">
+A higher data rate means faster changes in the signal, and faster changes are higher-frequency components. A channel that cuts off high frequencies smooths those changes away. So the bit rate a channel supports is proportional to its bandwidth in hertz; using more levels per symbol raises it further, until noise makes the levels indistinguishable.
+</Callout>

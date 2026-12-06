@@ -1,0 +1,67 @@
+---
+title: Communication model, data flow and transmission modes
+order: 1
+---
+
+**Data communication** is the exchange of data between two devices over some transmission medium. Its effectiveness rests on four properties: **delivery** (to the right destination), **accuracy** (without errors), **timeliness** (on time, essential for audio and video) and **jitter** (uniform delay between packets).
+
+### The five components
+
+| Component | Role | Example |
+|---|---|---|
+| **Message** | The information being sent | Text, numbers, images, audio, video |
+| **Sender** | Device that sends | Computer, phone, sensor |
+| **Receiver** | Device that receives | Server, printer, phone |
+| **Transmission medium** | Physical path | Twisted pair, fibre, radio |
+| **Protocol** | Agreed rules: syntax, semantics, timing | Ethernet, HDLC, TCP |
+
+A protocol defines **syntax** (format of the data), **semantics** (meaning of each field and what action it triggers) and **timing** (when to send and how fast).
+
+<Mermaid code={`graph LR
+  S[Sender] -->|message| TX["Transmitter (encoder/modem)"]
+  TX -->|signal| M[Transmission medium]
+  M -->|"signal + noise"| RX["Receiver (decoder/modem)"]
+  RX --> D[Destination]
+  P[Protocol] -.- S & D`} caption="Simplified communication model" />
+
+### Data flow (transmission modes)
+
+| Mode | Direction | Example |
+|---|---|---|
+| **Simplex** | One way only, always | Keyboard to computer, TV broadcast |
+| **Half duplex** | Both ways, but one at a time | Walkie-talkie, hub-based Ethernet |
+| **Full duplex** | Both ways at once (capacity shared or two paths) | Telephone call, switched Ethernet |
+
+### Parallel vs serial transmission
+
+- **Parallel**: n bits sent at once on n wires. Fast over short distances, but costly and suffers from **skew** (bits arriving at slightly different times), so it's limited to short buses.
+- **Serial**: one bit at a time on one channel. Needs parallel-to-serial conversion at the sender and the reverse at the receiver. Almost all links today (USB, SATA, PCIe lanes, Ethernet) are serial.
+
+Serial transmission is **asynchronous**, **synchronous** or **isochronous**:
+
+| | Asynchronous | Synchronous | Isochronous |
+|---|---|---|---|
+| Unit | One character (byte) | A long frame of bits | Fixed-rate stream |
+| Timing | Start bit (0) and stop bit(s) (1) per byte; gaps between bytes are random | Continuous bit stream; receiver clock locked to sender | Like synchronous, plus guaranteed constant rate |
+| Overhead | High (2+ bits per 8) | Low (flags and headers per frame) | Low |
+| Example | RS-232 serial port, UART | HDLC, SONET | Real-time audio/video, T-1 |
+
+"Asynchronous" means asynchronous at the **byte** level; within a byte the bits are still timed by the receiver's clock. The idle line is held at 1, so the 0 start bit marks the beginning of a byte.
+
+Efficiency of 8N1 framing (1 start, 8 data, 1 stop): 8/10 = **80 %**. With a parity bit too: 8/11 ≈ **72.7 %**. A 9600 bps line with 8N1 therefore carries at most 960 characters per second.
+
+### Hardware interfaces and helper devices
+
+- **DTE** (data terminal equipment: computer, terminal) produces or consumes data. **DCE** (data circuit-terminating equipment: modem, CSU/DSU) converts it to signals for the network.
+- **EIA-232 (RS-232)**: classic serial interface between DTE and DCE (DB-9/DB-25 connectors). Logic 1 (mark) is −3 to −15 V and logic 0 (space) is +3 to +15 V; it's for short cables (around 15 m) at low rates. USB replaced it on PCs.
+- A **modem** (modulator-demodulator) turns digital data into an analog signal for the phone line and back.
+- A **multiplexer** combines several channels onto one link with fixed sharing. A **concentrator** is a smart multiplexer with buffers: it combines many low-activity lines into fewer, faster lines and relies on not all of them being busy at once.
+- **Buffers** hold data temporarily to match the speed of two devices or to absorb bursts.
+
+### Topologies (brief)
+
+Mesh, star, bus, ring and hybrid. A full mesh of n devices needs $n(n-1)/2$ duplex links and $n-1$ ports per device; 10 devices need 45 links. The trade-offs are covered in the Computer Networks course.
+
+### Layers this course covers
+
+The OSI **physical layer** (signals, encoding, media, multiplexing, switching) and part of the **data link layer** (error detection and correction, basic flow control). Standards come from bodies such as the ITU-T, IEEE (802 LAN standards), EIA/TIA (cabling) and IETF (Internet).
