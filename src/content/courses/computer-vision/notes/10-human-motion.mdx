@@ -1,0 +1,63 @@
+---
+title: Human motion and activity recognition
+order: 10
+---
+
+Recognizing what people are doing in video (walking, waving, falling, playing tennis) adds **time** to recognition. It matters for video surveillance, elderly fall detection, sports analysis, human-computer interaction (gestures), video search and autonomous driving (pedestrian intent).
+
+### Levels of human motion analysis
+
+| Level | Example | Duration |
+|---|---|---|
+| **Gesture** | Raising a hand, a sign-language sign | Fractions of a second |
+| **Action** | Walking, jumping, punching | Seconds |
+| **Interaction** | Handshake, passing a ball | Seconds |
+| **Activity / event** | Cooking a meal, a basketball play | Minutes |
+
+Challenges: viewpoint and camera motion, varied appearance and clothing, different speeds and styles for the same action, occlusion, background clutter, and the cost of processing video.
+
+### Classical approaches
+
+**Detection and tracking first**: detect people (HOG + SVM, then CNNs), track them (Kalman filters, tracking by detection), then classify each track's motion.
+
+**Motion templates** (Bobick and Davis):
+- **Motion energy image (MEI)**: a binary image of where motion occurred over the last τ frames (union of difference images).
+- **Motion history image (MHI)**: each pixel's value records **how recently** it moved (brighter = more recent), so the image encodes both where and in which order motion happened. Describe it with shape moments (Hu moments) and classify. Simple and fast, but view-dependent and confused by moving backgrounds.
+
+**Space-time features**: extend 2-D interest points to 3-D video volumes.
+- **Space-time interest points** (Laptev): Harris corners in (x, y, t), points where the image changes in space and also changes direction in time.
+- **Dense trajectories** (Wang et al.): track densely sampled points with optical flow for about 15 frames and describe each trajectory with HOG (appearance), **HOF** (histograms of optical flow) and **MBH** (motion boundary histograms, robust to camera motion). With bag-of-words or Fisher-vector encoding and an SVM, this was the state of the art before deep learning.
+
+**Shape and pose based**: silhouettes over time (space-time shapes), or a body model with joint angles; **hidden Markov models** model actions as sequences of poses, handling different speeds.
+
+### Pose estimation
+
+Estimating 2-D or 3-D body **keypoints** (head, shoulders, elbows, wrists, hips, knees, ankles) gives a compact, appearance-free description of motion.
+- **Pictorial structures**: parts with appearance models connected by spring-like constraints, solved efficiently on a tree.
+- **Deep pose estimation**: networks predict a heatmap per joint; **OpenPose** adds part affinity fields to group joints into people bottom-up; top-down methods detect each person first, then estimate their pose.
+- Depth cameras (the Kinect) estimate 3-D skeletons in real time by classifying each pixel into a body part with random forests.
+
+Skeleton sequences can be classified with RNNs or **graph convolutional networks** over the skeleton graph, which ignore clothing and background entirely.
+
+### Deep video models
+
+| Approach | Idea |
+|---|---|
+| **Two-stream networks** | One CNN on RGB frames (appearance), one on stacked optical flow (motion); fuse their scores |
+| **3-D CNNs** (C3D, I3D) | Convolve over space **and** time with 3-D kernels; I3D inflates ImageNet-pretrained 2-D filters to 3-D |
+| CNN + LSTM | Per-frame CNN features fed to a recurrent network for temporal order |
+| **Video transformers** (TimeSformer, ViViT) | Attention across space and time patches |
+
+Datasets drove progress: KTH and Weizmann (simple actions), UCF101, HMDB51, and **Kinetics** (hundreds of classes, hundreds of thousands of clips).
+
+**Temporal action detection** finds when each action starts and ends in long untrimmed video; **spatio-temporal detection** also localizes who is doing it (AVA dataset).
+
+### Practical concerns
+
+- Real-time requirements: process at reduced resolution or frame rate, or use efficient 2-D CNNs with temporal shift modules.
+- Privacy and ethics in surveillance; bias across demographics.
+- Fall detection and similar safety systems must balance false alarms against missed events, like any detector.
+
+<Callout type="interview" title="Why add optical flow if the network already sees the frames?">
+Appearance alone often identifies the scene (a swimming pool suggests swimming) but not the motion that defines many actions (sitting down vs standing up look alike frame by frame). Optical flow explicitly encodes motion and is largely independent of appearance, so a two-stream network combining RGB and flow classifies actions much better than either alone; 3-D convolutions and video transformers learn motion more implicitly.
+</Callout>

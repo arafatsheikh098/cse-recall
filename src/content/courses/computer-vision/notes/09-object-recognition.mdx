@@ -1,0 +1,61 @@
+---
+title: Object recognition, classification and detection
+order: 9
+---
+
+Recognition tasks, from easiest to hardest output:
+- **Classification**: what's in the image? (one label)
+- **Detection**: where is each object? (boxes with labels)
+- **Segmentation**: which pixels belong to each object?
+- **Scene recognition**: is this a kitchen, a beach, a street?
+
+### Bag of visual words
+
+Borrowed from text retrieval:
+1. Extract local descriptors (SIFT, densely or at keypoints) from many training images.
+2. Build a **visual vocabulary** by clustering them with **k-means** (thousands of clusters); each centre is a **visual word**.
+3. Represent each image by the **histogram** of its descriptors' nearest visual words (often TF-IDF weighted and normalized).
+4. Classify histograms (SVM with a histogram-intersection or χ² kernel), or retrieve similar images with cosine similarity and an **inverted index** (Video Google).
+
+It's robust to clutter and occlusion but discards **spatial layout**. The **spatial pyramid** fixes part of that: concatenate histograms over the whole image, 2 × 2 cells and 4 × 4 cells. Better encodings (VLAD, Fisher vectors) record how descriptors deviate from the centres, not just counts.
+
+### Generative vs discriminative models
+
+| | Generative | Discriminative |
+|---|---|---|
+| Models | How images of each class are generated: P(features \| class), P(class) | The decision boundary or P(class \| features) directly |
+| Vision examples | Naive Bayes on visual words, pLSA/LDA topic models of visual words, constellation (part) models | SVMs on bag-of-words or HOG, boosting (Viola-Jones), CNNs |
+| Strengths | Handle missing data, few examples, can find latent structure (discover object categories without labels) | Usually more accurate given enough labelled data |
+
+### Sliding-window detection
+
+Classify every window at every position and scale: a binary "object or background" classifier applied tens of thousands of times per image.
+
+**HOG + linear SVM** (Dalal and Triggs, 2005) for pedestrians: divide the window into 8 × 8-pixel cells, compute a 9-bin histogram of gradient orientations per cell, normalize over overlapping 2 × 2 blocks, concatenate (3,780 numbers for a 64 × 128 window), and score with a linear SVM. **Deformable part models** added parts on springs to handle pose variation.
+
+Post-processing: **non-maximum suppression (NMS)**: sort detections by score, keep the best, discard others overlapping it with IoU above a threshold (often 0.5), repeat.
+
+### Measuring detections
+
+**Intersection over union**: $IoU = \frac{\text{area}(A \cap B)}{\text{area}(A \cup B)}$.
+- Boxes (10, 10, 50, 50) and (30, 30, 70, 70) (x₁, y₁, x₂, y₂): intersection 20 × 20 = 400, union 1600 + 1600 − 400 = 2800, **IoU = 0.143**: not a match at the usual 0.5 threshold.
+- (0, 0, 100, 100) and (10, 10, 100, 100): 8100 / 10000 = **0.81**.
+
+A detection is a **true positive** if its IoU with an unmatched ground-truth box of the same class exceeds the threshold. Sweeping the score threshold gives a precision-recall curve; **average precision** (AP) is the area under it, and **mAP** averages AP over classes (PASCAL VOC at IoU 0.5; COCO averages IoU 0.5 to 0.95).
+
+### Deep learning
+
+Convolutional networks learn the features instead of hand-designing them:
+- **Classification**: AlexNet (2012) won ImageNet by a large margin and started the deep-learning era; VGG, GoogLeNet, **ResNet** (residual connections enabling 100+ layers), EfficientNet; **vision transformers** (ViT) split images into patches and use attention.
+- **Two-stage detectors**: R-CNN (CNN on each region proposal) → Fast R-CNN (shared features, RoI pooling) → **Faster R-CNN** (a region proposal network); **Mask R-CNN** adds a mask head for instance segmentation.
+- **One-stage detectors**: **YOLO** and SSD predict boxes and classes in a single pass over a grid: real-time; RetinaNet's focal loss handles the imbalance between few objects and many background locations. **DETR** uses a transformer and set prediction, with no NMS.
+- **Transfer learning**: start from a network pre-trained on ImageNet and fine-tune on the target task: the standard approach with limited data.
+- **Open-vocabulary** recognition (CLIP) matches images to text descriptions, recognizing categories never labelled during training.
+
+### Scene recognition
+
+Classify the whole scene (kitchen, forest, street) from global layout: the **GIST** descriptor (oriented filter energy on a coarse grid), bag of words with spatial pyramids, and now CNNs trained on scene datasets (Places). Context also helps object detection: cars appear on roads, not in the sky.
+
+<Callout type="interview" title="One-stage vs two-stage detectors">
+Two-stage detectors first propose candidate regions, then classify and refine each: more accurate, especially for small objects, but slower. One-stage detectors (YOLO, SSD, RetinaNet) predict boxes and classes densely in one pass: faster and simpler, historically a little less accurate (focal loss closed most of the gap). Choose by your latency budget: real-time video on a device favours one-stage models.
+</Callout>
