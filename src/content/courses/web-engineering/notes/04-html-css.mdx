@@ -1,0 +1,133 @@
+---
+title: HTML and CSS. Semantics, cascade, box model, layout
+order: 4
+---
+
+### HTML
+
+HTML describes the **structure and meaning** of content; CSS describes presentation; JavaScript adds behaviour. HTML5 is a "living standard" maintained by WHATWG.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><nav><a href="/">Home</a></nav></header>
+  <main>
+    <article>
+      <h1>Laptop</h1>
+      <img src="laptop.webp" alt="Silver laptop, open" width="800" height="600" loading="lazy">
+      <form action="/cart" method="post">
+        <label for="qty">Quantity</label>
+        <input id="qty" name="qty" type="number" min="1" required>
+        <button type="submit">Add to cart</button>
+      </form>
+    </article>
+  </main>
+  <footer>© 2026</footer>
+</body>
+</html>
+```
+
+- **Semantic elements** (`header`, `nav`, `main`, `article`, `section`, `aside`, `footer`) help accessibility (screen readers navigate by landmarks) and SEO. A page full of `div`s works but says nothing.
+- **Block** elements start on a new line and take the full width (`div`, `p`, `h1`, `ul`); **inline** elements flow within text (`span`, `a`, `strong`, `img`).
+- Forms: `GET` puts fields in the query string (bookmarkable, for searches); `POST` puts them in the body (for changes). Built-in validation: `required`, `type="email"`, `min`, `pattern`. Always validate again on the server.
+- `alt` text on images, `label` tied to inputs, and a correct heading order are the cheapest accessibility wins.
+
+**XHTML** was HTML reformulated as XML: lowercase tags, every element closed (`<br />`), attributes quoted, well-formed or the page fails. HTML5 is forgiving and has its own parser; XHTML is now history.
+
+**XML** is a general markup language for data: user-defined tags, must be **well-formed** (one root, properly nested and closed tags, quoted attributes), and can be **valid** against a DTD or XML Schema (XSD). Tools: namespaces, XPath (select nodes), XSLT (transform). RSS and Atom feeds are XML.
+
+### CSS: the cascade
+
+When several rules set the same property on an element, the winner is decided by, in order:
+
+1. **Origin and importance**: author styles beat user styles, which beat the browser's defaults; `!important` declarations reverse that order. (Transitions and animations also have their own levels.)
+2. **Cascade layers** (`@layer`): later layers win; unlayered styles beat layered ones.
+3. **Specificity** of the selector.
+4. **Source order**: the last declaration wins.
+
+Inline `style="..."` attributes beat any selector (short of `!important`). Some properties (`color`, `font-*`, `line-height`) are **inherited** by children; most layout properties (`margin`, `border`, `width`) are not.
+
+### Specificity
+
+Count a triple **(A, B, C)** and compare left to right:
+
+| Column | Counts |
+|---|---|
+| A | ID selectors `#nav` |
+| B | Classes `.btn`, attribute selectors `[type="text"]`, pseudo-classes `:hover`, `:nth-child()` |
+| C | Type selectors `p`, `li` and pseudo-elements `::before` |
+| 0 | Universal `*`, combinators (`>`, `+`, `~`, space), `:where()` |
+
+`:is()`, `:not()` and `:has()` take the specificity of their **most specific argument**; `:where()` always adds 0.
+
+```css
+#nav .item a:hover   /* (1, 2, 1) */
+ul li.active         /* (0, 1, 2) */
+div > p::first-line  /* (0, 0, 3) */
+:not(#a, .b) p       /* (1, 0, 1) */
+```
+
+One ID beats any number of classes: (1, 0, 0) beats (0, 15, 0). Specificity is not a base-10 number.
+
+### The box model
+
+Every element is a box: **content**, **padding**, **border**, **margin** (outside, transparent).
+
+- `box-sizing: content-box` (default): `width` is the content only. Rendered width = width + left/right padding + left/right border.
+- `box-sizing: border-box`: `width` includes padding and border; the content shrinks. Most resets set this on everything.
+- **Margin collapsing**: adjacent vertical margins of block boxes combine into the larger one, not their sum (doesn't happen in flex or grid containers or for horizontal margins).
+
+### Positioning and display
+
+| `position` | Behaviour |
+|---|---|
+| `static` | Normal flow (default); `top`/`left` ignored |
+| `relative` | Offset from its normal place; space still reserved; becomes containing block for absolute children |
+| `absolute` | Removed from flow; placed relative to the nearest positioned ancestor |
+| `fixed` | Relative to the viewport; stays put when scrolling |
+| `sticky` | Relative until a scroll threshold, then sticks |
+
+`display: none` removes the element from layout; `visibility: hidden` hides it but keeps its space. `z-index` works on positioned elements (and flex/grid items) within a **stacking context**.
+
+### Flexbox vs grid
+
+<Mermaid code={`graph LR
+  F["Flexbox: one dimension"] --> F1[Row OR column]
+  F --> F2[Content decides sizes]
+  G["Grid: two dimensions"] --> G1[Rows AND columns]
+  G --> G2[Layout decides sizes]`} caption="Pick by dimension" />
+
+```css
+.toolbar {                 /* flexbox: distribute items along one axis */
+  display: flex;
+  justify-content: space-between;  /* main axis */
+  align-items: center;             /* cross axis */
+  gap: 1rem;
+}
+.toolbar .search { flex: 1; }      /* grow to fill free space */
+
+.page {                    /* grid: a 2-D page layout */
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-areas: "side main";
+  gap: 1rem;
+}
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+```
+
+`flex: 1` is shorthand for `flex-grow: 1; flex-shrink: 1; flex-basis: 0%`. `fr` is a fraction of the leftover space in a grid track.
+
+### Responsive design
+
+- Mobile-first CSS plus **media queries**: `@media (min-width: 768px) { ... }`. **Container queries** (`@container`) respond to the parent's size instead of the viewport.
+- Relative units: `rem` (root font size), `em` (parent font size, compounds), `%`, `vw`/`vh`, `fr`.
+- Responsive images: `srcset` and `sizes`, or the `picture` element for art direction.
+- The viewport `meta` tag is required, or mobile browsers render at ~980 px and zoom out.

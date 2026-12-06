@@ -1,0 +1,101 @@
+---
+title: The DOM, events and the rendering pipeline
+order: 7
+---
+
+### The DOM
+
+The **Document Object Model** is the browser's in-memory **tree** of the page: element nodes, text nodes, attributes. JavaScript reads and changes the page through it; the DOM is a language-neutral API standardized by WHATWG/W3C, not part of JavaScript itself.
+
+```js
+const list = document.querySelector('#todo');          // first match (CSS selector)
+const items = document.querySelectorAll('#todo li');    // static NodeList
+const li = document.createElement('li');
+li.textContent = 'Buy milk';          // safe: treated as text, not HTML
+li.classList.add('new');
+li.dataset.id = '17';                 // data-id="17"
+list.append(li);
+list.firstElementChild.remove();
+```
+
+- `textContent` vs `innerHTML`: `innerHTML` parses HTML, so inserting user input with it is an **XSS** hole. Use `textContent` or sanitize.
+- `getElementsByClassName` returns a **live** HTMLCollection that updates as the DOM changes; `querySelectorAll` returns a **static** snapshot.
+- Properties vs attributes: `input.value` is the current value (property); `input.getAttribute('value')` is the initial HTML attribute.
+- **BOM** (Browser Object Model): `window`, `location`, `history`, `navigator`, `localStorage`/`sessionStorage`.
+
+### Events: capture, target, bubble
+
+A DOM event travels in three phases: **capture** (from `window` down to the target), **target**, then **bubble** (back up to `window`). `addEventListener(type, fn)` listens in the bubble phase by default; pass `{ capture: true }` for capture.
+
+<Mermaid code={`graph TD
+  W[window] -->|"1 capture"| D[document]
+  D --> B[body]
+  B --> U[ul]
+  U -->|"2 target"| L[li clicked]
+  L -.->|"3 bubble"| U
+  U -.-> B
+  B -.-> D`} caption="Capture goes down, bubbling comes back up" />
+
+- `event.target` = the element actually clicked; `event.currentTarget` = the element whose listener is running.
+- `event.stopPropagation()` stops further propagation; `event.preventDefault()` cancels the default action (following a link, submitting a form). They're independent.
+- Some events don't bubble (`focus`, `blur`; use `focusin`/`focusout`).
+
+**Event delegation**: put one listener on a parent and inspect `event.target`, instead of a listener on every child. It uses less memory and works for children added later.
+
+```js
+document.querySelector('#todo').addEventListener('click', (e) => {
+  const item = e.target.closest('li');
+  if (item) item.classList.toggle('done');
+});
+```
+
+### The critical rendering path
+
+<Mermaid code={`graph LR
+  H[HTML bytes] --> P[Parse] --> DOM[DOM tree]
+  C[CSS] --> CP[Parse] --> CSSOM[CSSOM]
+  DOM --> RT[Render tree]
+  CSSOM --> RT
+  RT --> L["Layout (reflow): geometry"]
+  L --> PA["Paint: pixels into layers"]
+  PA --> CO["Composite: GPU combines layers"]`} caption="From bytes to pixels" />
+
+1. **Parse HTML** into the DOM. The parser streams: it can show content before the whole file arrives.
+2. **Parse CSS** into the CSSOM. CSS is **render-blocking**: the browser won't paint until the CSS it knows about has loaded, to avoid a flash of unstyled content.
+3. **Render tree**: visible nodes with their computed styles (`display: none` elements are excluded; `visibility: hidden` ones are included).
+4. **Layout** (reflow): compute each box's size and position.
+5. **Paint**: fill in pixels (text, colours, borders, shadows) into layers.
+6. **Composite**: the GPU combines layers in the right order.
+
+**Scripts block the parser**: a plain `<script src>` stops HTML parsing until it's downloaded and run (it might call `document.write` or read the DOM). Options:
+
+| Attribute | Download | Executes | Order kept? | Use for |
+|---|---|---|---|---|
+| none | Blocks parsing | Immediately | Yes | Rarely; put at end of body |
+| `async` | In parallel | As soon as downloaded (may interrupt parsing) | No | Independent scripts (analytics) |
+| `defer` | In parallel | After parsing, before `DOMContentLoaded` | Yes | Most app scripts |
+| `type="module"` | In parallel | Deferred by default | Yes | ES modules |
+
+`DOMContentLoaded` fires when the HTML is parsed (and deferred scripts have run); `load` fires when all images, styles and frames have loaded too.
+
+### Reflow vs repaint
+
+- **Reflow (layout)**: geometry changes (width, font size, adding nodes, window resize). Expensive; can cascade to the whole page.
+- **Repaint**: visual-only changes (colour, background, visibility). Cheaper.
+- **Composite-only**: `transform` and `opacity` on their own layer; the cheapest, best for animations.
+
+**Layout thrashing**: alternating DOM writes and reads of layout properties (`offsetHeight`, `getBoundingClientRect`) forces a synchronous reflow on every read. Batch all reads, then all writes, or use `requestAnimationFrame`.
+
+<Callout type="interview" title="Virtual DOM">
+React and similar libraries keep a lightweight copy of the UI tree, diff the new one against the old on each update (**reconciliation**), and apply the minimal set of real DOM changes in a batch. The point isn't that the DOM is slow per se; it's that batching and minimal updates avoid unnecessary reflows and let you write UI as a function of state.
+</Callout>
+
+### Storage in the browser
+
+| | Capacity | Sent to server | Lifetime | Access |
+|---|---|---|---|---|
+| Cookie | ~4 KB each | Every matching request | Session or `Expires`/`Max-Age` | JS (unless `HttpOnly`) and server |
+| `localStorage` | ~5–10 MB per origin | No | Until cleared | JS, synchronous |
+| `sessionStorage` | ~5 MB | No | Until the tab closes | JS, per tab |
+| IndexedDB | Large (quota-based) | No | Until cleared | JS, async, structured data |
+| Cache API | Large | No | Until cleared | Service workers (offline, PWAs) |

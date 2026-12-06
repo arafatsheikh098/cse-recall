@@ -1,0 +1,103 @@
+---
+title: The event loop, promises, async/await and fetch
+order: 6
+---
+
+JavaScript runs your code on **one thread** with a **call stack**. Slow work (network, timers, disk) is handed to the host (browser Web APIs or Node's libuv), and its callbacks are queued to run later. The **event loop** moves queued callbacks onto the stack when it's empty.
+
+<Mermaid code={`graph LR
+  S[Call stack] -->|"calls setTimeout, fetch"| W["Web APIs / libuv"]
+  W -->|"timer fires, response arrives"| M["Macrotask queue: timers, I/O, events"]
+  P["Promise resolves, queueMicrotask"] --> MI[Microtask queue]
+  MI -->|"all drained first"| S
+  M -->|"one task when stack and microtasks are empty"| S`} caption="Stack, queues and the loop" />
+
+### One turn of the loop
+
+1. Run one **macrotask** (the initial script is the first one; later: a timer callback, an I/O callback, a UI event).
+2. Run **all microtasks** until the microtask queue is empty, including microtasks queued by microtasks.
+3. Browser only: if it's time, **render** (run `requestAnimationFrame` callbacks, style, layout, paint).
+4. Repeat.
+
+| Microtasks (high priority) | Macrotasks (tasks) |
+|---|---|
+| Promise `.then`/`.catch`/`.finally` callbacks, code after `await`, `queueMicrotask`, `MutationObserver` | `setTimeout`, `setInterval`, I/O, UI events, `MessageChannel`, Node's `setImmediate` |
+
+Node also has `process.nextTick`, which runs before promise microtasks.
+
+```js
+console.log('A');
+setTimeout(() => console.log('B'), 0);
+Promise.resolve().then(() => console.log('C'));
+queueMicrotask(() => console.log('D'));
+console.log('E');
+// A E C D B
+```
+
+Synchronous code first (A, E), then microtasks in queue order (C, D), then the timer (B). `setTimeout(fn, 0)` means "at least 0 ms, after the current task and its microtasks"; browsers clamp nested timers to 4 ms.
+
+<Callout type="warn" title="Blocking the loop">
+A long synchronous loop freezes the page: no clicks, no rendering, timers fire late. Split the work into chunks (yielding with `setTimeout` or `scheduler.yield()`), or move it to a **Web Worker** (a separate thread that talks to the page by messages and has no DOM access). An endless chain of microtasks starves rendering too.
+</Callout>
+
+### Promises
+
+A **promise** is an object for a value that will be available later. States: **pending** → **fulfilled** (with a value) or **rejected** (with a reason); once settled it never changes.
+
+```js
+fetch('/api/user/7')
+  .then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+  .then(user => console.log(user.name))
+  .catch(err => console.error('failed', err))
+  .finally(() => hideSpinner());
+```
+
+- `.then` always returns a **new** promise, which is what makes chaining work. Returning a value fulfils it; throwing rejects it; returning a promise adopts its state.
+- Combinators: `Promise.all` (all fulfil, or reject on the first rejection), `Promise.allSettled` (wait for all, never rejects), `Promise.race` (first to settle), `Promise.any` (first to fulfil; rejects only if all reject).
+- The executor of `new Promise(executor)` runs **synchronously**; only the `then` callbacks are async.
+
+### async / await
+
+An `async` function always returns a promise. `await x` pauses that function until `x` settles, then resumes it as a microtask; the rest of the program keeps running.
+
+```js
+async function loadDashboard() {
+  try {
+    const [user, orders] = await Promise.all([      // run in parallel
+      fetch('/api/me').then(r => r.json()),
+      fetch('/api/orders').then(r => r.json()),
+    ]);
+    render(user, orders);
+  } catch (e) {
+    showError(e);
+  }
+}
+```
+
+Two `await`s in a row run **sequentially**; start both and `await Promise.all` to run them concurrently. Code before the first `await` in an async function runs synchronously.
+
+### Callbacks and "callback hell"
+
+Before promises, async APIs took callbacks (Node's error-first style `(err, data) => ...`). Deep nesting became unreadable and error handling was repeated at every level. Promises flatten the chain and propagate errors to one `catch`; `async`/`await` makes it read like synchronous code.
+
+### AJAX and fetch
+
+**AJAX** (Asynchronous JavaScript and XML) means updating part of a page with data fetched in the background, without a full reload. It began with `XMLHttpRequest` (2005: Gmail, Google Maps) and usually carries JSON today.
+
+```js
+const res = await fetch('/api/products', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ name: 'Pen', price: 20 }),
+  credentials: 'include',      // send cookies cross-origin (needs CORS allow-credentials)
+  signal: AbortSignal.timeout(5000),
+});
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const created = await res.json();
+```
+
+<Callout type="exam" title="fetch does not reject on 404">
+`fetch` rejects only on **network failure** (or abort/CORS block). A 404 or 500 still fulfils, with `res.ok === false`. Always check `res.ok` or `res.status`.
+</Callout>
+
+Same-origin rules still apply: a page may send requests elsewhere, but can read the response only if the other server allows it with **CORS** headers (see the server-side note).

@@ -1,0 +1,91 @@
+---
+title: JavaScript core. Scope, closures, this, prototypes
+order: 5
+---
+
+JavaScript is a dynamically typed, single-threaded, garbage-collected language with first-class functions and prototype-based objects. It runs in browsers (with the DOM and Web APIs) and on servers (Node.js, Deno, Bun). Its standard is **ECMAScript** (ES2015 = ES6 added `let`/`const`, classes, arrow functions, modules, promises).
+
+### Types and equality
+
+Primitives: `string`, `number`, `bigint`, `boolean`, `undefined`, `null`, `symbol`. Everything else is an object (arrays, functions, dates). `typeof null` is `"object"` (a historic bug); `typeof function(){}` is `"function"`.
+
+- `===` (strict) compares type and value with no conversion. Use it.
+- `==` (loose) converts types first: `0 == ""` → true, `"1" == 1` → true, `null == undefined` → true, `null == 0` → false, `NaN == NaN` → false.
+- **Falsy** values: `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined`, `NaN`. Everything else is truthy, including `"0"`, `[]` and an empty object.
+- `0.1 + 0.2 === 0.3` is false (binary floating point). `Number.isNaN(x)` is the safe NaN test.
+
+### var, let, const and hoisting
+
+| | `var` | `let` | `const` |
+|---|---|---|---|
+| Scope | Function | Block | Block |
+| Hoisted | Yes, initialized to `undefined` | Yes, but in the **temporal dead zone** until declared (ReferenceError) | Same as `let` |
+| Re-declare | Allowed | No | No |
+| Reassign | Yes | Yes | No (but object contents can still change) |
+
+Function **declarations** are hoisted with their body, so you can call them before the line they're written on; function **expressions** assigned to `var` are hoisted only as `undefined`.
+
+### Closures
+
+A **closure** is a function together with the variables of the scope where it was created. The inner function keeps those variables alive after the outer function returns.
+
+```js
+function counter() {
+  let count = 0;                 // private state
+  return () => ++count;
+}
+const next = counter();
+next(); next();
+console.log(next());             // 3
+```
+
+Uses: data privacy (module pattern), function factories, memoization, event handlers and callbacks that remember context, partial application.
+
+<Callout type="exam" title="The loop-closure classic">
+`for (var i = 0; i < 3; i++) setTimeout(() => console.log(i))` prints **3 3 3**: one function-scoped `i`, read after the loop ends. With `let`, each iteration gets a fresh binding, so it prints **0 1 2**.
+</Callout>
+
+### `this`
+
+`this` is decided by **how a function is called**, not where it's written (except arrow functions).
+
+| Call form | `this` |
+|---|---|
+| `obj.method()` | `obj` |
+| Plain call `f()` | `undefined` in strict mode / modules; the global object in sloppy mode |
+| `new F()` | The newly created object |
+| `f.call(x, ...)`, `f.apply(x, [...])`, `f.bind(x)` | `x` (bind returns a new permanently bound function) |
+| Arrow function | **Lexical**: the `this` of the enclosing scope; call/bind can't change it |
+| DOM event handler `el.addEventListener('click', function () ...)` | The element (`event.currentTarget`) |
+
+```js
+const user = {
+  name: 'Mitu',
+  regular() { return this.name; },
+  arrow: () => typeof this,            // `this` of the module, not user
+  later() { setTimeout(() => console.log(this.name), 0); }  // arrow keeps user
+};
+const f = user.regular;
+f();                                    // TypeError in strict mode: this is undefined
+```
+
+Losing `this` when passing a method as a callback (`button.onclick = obj.method`) is the usual bug; fix with an arrow wrapper or `bind`.
+
+### Prototypes and classes
+
+Every object has an internal link (`[[Prototype]]`, visible as `Object.getPrototypeOf(obj)`) to another object. Property lookup walks this **prototype chain** until it finds the property or reaches `null`. `class` syntax is sugar over constructor functions and prototypes: methods live on `Class.prototype`, shared by all instances.
+
+```js
+class Animal { constructor(n) { this.name = n; } speak() { return `${this.name} makes a sound`; } }
+class Dog extends Animal { speak() { return `${super.speak()} (woof)`; } }
+new Dog('Rex').speak();   // "Rex makes a sound (woof)"
+```
+
+### Other things interviewers ask
+
+- **Pass by value**: primitives are copied; objects are passed as a copied *reference*, so mutating the object is visible to the caller, reassigning the parameter isn't.
+- **Shallow vs deep copy**: spread `...obj` and `Object.assign` copy one level; `structuredClone(obj)` deep-copies.
+- **Higher-order functions**: `map`, `filter`, `reduce`, `forEach`, `find`, `some`, `every`.
+- **Debounce** (wait until events stop, e.g. search-as-you-type) vs **throttle** (at most once per interval, e.g. scroll handlers).
+- **Modules**: ES modules (`import`/`export`, static, async-loaded, strict by default) vs CommonJS (`require`, Node's original system, synchronous).
+- **Garbage collection**: mark-and-sweep from roots; memory leaks come from forgotten timers, detached DOM nodes still referenced, and growing global caches.
