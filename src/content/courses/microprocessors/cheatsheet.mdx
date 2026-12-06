@@ -1,0 +1,108 @@
+---
+---
+
+## Basics
+
+- Address bus n lines → $2^n$ locations · data bus = bits per transfer · control bus = RD, WR, M/IO, ALE …
+- Instruction cycle → machine (bus) cycles → T-states · 8086 bus cycle = 4 T-states (T1 address + ALE, T2 RD/WR, T3 data + Tw, T4 end)
+- Microprocessor = CPU only · microcontroller = CPU + RAM + ROM + I/O + timers on one chip (8051, AVR, PIC, Cortex-M)
+- 8085: 8-bit, 64 KB, 5 flags, no queue · 8086: 16-bit, 1 MB, 9 flags, 6-byte queue · 8088: 8-bit bus, 4-byte queue
+- CPU time = IC × CPI × clock period · MIPS = clock rate ÷ (CPI × $10^6$)
+
+## 8086 architecture
+
+- BIU: segment registers, IP, address adder, 6-byte queue, bus control · EU: ALU, AX BX CX DX SP BP SI DI, flags, decoder
+- Prefetch overlaps fetch and execute; JMP/CALL/RET/interrupt flush the queue
+- Flags (bit): OF 11 · DF 10 · IF 9 · TF 8 · SF 7 · ZF 6 · AF 4 · PF 2 · CF 0 → 6 status + 3 control
+- **PA = segment × 10h + offset** · segment ≤ 64 KB, starts on a 16-byte paragraph · FFFF:0010 wraps to 00000h
+- Defaults: CS:IP · SS:SP · SS:BP · DS:BX/SI/DI/direct · ES:DI for string destinations (no override)
+- Even bank D0–D7 (A0 = 0) · odd bank D8–D15 (BHE̅ = 0) · word at odd address = 2 bus cycles
+- Reset: CS = FFFFh, IP = 0 → first fetch at FFFF0h · IF = 0
+- MN/MX̅ = 1 minimum mode · 0 maximum mode with 8288 bus controller and 8087
+
+## Addressing
+
+- EA = base (BX/BP) + index (SI/DI) + disp · BP ⇒ SS, else DS
+- Immediate · register · direct `[1234h]` · register indirect `[BX]` · based `[BX+4]` · indexed `ARR[SI]` · based indexed `[BX+SI]` · + disp `[BP+DI+10h]`
+- Illegal: `[BX+BP]`, `[SI+DI]`, `[AX]`, mem-to-mem MOV, `MOV DS, imm`, `MOV CS, …`, `MUL 5`
+- Instructions are 1–6 bytes: opcode (D, W) · MOD-REG-R/M · disp · imm
+
+## Flags by instruction
+
+| Instruction | Flags |
+|---|---|
+| MOV, XCHG, LEA, PUSH, POP, NOT, CBW, CWD, JMP, Jcc, LOOP, CALL, RET, MOVS, LODS, STOS, IN, OUT | none |
+| ADD, ADC, SUB, SBB, CMP, NEG, CMPS, SCAS | OF SF ZF AF PF CF |
+| INC, DEC | OF SF ZF AF PF (CF unchanged) |
+| AND, OR, XOR, TEST | CF = OF = 0; SF ZF PF; AF undefined |
+| SHL, SHR, SAR | CF = last bit out; SF ZF PF; OF only for count 1 |
+| ROL, ROR, RCL, RCR | CF, and OF for count 1 only |
+| MUL, IMUL | CF = OF = 1 if upper half significant |
+| DIV, IDIV | undefined; overflow or ÷0 → INT 0 |
+| DAA, DAS | SF ZF AF PF CF |
+| CLC STC CMC · CLD STD · CLI STI | CF · DF · IF |
+
+- CF = unsigned overflow · OF = signed overflow (same-sign operands, different-sign result)
+- PF = even number of 1s in the **low byte** · AF = carry out of bit 3
+- 7F + 01 = 80: OF = 1, CF = 0 · FF + 01 = 00: CF = 1, ZF = 1, OF = 0 · NEG 80h = 80h, OF = 1
+
+## Arithmetic
+
+- MUL byte: AX = AL × src · word: DX:AX = AX × src
+- DIV byte: AX ÷ src → AL quotient, AH remainder · word: DX:AX ÷ src → AX, DX
+- CBW: AL → AX · CWD: AX → DX:AX (sign extension before IDIV)
+- DAA: +06h if low nibble above 9 or AF; +60h if above 99h or CF · 38h + 45h → 7Dh → 83h · 99h + 01h → 00h, CF = 1
+- AAA: '9' + '5' → AX = 0104h · AAM: 3Fh → 0603h · AAD: 0703h → 0049h
+
+## Shifts, jumps, loops
+
+- SHL ×2 · SHR unsigned ÷2 · SAR signed ÷2 (toward −∞) · ROL/ROR rotate · RCL/RCR rotate through CF (9 or 17 bits)
+- Count is 1 or CL on the 8086
+- Unsigned: JA (CF = 0 and ZF = 0) · JAE/JNC (CF = 0) · JB/JC (CF = 1) · JBE (CF = 1 or ZF = 1)
+- Signed: JG (ZF = 0 and SF = OF) · JGE (SF = OF) · JL (SF ≠ OF) · JLE (ZF = 1 or SF ≠ OF)
+- All 8086 Jcc are short (−128..+127)
+- LOOP: CX−−, jump if CX ≠ 0, no flags · LOOPE/LOOPNE also test ZF · JCXZ · CX = 0 on entry → 65536 passes
+
+## Strings
+
+- MOVSB/W · CMPSB/W · SCASB/W (AL/AX vs ES:DI) · LODSB/W · STOSB/W
+- DS:SI source, ES:DI destination · CLD (DF = 0) increments, STD decrements
+- REP (while CX ≠ 0) · REPE/REPZ (and ZF = 1) · REPNE/REPNZ (and ZF = 0)
+
+## Stack, procedures, macros
+
+- PUSH: SP −= 2 then store · POP: load then SP += 2 · grows downward · little-endian
+- Near CALL pushes IP · far CALL pushes CS, IP · `RET n` pops the return address then SP += n
+- Stack frame: `PUSH BP` · `MOV BP, SP` · near params at [BP+4], [BP+6] · far params from [BP+6]
+- Macro = inline text expansion (bigger, faster) · procedure = one copy + CALL/RET (smaller, slower)
+
+## DOS
+
+- INT 21h: AH = 01h read char → AL · 02h print DL · 09h print DS:DX until `$` · 0Ah buffered input · 4Ch exit
+- Program start: `MOV AX, @DATA` · `MOV DS, AX`
+
+## Interrupts
+
+- 256 types · vector of type n at 4n (IP at 4n, CS at 4n + 2) · IVT = 00000h–003FFh (1 KB) · INT 21h → 00084h
+- Types: 0 divide error · 1 single step · 2 NMI · 3 breakpoint · 4 INTO · 5–31 reserved · 32–255 user
+- Response: push FLAGS · clear IF, TF · push CS, IP · load CS:IP from the IVT · IRET pops IP, CS, FLAGS
+- Priority: internal (div error, INT n, INTO) → NMI → INTR → single step
+- NMI: edge-triggered, can't be masked · INTR: level, masked by IF, two INTA̅ pulses, type on D0–D7
+- 8259: IRR, ISR, IMR, priority resolver · ICW1–4, OCW1–3 · 8 inputs, cascade to 64 · EOI = 20h to port 20h on a PC
+
+## Interfacing
+
+- k address lines on a chip → $2^k$ bytes · remaining lines decoded · full vs partial (aliases = $2^{\text{unused lines}}$)
+- 74LS138 on A19 A18 A17 → eight 128 KB blocks (Y5 = A0000h–BFFFFh)
+- Isolated I/O: IN/OUT, 64 K ports, M/IO̅ = 0 · memory-mapped: any instruction, uses memory space
+- IN/OUT: fixed port 00–FFh or DX (0000–FFFFh), data only through AL/AX
+
+## 8255, 8253, 8237
+
+- 8255: ports A, B, C (upper/lower) + control · A1 A0 = 00 A, 01 B, 10 C, 11 control · reset → all inputs
+- 8255 modes: 0 simple, 1 strobed handshake, 2 bidirectional (port A only)
+- I/O word: 1 · A mode (2 bits) · PA · PCU · B mode · PB · PCL (1 = input) → 80h all out, 91h, 8Bh
+- BSR word: 0 · xxx · bit (3) · set/reset → set PC5 = 0Bh, clear PC5 = 0Ah
+- 8253/54: 3 × 16-bit down counters · word = SC (2) · RW (2) · mode (3) · BCD · modes 0–5, mode 3 = square wave
+- Count = clock frequency ÷ output frequency · 2 MHz → 1 kHz: 2000 = 07D0h, counter 0 mode 3 word = 36h · count 0 = 65536
+- 8237: 4 channels, 16-bit address + count (N − 1) · DREQ → HOLD → HLDA → DACK → EOP̅ · single, block, demand, cascade
