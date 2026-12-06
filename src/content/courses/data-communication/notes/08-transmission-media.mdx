@@ -1,0 +1,85 @@
+---
+title: Transmission media, satellite and cellular systems
+order: 8
+---
+
+Transmission media sit below the physical layer. **Guided** media (wires, fibre) confine the signal to a physical path; **unguided** media (wireless) radiate it through air or space.
+
+### Guided media
+
+| Medium | Structure | Bandwidth / rate | Typical use | Weakness |
+|---|---|---|---|---|
+| **Twisted pair** | Two insulated copper wires twisted together | Up to ~500 MHz (Cat 6a) | Telephone lines, Ethernet LANs | Attenuation rises steeply with frequency; short runs (100 m for Ethernet) |
+| **Coaxial cable** | Central conductor, insulator, braided shield, jacket | Hundreds of MHz to ~1 GHz | Cable TV (RG-59, 75 Ω), old thick/thin Ethernet (50 Ω), CCTV | Bulky; needs amplifiers often |
+| **Optical fibre** | Glass core, cladding of lower refractive index, jacket | Terahertz; Tbps with DWDM | Backbones, undersea cables, FTTH, data centres | Costly to install and splice; one-way per fibre; fragile |
+
+**Twisted pair details**
+- **Twisting** makes both wires pick up roughly the same noise, which cancels at the receiver (it reads the difference), and reduces crosstalk.
+- **UTP** (unshielded) is cheap and common; **STP** (shielded) adds foil for noisy environments.
+- Categories: Cat 3 (16 MHz, 10 Mbps), Cat 5e (100 MHz, 1 Gbps), Cat 6 (250 MHz, 1 Gbps, 10 Gbps short), Cat 6a (500 MHz, 10 Gbps at 100 m). Connector: **RJ-45**.
+
+**Fibre details**
+- Light stays in the core by **total internal reflection**: if it hits the core-cladding boundary at more than the **critical angle** (measured from the normal), it reflects instead of refracting out. Critical angle $\theta_c = \sin^{-1}(n_2/n_1)$; for core 1.48 and cladding 1.46 it's about 80.6°.
+- **Multimode step-index**: core 50–100 µm, many paths (modes) with different lengths → **modal dispersion** smears pulses; short distances.
+- **Multimode graded-index**: refractive index falls gradually from the centre, so the longer outer paths are faster; less dispersion.
+- **Single-mode**: core ~8–10 µm, one path, laser source; lowest dispersion, longest distances (tens to hundreds of km).
+- Low-loss wavelength windows: **850 nm**, **1310 nm**, **1550 nm** (about 0.2 dB/km, so 100 km loses 20 dB = 1 % of the power).
+- Advantages: huge bandwidth, low attenuation, immune to electromagnetic interference, light weight, hard to tap.
+
+### Unguided media (wireless)
+
+| Waves | Frequency | Behaviour | Uses |
+|---|---|---|---|
+| **Radio waves** | 3 kHz – 1 GHz | Omnidirectional, pass through walls; low frequencies travel far | AM/FM radio, TV, paging |
+| **Microwaves** | 1 – 300 GHz | Unidirectional, line of sight, need aligned antennas (parabolic dish, horn); poor wall penetration at high frequency | Cellular, satellite, Wi-Fi, point-to-point links |
+| **Infrared** | 300 GHz – 400 THz | Short range, can't pass walls (so no interference between rooms) | Remote controls, IrDA |
+
+Propagation methods: **ground** (low frequencies hug the earth), **sky** (HF bounces off the ionosphere for long distances), **line-of-sight** (VHF and above, straight paths; antennas must see each other, so towers are tall).
+
+Wi-Fi uses the unlicensed ISM bands at **2.4 GHz** (wavelength 12.5 cm) and **5 GHz** (and 6 GHz for Wi-Fi 6E).
+
+### Satellite communication
+
+A satellite is a repeater in the sky: it receives on an **uplink** frequency and retransmits on a different **downlink** frequency (so the two don't interfere).
+
+| Orbit | Altitude | Period | Notes |
+|---|---|---|---|
+| **LEO** | ~500 – 2000 km | ~90 – 120 min | Low delay (a few ms); large constellations needed (Starlink, Iridium) |
+| **MEO** | ~5000 – 20,000 km | Several hours | Navigation: GPS at about 20,200 km |
+| **GEO** | **35,786 km** above the equator | 24 h (appears fixed) | Three satellites 120° apart cover almost the whole earth (not the poles); TV, VSAT |
+
+GEO one-way delay (ground → satellite → ground, directly below): $2 \times 35786\,\text{km} / (3\times10^5\,\text{km/s}) \approx$ **239 ms**; a request and reply take about 0.48 s, which hurts interactive traffic and TCP.
+
+| Band | Downlink / uplink (approx.) | Notes |
+|---|---|---|
+| L | 1.5 / 1.6 GHz | Mobile satellite, GPS |
+| C | 4 / 6 GHz | Robust in rain; big dishes |
+| Ku | 12 / 14 GHz | Satellite TV, VSAT; rain fade |
+| Ka | 20 / 30 GHz | High throughput; most rain fade |
+
+Higher bands allow smaller dishes and more bandwidth but suffer more **rain attenuation**.
+
+**VSAT** (very small aperture terminal): small dishes (about 1 m) in a star topology via a central hub earth station; used by banks, ATMs, remote sites. Two VSATs usually talk through the hub (two satellite hops).
+
+Satellite multiple access uses **FDMA**, **TDMA** or **CDMA** (previous note) to share a transponder among earth stations.
+
+### Cellular communication
+
+The service area is split into **cells**, each served by a base station. Nearby cells use different frequencies; distant cells **reuse** them. With a reuse factor of 7, each cell gets 1/7 of the channels; CDMA systems can reuse every frequency in every cell (factor 1).
+
+- **MSC** (mobile switching centre) connects cells to the telephone network and to each other.
+- **Handoff**: moving between cells switches the call to the new base station. **Hard** handoff breaks then makes (FDMA/TDMA); **soft** handoff talks to both briefly (CDMA).
+- **Roaming**: using another operator's network.
+
+| Generation | System | Access | Notes |
+|---|---|---|---|
+| 1G | AMPS | FDMA | Analog voice, 30 kHz channels |
+| 2G | **GSM** | TDMA + FDMA | Digital voice; 200 kHz carriers each with 8 time slots; SIM cards; SMS |
+| 2G | IS-95 | CDMA | 1.25 MHz carriers, soft handoff |
+| 2.5G | **GPRS** | GSM slots, packet switched | Data over GSM, tens of kbps; always-on billing by volume |
+| 2.75G | **EDGE** | GSM with 8-PSK | About 3× GPRS rates (up to a few hundred kbps) |
+| 3G | UMTS / WCDMA, CDMA2000 | CDMA | Mobile Internet, Mbps rates |
+| 4G | LTE | OFDMA | All-IP, tens to hundreds of Mbps |
+| 5G | NR | OFDMA, mmWave | Gbps, low latency, massive IoT |
+
+A 25 MHz GSM band split into 200 kHz carriers gives 125 carriers (124 used, one as guard), each with 8 slots: 124 × 8 = 992 simultaneous full-rate voice channels before reuse.
