@@ -1,0 +1,80 @@
+---
+title: Analog-to-digital conversion (PCM and delta modulation)
+order: 5
+---
+
+Voice, music and sensor readings are analog. To send them over digital links (or store them) we turn them into bits. The two classic techniques are **pulse code modulation** (PCM) and **delta modulation** (DM).
+
+### PCM: sample, quantize, encode
+
+<Mermaid code={`graph LR
+  A[Analog signal] --> S["Sampling (PAM)"]
+  S --> Q["Quantizing (L levels)"]
+  Q --> E["Encoding (n = log2 L bits)"]
+  E --> D[Digital bit stream]`} caption="The three steps of PCM" />
+
+**1. Sampling.** Measure the amplitude every $T_s$ seconds; the sampling rate is $f_s = 1/T_s$. The result is a **PAM** (pulse amplitude modulation) signal. Methods: ideal (impulse), natural (pulse follows the signal), and **flat-top** (sample-and-hold, the most common).
+
+**Nyquist sampling theorem**: a signal with no components above $f_{max}$ can be reconstructed exactly if $f_s \ge 2 f_{max}$.
+
+- Voice band (up to 4 kHz) → **8000 samples/s**.
+- A low-pass signal with highest frequency 200 kHz → **400 ksps**.
+- For a **band-pass** signal the minimum rate can be lower than twice the top frequency, but exam questions about low-pass signals want $2f_{max}$, not twice the bandwidth (for a low-pass signal they coincide).
+- **Undersampling** causes **aliasing**: high frequencies fold back and appear as false low frequencies. An anti-aliasing low-pass filter is applied before sampling.
+
+**2. Quantization.** Divide the amplitude range $[V_{min}, V_{max}]$ into L zones of height
+
+$$\Delta = \frac{V_{max} - V_{min}}{L}$$
+
+and replace each sample with the midpoint of its zone. The difference is **quantization error**, between $-\Delta/2$ and $+\Delta/2$; it's permanent.
+
+Example: range −20 V to +20 V, L = 8 → Δ = 5 V.
+
+| Sample (V) | −6.1 | 7.5 | 16.2 | 19.7 | 11.0 | −11.3 | −9.4 | −19.0 |
+|---|---|---|---|---|---|---|---|---|
+| Zone (0–7) | 2 | 5 | 7 | 7 | 6 | 1 | 2 | 0 |
+| Quantized (V) | −7.5 | 7.5 | 17.5 | 17.5 | 12.5 | −12.5 | −7.5 | −17.5 |
+| Error (V) | −1.4 | 0.0 | +1.3 | −2.2 | +1.5 | −1.2 | +1.9 | +1.5 |
+| Code | 010 | 101 | 111 | 111 | 110 | 001 | 010 | 000 |
+
+(Error = quantized − actual; every error is within ±2.5 V.)
+
+Signal-to-quantization-noise ratio for n bits per sample:
+
+$$\text{SNQR}_{dB} = 6.02\,n + 1.76$$
+
+Each extra bit adds about **6 dB**. 8 bits → 49.9 dB; 12 bits → 74 dB; 16 bits (CD audio) → 98 dB. A telephone line needing at least 40 dB requires $n \ge (40 - 1.76)/6.02 = 6.35$, so **7 bits** (8 are used in practice).
+
+**Nonuniform quantization (companding)**: speech is mostly quiet, so smaller steps are used at low amplitudes and larger steps at high amplitudes. This is done by compressing before uniform quantization and expanding after: **μ-law** (North America, Japan) and **A-law** (Europe). It improves SNQR for quiet signals at the same bit count.
+
+**3. Encoding.** Each quantized value becomes an n-bit code, $n = \log_2 L$.
+
+$$\text{PCM bit rate} = f_s \times n$$
+
+- Telephone: 8000 × 8 = **64 kbps** (the DS0 channel).
+- CD audio: 44,100 samples/s × 16 bits × 2 channels = **1.4112 Mbps**.
+
+Minimum bandwidth to send PCM with NRZ (c = ½, r = 1): $B_{min} = N/2 = n \times B_{analog}$ for a low-pass analog signal. For voice: 64 kbps → **32 kHz**, eight times the 4 kHz analog bandwidth. Digitizing costs bandwidth and buys noise immunity (regenerating repeaters) and easy multiplexing.
+
+Decoding at the receiver: turn codes back into a staircase of quantized levels, then a low-pass filter smooths it.
+
+### Delta modulation (DM)
+
+PCM sends the full value of each sample. DM sends **one bit per sample**: whether the signal is above or below the previous staircase value.
+
+- If the sample is above the staircase, send **1** and step up by δ; otherwise send **0** and step down by δ.
+- Bit rate = sampling rate (higher sampling rate needed than PCM, but 1 bit per sample).
+
+Example: δ = 1, staircase starts at 0, samples 0.8, 1.9, 3.2, 3.5, 3.0, 2.1, 1.0, 0.6.
+
+| Sample | 0.8 | 1.9 | 3.2 | 3.5 | 3.0 | 2.1 | 1.0 | 0.6 |
+|---|---|---|---|---|---|---|---|---|
+| Staircase before | 0 | 1 | 2 | 3 | 4 | 3 | 2 | 1 |
+| Bit | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+| Staircase after | 1 | 2 | 3 | 4 | 3 | 2 | 1 | 0 |
+
+Two DM errors:
+- **Slope overload**: the signal changes faster than δ per sample, so the staircase can't keep up. Fix: larger δ or faster sampling.
+- **Granular noise**: on a flat signal the staircase hunts up and down by δ. Fix: smaller δ.
+
+**Adaptive DM** changes δ on the fly (grow it after runs of the same bit, shrink it when bits alternate) to fight both. **Differential PCM** (DPCM) sends the quantized difference with several bits rather than one.

@@ -1,0 +1,103 @@
+---
+title: Line coding, block coding and scrambling
+order: 4
+---
+
+**Digital-to-digital conversion** turns a bit sequence into a digital signal. Three techniques stack: **line coding** (always), **block coding** (optional, adds redundancy for synchronization and error detection) and **scrambling** (optional, breaks long zero runs).
+
+### What a good line code needs
+
+| Property | Why it matters |
+|---|---|
+| **No DC component** | Transformers and capacitively coupled links block zero-frequency energy; a DC component is wasted power |
+| **No baseline wandering** | The receiver averages recent power to set its decision threshold; long runs of one level drift that average |
+| **Self-synchronization** | Transitions in the signal let the receiver keep its clock aligned with the sender's |
+| **Low bandwidth** | Fewer signal changes per bit means a cheaper channel |
+| **Error detection** | Some codes (AMI) make certain errors visible as code violations |
+
+### The families
+
+| Scheme | Rule (convention used here) | Avg. baud for N bps | DC? | Sync? |
+|---|---|---|---|---|
+| **NRZ-L** (unipolar/polar) | 1 = +V, 0 = −V | N/2 | Yes | No (long runs) |
+| **NRZ-I** | 1 = invert at start of bit, 0 = no change | N/2 | Yes | Solves long 1s, not long 0s |
+| **RZ** | Pulse for half the bit, then return to 0 | N | No | Yes, but 3 levels and 2 changes per bit |
+| **Manchester** | Transition at mid-bit; 0 = high→low, 1 = low→high (IEEE 802.3) | N (2 elements per bit) | No | Yes |
+| **Differential Manchester** | Always a mid-bit transition; 0 = extra transition at start, 1 = none at start | N | No | Yes |
+| **AMI** (bipolar) | 0 = 0 V; 1 = alternately +V and −V | N/2 | No | Not for long 0s |
+| **Pseudoternary** | 1 = 0 V; 0 = alternately +V and −V | N/2 | No | Not for long 1s |
+| **2B1Q** (multilevel) | 2 bits per element on 4 levels | N/4 | Yes | No |
+| **MLT-3** | 1 = move to next level in the cycle 0, +, 0, −; 0 = stay | Lower than NRZ-I | | No (used with 4B/5B) |
+
+Conventions vary between textbooks: Forouzan draws NRZ-L with 0 as the positive level, and G. E. Thomas's Manchester convention is the reverse of IEEE 802.3. Always state yours.
+
+### Waveforms for 10110001
+
+Each cell shows the level during the bit; `a/b` means first half / second half. NRZ-I, differential Manchester and AMI assume the line was at −V (last pulse −) before the first bit.
+
+| Bit | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 1 |
+|---|---|---|---|---|---|---|---|---|
+| NRZ-L | + | − | + | + | − | − | − | + |
+| NRZ-I | + | + | − | + | + | + | + | − |
+| RZ | +/0 | −/0 | +/0 | +/0 | −/0 | −/0 | −/0 | +/0 |
+| Manchester | −/+ | +/− | −/+ | −/+ | +/− | +/− | +/− | −/+ |
+| Differential Manchester | −/+ | −/+ | +/− | −/+ | −/+ | −/+ | −/+ | +/− |
+| AMI (bipolar) | + | 0 | − | + | 0 | 0 | 0 | − |
+| Pseudoternary | 0 | + | 0 | 0 | − | + | − | 0 |
+| MLT-3 | + | + | 0 | − | − | − | − | 0 |
+
+Reading tips:
+- **NRZ-I**: the level flips at every 1; the run of three 0s keeps it at +.
+- **Manchester**: the bit is read from the mid-bit transition only.
+- **Differential Manchester**: the bit is read from whether there's a transition at the **start**; the mid-bit transition is just for the clock. It's polarity-independent, so swapped wires don't matter (Token Ring used it).
+- **AMI**: three 0s produce a flat line, which is where scrambling comes in.
+
+<Callout type="exam" title="Manchester and bandwidth">
+Manchester has two signal elements per bit, so its signal rate is up to **2N** (10 Mbps Ethernet runs at 20 Mbaud in the worst case) and it needs about twice the bandwidth of NRZ. Forouzan's average-case formula with c = ½ and r = ½ gives S = N. If a question says "baud rate of Manchester at N bps", the expected answer is usually 2N.
+</Callout>
+
+### Block coding: mB/nB
+
+Replace each m-bit group with an n-bit code word (n > m), chosen so that the output has enough transitions. The unused code words detect errors.
+
+**4B/5B** (used with NRZ-I in 100BASE-FX and with MLT-3 in 100BASE-TX): every 5-bit code has **at most one leading 0 and at most two trailing 0s**, so concatenated codes never have more than three 0s in a row, which NRZ-I can survive.
+
+| Data | Code | Data | Code | Data | Code | Data | Code |
+|---|---|---|---|---|---|---|---|
+| 0000 | 11110 | 0100 | 01010 | 1000 | 10010 | 1100 | 11010 |
+| 0001 | 01001 | 0101 | 01011 | 1001 | 10011 | 1101 | 11011 |
+| 0010 | 10100 | 0110 | 01110 | 1010 | 10110 | 1110 | 11100 |
+| 0011 | 10101 | 0111 | 01111 | 1011 | 10111 | 1111 | 11101 |
+
+- Overhead is 25 %: 100 Mbps of data becomes **125 Mbps** on the line.
+- Example: 1011 0000 → 10111 11110.
+- 8 of the 16 unused 5-bit codes are used for control (idle, start/end delimiters); the rest are invalid and signal errors.
+
+**8B/10B** (Gigabit Ethernet over fibre, PCIe 1–2, SATA, USB 3.0): 8 bits → 10 bits, also 25 % overhead (1 Gbps of data → 1.25 Gbaud). It tracks **running disparity** (excess of 1s over 0s) and picks between two encodings of a symbol to keep the line DC-balanced. Newer links use 64B/66B or 128B/130B for lower overhead.
+
+### Scrambling
+
+Block coding raises the bit rate. **Scrambling** instead substitutes a long run of zeros with a special pattern containing deliberate **bipolar violations** (two pulses of the same polarity in a row), which the receiver recognises and turns back into zeros. Used with AMI on long-distance lines.
+
+**B8ZS** (North America, T-1): eight consecutive 0s → `000VB0VB`. V (violation) has the **same** polarity as the previous nonzero pulse; B (bipolar) follows the normal AMI alternation.
+
+Example: data 1100000000110000010 with AMI, starting with + for the first 1.
+
+```
+data   1 1 0 0 0 0 0 0 0 0 1 1 0 0 0 0 0 1 0
+AMI    + − 0 0 0 0 0 0 0 0 + − 0 0 0 0 0 + 0
+B8ZS   + − 0 0 0 − + 0 + − + − 0 0 0 0 0 + 0
+                 V B   V B
+```
+
+The last pulse before the run is −, so the first V is −, B is +, the second V repeats + and the final B is −. The pulse after the run (+) alternates normally from that −. The run of five 0s is short enough to leave alone.
+
+**HDB3** (Europe, E-1, Japan): four consecutive 0s → `000V` if the number of nonzero pulses since the last substitution is **odd**, or `B00V` if it's **even**. This keeps the violations alternating in polarity, so there's no DC component.
+
+```
+data   1 0 0 0 0 1 1 0 0 0 0 1 0 0 0 0
+HDB3   + 0 0 0 + − + − 0 0 − + 0 0 0 +
+               V     B     V         V
+```
+
+(Starting with an even count; 1 pulse before the first run is odd → 000V with V = +; 2 pulses before the second → B00V with B = V = −; 1 pulse before the third → 000V.)
