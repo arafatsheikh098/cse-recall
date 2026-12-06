@@ -152,13 +152,15 @@ questions:
       Is binary search DP or divide and conquer? (Divide and conquer, technically "decrease and conquer": one subproblem, no overlap.)
     tags: [dp, divide-conquer]
 
-  - q: How do you detect a cycle in a linked list, and find where it starts?
+  - q: An array of n + 1 integers holds values from 1 to n, so one value repeats. Find it in O(n) time and O(1) extra space without modifying the array.
     a: |-
-      **Floyd's tortoise and hare**: slow moves 1 step, fast moves 2. If they meet, there's a cycle; if fast reaches null, there isn't. O(n) time, O(1) space.
+      Treat the array as a linked list where index i points to `a[i]`. Every value is a valid index, and the repeated value has two incoming pointers, so following `i → a[i]` from index 0 must enter a cycle whose **entry is the duplicate**.
 
-      To find the start, reset one pointer to the head and move both one step at a time; they meet at the cycle's entry. That's because the distance from head to entry equals the distance from the meeting point to the entry (mod cycle length).
+      Run **Floyd's tortoise and hare**: slow = `a[slow]`, fast = `a[a[fast]]` until they meet. Then reset slow to the start and move both one step at a time; they meet at the entry. For `[3, 1, 3, 4, 2]` the answer is 3. O(n) time, O(1) space, and the array is untouched.
+
+      Why the entry works: if the start is *a* steps from the entry and they met *b* steps into a cycle of length *c*, then $2(a + b) = a + b + kc$, so $a = kc - b$.
     followUp: |-
-      How do you find the cycle's length? (After meeting, keep one pointer fixed and count steps until the other returns.)
+      What if you may modify the array? (Mark each seen value x by negating `a[|x|]`; the first index already negative is the duplicate. Sorting also works, in O(n log n).)
     tags: [patterns]
 
   - q: Given a sorted, rotated array, find a target in O(log n).

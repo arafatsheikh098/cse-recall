@@ -195,7 +195,7 @@ questions:
       Does CORS prevent CSRF? (No. CORS only controls whether another origin's script can read a response; the browser still sends simple cross-site requests with cookies. SameSite and tokens prevent CSRF.)
     tags: [web]
 
-  - q: What is SQL injection, and how do you prevent it?
+  - q: Walk through a SQL injection attack on a login form, and the layers of defence against it.
     a: |-
       The application concatenates input into SQL text, so input can change the query's structure. With `"... WHERE name = '" + u + "' AND pw = '" + pw + "'"`, the username `admin' --` comments out the password check, and the password `' OR '1'='1` makes the WHERE clause true for every row (AND binds tighter than OR). UNION injections read other tables; blind injection extracts data a bit at a time from true/false differences or delays; second-order injection stores input that is later used unsafely.
 
