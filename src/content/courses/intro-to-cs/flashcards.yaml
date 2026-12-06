@@ -1,0 +1,213 @@
+cards:
+  - q: Data vs information?
+    a: |-
+      Data is raw facts (72, 65, 88). Information is data processed into something meaningful (average 75).
+    tags: [basics]
+  - q: Who is called the father of the computer, and why?
+    a: |-
+      Charles Babbage. His Analytical Engine (1837) had a mill (ALU), a store (memory), punched-card input and printed output, the parts of a modern computer.
+    tags: [history]
+  - q: Who is considered the first programmer?
+    a: |-
+      Ada Lovelace, who wrote an algorithm for Babbage's Analytical Engine in 1843.
+    tags: [history]
+  - q: What was ENIAC, and what was it missing?
+    a: |-
+      The first general-purpose electronic digital computer (Eckert and Mauchly, 1946), with about 18,000 vacuum tubes. It was not a stored-program machine: it was programmed by rewiring.
+    tags: [history]
+  - q: What is the stored-program concept?
+    a: |-
+      Program instructions are stored in the same memory as data, so a program can be loaded and changed like data. Described in von Neumann's 1945 EDVAC report; EDSAC (1949) was the first practical stored-program computer.
+    tags: [history, organization]
+  - q: Name the switching technology of each computer generation.
+    a: |-
+      1st vacuum tubes, 2nd transistors, 3rd integrated circuits, 4th microprocessors (VLSI), 5th ULSI with parallel processing and AI.
+    tags: [history]
+  - q: What was the first microprocessor?
+    a: |-
+      The Intel 4004 (1971), a 4-bit processor. It marks the start of the 4th generation.
+    tags: [history]
+  - q: What was the first computer in Bangladesh?
+    a: |-
+      An IBM 1620, installed in 1964 at the Atomic Energy Centre, Dhaka.
+    tags: [history]
+  - q: Analog vs digital vs hybrid computer?
+    a: |-
+      Analog works on continuous quantities (speedometer). Digital works on discrete binary values (PC). Hybrid combines both, such as an ICU patient monitor that measures analog signals and processes them digitally.
+    tags: [classification]
+  - q: Which class of computer do banks and airlines use for huge transaction volumes?
+    a: |-
+      Mainframes: many simultaneous users, very high reliability and I/O throughput. Supercomputers are for heavy calculation (weather, simulation) instead.
+    tags: [classification]
+  - q: ALU vs CU?
+    a: |-
+      The ALU does arithmetic and logic operations. The control unit fetches and decodes instructions and sends control signals to coordinate the ALU, memory and I/O; it does not process data itself.
+    tags: [organization]
+  - q: What do PC, IR, MAR and MDR hold?
+    a: |-
+      PC: address of the next instruction. IR: the current instruction. MAR: the memory address to access. MDR (MBR): the data read from or to be written to memory.
+    tags: [organization]
+  - q: Name the three buses and which one is unidirectional.
+    a: |-
+      Address bus (one-way, CPU to memory), data bus (two-way), control bus (read/write, clock, interrupt signals).
+    tags: [organization]
+  - q: How much memory can a 32-bit address bus address?
+    a: |-
+      $2^{32}$ bytes = 4 GiB (byte-addressable). In general $n$ lines give $2^n$ locations.
+    tags: [organization]
+  - q: List the steps of the instruction cycle.
+    a: |-
+      Fetch (MAR ← PC, read memory, IR ← MDR, PC ← PC + 1), decode (CU interprets the opcode), execute (ALU or data movement or jump), then check for interrupts and repeat.
+    tags: [organization]
+  - q: Von Neumann vs Harvard architecture?
+    a: |-
+      Von Neumann: one memory and bus for both program and data, causing the von Neumann bottleneck. Harvard: separate instruction and data memories and buses, so both can be accessed at once (microcontrollers, DSPs).
+    tags: [organization]
+  - q: What is DMA?
+    a: |-
+      Direct memory access: a controller moves a block of data between a device and memory without the CPU, interrupting once when done.
+    tags: [organization, io]
+  - q: MICR vs OMR vs OCR?
+    a: |-
+      MICR reads magnetic-ink characters on bank cheques. OMR reads marked bubbles on answer sheets. OCR converts images of text into editable text.
+    tags: [io]
+  - q: Impact vs non-impact printers?
+    a: |-
+      Impact printers strike a ribbon (dot-matrix, daisy-wheel, line printer) and can print carbon copies. Non-impact printers don't (inkjet, laser, thermal) and are quieter and higher quality.
+    tags: [io]
+  - q: SRAM vs DRAM?
+    a: |-
+      SRAM uses flip-flops, needs no refresh, is fast and expensive, and is used for cache. DRAM uses a capacitor per bit, must be refreshed, is dense and cheap, and is used for main memory.
+    tags: [memory]
+  - q: PROM vs EPROM vs EEPROM?
+    a: |-
+      PROM can be programmed once. EPROM is erased by ultraviolet light. EEPROM is erased electrically, byte by byte, in the circuit. Flash is EEPROM-like but erased in blocks.
+    tags: [memory]
+  - q: Why does cache memory improve performance?
+    a: |-
+      It is small, fast SRAM holding recently used data close to the CPU. Because programs reuse recent data and nearby addresses (locality), most accesses hit the cache instead of slower RAM.
+    tags: [memory]
+  - q: Primary vs secondary memory?
+    a: |-
+      Primary (RAM, ROM, cache) is directly accessed by the CPU, fast and (RAM) volatile. Secondary (HDD, SSD, optical, tape) is non-volatile, larger and cheaper, and is accessed through I/O.
+    tags: [memory]
+  - q: KB vs KiB?
+    a: |-
+      KB is 1000 bytes in SI units (traditional exams often use 1024). KiB is always 1024 bytes. Similarly MiB is $2^{20}$ and GiB $2^{30}$.
+    tags: [memory, units]
+  - q: What makes up hard disk access time?
+    a: |-
+      Seek time (move the head to the track) + rotational latency (wait for the sector, on average half a rotation) + transfer time.
+    tags: [memory]
+  - q: How do you get the 2's complement of a binary number?
+    a: |-
+      Invert every bit (1's complement) and add 1. In 8 bits, −45 is 11010011.
+    tags: [data]
+  - q: Range of an n-bit 2's complement integer?
+    a: |-
+      $-2^{n-1}$ to $2^{n-1}-1$. 8 bits: −128 to +127. 16 bits: −32,768 to 32,767.
+    tags: [data]
+  - q: Layout of an IEEE 754 single-precision float?
+    a: |-
+      1 sign bit, 8 exponent bits (bias 127), 23 fraction bits. Double precision is 1, 11 (bias 1023), 52.
+    tags: [data]
+  - q: ASCII codes of 'A', 'a', '0' and space?
+    a: |-
+      65, 97, 48 and 32. Upper and lower case letters differ by 32.
+    tags: [data]
+  - q: Unicode vs UTF-8?
+    a: |-
+      Unicode assigns a code point (U+0000 to U+10FFFF) to each character. UTF-8 is an encoding that stores a code point in 1 to 4 bytes; ASCII characters stay 1 byte, Bengali letters take 3, emoji 4.
+    tags: [data]
+  - q: Raster vs vector graphics?
+    a: |-
+      Raster images are grids of pixels (JPEG, PNG) and blur when enlarged. Vector images are mathematical shapes (SVG) and scale without loss.
+    tags: [data]
+  - q: System vs application software?
+    a: |-
+      System software runs and manages the computer (OS, drivers, utilities, translators). Application software does tasks for the user (word processor, browser, payroll).
+    tags: [software]
+  - q: Main functions of an operating system?
+    a: |-
+      Process management, memory management, file management, device (I/O) management, security and protection, and providing a user interface (CLI or GUI).
+    tags: [software]
+  - q: Compiler vs interpreter?
+    a: |-
+      A compiler translates the whole program into machine code before running and produces an executable. An interpreter translates and executes statement by statement each run, stopping at the first error.
+    tags: [software]
+  - q: Linker vs loader?
+    a: |-
+      The linker combines object files and libraries into one executable and resolves references between them. The loader copies the executable into memory and starts it.
+    tags: [software]
+  - q: Process vs thread?
+    a: |-
+      A process is a program in execution with its own memory space. A thread is a unit of execution within a process; threads share the process's memory but have their own stack and registers.
+    tags: [software]
+  - q: Freeware vs shareware vs open source?
+    a: |-
+      Freeware is free to use but closed source. Shareware is a free trial, then paid. Open source publishes the code and allows modification and redistribution.
+    tags: [software]
+  - q: Properties of an algorithm?
+    a: |-
+      Input (zero or more), output (at least one), definiteness, finiteness and effectiveness.
+    tags: [algorithms]
+  - q: Flowchart symbols for start/end, input/output, process and decision?
+    a: |-
+      Oval (terminal), parallelogram (I/O), rectangle (process), diamond (decision).
+    tags: [algorithms]
+  - q: Name the five generations of programming languages.
+    a: |-
+      1GL machine language, 2GL assembly, 3GL high-level procedural (C, Java), 4GL non-procedural (SQL), 5GL logic/constraint based (Prolog).
+    tags: [languages]
+  - q: Syntax vs runtime vs logic error?
+    a: |-
+      Syntax errors break the language's rules and are caught when compiling. Runtime errors occur during execution (divide by zero). Logic errors give wrong results without any error message.
+    tags: [algorithms]
+  - q: Hub vs switch vs router?
+    a: |-
+      A hub repeats data to all ports (physical layer). A switch forwards frames to the right port by MAC address (data link layer). A router forwards packets between networks by IP address (network layer).
+    tags: [networks]
+  - q: List the 7 OSI layers from bottom to top.
+    a: |-
+      Physical, Data link, Network, Transport, Session, Presentation, Application ("Please Do Not Throw Sausage Pizza Away").
+    tags: [networks]
+  - q: TCP vs UDP?
+    a: |-
+      TCP is connection-oriented, reliable and ordered (web, email). UDP is connectionless and unreliable but low-overhead (DNS, streaming, VoIP, games).
+    tags: [networks]
+  - q: What do DNS and DHCP do?
+    a: |-
+      DNS translates domain names into IP addresses. DHCP automatically assigns IP addresses (and gateway and DNS settings) to devices.
+    tags: [networks]
+  - q: Which protocols send and receive email?
+    a: |-
+      SMTP (port 25) sends. POP3 (110) downloads mail to one device; IMAP (143) keeps mail on the server and syncs across devices.
+    tags: [networks]
+  - q: Port numbers of HTTP, HTTPS, FTP, SSH and DNS?
+    a: |-
+      HTTP 80, HTTPS 443, FTP 20/21, SSH 22, DNS 53.
+    tags: [networks]
+  - q: IPv4 vs IPv6 vs MAC address sizes?
+    a: |-
+      IPv4 32 bits, IPv6 128 bits, MAC 48 bits.
+    tags: [networks]
+  - q: Virus vs worm vs trojan?
+    a: |-
+      A virus attaches to a host file and spreads when the file is run. A worm is standalone and spreads over networks by itself. A trojan disguises itself as useful software and does not replicate.
+    tags: [security]
+  - q: Symmetric vs asymmetric encryption?
+    a: |-
+      Symmetric uses one shared secret key and is fast (AES). Asymmetric uses a public/private key pair, solves key distribution and enables digital signatures, but is slow (RSA).
+    tags: [security]
+  - q: How is a digital signature created and checked?
+    a: |-
+      The sender signs a hash of the message with their own private key; anyone verifies it with the sender's public key. It provides authenticity, integrity and non-repudiation.
+    tags: [security]
+  - q: What is the 3-2-1 backup rule?
+    a: |-
+      Keep 3 copies of your data on 2 different media, with 1 copy off-site or offline.
+    tags: [security]
+  - q: Incremental vs differential backup?
+    a: |-
+      Incremental copies changes since the last backup of any kind (small, fast; restore needs every increment). Differential copies changes since the last full backup (grows over time; restore needs only the full plus the latest differential).
+    tags: [security]
