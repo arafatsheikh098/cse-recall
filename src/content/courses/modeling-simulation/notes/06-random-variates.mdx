@@ -1,0 +1,62 @@
+---
+title: Random-variate generation
+order: 6
+---
+
+Given uniform random numbers R, generate samples X from any distribution the model needs.
+
+### Inverse-transform technique
+
+If F is the cumulative distribution function of X, set **R = F(X)** and solve for X: $X = F^{-1}(R)$. Because F(X) is uniform, X has distribution F.
+
+**Exponential(λ)**: $F(x) = 1 - e^{-\lambda x}$, so
+
+$$X = -\frac{1}{\lambda}\ln(1 - R) \quad (\text{equivalently } -\tfrac1\lambda \ln R, \text{ since } 1 - R \text{ is also uniform})$$
+
+With λ = 2 (mean 0.5): R = 0.1306 → **0.070**, R = 0.6597 → **0.539**, R = 0.7965 → **0.796**.
+
+**Uniform(a, b)**: X = a + (b − a)R.
+
+**Weibull(α, β)** (scale α, shape β): $X = \alpha[-\ln(1 - R)]^{1/\beta}$. With α = 2, β = 1.5 and R = 0.5: X = 2 (ln 2)^(2/3) = **1.566**.
+
+**Triangular(0, 1, 2)**: $X = \sqrt{2R}$ for R ≤ 0.5, else $X = 2 - \sqrt{2(1 - R)}$. R = 0.3 → **0.775**; R = 0.8 → **1.368**.
+
+**Discrete distributions**: build the cumulative probabilities and return the first value whose cumulative probability is at least R (a table lookup). For values 0, 1, 2 with probabilities 0.5, 0.3, 0.2 (cumulative 0.5, 0.8, 1.0): R = 0.73 → **1**, R = 0.83 → **2**. **Geometric**: $X = \lceil \ln(1 - R)/\ln(1 - p) \rceil$. **Empirical continuous** distributions invert the piecewise-linear cumulative curve by interpolation.
+
+Inverse transform needs a closed-form (or easily computed) $F^{-1}$. It isn't available for the normal, gamma or beta distributions, though numerical approximations are used.
+
+### Acceptance-rejection
+
+When $F^{-1}$ is hard but the density f(x) is known and bounded by a simpler function $t(x) \ge f(x)$:
+1. Generate Y from the density proportional to t (often uniform).
+2. Generate R; **accept** X = Y if $R \le f(Y)/t(Y)$; otherwise **reject** and repeat.
+
+The expected number of tries per accepted value is $c = \int t(x)\,dx$, so a tight bound is efficient. Example: for f(x) = 2x on [0, 1], bound it by t(x) = 2: generate $R_1$ (candidate), $R_2$, accept if $R_2 \le R_1$; half of candidates are accepted.
+
+**Poisson by acceptance-rejection (multiplication)**: count arrivals in one time unit by multiplying uniforms until the product drops below $e^{-\lambda}$: N = the number of multiplications before that happens. Equivalent to counting exponential interarrival times that fit in [0, 1].
+
+### Special properties
+
+- **Convolution** (sums): an **Erlang(k, λ)** variate is the sum of k independent exponentials, $X = -\frac{1}{\lambda}\ln(R_1 R_2 \cdots R_k)$. A binomial is a sum of Bernoullis.
+- **Normal via Box-Muller**: from two independent uniforms,
+
+$$Z_1 = \sqrt{-2\ln R_1}\cos(2\pi R_2), \qquad Z_2 = \sqrt{-2\ln R_1}\sin(2\pi R_2)$$
+
+give two independent standard normals. Banks' example $R_1$ = 0.1758, $R_2$ = 0.1489 gives $Z_1$ = **1.11**, $Z_2$ = **1.50**. Then $X = \mu + \sigma Z$.
+- **Lognormal**: $e^{Y}$ with Y normal. **Chi-square, t, F** from normals.
+- **Composition**: for a mixture of distributions, pick a component with its probability, then sample from it.
+
+### Choosing a method
+
+| Method | Needs | Typical uses |
+|---|---|---|
+| Inverse transform | Invertible CDF | Exponential, uniform, Weibull, triangular, discrete and empirical; also preserves correlation for common random numbers |
+| Acceptance-rejection | Bounded density and an easy envelope | Gamma, beta, Poisson, complex densities |
+| Convolution | Sum structure | Erlang, binomial |
+| Special transforms | Known relationship | Normal (Box-Muller), lognormal |
+
+Inverse transform is preferred when possible because one uniform gives one variate monotonically, which keeps streams synchronized when comparing systems with **common random numbers**.
+
+<Callout type="exam" title="Inverse transform recipe">
+Write F(x), set it equal to R, solve for x, then plug in the given random numbers. For exponential: x = −(1/λ) ln(1 − R). Remember to state the mean versus rate correctly: an exponential with mean 2 has λ = 0.5.
+</Callout>
