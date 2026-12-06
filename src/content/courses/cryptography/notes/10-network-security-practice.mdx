@@ -1,0 +1,114 @@
+---
+title: Network security practice
+order: 10
+---
+
+Real protocols combine the primitives: public keys to authenticate and agree on keys, symmetric AEAD for bulk data, hashes and signatures for integrity. Where each protocol sits:
+
+| Layer | Protocol | Protects |
+|---|---|---|
+| Application | PGP, S/MIME, DNSSEC, SSH | Individual messages or records, end to end |
+| Transport | TLS (HTTPS, SMTPS, IMAPS) | A connection between two applications |
+| Network | IPsec | All IP traffic between hosts or networks (VPNs) |
+| Link | WPA2/WPA3, 802.1X, MACsec | One wireless or wired hop |
+
+### Email security: PGP and S/MIME
+
+Email is store-and-forward with no live session to negotiate keys, so each message is protected on its own. **PGP** (Zimmermann, 1991; OpenPGP today):
+
+<Mermaid code={`graph LR
+  M["Message"] --> S["Sign: hash, then sign with sender's private key"]
+  S --> Z["Compress"]
+  Z --> E["Encrypt with a random session key; wrap the key with recipient's public key"]
+  E --> R["Radix-64 encode"]`} caption="PGP processing order for a signed and encrypted message" />
+
+- **Sign before compressing**, so the signature can be checked against the uncompressed text; **compress before encrypting**, because ciphertext doesn't compress and compression lowers redundancy.
+- The session key is random per message and wrapped for each recipient (hybrid encryption).
+- **Radix-64** (base64) makes binary output safe for text-only mail systems.
+- Trust comes from a **web of trust**: users sign each other's keys and choose whom to trust as introducers.
+
+**S/MIME** does the same inside MIME but trusts keys through **X.509 certificates** from certification authorities, which suits organizations; it's built into mail clients.
+
+Neither hides headers (sender, recipient, subject in most clients). Domain-level anti-spoofing is separate: **SPF** lists the servers allowed to send for a domain, **DKIM** signs messages with a key published in DNS, and **DMARC** tells receivers what to do when they fail.
+
+### DNS security
+
+Plain DNS answers are unauthenticated UDP packets. **Cache poisoning**: an attacker races the real server with forged answers matching the 16-bit query ID; Kaminsky's 2008 attack made this practical, and resolvers now randomize the source port too (about 32 bits of guessing).
+
+**DNSSEC** signs DNS data; it provides origin authentication and integrity, **not** confidentiality:
+- **RRSIG**: the signature over a set of records.
+- **DNSKEY**: the zone's public keys, usually a key-signing key (KSK) that signs a zone-signing key (ZSK).
+- **DS**: a hash of the child's KSK, published and signed in the **parent** zone, forming a **chain of trust** from the root's trust anchor down (root → .org → example.org).
+- **NSEC / NSEC3**: signed proof that a name doesn't exist (authenticated denial). NSEC lets anyone walk the zone and list every name; NSEC3 hashes the names to make that harder.
+
+For privacy, DNS over TLS (DoT) and DNS over HTTPS (DoH) encrypt the query channel.
+
+### Wireless security
+
+| Standard | Cipher and integrity | Fate |
+|---|---|---|
+| **WEP** (1997) | RC4 with a 24-bit IV prepended to the key; CRC-32 checksum | Broken: IVs repeat after about 4,800 frames (birthday), the CRC is linear so packets can be modified, and related RC4 keys leak the key (FMS attack) within minutes |
+| **WPA** (2003) | TKIP: per-packet keys and a MIC, still RC4 | Stopgap for old hardware; deprecated |
+| **WPA2** (802.11i, 2004) | AES-CCMP (CTR mode + CBC-MAC) | Sound cipher; handshake attacks below |
+| **WPA3** (2018) | SAE handshake, GCMP-256 option | Current |
+
+**WPA2-Personal** derives a 256-bit pairwise master key PMK = PBKDF2(passphrase, SSID, 4096 iterations). The **4-way handshake** exchanges nonces (ANonce, SNonce), derives the session key PTK from PMK, both nonces and both MAC addresses, and proves possession with MICs. Problems:
+- Anyone who captures one handshake can run an **offline dictionary attack** on the passphrase.
+- No forward secrecy: knowing the passphrase decrypts recorded traffic.
+- **KRACK** (2017): replaying handshake message 3 made clients reinstall the key and reset nonces, reusing keystream.
+
+**WPA3-Personal** replaces the PSK handshake with **SAE** (Simultaneous Authentication of Equals, the Dragonfly PAKE): a password-authenticated DH exchange, so each guess requires an online attempt, and sessions get forward secrecy. **Enterprise** modes use 802.1X/EAP with a RADIUS server and per-user credentials.
+
+### IPsec
+
+IPsec secures IP packets for **VPNs** (site-to-site and remote access).
+
+| | AH (protocol 51) | ESP (protocol 50) |
+|---|---|---|
+| Confidentiality | No | Yes |
+| Integrity and origin authentication | Payload and immutable IP header fields | Payload (ESP header to trailer), not the outer IP header |
+| Anti-replay | Sequence numbers + sliding window | Same |
+| NAT | Breaks (addresses are authenticated) | Works with NAT traversal (UDP 4500) |
+
+ESP with authentication (today usually AES-GCM) is what's used; AH is rare.
+
+| Mode | Protected | Use |
+|---|---|---|
+| **Transport** | The payload; original IP header kept | Host-to-host |
+| **Tunnel** | The whole original packet, inside a new IP header | Gateway-to-gateway VPNs; hides inner addresses |
+
+A **security association (SA)** is a one-way agreement (algorithms, keys, lifetime) identified by an SPI; the security policy database decides which traffic gets which protection. **IKEv2** (UDP 500) sets up SAs with an authenticated Diffie-Hellman exchange (certificates or pre-shared keys).
+
+### Web security: SSL/TLS
+
+TLS sits on TCP and has a **handshake** (negotiate algorithms, authenticate the server by certificate, agree keys) and a **record protocol** (AEAD-encrypted, sequence-numbered records).
+
+**TLS 1.3** (2018) compared with 1.2:
+- One round trip for a full handshake (zero with resumption, at the cost of replayable 0-RTT data).
+- Only ephemeral (EC)DHE key exchange, so **forward secrecy** always; RSA key transport removed (Bleichenbacher-style attacks).
+- Only AEAD ciphers (AES-GCM, ChaCha20-Poly1305); CBC, RC4, compression, renegotiation and SHA-1 signatures gone.
+- More of the handshake (including the certificate) is encrypted, and downgrade protection is built in.
+
+Historic lessons: **POODLE** and **BEAST** (CBC and padding in SSL 3.0 and TLS 1.0), **CRIME/BREACH** (compression leaks secrets through length), **FREAK/Logjam** (downgrade to export-grade keys), **Heartbleed** (an OpenSSL buffer over-read, an implementation bug, not a protocol flaw). HSTS stops SSL-stripping by forcing HTTPS.
+
+### System security: intruders, attacks, detection
+
+- **Intruders**: masqueraders (outsiders using stolen credentials), misfeasors (insiders abusing access), clandestine users (who evade auditing). Techniques: password guessing and cracking, phishing, exploiting unpatched software.
+- **Network attacks**: eavesdropping, spoofing, replay, man-in-the-middle, session hijacking, DoS and DDoS (a **SYN flood** fills the half-open connection table; SYN cookies encode the state in the sequence number).
+- **Malware**: viruses (attach to programs), worms (self-propagating over networks), trojans, ransomware, rootkits, botnets.
+- **Intrusion detection**: **signature-based** (known patterns; precise but blind to new attacks) vs **anomaly-based** (deviations from normal profiles; catches novel attacks with more false alarms). The **base-rate fallacy**: with 99 % detection, a 1 % false-positive rate and 1 attack per 10,000 events, only about **1 %** of alarms are real attacks. Honeypots attract attackers to study them.
+
+### Firewalls
+
+| Type | Decides on | Notes |
+|---|---|---|
+| Packet filter (stateless) | IP addresses, ports, protocol, flags of each packet | Fast; can't tell replies from unsolicited packets |
+| **Stateful inspection** | The packet plus the connection table | Allows replies to established connections only |
+| Application-level gateway (proxy) | Application content (HTTP, SMTP commands) | Deep inspection, slower, per-protocol |
+| Circuit-level gateway | TCP/UDP sessions (SOCKS) | Relays connections without inspecting content |
+
+Design rules: **default deny**, place public servers in a **DMZ** between an outer and inner firewall, filter outbound traffic too, and treat the firewall as one layer of defence in depth. A firewall can't stop attacks over allowed channels (phishing, encrypted malware) or from insiders.
+
+<Callout type="interview" title="Where should encryption happen?">
+Link-layer encryption (WPA) protects one hop and exposes data at every router; network-layer IPsec protects everything between gateways without application changes; TLS protects one application connection end to end; PGP/S-MIME protect the message itself, even at rest on mail servers. Defence in depth often uses several.
+</Callout>
