@@ -1,0 +1,181 @@
+---
+---
+
+Every number here was computed by script with Python and SciPy: hand-simulation tables, queueing measures, LCG sequences and periods, test statistics and critical values, generated variates, confidence intervals and inventory results.
+
+## 1. Single-server hand simulation
+
+Seven customers have interarrival times 2, 4, 1, 2, 6, 3 minutes (after the first, who arrives at time 0) and service times 3, 2, 4, 2, 1, 3, 2. Simulate the queue and compute the average wait, the probability of waiting, the average wait of those who wait, the server utilization and the average time in system.
+
+<Solution>
+| Customer | Arrival | Service | Begin | Wait | End | In system |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 3 | 0 | 0 | 3 | 3 |
+| 2 | 2 | 2 | 3 | 1 | 5 | 3 |
+| 3 | 6 | 4 | 6 | 0 | 10 | 4 |
+| 4 | 7 | 2 | 10 | 3 | 12 | 5 |
+| 5 | 9 | 1 | 12 | 3 | 13 | 4 |
+| 6 | 15 | 3 | 15 | 0 | 18 | 3 |
+| 7 | 18 | 2 | 18 | 0 | 20 | 2 |
+
+- Average wait = 7/7 = **1.0** min; P(wait) = 3/7 = **0.43**; average wait of those who wait = 7/3 = **2.33** min.
+- Server busy 17 of 20 minutes: utilization **0.85** (idle 3 min).
+- Average time in system = 24/7 = **3.43** min.
+</Solution>
+
+## 2. Inventory simulation
+
+A store uses an (s, S) = (5, 11) policy, reviewing stock at the end of each day; an order placed at the end of day d arrives at the start of day d + 2, and only one order may be outstanding. Starting inventory is 8; demands for days 1–7 are 3, 4, 2, 5, 1, 3, 4. Trace the inventory.
+
+<Solution>
+| Day | Arriving | Demand | Ending inventory | Order placed |
+|---|---|---|---|---|
+| 1 | | 3 | 5 | 6 (arrives day 3) |
+| 2 | | 4 | 1 | (one pending) |
+| 3 | 6 | 2 | 5 | 6 (arrives day 5) |
+| 4 | | 5 | 0 | (one pending) |
+| 5 | 6 | 1 | 5 | 6 (arrives day 7) |
+| 6 | | 3 | 2 | (one pending) |
+| 7 | 6 | 4 | 4 | 7 |
+
+No shortages occurred, but day 4 ended at zero stock: a slightly larger demand would have caused a stockout. Average ending inventory = 22/7 ≈ 3.1 units; 4 orders were placed in 7 days. Comparing policies means replicating this with random demands and costing orders, holding and shortages.
+</Solution>
+
+## 3. Newsvendor
+
+Papers cost 33 cents, sell for 50, unsold papers are scrapped for 5, and each unit of unmet demand costs 17 cents of lost profit. With an order of 70 papers, what is the profit on days with demand 60, 80, 50, 70 and 90?
+
+<Solution>
+Profit = revenue − cost − lost profit + salvage (in dollars):
+- 60: 30.00 − 23.10 − 0 + 0.50 = **$7.40**
+- 80: 35.00 − 23.10 − 1.70 + 0 = **$10.20**
+- 50: 25.00 − 23.10 − 0 + 1.00 = **$2.90**
+- 70: 35.00 − 23.10 = **$11.90**
+- 90: 35.00 − 23.10 − 3.40 = **$8.50**
+
+Total **$40.90** over 5 days. A simulation repeats this for each candidate order size with random demands to find the most profitable quantity.
+</Solution>
+
+## 4. M/M/1
+
+A help desk gets λ = 8 requests per hour; one technician handles μ = 10 per hour (exponential). Find ρ, L, L_Q, w, w_Q, P₀ and the probability of 5 or more requests in the system.
+
+<Solution>
+- ρ = 8/10 = **0.8**; P₀ = **0.2**
+- L = ρ/(1 − ρ) = **4**; $L_Q$ = ρ²/(1 − ρ) = **3.2**
+- w = 1/(μ − λ) = **0.5 hour**; $w_Q$ = 0.8/2 = **0.4 hour** (check: L = λw = 8 × 0.5 = 4)
+- P(n ≥ 5) = ρ⁵ = **0.328**
+</Solution>
+
+## 5. Variability: M/M/1 vs M/G/1 vs M/D/1
+
+Same help desk (λ = 8, mean service 0.1 h), but compare service times that are exponential, have standard deviation 0.05 h, or are constant.
+
+<Solution>
+Pollaczek-Khinchine $L_Q = (\rho^2 + \lambda^2\sigma^2)/(2(1 - \rho))$ with ρ = 0.8:
+- Exponential (σ = 0.1): $L_Q$ = **3.2**
+- σ = 0.05: (0.64 + 64 × 0.0025)/0.4 = **2.0**
+- Constant (σ = 0): 0.64/0.4 = **1.6**
+
+Same average load, but halving variability cuts the queue a lot: standardizing service reduces waiting.
+</Solution>
+
+## 6. M/M/2
+
+λ = 8 per hour arrive at two servers, each serving μ = 5 per hour, with one shared queue. Find ρ, P₀, L_Q, w_Q, w and L.
+
+<Solution>
+ρ = 8/(2 × 5) = **0.8**, a = λ/μ = 1.6.
+
+$P_0 = [1 + 1.6 + 1.6^2/(2 × 0.2)]^{-1} = [2.6 + 6.4]^{-1}$ = **0.111**.
+
+$L_Q = P_0 a^2 \rho / (2!(1 - \rho)^2) = 0.111 × 2.56 × 0.8 / 0.08$ = **2.84**; $w_Q$ = 2.84/8 = **0.356 h**; w = 0.356 + 0.2 = **0.556 h**; L = 8 × 0.556 = **4.44**.
+</Solution>
+
+## 7. Little's law
+
+(a) A website serves 120 requests per minute and each takes 5 seconds on average. How many are in progress? (b) A queue holds 30 people on average and they arrive at 0.5 per minute. How long does each wait?
+
+<Solution>
+(a) λ = 2 per second, W = 5 s → L = **10** requests in progress.
+
+(b) W = L/λ = 30/0.5 = **60 minutes**. Little's law needs no assumptions about distributions, only a stable system.
+</Solution>
+
+## 8. Linear congruential generator
+
+Generate five random numbers with $X_{i+1} = (5X_i + 3) \bmod 16$, $X_0$ = 7, and find the period.
+
+<Solution>
+X: 7 → **6** → **1** → **8** → **11** → **10**, so R = 0.375, 0.0625, 0.5, 0.6875, 0.625.
+
+The period is **16**, the full modulus: c = 3 is coprime with 16, and a − 1 = 4 is divisible by 2 (the prime factor of 16) and by 4. (Compare X₀ = 27, a = 17, c = 43, m = 100, which cycles after 4.)
+</Solution>
+
+## 9. Kolmogorov-Smirnov test
+
+Test whether 0.54, 0.73, 0.98, 0.11, 0.68 are uniform at α = 0.05 (critical value 0.565 for N = 5).
+
+<Solution>
+Sorted: 0.11, 0.54, 0.68, 0.73, 0.98.
+
+| i | $R_{(i)}$ | i/N − R | R − (i − 1)/N |
+|---|---|---|---|
+| 1 | 0.11 | 0.09 | 0.11 |
+| 2 | 0.54 | −0.14 | **0.34** |
+| 3 | 0.68 | −0.08 | 0.28 |
+| 4 | 0.73 | 0.07 | 0.13 |
+| 5 | 0.98 | 0.02 | 0.18 |
+
+$D^+$ = 0.09, $D^-$ = 0.34, **D = 0.34** below 0.565: don't reject uniformity.
+</Solution>
+
+## 10. Chi-square test
+
+50 random numbers fall into 5 equal classes with counts 12, 8, 10, 6, 14. Test uniformity at α = 0.05.
+
+<Solution>
+Expected 10 per class. χ² = (4 + 4 + 0 + 16 + 16)/10 = **4.0**, with 4 degrees of freedom; the critical value is **9.49**. Don't reject uniformity.
+</Solution>
+
+## 11. Inverse-transform generation
+
+(a) Generate exponential service times with mean 4 minutes from R = 0.25 and 0.9. (b) Generate Uniform(5, 15) from R = 0.37. (c) A discrete variable takes 1, 2, 3 with probabilities 0.2, 0.5, 0.3; map R = 0.15, 0.65, 0.95. (d) Generate an Erlang-2 variate with mean 1 (two stages, each with rate 2) from R₁ = 0.4, R₂ = 0.7.
+
+<Solution>
+(a) X = −4 ln(1 − R): 0.25 → **1.15** min; 0.9 → **9.21** min.
+
+(b) 5 + 10 × 0.37 = **8.7**.
+
+(c) Cumulative 0.2, 0.7, 1.0: 0.15 → **1**; 0.65 → **2**; 0.95 → **3**.
+
+(d) X = −(1/2) ln(R₁R₂) = −0.5 ln 0.28 = **0.636** (the sum of two exponentials by convolution).
+</Solution>
+
+## 12. Confidence interval from replications
+
+Six independent replications of a bank simulation give average customer delays (seconds) of 22, 25, 19, 24, 21, 23. Give a 95 % confidence interval.
+
+<Solution>
+$\bar Y$ = **22.33**, S = 2.16, $t_{0.025, 5}$ = 2.571. Half-width = 2.571 × 2.16 / √6 = **2.27**. Interval **(20.07, 24.60)** seconds. To halve the half-width you'd need roughly four times as many replications.
+</Solution>
+
+## 13. Comparing two designs with common random numbers
+
+Using the same random-number streams, designs 1 and 2 give mean waits 12.1/11.2, 10.4/9.9, 13.5/12.4, 11.8/11.5, 12.9/12.0 over five replications. Is design 2 better? What would independent sampling conclude from the same numbers?
+
+<Solution>
+Paired differences: 0.9, 0.5, 1.1, 0.3, 0.9; mean **0.74**, S = 0.329; $t_{0.025,4}$ = 2.776 → half-width 0.41. Interval **(0.33, 1.15)** excludes 0: design 2 has significantly lower waits.
+
+Treated as independent samples (Welch), the half-width is about **1.58**, so the interval (−0.84, 2.32) includes 0: no conclusion. Common random numbers induce positive correlation between the designs' outputs, which cancels in the difference.
+</Solution>
+
+## 14. Finite-population queue
+
+Three machines each break down at rate 0.1 per hour while running; one repairer fixes them at rate 0.5 per hour. Find the probabilities of 0–3 machines down, the average number down, the effective breakdown rate and the repairer's utilization.
+
+<Solution>
+$P_n \propto \frac{3!}{(3 - n)!}(0.2)^n$: 1, 0.6, 0.24, 0.048 → normalized **0.530, 0.318, 0.127, 0.025**.
+
+L = 0.318 + 2(0.127) + 3(0.025) = **0.65** machines down. $\lambda_e = \sum (3 - n)(0.1)P_n$ = **0.235** per hour. Time from breakdown to repair w = L/λₑ = **2.76 h**. Utilization = 1 − P₀ = **0.47**.
+</Solution>
