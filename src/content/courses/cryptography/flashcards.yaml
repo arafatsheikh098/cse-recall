@@ -1,0 +1,237 @@
+cards:
+  - q: State Kerckhoffs' principle.
+    a: |-
+      A cryptosystem should stay secure even if everything about it except the key is public. Security must rest on the key, not on a secret algorithm.
+    tags: [classical]
+  - q: Name the four classic attack models, weakest attacker first.
+    a: |-
+      Ciphertext-only, known-plaintext, chosen-plaintext (encryption oracle), chosen-ciphertext (decryption oracle). Modern ciphers must resist all four.
+    tags: [classical]
+  - q: How many keys does the affine cipher mod 26 have, and why?
+    a: |-
+      312 = 12 × 26. a must satisfy gcd(a, 26) = 1 (φ(26) = 12 choices) so that it has an inverse; b can be any of 26 values.
+    tags: [classical]
+  - q: Why is a substitution cipher with $26! \approx 2^{88}$ keys still weak?
+    a: |-
+      Each plaintext letter always maps to the same ciphertext letter, so letter and digram frequencies survive and frequency analysis recovers the key from a few hundred letters. A large key space is necessary, not sufficient.
+    tags: [classical]
+  - q: What does the Kasiski test do?
+    a: |-
+      Finds the Vigenère key length: repeated ciphertext fragments usually come from the same plaintext at the same key alignment, so the distances between them are multiples of the key length. Take the gcd of the distances.
+    tags: [classical]
+  - q: What is the index of coincidence, and its values for English and random text?
+    a: |-
+      The probability that two randomly chosen letters of a text are equal, $\sum f_i(f_i - 1)/(n(n-1))$. English ≈ 0.066, uniformly random ≈ 1/26 ≈ 0.038. Columns of a Vigenère ciphertext at the right key length look like English.
+    tags: [classical]
+  - q: When is a Hill cipher key matrix K valid mod 26?
+    a: |-
+      When $\gcd(\det K, 26) = 1$, so that $K^{-1} = (\det K)^{-1}\operatorname{adj}(K) \bmod 26$ exists.
+    tags: [classical]
+  - q: Why does the Hill cipher fall to a known-plaintext attack?
+    a: |-
+      It's linear: with m plaintext blocks X and their ciphertexts Y (X invertible), $Y = XK$ gives $K = X^{-1}Y$ directly.
+    tags: [classical]
+  - q: Define perfect secrecy.
+    a: |-
+      $P(x \mid y) = P(x)$ for every plaintext x and ciphertext y: seeing the ciphertext gives no information about the plaintext, even to an attacker with unlimited computing power.
+    tags: [shannon]
+  - q: What does Shannon's theorem say about the key space for perfect secrecy?
+    a: |-
+      It needs $|K| \ge |P|$. When $|K| = |C| = |P|$, perfect secrecy holds iff keys are uniform and exactly one key maps each plaintext to each ciphertext.
+    tags: [shannon]
+  - q: Why must a one-time pad never be reused?
+    a: |-
+      $c_1 \oplus c_2 = m_1 \oplus m_2$: the key cancels, and the XOR of two natural-language texts can be unpicked with language statistics (the Venona decrypts).
+    tags: [shannon]
+  - q: Define entropy and give it for a fair coin, a fair die and a uniform letter.
+    a: |-
+      $H(X) = -\sum P(x)\log_2 P(x)$, the average information in bits. Coin 1 bit, die 2.58 bits, letter $\log_2 26 = 4.70$ bits.
+    tags: [shannon]
+  - q: What is the unicity distance?
+    a: |-
+      The ciphertext length at which the expected number of spurious keys falls to zero, so the key is determined in principle: $n_0 \approx \log_2|K| / (R_L \log_2|P|)$. About 25 letters for a substitution cipher on English.
+    tags: [shannon]
+  - q: Confusion vs diffusion?
+    a: |-
+      Confusion makes the key–ciphertext relationship complex (nonlinear S-boxes). Diffusion spreads each plaintext bit over many ciphertext bits (permutations, linear mixing). Together they produce the avalanche effect.
+    tags: [shannon]
+  - q: Write one Feistel round. Why is decryption easy?
+    a: |-
+      $L_i = R_{i-1}$, $R_i = L_{i-1} \oplus f(R_{i-1}, K_i)$. Decryption is the same structure with round keys reversed, and f never needs to be inverted.
+    tags: [block]
+  - q: DES parameters?
+    a: |-
+      64-bit block, 56-bit effective key (64 with parity), 16 Feistel rounds, 48-bit round keys, eight 6-to-4-bit S-boxes (the only nonlinear part), expansion 32 → 48 bits, permutation P.
+    tags: [block]
+  - q: Idea of differential cryptanalysis?
+    a: |-
+      A chosen-plaintext attack: study how a fixed input XOR difference propagates. Linear parts pass differences deterministically (the key cancels), S-boxes pass them with uneven probabilities; chain high-probability differences into a characteristic and vote on last-round key bits. Full DES needs about $2^{47}$ chosen plaintexts.
+    tags: [block]
+  - q: Why isn't double DES twice as strong as DES?
+    a: |-
+      Meet-in-the-middle: tabulate $E_{k_1}(x)$ for all keys, then compute $D_{k_2}(y)$ and look for a match. About $2^{57}$ work and $2^{56}$ memory instead of $2^{112}$.
+    tags: [block]
+  - q: AES key sizes and round counts?
+    a: |-
+      128-bit block. 128-bit key: 10 rounds; 192: 12; 256: 14. Rounds use SubBytes, ShiftRows, MixColumns and AddRoundKey; the last round skips MixColumns.
+    tags: [block]
+  - q: What's wrong with ECB mode?
+    a: |-
+      Identical plaintext blocks encrypt to identical ciphertext blocks, so patterns show through (the ECB penguin) and blocks can be rearranged. Use CTR, CBC or, best, an AEAD mode like GCM.
+    tags: [block]
+  - q: When does $a^{-1} \bmod n$ exist, and how do you find it?
+    a: |-
+      Iff $\gcd(a, n) = 1$. The extended Euclidean algorithm gives s, t with $sa + tn = 1$, so $s \equiv a^{-1}$. For prime n, also $a^{n-2} \bmod n$.
+    tags: [numtheory]
+  - q: Find $17^{-1} \bmod 3120$.
+    a: |-
+      2753. Euclid: 3120 = 183·17 + 9, 17 = 9 + 8, 9 = 8 + 1, so $1 = 2 \cdot 3120 - 367 \cdot 17$ and −367 ≡ 2753.
+    tags: [numtheory]
+  - q: Describe square-and-multiply.
+    a: |-
+      Scan the exponent's bits from the most significant: square the running result each step and multiply by the base when the bit is 1. At most $2\log_2 e$ multiplications. $7^{45} \bmod 101 = 32$.
+    tags: [numtheory]
+  - q: Why can't the Fermat test alone prove primality?
+    a: |-
+      Carmichael numbers (561 = 3·11·17) satisfy $a^{n-1} \equiv 1$ for every a coprime to n. Miller-Rabin also checks for nontrivial square roots of 1 and catches them with probability at least 3/4 per base.
+    tags: [numtheory]
+  - q: RSA key generation in five steps?
+    a: |-
+      Pick primes p, q; n = pq; φ = (p−1)(q−1); choose e with gcd(e, φ) = 1 (often 65537); d = $e^{-1} \bmod \varphi$. Public (n, e), private d.
+    tags: [rsa]
+  - q: Why does RSA decryption work?
+    a: |-
+      $ed = 1 + k\varphi(n)$, so $c^d = m^{ed} = m \cdot (m^{\varphi(n)})^k \equiv m \pmod n$ by Euler's theorem (and by the CRT even when gcd(m, n) ≠ 1).
+    tags: [rsa]
+  - q: How does knowing φ(n) break RSA?
+    a: |-
+      $p + q = n - \varphi(n) + 1$ and pq = n, so p and q are the roots of $x^2 - (p+q)x + n$. n = 3233, φ = 3120 gives p + q = 114 → 61 and 53.
+    tags: [rsa]
+  - q: What is Håstad's broadcast attack?
+    a: |-
+      The same m sent unpadded with e = 3 to three users: CRT on the three ciphertexts gives $m^3$ mod $n_1n_2n_3$, which equals $m^3$ exactly since $m \lt n_i$, so an integer cube root recovers m.
+    tags: [rsa]
+  - q: What is the common modulus attack?
+    a: |-
+      If m is encrypted under (n, e₁) and (n, e₂) with gcd(e₁, e₂) = 1, find s, t with $se_1 + te_2 = 1$; then $c_1^sc_2^t = m$. Never share a modulus.
+    tags: [rsa]
+  - q: Why is textbook RSA malleable, and what fixes it?
+    a: |-
+      $E(m_1)E(m_2) = E(m_1m_2)$, so an attacker can transform ciphertexts predictably (and it's deterministic). OAEP adds randomness and structure, giving CCA security; PSS does the same for signatures.
+    tags: [rsa]
+  - q: How does Pollard's p − 1 method work?
+    a: |-
+      If p − 1 has only small prime factors (B-smooth), then $(p-1) \mid B!$, so $p \mid 2^{B!} - 1$ and $\gcd(2^{B!} - 1, n)$ reveals p.
+    tags: [rsa]
+  - q: What is the fastest classical factoring algorithm?
+    a: |-
+      The general number field sieve, subexponential time $L_n[1/3, 1.923]$. RSA-250 (829 bits) was factored in 2020; use at least 2048-bit moduli. Shor's algorithm factors in polynomial time on a large quantum computer.
+    tags: [rsa]
+  - q: State the discrete logarithm problem and its best generic attack.
+    a: |-
+      Given a generator α and β in a group, find a with $\alpha^a = \beta$. Baby-step giant-step or Pollard rho take $O(\sqrt n)$ for group order n; Pohlig-Hellman makes it easy if n has only small prime factors.
+    tags: [dlog]
+  - q: Describe Diffie-Hellman key exchange with p = 23, g = 5, a = 6, b = 15.
+    a: |-
+      Alice sends $5^6 \bmod 23 = 8$, Bob sends $5^{15} \bmod 23 = 19$. Both get $K = 19^6 = 8^{15} = 2 \pmod{23}$.
+    tags: [keys]
+  - q: How does a man-in-the-middle break plain Diffie-Hellman?
+    a: |-
+      Mallory replaces each side's value with her own, sharing one key with Alice and another with Bob, and relays traffic. Prevent it by authenticating the exchange (signatures, certificates, STS).
+    tags: [keys]
+  - q: ElGamal encryption and decryption?
+    a: |-
+      Public β = αᵃ. Encrypt with random k: $(y_1, y_2) = (\alpha^k, x\beta^k)$. Decrypt: $x = y_2(y_1^a)^{-1}$. Randomized; ciphertext is twice the message size.
+    tags: [dlog]
+  - q: How does the Merkle-Hellman knapsack system work, and what happened to it?
+    a: |-
+      The private key is a superincreasing sequence s (easy subset sum), disguised as $t_i = Ws_i \bmod M$. Encrypt: c = sum of $t_i$ for 1 bits. Decrypt: $W^{-1}c \bmod M$, then greedy. Shamir broke it in 1982; lattice reduction breaks low-density knapsacks.
+    tags: [dlog]
+  - q: Why does ECC use much shorter keys than RSA?
+    a: |-
+      Only generic $O(\sqrt n)$ attacks are known for elliptic-curve discrete logs, while factoring and finite-field logs have subexponential attacks. 256-bit ECC ≈ 3072-bit RSA ≈ 128-bit security.
+    tags: [dlog]
+  - q: ElGamal signature equations?
+    a: |-
+      $\gamma = \alpha^k \bmod p$, $\delta = (x - a\gamma)k^{-1} \bmod (p-1)$ with gcd(k, p − 1) = 1. Verify $\beta^\gamma\gamma^\delta \equiv \alpha^x \pmod p$.
+    tags: [signatures]
+  - q: DSA signing and verification?
+    a: |-
+      Sign: $\gamma = (\alpha^k \bmod p) \bmod q$, $\delta = (H(x) + a\gamma)k^{-1} \bmod q$. Verify: $w = \delta^{-1}$, $e_1 = H(x)w$, $e_2 = \gamma w$ mod q; accept if $(\alpha^{e_1}\beta^{e_2} \bmod p) \bmod q = \gamma$.
+    tags: [signatures]
+  - q: What happens if a DSA/ECDSA nonce k is reused?
+    a: |-
+      Two signatures give $k = (H_1 - H_2)(\delta_1 - \delta_2)^{-1} \bmod q$, then the private key $a = (\delta k - H)\gamma^{-1}$. This broke the PlayStation 3 signing key.
+    tags: [signatures]
+  - q: What is a fail-stop signature?
+    a: |-
+      A scheme where, if a powerful adversary forges a signature, the true signer can prove it's a forgery (by computing a discrete log assumed hard from the forgery and their own signature) and then stop using the key.
+    tags: [signatures]
+  - q: Signature vs MAC?
+    a: |-
+      Signature: private key signs, anyone verifies with the public key, gives non-repudiation. MAC: one shared key, only key holders verify, no non-repudiation, much faster.
+    tags: [signatures]
+  - q: Three security properties of a hash function and their generic costs?
+    a: |-
+      Preimage resistance ($2^n$), second-preimage resistance ($2^n$), collision resistance ($2^{n/2}$ by the birthday attack).
+    tags: [hash]
+  - q: Birthday bound for a 50 % collision chance?
+    a: |-
+      About $1.1774\sqrt N$ samples from N values: 23 people for 365 days, about $2^{32}$ for a 64-bit hash, $2^{128}$ for SHA-256.
+    tags: [hash]
+  - q: What is a length-extension attack?
+    a: |-
+      In Merkle-Damgård hashes (MD5, SHA-1, SHA-256) the digest is the full internal state, so from H(m) and len(m) one can compute H(m ‖ pad ‖ m′). It breaks MACs of the form H(key ‖ m); HMAC and SHA-3 are immune.
+    tags: [hash]
+  - q: Define HMAC.
+    a: |-
+      $\text{HMAC}_k(m) = H((k \oplus \text{opad}) \Vert H((k \oplus \text{ipad}) \Vert m))$. The nested hash blocks length extension, and security doesn't depend on collision resistance.
+    tags: [hash]
+  - q: What are Kerberos's TGT and authenticator?
+    a: |-
+      The ticket-granting ticket, encrypted under the TGS key, holds the client's identity and a session key so the user logs in once. An authenticator (name + timestamp under the session key) proves the client holds that key now; timestamps outside the skew window are rejected.
+    tags: [keys]
+  - q: What is the Denning-Sacco attack on Needham-Schroeder?
+    a: |-
+      B has no freshness check on the ticket $E_{K_B}(K, A)$, so an attacker who learns an old session key K can replay the old ticket and impersonate A. Kerberos fixes it with timestamps.
+    tags: [keys]
+  - q: What is forward secrecy?
+    a: |-
+      Compromise of long-term keys doesn't expose past session keys. Achieved with ephemeral Diffie-Hellman per session (mandatory in TLS 1.3).
+    tags: [keys]
+  - q: Schnorr identification protocol?
+    a: |-
+      Public $v = \alpha^{-a}$. Prover sends $\gamma = \alpha^k$; verifier sends challenge r; prover answers $y = k + ar \bmod q$; verifier checks $\alpha^yv^r \equiv \gamma$.
+    tags: [identification]
+  - q: Three properties of a zero-knowledge proof?
+    a: |-
+      Completeness (honest prover accepted), soundness (cheater caught with high probability), zero knowledge (the verifier learns nothing it couldn't simulate itself).
+    tags: [identification]
+  - q: PGP processing order, and why?
+    a: |-
+      Sign, compress, encrypt (random session key, wrapped with the recipient's public key), radix-64. Sign before compressing so the signature covers the original; compress before encrypting because ciphertext doesn't compress.
+    tags: [network]
+  - q: What does DNSSEC provide, and with which records?
+    a: |-
+      Origin authentication and integrity of DNS data (not confidentiality). RRSIG signatures, DNSKEY public keys (KSK, ZSK), DS hashes in the parent forming a chain of trust from the root, NSEC/NSEC3 for authenticated denial.
+    tags: [network]
+  - q: Why was WEP broken?
+    a: |-
+      RC4 with a 24-bit IV prepended to a static key: IVs repeat after about 4,800 frames, the CRC-32 integrity check is linear (packets can be altered), and weak related keys leak the key (FMS attack).
+    tags: [network]
+  - q: What does WPA3's SAE improve over WPA2-PSK?
+    a: |-
+      SAE is a password-authenticated key exchange: a captured handshake can't be attacked offline (each guess needs an online attempt), and sessions get forward secrecy.
+    tags: [network]
+  - q: IPsec AH vs ESP?
+    a: |-
+      AH (protocol 51): integrity and origin authentication, including immutable IP header fields, no encryption, breaks NAT. ESP (protocol 50): confidentiality plus optional integrity of the payload; what's used in practice.
+    tags: [network]
+  - q: IPsec transport vs tunnel mode?
+    a: |-
+      Transport protects the payload and keeps the original IP header (host-to-host). Tunnel encapsulates the whole packet inside a new IP header (gateway VPNs), hiding inner addresses.
+    tags: [network]
+  - q: Main changes in TLS 1.3?
+    a: |-
+      1-RTT handshake, ephemeral (EC)DHE only (forward secrecy), AEAD ciphers only, RSA key transport, CBC, RC4, compression and renegotiation removed, more of the handshake encrypted.
+    tags: [network]
