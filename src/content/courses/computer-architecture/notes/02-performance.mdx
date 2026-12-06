@@ -1,0 +1,77 @@
+---
+title: Performance, CPI and Amdahl's law
+order: 2
+---
+
+### Two measures
+
+- **Response time (execution time, latency)**: how long one task takes. What a single user cares about.
+- **Throughput (bandwidth)**: tasks completed per unit time. What a server farm cares about.
+
+A faster processor improves both; adding more processors improves throughput but not necessarily one task's response time.
+
+$$\text{Performance}_X = \frac{1}{\text{Execution time}_X} \qquad \text{"X is } n \text{ times faster than Y"} \iff n = \frac{\text{Time}_Y}{\text{Time}_X}$$
+
+### The CPU performance equation
+
+$$\text{CPU time} = \text{IC} \times \text{CPI} \times T_{clk} = \frac{\text{IC} \times \text{CPI}}{f}$$
+
+| Factor | Meaning | Affected by |
+|---|---|---|
+| IC (instruction count) | Instructions executed (dynamic count) | Algorithm, language, compiler, ISA |
+| CPI (cycles per instruction) | Average clock cycles per instruction | ISA, organization (pipelining, caches), compiler |
+| $T_{clk}$ = 1/f | Clock period | Technology, organization (stage lengths) |
+
+No single factor decides performance. Doubling the clock rate is useless if it also doubles CPI.
+
+**Average CPI from an instruction mix**: $\text{CPI} = \sum_i F_i \times \text{CPI}_i$, where $F_i$ is the fraction of instructions in class i.
+
+<Callout type="exam" title="Worked example">
+Mix: ALU 50% (CPI 1), load/store 30% (CPI 2), branch 20% (CPI 3). CPI = 0.5 + 0.6 + 0.6 = **1.7**. For 2 × 10⁹ instructions at 2 GHz: time = 2×10⁹ × 1.7 ÷ 2×10⁹ = **1.7 s**, and MIPS = f ÷ (CPI × 10⁶) = **1176**.
+</Callout>
+
+### MIPS and MFLOPS, and why they mislead
+
+$$\text{MIPS} = \frac{\text{IC}}{\text{Execution time} \times 10^6} = \frac{f}{\text{CPI} \times 10^6}$$
+
+MIPS ignores what an instruction does. A compiler that emits many simple instructions can raise MIPS while making the program slower:
+
+| Code | Class A (CPI 1) | Class B (CPI 2) | Class C (CPI 3) | Cycles | Time at 4 GHz | MIPS |
+|---|---|---|---|---|---|---|
+| Compiler 1 | 5 × 10⁹ | 1 × 10⁹ | 1 × 10⁹ | 10 × 10⁹ | **2.5 s** | 2800 |
+| Compiler 2 | 10 × 10⁹ | 1 × 10⁹ | 1 × 10⁹ | 15 × 10⁹ | 3.75 s | **3200** |
+
+Compiler 2 has the higher MIPS but is 1.5× slower. MIPS also can't compare different ISAs (a CISC instruction does more work than a RISC one). **MFLOPS** (floating-point operations per second) has the same problem across machines with different FP instruction sets.
+
+### Amdahl's law
+
+If a fraction f of the original execution time is sped up by a factor s:
+
+$$\text{Speedup}_{overall} = \frac{1}{(1-f) + \dfrac{f}{s}} \qquad \lim_{s\to\infty} = \frac{1}{1-f}$$
+
+| f | s | Overall speedup |
+|---|---|---|
+| 0.4 | 10 | 1/(0.6 + 0.04) = **1.5625** (limit 1.67) |
+| 0.8 | 4 (cores) | 1/(0.2 + 0.2) = **2.5** (limit 5) |
+| 0.9 | 8 | **4.71** (limit 10) |
+| 0.95 | 16 | **9.14** (limit 20) |
+
+**Lesson**: make the common case fast, and the part you don't improve eventually dominates. For parallel programs, the serial fraction limits speedup no matter how many cores you add.
+
+**Gustafson's law** is the optimistic counterpart: if the problem grows with the number of processors N, scaled speedup = N − s(N − 1) where s is the serial fraction of the *parallel* run. With s = 0.1 and N = 16: 14.5 (Amdahl gives 6.4 for a fixed-size problem with the same 10% serial part).
+
+### Benchmarks
+
+- **Synthetic** benchmarks (Whetstone, Dhrystone) are small, easy to game, and unrepresentative.
+- **Kernels** (Livermore loops, Linpack) and **toy programs** (quicksort, sieve) are also too small.
+- **SPEC CPU** uses real programs (compilers, compression, simulation). Each program's **SPECratio** = reference time ÷ measured time, and the suite score is the **geometric mean** of the ratios.
+
+Why the geometric mean? It gives the same ranking whichever machine is used as the reference. Example: ratios 2, 8, 0.5, 4 → $(2\cdot 8\cdot 0.5\cdot 4)^{1/4} = 32^{1/4} \approx$ **2.38**. For rates (like MIPS over equal instruction counts) use the harmonic mean; for times, the arithmetic mean of times is meaningful.
+
+### Power
+
+Dynamic power $P \approx \alpha\, C\, V^2 f$ (activity factor, capacitance, voltage, frequency). Lowering voltage and frequency by 15% each cuts dynamic power to $0.85^3 \approx 0.61$, about **39% less**, for a 15% drop in single-core speed. This is why two slower cores can beat one fast core for parallel work. Static (leakage) power flows even when transistors aren't switching.
+
+<Callout type="warn">
+"Speedup" and "percentage faster" differ. If time drops from 10 s to 8 s, the speedup is 10/8 = 1.25 (25% faster), but the time is only 20% lower.
+</Callout>

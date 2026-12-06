@@ -1,0 +1,84 @@
+---
+title: Computer structure and the instruction cycle
+order: 1
+---
+
+### Architecture vs organization
+
+| | Architecture | Organization |
+|---|---|---|
+| Question it answers | *What* does the machine do? | *How* is it built? |
+| Examples | Instruction set, number and width of registers, addressing modes, data types, memory model | Pipeline depth, cache size and policy, bus widths, control unit design, clock rate |
+| Visible to programmer? | Yes | Mostly not (only through performance) |
+
+The **instruction set architecture (ISA)** is the contract between software and hardware. Intel and AMD both implement x86-64 with very different organizations; the same binary runs on both.
+
+### The stored-program (von Neumann) computer
+
+Four functional parts: **CPU** (control unit + ALU + registers), **main memory**, **I/O**, and the **interconnection** (buses) between them. Instructions and data live in the **same memory** and are fetched over the same path.
+
+- **Von Neumann bottleneck**: one path between CPU and memory limits throughput; caches, wider buses and prefetching all attack it.
+- **Harvard architecture**: separate instruction and data memories (and buses), so an instruction fetch and a data access can happen in the same cycle. Modern CPUs are **modified Harvard**: split L1 instruction and data caches over a unified main memory. DSPs and microcontrollers are often pure Harvard.
+
+<Mermaid code={`graph LR
+  subgraph CPU
+    CU[Control unit] --- ALU
+    ALU --- REG[Registers]
+  end
+  CPU <-->|address, data, control buses| MEM[Main memory]
+  CPU <-->|buses| IO[I/O modules]
+  MEM <-.->|DMA| IO`} caption="Top-level structure of a stored-program computer" />
+
+### Key CPU registers
+
+| Register | Role |
+|---|---|
+| **PC** (program counter) | Address of the next instruction |
+| **IR** (instruction register) | The instruction being decoded and executed |
+| **MAR** (memory address register) | Address sent to memory |
+| **MBR / MDR** (memory buffer/data register) | Data read from or written to memory |
+| General-purpose registers | Operands and results (32 in MIPS, 16 in x86-64) |
+| **Status / flags** (PSW) | Zero, Carry, Sign (Negative), Overflow, plus interrupt-enable and mode bits |
+
+### The instruction cycle
+
+1. **Fetch**: MAR ← PC; MBR ← Memory[MAR]; IR ← MBR; PC ← PC + instruction length.
+2. **Decode**: the control unit interprets the opcode and reads source registers.
+3. **Fetch operands** (if in memory): compute the effective address and read it; with indirect addressing this may need another memory access.
+4. **Execute**: the ALU performs the operation, or the branch target is computed.
+5. **Store result** to a register or memory.
+6. **Check for interrupts**: if one is pending and enabled, save the PC (and status), and load the PC with the handler's address.
+
+<Mermaid code={`stateDiagram-v2
+  [*] --> Fetch
+  Fetch --> Decode
+  Decode --> Operand: memory operand
+  Decode --> Execute: register operands
+  Operand --> Execute
+  Execute --> Store
+  Store --> Interrupt: interrupts enabled
+  Store --> Fetch: none pending
+  Interrupt --> Fetch: PC = handler address`} caption="Instruction cycle with the interrupt check" />
+
+The instruction cycle is described in register transfer notation (RTL), for example `MAR ← PC`, `IR ← M[MAR]`. Each line is one **micro-operation** that the control unit triggers with control signals.
+
+### Buses
+
+A **bus** is a shared set of wires: **address lines** (width sets addressable memory: 32 lines → $2^{32}$ bytes = 4 GiB), **data lines** (width sets how much moves per transfer), and **control lines** (read, write, clock, interrupt request, bus request/grant). See the I/O notes for arbitration and timing.
+
+### A brief history and the trends that matter
+
+| Generation | Technology | Example |
+|---|---|---|
+| 1st (1945–55) | Vacuum tubes | ENIAC, IAS (von Neumann's design) |
+| 2nd (1955–65) | Transistors | IBM 7094 |
+| 3rd (1965–80) | Integrated circuits | IBM System/360 (first ISA family), PDP-8 |
+| 4th (1980–) | VLSI microprocessors | Intel 4004 (1971), 8086, Pentium, ARM |
+
+- **Moore's law**: transistor count per chip doubles roughly every two years. It still delivers transistors, but no longer free speed.
+- **Dennard scaling** (power density stays constant as transistors shrink) ended around 2005. Clock rates stalled near 3–5 GHz because of the **power wall**, which is why the industry moved to **multicore**.
+- **Memory wall**: processor speed grew much faster than DRAM speed, so the memory hierarchy (caches) became central to performance.
+
+<Callout type="interview">
+"What is the difference between computer architecture and computer organization?" Architecture is the programmer-visible interface (ISA); organization is the implementation. Give one example of each: "Does the machine have a multiply instruction?" is architecture; "Is multiply done by a fast hardware multiplier or by repeated addition?" is organization.
+</Callout>
