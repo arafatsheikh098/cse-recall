@@ -1,0 +1,94 @@
+---
+title: Communication, RPC and messaging
+order: 2
+---
+
+### Layered protocols
+
+Distributed systems sit on the OSI/TCP-IP stack (see *Computer Networks*). Middleware adds its own protocols above transport: marshalling, naming, security, atomic multicast, and commit protocols.
+
+Communication can be classified along two axes:
+
+- **Persistent vs transient**: persistent messages are stored by the middleware until delivered (email, message queues); transient ones are lost if the receiver isn't running (sockets, RPC).
+- **Asynchronous vs synchronous**: the sender continues immediately, or blocks until the request is accepted, delivered or processed.
+
+### Remote procedure call (RPC)
+
+RPC makes a call to a procedure on another machine look like a local call.
+
+<Mermaid code={`sequenceDiagram
+  participant C as Client
+  participant CS as Client stub
+  participant SS as Server stub
+  participant S as Server
+  C->>CS: add(3, 4)
+  CS->>SS: marshalled request message
+  SS->>S: add(3, 4)
+  S-->>SS: 7
+  SS-->>CS: marshalled reply
+  CS-->>C: 7`} caption="The client stub marshals parameters; the server stub unmarshals, calls, and marshals the result" />
+
+1. The client calls the **client stub** as a normal local procedure.
+2. The stub **marshals** the parameters into a message (serialization in a network format such as XDR, Protocol Buffers, JSON).
+3. The OS sends the message; the **server stub** unmarshals it and calls the real procedure.
+4. The result travels back the same way.
+
+Stubs are generated from an **interface definition language** (IDL): Sun RPC's XDR language, CORBA IDL, gRPC's `.proto` files.
+
+**Parameter passing**: call-by-value works; call-by-reference doesn't (pointers are meaningless on another machine). Use **copy/restore** or pass remote object references instead. Byte order (big- vs little-endian) is handled by marshalling.
+
+**Binding**: the client finds the server through a directory or a port mapper (Sun RPC's `rpcbind` on port 111; DCE's directory server plus a daemon on each host).
+
+**Asynchronous RPC**: the server acknowledges immediately and the client continues. **Deferred synchronous**: the result is collected later through a callback or a future.
+
+### RPC failure semantics
+
+| Failure | What can go wrong |
+|---|---|
+| Client can't locate server | Raise an exception |
+| Request lost | Retransmit after a timeout |
+| Server crashes | Did it crash before or after executing? Unknown |
+| Reply lost | Retransmitting may execute the call twice |
+| Client crashes | **Orphan** computation keeps running on the server |
+
+- **At-least-once**: keep retrying until a reply arrives. Safe only for **idempotent** operations (`set balance = 100`, `GET`, `PUT`).
+- **At-most-once**: the server filters duplicates by request ID; the call runs zero or one times (Java RMI, most RPC systems).
+- **Exactly-once**: impossible to guarantee in general with crashes; approximated by at-least-once plus deduplication.
+
+Orphans are handled by extermination (log and kill), reincarnation (epochs), gentle reincarnation, or expiration (leases).
+
+<Callout type="interview" title="Idempotency keys">
+Payment APIs ask clients to send an **idempotency key** with each request. The server stores the result under that key, so a retried request after a timeout returns the stored result instead of charging twice.
+</Callout>
+
+### Remote object invocation
+
+Objects whose methods can be called remotely (Java RMI, CORBA, DCOM). The client holds a **proxy** that implements the same interface; the server side has a **skeleton**. Objects can be passed **by reference** (a remote reference) or **by value** (a serialized copy). See the note on object-based systems.
+
+### Message-oriented communication
+
+- **Sockets**: transient, low level (`socket`, `bind`, `listen`, `accept`, `connect`, `send`, `recv`).
+- **MPI**: transient message passing for HPC clusters (`MPI_Send`, `MPI_Recv`, collective operations).
+- **Message-oriented middleware (MOM)** / message queues: **persistent**, asynchronous. Senders put messages in queues; receivers fetch them later. Neither side needs to be running at the same time. Examples: IBM MQ, RabbitMQ, ActiveMQ, Amazon SQS, Apache Kafka (a replicated log).
+- **Message brokers** convert formats and route messages for enterprise integration.
+
+Messaging patterns: **point-to-point queue** (each message to one consumer, load sharing) and **publish-subscribe** (each message to all subscribers of a topic).
+
+Why queues matter in interviews: they **decouple** producers and consumers in time and space, absorb traffic spikes, enable retries and dead-letter queues, and let consumers scale independently.
+
+### Stream-oriented communication
+
+Continuous media (audio, video) has timing requirements. Modes: **asynchronous** (no timing constraints), **synchronous** (maximum delay), **isochronous** (both maximum and minimum delay, bounded **jitter**). QoS is expressed with bit rate, delay, jitter and loss; techniques include buffering to smooth jitter, forward error correction and **interleaving** frames so a lost packet causes many small gaps instead of one large one. Multiple streams need **synchronization** (lip sync between audio and video).
+
+### Multicast and gossip
+
+**Application-level multicast** builds an overlay tree. **Gossip (epidemic) protocols** spread updates by having each node periodically exchange state with a random peer. Information reaches all $N$ nodes in $O(\log N)$ rounds with high probability; used for membership and failure detection (Cassandra, Consul).
+
+### Modern RPC and APIs
+
+| | REST over HTTP | gRPC |
+|---|---|---|
+| Payload | JSON (text) | Protocol Buffers (binary) |
+| Contract | OpenAPI (optional) | `.proto` IDL (required) |
+| Transport | HTTP/1.1 or 2 | HTTP/2, streaming both ways |
+| Best for | Public APIs, browsers | Internal microservice calls |

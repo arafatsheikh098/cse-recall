@@ -1,0 +1,59 @@
+---
+title: Processes, servers and code migration
+order: 3
+---
+
+### Threads in distributed systems
+
+Threads let a process keep working while one activity blocks on the network.
+
+- **Multithreaded clients** hide latency: a browser fetches HTML, images and scripts over several connections in parallel.
+- **Multithreaded servers**: a **dispatcher** thread accepts requests and hands each to a **worker** thread (often from a thread pool). This gives parallelism and simple blocking code.
+
+| Server model | Characteristics |
+|---|---|
+| Multithreaded (dispatcher/worker) | Parallelism, blocking system calls |
+| Single-threaded process | No parallelism, blocking calls, simple |
+| Finite-state machine (event loop) | Parallelism via non-blocking I/O; harder to program (Node.js, Nginx) |
+
+### Clients
+
+Client-side software provides **distribution transparency**: the client stub hides access and location; client-side replication or failover logic hides replication and failures. Thin clients (browser, X terminal) vs fat clients (desktop app holding logic).
+
+### Servers
+
+- **Iterative** server handles one request at a time; **concurrent** server hands each request to a thread or process.
+- Clients find a server through a well-known **endpoint** (port) or a daemon/directory that maps service to port. A **superserver** (`inetd`) listens on many ports and forks the right server on demand.
+- **Stateless** server keeps no information about clients between requests (HTTP, NFSv3). Crash recovery is trivial, requests are self-contained and larger.
+- **Stateful** server remembers clients (open files, sessions, leases). Better performance, but state must be rebuilt or lost after a crash.
+- **Soft state** is kept for a limited time (a lease), then discarded: a middle ground.
+
+**Server clusters** have three tiers: a **switch / load balancer** in front, application servers, and a distributed file or database tier. **TCP handoff** lets the front end pass a connection to a back-end server that answers the client directly.
+
+### Virtualization (process level)
+
+Virtualization makes one interface look like another. A **process virtual machine** (JVM, CLR) runs bytecode on top of an OS. A **virtual machine monitor** (hypervisor) virtualizes the whole hardware. The cloud notes cover hypervisors and containers in detail.
+
+### Code migration
+
+Moving code (and possibly its execution state) between machines.
+
+Reasons: load balancing, moving computation to the data (cheaper than moving the data), flexibility (download a client or driver on demand, like JavaScript or applets).
+
+A process has three segments: **code**, **resources** (files, devices) and **execution state** (stack, PC).
+
+- **Weak mobility**: only the code moves; it restarts from the beginning (Java applets, JavaScript, MapReduce shipping a jar to the data).
+- **Strong mobility**: code and execution state move; execution resumes where it left off (D'Agents).
+- **Sender-initiated** (upload code to a server, e.g. a search query) vs **receiver-initiated** (the client downloads code).
+
+Resource bindings make migration hard: binding **by identifier** (a specific URL), **by value** (a standard library), **by type** (any local printer). Resources may be **unattached** (easy to move, a data file), **fastened** (costly, a large database), or **fixed** (bound to the machine, a local device). Options: move the resource, keep a global reference, copy the value, or rebind to a local resource.
+
+### Software agents
+
+An **agent** is an autonomous process that can react to its environment and cooperate with others.
+
+- **Mobile agent**: moves between machines to do its work.
+- **Interface agent**: acts on behalf of a user; **information agent**: gathers and filters data.
+- **Collaborative agents** communicate through an **agent communication language** (ACL, FIPA standard) with performatives such as INFORM, QUERY, REQUEST.
+
+**D'Agents** (Agent Tcl) supported strong mobility for Tcl, Java and Scheme agents: an agent could call `agent_jump` and continue on another host with its state intact. Security (protecting the host from the agent and the agent from the host) was the main obstacle to mobile agents.

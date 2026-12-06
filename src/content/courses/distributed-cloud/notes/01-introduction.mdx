@@ -1,0 +1,56 @@
+---
+title: What a distributed system is and its goals
+order: 1
+---
+
+A **distributed system** is a collection of autonomous computers, connected by a network, whose middleware lets them coordinate so that users see **one coherent system**. The machines share no memory and no clock; they cooperate only by passing messages.
+
+**Middleware** is the software layer between the OS and applications that hides heterogeneity and distribution (RPC frameworks, message brokers, CORBA, Kubernetes).
+
+### Goals
+
+1. **Connecting users and resources** (connectedness, resource sharing): share printers, storage, data and compute cheaply. More sharing means more security concerns.
+2. **Distribution transparency**: hide the fact that resources are spread across machines.
+3. **Openness**: components follow standard, published interfaces (often in an **IDL**), so they interoperate, can be ported and extended. Separate **policy** from **mechanism**.
+4. **Scalability**: keep working well as the system grows.
+
+### Types of transparency
+
+| Transparency | Hides |
+|---|---|
+| Access | Differences in data representation and how a resource is accessed |
+| Location | Where a resource is (a URL doesn't reveal the machine) |
+| Migration | That a resource may move to another location |
+| Relocation | That a resource may move **while in use** (a phone moving between cells) |
+| Replication | That several copies exist |
+| Concurrency | That other users share the resource |
+| Failure | The failure and recovery of a resource |
+
+Full transparency is neither possible nor always desirable: you cannot hide network latency or the speed of light, and hiding a failure by retrying forever makes the user wait instead of telling them.
+
+### Scalability
+
+Three dimensions: **size** (more users and resources), **geographic** (users far apart, so latency grows) and **administrative** (many organizations). Bottlenecks come from centralized services, centralized data and centralized algorithms.
+
+Techniques:
+- **Hide communication latency**: asynchronous requests, move work to the client (form validation in the browser).
+- **Distribution / partitioning**: split data and work across machines (DNS zones, sharded databases).
+- **Replication and caching**: copies closer to users improve availability and latency, but create **consistency** problems.
+
+Scale **up** (vertical: a bigger machine) vs scale **out** (horizontal: more machines). Cloud systems scale out.
+
+### The fallacies of distributed computing
+
+Assumptions newcomers make that are all false: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology doesn't change; there is one administrator; transport cost is zero; the network is homogeneous.
+
+### Kinds of distributed systems
+
+- **Distributed computing systems**: clusters (homogeneous machines on a LAN, one job), **grids** (heterogeneous resources across organizations in a virtual organization), **clouds** (on-demand, metered resources).
+- **Distributed information systems**: transaction processing (TP monitors, distributed transactions), enterprise application integration (RPC, message-oriented middleware).
+- **Pervasive systems**: ubiquitous, mobile, sensor networks and IoT; devices are small, battery-powered and often disconnected.
+
+### Architectures
+
+- **Client-server**: clients request, servers serve. Multi-tiered: presentation, application logic, data (the classic three-tier web app).
+- **Peer-to-peer**: every node is both client and server. **Structured** P2P organizes nodes in a DHT such as Chord (lookup in $O(\log N)$ hops); **unstructured** P2P uses random overlays and flooding or random walks (Gnutella). **Hybrid**: BitTorrent trackers, super-peers.
+- **Vertical distribution** splits by function (tiers); **horizontal distribution** splits one function across replicas (sharding).

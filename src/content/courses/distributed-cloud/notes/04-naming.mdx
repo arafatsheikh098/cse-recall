@@ -1,0 +1,65 @@
+---
+title: Naming, DNS and locating mobile entities
+order: 4
+---
+
+A **name** refers to an entity. An **address** is the name of an **access point** of that entity (an entity can have several, and they can change). An **identifier** is a name that refers to at most one entity, each entity has at most one, and it is never reused.
+
+Three kinds of naming:
+
+| Kind | Example | Resolution |
+|---|---|---|
+| Flat (unstructured) | MAC address, hash, UUID | Broadcast, forwarding pointers, home location, DHT |
+| Structured | `/home/ali/notes.txt`, `www.cu.ac.bd` | Walk a name graph (iterative or recursive) |
+| Attribute-based | "printer, color, floor 3" | Directory service search (LDAP, X.500) |
+
+### Structured names and name spaces
+
+A **name space** is a labelled directed graph: leaf nodes are entities, directory nodes map labels to nodes. **Name resolution** walks the path from a known starting node (the **closure mechanism** says where to start, e.g. the root directory or the root DNS servers). **Mounting** attaches a foreign name space at a mount point (NFS).
+
+Large name spaces are split into three layers:
+
+| Layer | Example in DNS | Change rate | Replication | Client caching |
+|---|---|---|---|---|
+| Global | Root, `com`, `bd` | Rarely | Heavy | Yes |
+| Administrational | `ac.bd`, `google.com` | Sometimes | Some | Yes |
+| Managerial | Hosts inside an organization | Often | None | Sometimes |
+
+### DNS as the example
+
+DNS maps hierarchical names to resource records. Each **zone** is managed by authoritative name servers.
+
+- Records: **A** (IPv4), **AAAA** (IPv6), **CNAME** (alias), **MX** (mail server), **NS** (name server for a zone), **SOA** (zone authority), **PTR** (reverse lookup), **TXT**.
+- **Iterative resolution**: the resolver asks the root, gets referred to the `bd` server, then to `ac.bd`, and so on; the client does the work.
+- **Recursive resolution**: each server asks the next one on the client's behalf; more load on servers but better caching near the top.
+- Caching with a **TTL** keeps load on the root servers low; stale data is the price.
+
+<Mermaid code={`sequenceDiagram
+  participant R as Recursive resolver
+  participant Root as Root server
+  participant TLD as bd server
+  participant A as cu.ac.bd server
+  R->>Root: www.cu.ac.bd?
+  Root-->>R: ask the bd servers
+  R->>TLD: www.cu.ac.bd?
+  TLD-->>R: ask the ac.bd / cu.ac.bd servers
+  R->>A: www.cu.ac.bd?
+  A-->>R: A record, TTL 3600`} caption="Iterative resolution from the resolver's point of view" />
+
+### Locating mobile entities (flat names)
+
+DNS works because names rarely change their address. A mobile entity's address changes often, so we separate a stable identifier from its current address using a **location service**.
+
+- **Broadcast / multicast**: ask everyone "who has this ID?" (ARP does this for IP to MAC). Works only on a LAN.
+- **Forwarding pointers**: when an entity moves it leaves a pointer to its new location. Chains grow long and break if any intermediate machine fails; shortcut the chain when a request gets through.
+- **Home-based approach**: a fixed **home location** always knows the current address (Mobile IP: home agent and care-of address). Problems: the home must always exist, and a client near the entity may have to go through a far-away home (triangle routing).
+- **Distributed hash tables (DHT)**: Chord places node IDs and keys on an identifier ring modulo $2^m$; a key is stored at its **successor** (first node with ID ≥ key). Each node keeps a **finger table** with entries pointing to $\text{succ}(n + 2^{i-1})$, so lookups take $O(\log N)$ hops.
+- **Hierarchical location service**: a tree of domains; each directory node stores a pointer for entities in its sub-domain. Lookups go up until a node knows the entity, then down. Local moves update only local nodes.
+
+<Callout type="exam" title="Chord lookup">
+In a 5-bit Chord ring ($2^5 = 32$ IDs), node 1's finger table points to succ(2), succ(3), succ(5), succ(9), succ(17). Each hop at least halves the remaining distance to the key, hence the logarithmic bound.
+</Callout>
+
+### Removing unreferenced entities
+
+When no one holds a reference to a remote object it should be garbage-collected. Approaches: **reference counting** (race conditions when references are copied and messages lost), **weighted reference counting**, **reference listing** (the object keeps a list of proxies holding it, Java RMI uses this with leases).
