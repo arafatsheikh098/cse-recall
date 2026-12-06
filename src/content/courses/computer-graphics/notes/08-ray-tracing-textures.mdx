@@ -1,0 +1,51 @@
+---
+title: Ray tracing, terrain and texture mapping
+order: 8
+---
+
+### Ray tracing
+
+**Whitted-style recursive ray tracing** extends ray casting to global effects:
+1. For each pixel, shoot a **primary ray** from the eye and find the nearest intersection.
+2. At the hit point, compute local illumination (Phong), sending a **shadow ray** toward each light: if an object blocks it, that light contributes nothing (hard shadows).
+3. If the surface is reflective, recursively trace a **reflected ray** in the mirror direction $\mathbf R = \mathbf D - 2(\mathbf D \cdot \mathbf N)\mathbf N$.
+4. If transparent, trace a **refracted ray** using **Snell's law**: $n_1 \sin\theta_1 = n_2 \sin\theta_2$.
+5. Combine: $I = I_{local} + k_r I_{reflected} + k_t I_{transmitted}$; stop at a maximum depth or when contributions become tiny.
+
+**Refraction example**: light from air (n = 1.0) into glass (n = 1.5) at 45° bends to $\sin^{-1}(\sin 45° / 1.5)$ = **28.1°** from the normal. Going from glass to air, beyond the **critical angle** $\sin^{-1}(1/1.5)$ = **41.8°** the light is totally internally reflected.
+
+The rays form a **ray tree** per pixel. Ray tracing naturally produces exact reflections, refractions and shadows, but plain Whitted tracing gives hard shadows, perfect mirrors and no diffuse inter-reflection. **Distributed (stochastic) ray tracing** samples many rays per pixel for soft shadows, glossy reflections, depth of field and motion blur; **path tracing** follows random light paths to solve the full rendering equation (global illumination, used in film rendering). **Radiosity** handles diffuse inter-reflection between surfaces as a system of equations.
+
+Performance: most time goes into intersection tests, so scenes are organized in acceleration structures (bounding volume hierarchies, k-d trees, uniform grids, octrees). GPUs now have dedicated ray-tracing hardware, and real-time games combine rasterization with ray-traced reflections and shadows plus denoising.
+
+### Terrain visualization with height maps
+
+A **height map** is a 2-D grid (often a greyscale image) storing elevation at each sample. Rendering:
+- Build a regular **mesh**: one vertex per sample at (x, h(x, z), z), two triangles per grid cell, normals from neighbouring heights (central differences) for lighting.
+- **Level of detail**: distant terrain uses coarser grids (geomipmapping, ROAM, clipmaps) to keep triangle counts manageable; crack-fixing joins different detail levels.
+- **Ray marching** a height field (stepping along each ray until it goes below the terrain) was used in early flight simulators and games.
+- Height maps come from satellite and LiDAR data (DEMs) or are generated procedurally with fractal noise (midpoint displacement, Perlin noise). They can't represent overhangs or caves.
+- Texture by height and slope (grass on flats, rock on slopes, snow on peaks).
+
+### Texture mapping
+
+Add surface detail without extra geometry by mapping an image (the **texture**, made of **texels**) onto a surface.
+- Each vertex gets **texture coordinates** (u, v) in [0, 1]; they're interpolated across the polygon (with **perspective-correct** interpolation, dividing by depth, or textures appear to swim).
+- **Parameterizations**: planar, cylindrical, spherical (u from longitude, v from latitude, as for an Earth texture on a sphere) or artist-made UV unwrapping; cube maps for environment reflections.
+- **Wrapping modes** for coordinates outside [0, 1]: repeat, clamp, mirror.
+
+**Filtering**: when a pixel maps between texels, use **bilinear interpolation** of the four nearest texels. Texels 10, 20 (top row) and 30, 40 (bottom row) sampled at u = 0.25, v = 0.5: top 12.5, bottom 32.5, result **22.5**.
+
+When many texels fall in one pixel (distant or slanted surfaces), point sampling aliases (shimmering moiré). **Mipmapping** precomputes a pyramid of half-size, pre-filtered textures (only **4/3** of the original memory) and samples the level matching the pixel's footprint; **trilinear** filtering blends two levels; **anisotropic** filtering handles surfaces at grazing angles.
+
+### Other surface-detail techniques
+
+- **Bump mapping** perturbs the **normal** using a height texture so lighting shows bumps (orange peel, brick mortar) without changing geometry; silhouettes stay smooth.
+- **Normal mapping** stores the perturbed normals directly (in tangent space): the game-industry standard.
+- **Displacement mapping** actually moves vertices, changing silhouettes; needs fine tessellation.
+- **Environment (reflection) mapping** looks up a cube map in the reflected direction for cheap mirror-like reflections.
+- **Procedural textures** (Perlin noise for marble, wood, clouds) compute colour from position, with unlimited resolution.
+
+<Callout type="interview" title="Rasterization vs ray tracing">
+Rasterization projects each triangle to the screen and finds the pixels it covers, using a z-buffer for visibility: extremely fast on GPUs, but global effects (reflections, shadows, refraction) need extra tricks like shadow maps and environment maps. Ray tracing starts from pixels and finds what each ray hits, so reflections, refractions and shadows are natural and physically accurate, at much higher cost. Modern real-time renderers are hybrid: rasterize primary visibility, ray-trace selected effects, and denoise.
+</Callout>
