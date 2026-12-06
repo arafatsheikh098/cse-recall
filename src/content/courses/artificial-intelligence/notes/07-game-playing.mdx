@@ -1,0 +1,94 @@
+---
+title: Game playing, minimax and alpha-beta pruning
+order: 7
+---
+
+Games are **adversarial search**: another agent chooses moves against us. Classic AI studies two-player, **zero-sum**, **perfect-information**, deterministic, turn-taking games (chess, checkers, Go, tic-tac-toe).
+
+A game is defined by the initial state, whose turn it is (**PLAYER**), legal **ACTIONS**, the **RESULT** of a move, a **TERMINAL-TEST**, and a **UTILITY** for terminal states (win +1, loss −1, draw 0). The players are **MAX** (us) and **MIN** (the opponent).
+
+Game trees are huge. Tic-tac-toe has 255,168 possible games but only **5,478** distinct reachable positions, and perfect play from both sides is a **draw**. Chess has a branching factor of about 35 and games of about 80 plies, so roughly $35^{80} \approx 10^{123}$ move sequences: exact search is impossible.
+
+### Minimax
+
+Assume both players play optimally. The **minimax value** of a node is:
+- its utility if it's terminal,
+- the **maximum** of its children's values if MAX is to move,
+- the **minimum** of its children's values if MIN is to move.
+
+MAX chooses the move leading to the child with the highest minimax value. Minimax is a depth-first traversal: time $O(b^m)$, space $O(bm)$.
+
+**Example** (the standard two-ply tree): MAX at the root has three moves A, B, C leading to MIN nodes with leaves (3, 12, 8), (2, 4, 6) and (14, 5, 2).
+
+<Mermaid code={`graph TD
+  R["MAX: 3"] --> A["MIN: 3"]
+  R --> B["MIN: 2"]
+  R --> C["MIN: 2"]
+  A --> a1[3]
+  A --> a2[12]
+  A --> a3[8]
+  B --> b1[2]
+  B --> b2["4 (pruned)"]
+  B --> b3["6 (pruned)"]
+  C --> c1[14]
+  C --> c2[5]
+  C --> c3[2]`} caption="MIN nodes take the smallest leaf; MAX takes the largest MIN value. Root value 3, best move A." />
+
+### Alpha-beta pruning
+
+Alpha-beta computes exactly the minimax value while skipping branches that can't affect it. Along the current path it keeps:
+- **α**: the best (highest) value MAX can already guarantee,
+- **β**: the best (lowest) value MIN can already guarantee.
+
+At any node, as soon as **α ≥ β**, stop exploring its remaining children: the opponent will never let play reach this node.
+
+```
+function max_value(state, α, β):
+    if terminal(state): return utility(state)
+    v = −∞
+    for each child: v = max(v, min_value(child, α, β))
+                    if v >= β: return v          # β cutoff
+                    α = max(α, v)
+    return v
+```
+
+`min_value` is symmetric (v = +∞, take min, cut when v ≤ α, update β).
+
+**Trace on the tree above** (left to right):
+1. Node A: leaves 3, 12, 8 → A = 3. Back at the root, α = 3.
+2. Node B (α = 3, β = +∞): first leaf 2, so B ≤ 2. Since 2 ≤ α = 3, MAX already has something better: **prune leaves 4 and 6**.
+3. Node C (α = 3): leaf 14 (C ≤ 14), leaf 5 (C ≤ 5), leaf 2 (C = 2). No cut until the last leaf.
+4. Root = max(3, ≤2, 2) = **3**.
+
+7 of 9 leaves were evaluated; the value and the chosen move are unchanged.
+
+**Move ordering matters.** With perfect ordering (best moves first) alpha-beta examines about $O(b^{m/2})$ nodes, so it can search **twice as deep** as minimax in the same time; with random ordering about $O(b^{3m/4})$; with worst ordering no pruning at all. Programs order moves using captures first, **killer moves** and the best move from a shallower search.
+
+### Imperfect real-time decisions
+
+Real programs cut off the search at some depth and apply a heuristic **evaluation function** to non-terminal positions:
+
+$$\text{Eval}(s) = w_1 f_1(s) + w_2 f_2(s) + \dots + w_n f_n(s)$$
+
+e.g. material (pawn 1, knight and bishop 3, rook 5, queen 9), mobility, king safety, pawn structure. Weights can be learned.
+
+Refinements:
+- **Iterative deepening**: search depth 1, 2, 3, … until time runs out and play the best move from the deepest completed search. It also supplies move ordering for the next iteration.
+- **Quiescence search**: don't cut off in the middle of exchanges; keep searching "noisy" positions (pending captures) until they are quiet.
+- **Horizon effect**: a program delays an unavoidable loss past its search depth with pointless moves. Singular extensions and quiescence search reduce it.
+- **Transposition tables**: hash positions already evaluated (the same position reached by different move orders).
+- **Forward pruning** / beam: consider only the most promising moves (risky).
+- **Opening books** and **endgame tablebases**: precomputed tables (all positions with up to 7 pieces are solved).
+
+### Chance and imperfect information
+
+- **Expectiminimax** adds **chance nodes** (dice in backgammon) whose value is the probability-weighted average of their children.
+- Card games (poker, bridge) have hidden information: reason over the probability of each possible deal, or use counterfactual regret minimization (poker bots).
+
+### Monte Carlo tree search
+
+Go's branching factor (about 250) and the difficulty of writing an evaluation function defeated alpha-beta. **MCTS** repeatedly: **selects** a path down the tree balancing exploitation and exploration (UCB1), **expands** a new node, **simulates** a random or policy-guided playout to the end, and **back-propagates** the result. AlphaGo (2016) and AlphaZero combined MCTS with deep neural networks for the policy and the evaluation, learned by self-play.
+
+<Callout type="interview" title="Why does alpha-beta not change the result?">
+It only skips a subtree after proving that the player to move above it already has a better alternative, so whatever the subtree contains, it can't be chosen. The root value and the best move are identical to plain minimax; only the amount of work changes.
+</Callout>
