@@ -1,6 +1,6 @@
 questions:
   - q: Which stage of compilation expands `#include` and `#define`?
-    options: [Linker, Preprocessor, Assembler, Loader]
+    options: [Loader, Preprocessor, Assembler, Linker]
     answer: 1
     explanation: |-
       The preprocessor performs textual inclusion and macro replacement before the compiler proper runs.
@@ -8,23 +8,23 @@ questions:
     tags: [basics]
 
   - q: An "undefined reference to `foo`" error comes from the
-    options: [Preprocessor, Compiler, Linker, Runtime]
-    answer: 2
+    options: [Linker, Preprocessor, Runtime, Compiler]
+    answer: 0
     explanation: |-
       The code compiled (foo was declared), but the linker couldn't find foo's definition in any object file or library.
     difficulty: medium
     tags: [basics]
 
   - q: What is printed? `printf("%d", 7 / 2 * 2);`
-    options: ['7', '6', '7.0', '8']
-    answer: 1
+    options: ['7', '8', '7.0', '6']
+    answer: 3
     explanation: |-
       Left to right with integer division: 7 / 2 = 3, then 3 × 2 = 6.
     difficulty: easy
     tags: [operators]
 
   - q: What is printed? `double d = 10 / 4; printf("%.2f", d);`
-    options: ['2.50', '2.00', '2.25', '3.00']
+    options: ['2.25', '2.00', '2.50', '3.00']
     answer: 1
     explanation: |-
       Both operands are int, so 10 / 4 = 2 before the value is converted to double. (Verified by running.)
@@ -32,31 +32,31 @@ questions:
     tags: [operators]
 
   - q: What is printed? `printf("%d", -7 % 3);`
-    options: ['2', '-1', '1', '-2']
-    answer: 1
+    options: ['-2', '1', '-1', '2']
+    answer: 2
     explanation: |-
       Since C99 the remainder has the sign of the dividend: −7 = −2 × 3 + (−1).
     difficulty: medium
     tags: [operators]
 
   - q: '`int x = 5; int y = ++x * 2;` What are x and y?'
-    options: ['x = 5, y = 10', 'x = 6, y = 12', 'x = 6, y = 10', 'x = 5, y = 12']
-    answer: 1
+    options: ['x = 5, y = 10', 'x = 6, y = 10', 'x = 5, y = 12', 'x = 6, y = 12']
+    answer: 3
     explanation: |-
       Pre-increment makes x 6 first, then 6 × 2 = 12.
     difficulty: easy
     tags: [operators]
 
   - q: '`#define SQUARE(x) x * x` What is SQUARE(2 + 3)?'
-    options: ['25', '11', '13', '10']
-    answer: 1
+    options: ['13', '25', '10', '11']
+    answer: 3
     explanation: |-
       Text substitution gives 2 + 3 * 2 + 3 = 2 + 6 + 3 = 11.
     difficulty: medium
     tags: [preprocessor]
 
   - q: '`int i = 0, j = 0; if (i++ && j++) {}` What are i and j afterwards?'
-    options: ['i = 1, j = 1', 'i = 1, j = 0', 'i = 0, j = 0', 'i = 0, j = 1']
+    options: ['i = 0, j = 1', 'i = 1, j = 0', 'i = 1, j = 1', 'i = 0, j = 0']
     answer: 1
     explanation: |-
       `i++` yields 0 (false) and then increments i; `&&` short-circuits, so j++ never runs.
@@ -64,7 +64,7 @@ questions:
     tags: [operators]
 
   - q: What is the value of `5 > 3 > 1` in C?
-    options: ['1', '0', Compile error in every compiler, '3']
+    options: [Compile error in every compiler, '0', '3', '1']
     answer: 1
     explanation: |-
       Evaluated as (5 > 3) > 1, i.e. 1 > 1, which is 0. GCC compiles it with a warning; recent clang rejects it by default as a likely mistake.
@@ -72,7 +72,7 @@ questions:
     tags: [operators]
 
   - q: What does `printf("%d", -1 < 1u);` print?
-    options: ['1', '0', '-1', Compile error]
+    options: ['-1', '0', '1', Compile error]
     answer: 1
     explanation: |-
       −1 is converted to unsigned (4294967295 for 32-bit unsigned), which is not less than 1.
@@ -80,23 +80,23 @@ questions:
     tags: [operators]
 
   - q: '`unsigned int u = 0; u--;` u is now'
-    options: ['-1', '0', '4294967295 (UINT_MAX)', Undefined behaviour]
-    answer: 2
+    options: ['0', '-1', Undefined behaviour, '4294967295 (UINT_MAX)']
+    answer: 3
     explanation: |-
       Unsigned arithmetic is modulo 2^32, so it wraps to the maximum value. (Signed overflow, by contrast, is undefined.)
     difficulty: medium
     tags: [operators]
 
   - q: What does `printf("%d %d", a, (a = 3));` print when a was 10?
-    options: ['10 3', '3 3', Either; the behaviour is unspecified/undefined, Compile error]
-    answer: 2
+    options: [Either; the behaviour is unspecified/undefined, Compile error, '3 3', '10 3']
+    answer: 0
     explanation: |-
       The evaluation order of arguments is unspecified and the read and write of a are unsequenced. Clang 21 printed "10 3" and GCC 16 printed "3 3".
     difficulty: hard
     tags: [operators]
 
   - q: 'What is printed? `printf("%d", 1 ? 2 ? 3 : 4 : 5);`'
-    options: ['2', '3', '4', '5']
+    options: ['4', '3', '2', '5']
     answer: 1
     explanation: |-
       ?: groups right to left: 1 ? (2 ? 3 : 4) : 5 → 3.
@@ -104,47 +104,47 @@ questions:
     tags: [operators]
 
   - q: '`switch (2) { case 1: printf("one "); case 2: printf("two "); case 3: printf("three "); break; default: printf("default"); }` prints'
-    options: ['two', 'two three', 'two three default', 'one two three']
-    answer: 1
+    options: ['two three', 'two', 'one two three', 'two three default']
+    answer: 0
     explanation: |-
       Execution starts at case 2 and falls through to case 3, which breaks.
     difficulty: easy
     tags: [control]
 
   - q: What is printed? `int k; for (k = 0; k < 5; k++); printf("%d", k);`
-    options: ['4', '5', '0 1 2 3 4', '6']
-    answer: 1
+    options: ['0 1 2 3 4', '6', '4', '5']
+    answer: 3
     explanation: |-
       The semicolon after the for header is an empty loop body; the loop ends when k becomes 5.
     difficulty: easy
     tags: [control]
 
   - q: How many times does `for (p = 1; p <= 100; p *= 2)` iterate?
-    options: ['6', '7', '8', '100']
-    answer: 1
+    options: ['6', '100', '7', '8']
+    answer: 2
     explanation: |-
       p takes 1, 2, 4, 8, 16, 32, 64; the next value 128 exceeds 100. Seven iterations.
     difficulty: medium
     tags: [control]
 
   - q: Which loop body executes at least once even when the condition is false initially?
-    options: [for, while, do-while, None]
-    answer: 2
+    options: [do-while, for, None, while]
+    answer: 0
     explanation: |-
       do-while tests the condition after running the body.
     difficulty: easy
     tags: [control]
 
   - q: The switch expression in C must be of
-    options: [Any type, Integer type (including char and enum), Floating type, String type]
-    answer: 1
+    options: [Integer type (including char and enum), Floating type, String type, Any type]
+    answer: 0
     explanation: |-
       Case labels are integer constant expressions; you can't switch on floats or strings in C.
     difficulty: easy
     tags: [control]
 
   - q: A local static variable is initialized
-    options: [Every time the function is called, 'Once, and keeps its value between calls', Never, Only if it's global]
+    options: [Every time the function is called, 'Once, and keeps its value between calls', Only if it's global, Never]
     answer: 1
     explanation: |-
       Static storage duration: initialized once (to 0 by default) and retained across calls.
@@ -152,7 +152,7 @@ questions:
     tags: [storage]
 
   - q: The default value of an uninitialized auto (local) int is
-    options: ['0', '1', Garbage (indeterminate), '-1']
+    options: ['1', '-1', Garbage (indeterminate), '0']
     answer: 2
     explanation: |-
       Automatic variables are not initialized. Globals and statics are zero-initialized.
@@ -160,79 +160,79 @@ questions:
     tags: [storage]
 
   - q: Which storage class makes a global variable private to its source file?
-    options: [extern, static, register, auto]
-    answer: 1
+    options: [static, extern, auto, register]
+    answer: 0
     explanation: |-
       static at file scope gives internal linkage.
     difficulty: medium
     tags: [storage]
 
   - q: How many moves does Tower of Hanoi need for 5 disks?
-    options: ['25', '31', '32', '15']
-    answer: 1
+    options: ['25', '32', '31', '15']
+    answer: 2
     explanation: |-
       $2^5 - 1 = 31$.
     difficulty: easy
     tags: [functions]
 
   - q: '`void swapv(int a, int b)` swaps its parameters. After `swapv(m, n)` with m = 1, n = 2, m and n are'
-    options: ['2 1', '1 2', '1 1', Undefined]
-    answer: 1
+    options: ['2 1', '1 1', '1 2', Undefined]
+    answer: 2
     explanation: |-
       C passes copies; the caller's variables are unchanged. Pass &m and &n to a pointer version to swap them.
     difficulty: easy
     tags: [functions]
 
   - q: '`int arr[5] = {10, 20, 30, 40, 50}; int *p = arr;` What is `*(p + 2)`?'
-    options: ['12', '30', '20', 'Address of arr[2]']
-    answer: 1
+    options: ['12', '20', '30', 'Address of arr[2]']
+    answer: 2
     explanation: |-
       p + 2 points to arr[2]; dereferencing gives 30.
     difficulty: easy
     tags: [pointers]
 
   - q: With the same array, what is `*p + 1`?
-    options: ['20', '11', '21', 'Address of arr[1]']
-    answer: 1
+    options: ['20', 'Address of arr[1]', '21', '11']
+    answer: 3
     explanation: |-
       Dereference binds tighter than +: (*p) + 1 = 10 + 1.
     difficulty: medium
     tags: [pointers]
 
   - q: What is `&arr[4] - &arr[1]` for an int array?
-    options: ['12', '3', '4', '16']
-    answer: 1
+    options: ['3', '16', '12', '4']
+    answer: 0
     explanation: |-
       Pointer subtraction gives the number of elements between them, not bytes.
     difficulty: medium
     tags: [pointers]
 
   - q: '`int *q = arr; int x = *q++;` Afterwards x and *q are'
-    options: ['10 and 10', '10 and 20', '11 and 11', '20 and 20']
-    answer: 1
+    options: ['11 and 11', '20 and 20', '10 and 10', '10 and 20']
+    answer: 3
     explanation: |-
       Postfix ++ binds tighter than *: x gets *q (10), then q moves to arr[1] (20).
     difficulty: medium
     tags: [pointers]
 
   - q: '`const int *p` means'
-    options: [p can't be changed, The int pointed to can't be changed through p, Both are constant, Nothing; const is ignored]
-    answer: 1
+    options: [p can't be changed, Both are constant, The int pointed to can't be changed through p, Nothing; const is ignored]
+    answer: 2
     explanation: |-
       Pointer to const: `*p = 5` is an error, but `p = &other` is fine. `int *const p` is the reverse.
     difficulty: medium
     tags: [pointers]
 
   - q: Inside `void f(int a[])`, `sizeof(a)` on a 64-bit system is
-    options: [Size of the whole array, '8', '4', Number of elements]
-    answer: 1
+    options: ['4', Size of the whole array, Number of elements, '8']
+    answer: 3
     explanation: |-
       The parameter is really `int *a`, so sizeof gives the pointer size. (Verified: 8.)
     difficulty: medium
     tags: [arrays]
 
   - q: '`char s[] = "hello";` What are sizeof(s) and strlen(s)?'
-    options: ['5 and 5', '6 and 5', '5 and 6', '8 and 5']
+    options: ['5 and 6', '6 and 5', '5 and 5', '8 and 5']
     answer: 1
     explanation: |-
       The array includes the terminating '\0' (6 bytes); strlen counts characters before it (5).
@@ -240,7 +240,7 @@ questions:
     tags: [strings]
 
   - q: Which declares a pointer to a function returning int?
-    options: ['int *f(int);', 'int (*f)(int);', 'int f*(int);', '*int f(int);']
+    options: ['int f*(int);', 'int (*f)(int);', 'int *f(int);', '*int f(int);']
     answer: 1
     explanation: |-
       Parentheses bind * to f first. `int *f(int)` declares a function returning int *.
@@ -248,23 +248,23 @@ questions:
     tags: [pointers]
 
   - q: Which function allocates memory initialized to zero?
-    options: [malloc, calloc, realloc, alloca]
-    answer: 1
+    options: [alloca, malloc, calloc, realloc]
+    answer: 2
     explanation: |-
       calloc(n, size) zeroes the block; malloc leaves it uninitialized.
     difficulty: easy
     tags: [memory]
 
   - q: A pointer that still holds the address of memory that has been freed is a
-    options: [NULL pointer, Wild pointer, Dangling pointer, Void pointer]
-    answer: 2
+    options: [Dangling pointer, NULL pointer, Wild pointer, Void pointer]
+    answer: 0
     explanation: |-
       Set pointers to NULL after free to avoid using them by mistake.
     difficulty: easy
     tags: [memory]
 
   - q: Size of `struct { char c; int i; char d; }` on a typical 64-bit system?
-    options: ['6', '9', '12', '16']
+    options: ['6', '16', '12', '9']
     answer: 2
     explanation: |-
       c, 3 padding bytes, i (4), d, 3 padding bytes = 12. Reordering to {int, char, char} gives 8. (Verified.)
@@ -272,15 +272,15 @@ questions:
     tags: [structures]
 
   - q: The size of a union is
-    options: [The sum of its members, The size of its largest member (plus any padding), Always 4 bytes, The size of its first member]
-    answer: 1
+    options: [The sum of its members, The size of its first member, Always 4 bytes, The size of its largest member (plus any padding)]
+    answer: 3
     explanation: |-
       All members share the same storage.
     difficulty: easy
     tags: [structures]
 
   - q: '`enum Color { RED, GREEN = 5, BLUE };` What is BLUE?'
-    options: ['2', '5', '6', '1']
+    options: ['5', '2', '6', '1']
     answer: 2
     explanation: |-
       Each enumerator without a value is the previous one + 1: 5 + 1 = 6.
@@ -288,7 +288,7 @@ questions:
     tags: [structures]
 
   - q: To access a member through a structure pointer p, you write
-    options: ['p.member', 'p->member', '*p.member', '&p.member']
+    options: ['*p.member', 'p->member', 'p.member', '&p.member']
     answer: 1
     explanation: |-
       p->member is shorthand for (*p).member. `*p.member` parses as *(p.member), which is wrong.
@@ -296,16 +296,16 @@ questions:
     tags: [structures]
 
   - q: Opening an existing file with mode "w"
-    options: [Appends to it, Fails, Truncates it to zero length, Opens it read-only]
-    answer: 2
+    options: [Truncates it to zero length, Opens it read-only, Appends to it, Fails]
+    answer: 0
     explanation: |-
       "w" creates a new file or erases an existing one. Use "a" to append.
     difficulty: easy
     tags: [files]
 
   - q: Which function moves the file position to the end of a file?
-    options: ['ftell(fp)', 'fseek(fp, 0, SEEK_END)', 'rewind(fp)', 'feof(fp)']
-    answer: 1
+    options: ['fseek(fp, 0, SEEK_END)', 'feof(fp)', 'rewind(fp)', 'ftell(fp)']
+    answer: 0
     explanation: |-
       fseek with offset 0 from SEEK_END. ftell then gives the file size.
     difficulty: easy
@@ -320,15 +320,15 @@ questions:
     tags: [bits]
 
   - q: Which expression is true exactly when a positive x is a power of two?
-    options: ['(x & 1) == 0', '(x & (x - 1)) == 0', '(x | (x - 1)) == 0', '(x ^ 1) == 0']
-    answer: 1
+    options: ['(x | (x - 1)) == 0', '(x ^ 1) == 0', '(x & 1) == 0', '(x & (x - 1)) == 0']
+    answer: 3
     explanation: |-
       A power of two has one set bit; x − 1 flips that bit and sets all lower bits, so the AND is 0.
     difficulty: medium
     tags: [bits]
 
   - q: What does `printf("%d", printf("Hi\n"));` print after "Hi" and a newline?
-    options: ['2', '3', '0', '1']
+    options: ['1', '3', '0', '2']
     answer: 1
     explanation: |-
       The inner printf prints "Hi\n" and returns 3 (H, i and the newline); the outer printf prints 3.

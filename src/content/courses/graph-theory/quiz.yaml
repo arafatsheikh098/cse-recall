@@ -1,216 +1,216 @@
 questions:
   - q: The complement of a graph with 6 vertices and 9 edges has how many edges?
-    options: ["3", "6", "9", "15"]
-    answer: 1
+    options: ["6", "3", "15", "9"]
+    answer: 0
     explanation: |-
       C(6, 2) = 15 possible edges, so the complement has 15 − 9 = 6.
     difficulty: easy
     tags: [basics]
   - q: For which number of vertices can a self-complementary graph exist?
-    options: ["6", "7", "9", "10"]
-    answer: 2
+    options: ["7", "10", "6", "9"]
+    answer: 3
     explanation: |-
       A self-complementary graph has n(n − 1)/4 edges, so n ≡ 0 or 1 (mod 4). Of the options only 9 works (9·8/4 = 18 edges).
     difficulty: medium
     tags: [basics]
   - q: Which graph is self-complementary?
-    options: [C₄, C₅, K₄, 'The star K₁,₃']
-    answer: 1
+    options: [C₅, C₄, K₄, 'The star K₁,₃']
+    answer: 0
     explanation: |-
       The complement of the 5-cycle is another 5-cycle (the pentagram). P₄ is the other small example.
     difficulty: medium
     tags: [basics]
   - q: How many spanning trees does K₆ have?
-    options: ["36", "216", "720", "1296"]
-    answer: 3
+    options: ["720", "1296", "36", "216"]
+    answer: 1
     explanation: |-
       Cayley's formula: 6⁴ = 1296.
     difficulty: easy
     tags: [trees]
   - q: How many spanning trees does K₃,₃ have?
-    options: ["9", "27", "81", "243"]
+    options: ["243", "9", "81", "27"]
     answer: 2
     explanation: |-
       τ(K_{r,s}) = r^(s−1) s^(r−1) = 3² · 3² = 81 (checked with the matrix-tree theorem).
     difficulty: medium
     tags: [trees]
   - q: The number of spanning trees equals any cofactor of which matrix?
-    options: [The adjacency matrix, The incidence matrix, The Laplacian D − A, The distance matrix]
-    answer: 2
+    options: [The Laplacian D − A, The distance matrix, The adjacency matrix, The incidence matrix]
+    answer: 0
     explanation: |-
       Kirchhoff's matrix-tree theorem uses the Laplacian, the degree matrix minus the adjacency matrix.
     difficulty: easy
     tags: [trees]
   - q: For the path P₅ (5 vertices), the radius and diameter are
-    options: ["1 and 4", "2 and 4", "2 and 5", "3 and 4"]
-    answer: 1
+    options: ["2 and 4", "1 and 4", "3 and 4", "2 and 5"]
+    answer: 0
     explanation: |-
       The middle vertex has eccentricity 2 (radius); the endpoints have eccentricity 4 (diameter).
     difficulty: easy
     tags: [distance]
   - q: Which inequality always holds for a connected graph?
-    options: ["diam ≤ rad", "rad ≤ diam ≤ 2·rad", "diam ≥ 2·rad", "rad = diam"]
-    answer: 1
+    options: ["diam ≤ rad", "rad = diam", "rad ≤ diam ≤ 2·rad", "diam ≥ 2·rad"]
+    answer: 2
     explanation: |-
       Any two vertices are within rad of a center vertex, so their distance is at most 2·rad.
     difficulty: medium
     tags: [distance]
   - q: The center of a tree consists of
-    options: [Exactly one vertex, One vertex or two adjacent vertices, All the leaves, Any number of vertices]
+    options: [Exactly one vertex, One vertex or two adjacent vertices, Any number of vertices, All the leaves]
     answer: 1
     explanation: |-
       Jordan's theorem; you find it by repeatedly deleting all leaves.
     difficulty: medium
     tags: [distance]
   - q: An edge is a bridge if and only if
-    options: [Both endpoints are cut vertices, It lies on no cycle, It is in every spanning tree and on a cycle, Its endpoints have degree 1]
-    answer: 1
+    options: [It lies on no cycle, Both endpoints are cut vertices, It is in every spanning tree and on a cycle, Its endpoints have degree 1]
+    answer: 0
     explanation: |-
       If the edge were on a cycle, the rest of the cycle would reconnect its endpoints after removal.
     difficulty: easy
     tags: [connectivity]
   - q: In Tarjan's algorithm, a DFS tree edge (u, v) is a bridge when
-    options: ["low(v) ≥ disc(u)", "low(v) > disc(u)", "disc(v) > disc(u)", "low(u) = disc(v)"]
-    answer: 1
+    options: ["low(v) > disc(u)", "low(u) = disc(v)", "low(v) ≥ disc(u)", "disc(v) > disc(u)"]
+    answer: 0
     explanation: |-
       v's subtree can't reach u or anything above it without the edge. With ≥ the condition identifies u as a cut vertex instead.
     difficulty: hard
     tags: [connectivity]
   - q: Whitney's inequality states
-    options: ["δ ≤ κ ≤ λ", "κ ≤ λ ≤ δ", "λ ≤ κ ≤ δ", "κ = λ = δ"]
-    answer: 1
+    options: ["δ ≤ κ ≤ λ", "λ ≤ κ ≤ δ", "κ = λ = δ", "κ ≤ λ ≤ δ"]
+    answer: 3
     explanation: |-
       Vertex connectivity ≤ edge connectivity ≤ minimum degree.
     difficulty: easy
     tags: [connectivity]
   - q: Two copies of K₄ share exactly one vertex. What is the vertex connectivity κ?
-    options: ["1", "2", "3", "4"]
+    options: ["1", "2", "4", "3"]
     answer: 0
     explanation: |-
       Removing the shared vertex disconnects the graph, so κ = 1 even though δ = λ = 3.
     difficulty: medium
     tags: [connectivity]
   - q: Menger's theorem relates the minimum vertex separator of u and v to
-    options: [The number of spanning trees, The maximum number of internally disjoint u–v paths, The chromatic number, The shortest u–v path length]
-    answer: 1
+    options: [The number of spanning trees, The shortest u–v path length, The maximum number of internally disjoint u–v paths, The chromatic number]
+    answer: 2
     explanation: |-
       They're equal. It's the combinatorial form of max-flow min-cut.
     difficulty: easy
     tags: [connectivity]
   - q: A connected graph has degrees 2, 2, 3, 3, 4, 4. Does it have an Euler tour or trail?
-    options: [An Euler tour, An Euler trail but no tour, Neither, Both]
+    options: [An Euler tour, An Euler trail but no tour, Both, Neither]
     answer: 1
     explanation: |-
       Exactly two vertices have odd degree, so there is an open Euler trail between them but no closed tour.
     difficulty: easy
     tags: [euler]
   - q: In K₄ with every edge of weight 1, the shortest closed route covering every edge has length
-    options: ["6", "7", "8", "12"]
-    answer: 2
+    options: ["7", "8", "12", "6"]
+    answer: 1
     explanation: |-
       All 4 vertices have odd degree 3. Pair them into 2 pairs joined by edges (weight 1 each): 6 + 2 = 8.
     difficulty: medium
     tags: [euler]
   - q: Dirac's theorem guarantees a Hamiltonian cycle when
-    options: [Every vertex has even degree, "δ(G) ≥ n/2 (n ≥ 3)", The graph is planar, The graph is bipartite]
-    answer: 1
+    options: [The graph is planar, Every vertex has even degree, "δ(G) ≥ n/2 (n ≥ 3)", The graph is bipartite]
+    answer: 2
     explanation: |-
       Minimum degree at least half the number of vertices is sufficient (not necessary). Even degrees concern Euler tours.
     difficulty: easy
     tags: [hamilton]
   - q: How many distinct Hamiltonian cycles does K₅ have?
-    options: ["5", "12", "24", "120"]
-    answer: 1
+    options: ["120", "24", "12", "5"]
+    answer: 2
     explanation: |-
       (n − 1)!/2 = 4!/2 = 12 (fix the start vertex and ignore direction).
     difficulty: medium
     tags: [hamilton]
   - q: Which graph is 3-regular and 3-connected but has no Hamiltonian cycle?
-    options: [The cube Q₃, K₄, The Petersen graph, 'K₃,₃']
-    answer: 2
+    options: [K₄, The Petersen graph, 'K₃,₃', The cube Q₃]
+    answer: 1
     explanation: |-
       The Petersen graph is the standard counterexample. Q₃, K₄ and K₃,₃ are all Hamiltonian.
     difficulty: easy
     tags: [hamilton]
   - q: The Held–Karp dynamic program solves TSP in
-    options: ["O(n²)", "O(n³)", "O(n² 2ⁿ)", "O(n!)"]
-    answer: 2
+    options: ["O(n!)", "O(n³)", "O(n²)", "O(n² 2ⁿ)"]
+    answer: 3
     explanation: |-
       States are (subset, last vertex): 2ⁿ·n of them, each computed in O(n).
     difficulty: medium
     tags: [tsp]
   - q: Christofides' algorithm guarantees what ratio for metric TSP?
-    options: ["1.5", "2", "log n", "No guarantee"]
-    answer: 0
+    options: ["2", "log n", "1.5", "No guarantee"]
+    answer: 2
     explanation: |-
       MST + minimum perfect matching on the odd-degree vertices + shortcutting gives at most 1.5 × optimal.
     difficulty: medium
     tags: [tsp]
   - q: A matching is maximum if and only if
-    options: [No edge can be added to it, There is no augmenting path, It saturates every vertex, It is maximal]
-    answer: 1
+    options: [There is no augmenting path, No edge can be added to it, It saturates every vertex, It is maximal]
+    answer: 0
     explanation: |-
       Berge's theorem. "No edge can be added" only makes it maximal.
     difficulty: easy
     tags: [matching]
   - q: How many perfect matchings does K₆ have?
-    options: ["6", "10", "15", "30"]
-    answer: 2
+    options: ["6", "30", "10", "15"]
+    answer: 3
     explanation: |-
       5 · 3 · 1 = 15: the first vertex has 5 partners, the next unmatched vertex 3, and so on.
     difficulty: medium
     tags: [matching]
   - q: Hall's condition for a matching saturating X in a bipartite graph is
-    options: ["|N(S)| ≥ |S| for all S ⊆ X", "|X| = |Y|", "Every vertex has degree ≥ 1", "The graph is connected"]
-    answer: 0
+    options: ["|X| = |Y|", "|N(S)| ≥ |S| for all S ⊆ X", "Every vertex has degree ≥ 1", "The graph is connected"]
+    answer: 1
     explanation: |-
       Every set of left vertices must have at least as many neighbours as members.
     difficulty: easy
     tags: [matching]
   - q: In a bipartite graph, the maximum matching size equals
-    options: [The maximum independent set size, The minimum vertex cover size, The number of vertices, The chromatic index]
-    answer: 1
+    options: [The chromatic index, The maximum independent set size, The minimum vertex cover size, The number of vertices]
+    answer: 2
     explanation: |-
       The König–Egerváry theorem. In general graphs the cover can be up to twice the matching.
     difficulty: medium
     tags: [matching]
   - q: Which algorithm solves the assignment problem in O(n³)?
-    options: [Kruskal, Hungarian method, Bellman–Ford, Fleury]
-    answer: 1
+    options: [Hungarian method, Fleury, Bellman–Ford, Kruskal]
+    answer: 0
     explanation: |-
       The Hungarian (Kuhn–Munkres) method finds a minimum-cost perfect matching in a weighted complete bipartite graph.
     difficulty: easy
     tags: [matching]
   - q: Every k-regular bipartite graph with k ≥ 1 has
-    options: [A Hamiltonian cycle, A perfect matching, Chromatic number k, A cut vertex]
+    options: [A cut vertex, A perfect matching, Chromatic number k, A Hamiltonian cycle]
     answer: 1
     explanation: |-
       Hall's condition holds: any S on one side sends k|S| edges into N(S), which can absorb at most k|N(S)|, so |N(S)| ≥ |S|.
     difficulty: medium
     tags: [matching]
   - q: Capacities s→a 3, s→b 2, a→b 1, a→t 2, b→t 3. The maximum flow is
-    options: ["3", "4", "5", "6"]
-    answer: 2
+    options: ["4", "6", "3", "5"]
+    answer: 3
     explanation: |-
       Send 2 along s→a→t, 1 along s→a→b→t and 2 along s→b→t: total 5, which equals the cut around s (3 + 2).
     difficulty: medium
     tags: [flow]
   - q: The capacity of an s–t cut (S, T) is the sum of capacities of
-    options: [All edges between S and T in both directions, Edges from S to T only, Edges from T to S only, All edges in the graph]
-    answer: 1
+    options: [All edges between S and T in both directions, All edges in the graph, Edges from T to S only, Edges from S to T only]
+    answer: 3
     explanation: |-
       Only forward edges limit how much can leave S; backward edges don't add capacity.
     difficulty: easy
     tags: [flow]
   - q: Edmonds–Karp chooses augmenting paths by
-    options: [Depth-first search, Breadth-first search (fewest edges), Largest bottleneck first, Random choice]
-    answer: 1
+    options: [Random choice, Largest bottleneck first, Breadth-first search (fewest edges), Depth-first search]
+    answer: 2
     explanation: |-
       Shortest augmenting paths bound the number of augmentations, giving O(nm²) overall.
     difficulty: easy
     tags: [flow]
   - q: If all capacities are integers, the maximum flow
-    options: [May need fractional values, Can be taken integral on every edge, Is always even, Equals the number of edges]
+    options: [Is always even, Can be taken integral on every edge, Equals the number of edges, May need fractional values]
     answer: 1
     explanation: |-
       The integrality theorem: Ford–Fulkerson only ever pushes integer amounts, which is why flows solve matching problems.
@@ -224,64 +224,64 @@ questions:
     difficulty: medium
     tags: [colouring]
   - q: How many proper 3-colourings does a tree with 5 vertices have?
-    options: ["15", "24", "48", "243"]
-    answer: 2
+    options: ["243", "48", "24", "15"]
+    answer: 1
     explanation: |-
       P(tree, k) = k(k − 1)^(n−1) = 3 · 2⁴ = 48.
     difficulty: medium
     tags: [colouring]
   - q: How many proper 2-colourings does C₆ have?
-    options: ["0", "2", "6", "64"]
-    answer: 1
+    options: ["2", "0", "6", "64"]
+    answer: 0
     explanation: |-
       P(C_n, k) = (k − 1)ⁿ + (−1)ⁿ(k − 1) = 1 + 1 = 2: the two alternating colourings.
     difficulty: medium
     tags: [colouring]
   - q: By Vizing's theorem, the chromatic index of a simple graph with maximum degree 7 is
-    options: [Exactly 7, 7 or 8, Between 4 and 7, At most 4]
-    answer: 1
+    options: [Between 4 and 7, At most 4, Exactly 7, 7 or 8]
+    answer: 3
     explanation: |-
       Δ ≤ χ′ ≤ Δ + 1.
     difficulty: easy
     tags: [colouring]
   - q: The chromatic index of K₅ is
-    options: ["4", "5", "6", "10"]
-    answer: 1
+    options: ["4", "10", "5", "6"]
+    answer: 2
     explanation: |-
       K_n with n odd is class 2: χ′ = n = 5. Each colour class has at most 2 edges and there are 10 edges.
     difficulty: medium
     tags: [colouring]
   - q: What is the maximum number of edges in a simple planar graph with 10 vertices?
-    options: ["16", "20", "24", "30"]
-    answer: 2
+    options: ["24", "16", "20", "30"]
+    answer: 0
     explanation: |-
       m ≤ 3n − 6 = 24 (achieved by a maximal planar graph, all faces triangles).
     difficulty: easy
     tags: [planar]
   - q: The cube graph Q₃ (8 vertices, 12 edges) drawn in the plane has how many faces?
-    options: ["4", "6", "8", "12"]
-    answer: 1
+    options: ["4", "12", "8", "6"]
+    answer: 3
     explanation: |-
       f = 2 − n + m = 2 − 8 + 12 = 6, one per face of the cube.
     difficulty: easy
     tags: [planar]
   - q: The dual of a connected plane graph with n vertices, m edges and f faces has
-    options: ["n vertices and f faces", "f vertices, m edges and n faces", "m vertices", "n + f edges"]
+    options: ["n + f edges", "f vertices, m edges and n faces", "n vertices and f faces", "m vertices"]
     answer: 1
     explanation: |-
       One dual vertex per face and one dual edge crossing each original edge, so faces and vertices swap.
     difficulty: medium
     tags: [planar]
   - q: Which graph is NOT perfect?
-    options: [A bipartite graph, An interval graph, C₅, A tree]
-    answer: 2
+    options: [A bipartite graph, An interval graph, A tree, C₅]
+    answer: 3
     explanation: |-
       C₅ has ω = 2 but χ = 3. It's the smallest odd hole.
     difficulty: easy
     tags: [perfect]
   - q: The strong perfect graph theorem characterizes perfect graphs as those with no
-    options: [Cycles, Odd holes or odd antiholes, Triangles, Vertices of odd degree]
-    answer: 1
+    options: [Triangles, Cycles, Vertices of odd degree, Odd holes or odd antiholes]
+    answer: 3
     explanation: |-
       Proved in 2006 by Chudnovsky, Robertson, Seymour and Thomas.
     difficulty: medium

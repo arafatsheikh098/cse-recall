@@ -1,28 +1,28 @@
 questions:
   - q: Which machine recognizes exactly the context-free languages?
-    options: [DFA, Nondeterministic pushdown automaton, Linear bounded automaton, Turing machine]
-    answer: 1
+    options: [Turing machine, DFA, Nondeterministic pushdown automaton, Linear bounded automaton]
+    answer: 2
     explanation: |-
       CFGs and nondeterministic PDAs are equivalent. DFAs recognize regular languages, LBAs context-sensitive languages and TMs recursively enumerable languages.
     difficulty: easy
     tags: [hierarchy]
   - q: An NFA has 4 states. The equivalent DFA built by subset construction has at most
-    options: ["4 states", "8 states", "16 states", "24 states"]
+    options: ["8 states", "24 states", "16 states", "4 states"]
     answer: 2
     explanation: |-
       Each DFA state is a subset of the NFA's states, so at most 2⁴ = 16.
     difficulty: easy
     tags: [automata]
   - q: How many states does the minimal DFA for "the 3rd symbol from the end is 1" over {0, 1} have?
-    options: ["3", "4", "6", "8"]
-    answer: 3
+    options: ["8", "3", "4", "6"]
+    answer: 0
     explanation: |-
       It must remember the last three symbols: 2³ = 8 distinguishable classes (confirmed by brute force). An NFA needs only 4 states.
     difficulty: medium
     tags: [automata]
   - q: The minimal DFA for binary strings with an even number of 0s and an even number of 1s has
-    options: ["2 states", "3 states", "4 states", "8 states"]
-    answer: 2
+    options: ["3 states", "4 states", "2 states", "8 states"]
+    answer: 1
     explanation: |-
       One state per combination of parities: (even, even), (even, odd), (odd, even), (odd, odd).
     difficulty: easy
@@ -42,141 +42,141 @@ questions:
     difficulty: easy
     tags: [automata]
   - q: To get a DFA for the complement of a regular language L from a DFA for L, you
-    options: [Reverse all transitions, Swap accepting and non-accepting states, Add ε-transitions to the start state, Take the product with itself]
-    answer: 1
+    options: [Add ε-transitions to the start state, Reverse all transitions, Take the product with itself, Swap accepting and non-accepting states]
+    answer: 3
     explanation: |-
       A DFA has exactly one run per string, so flipping which states accept flips the answer. (This doesn't work directly on an NFA.)
     difficulty: easy
     tags: [automata]
   - q: Which string is NOT matched by (0+1)*00(0+1)*?
-    options: ["1001", "0100", "1010", "000"]
-    answer: 2
+    options: ["0100", "1001", "000", "1010"]
+    answer: 3
     explanation: |-
       The expression requires the substring 00. 1010 has no two adjacent 0s.
     difficulty: easy
     tags: [regex]
   - q: Which string is matched by (a+b)*abb?
-    options: [abba, babb, aabba, bab]
+    options: [bab, babb, aabba, abba]
     answer: 1
     explanation: |-
       The string must end in abb; only babb does.
     difficulty: easy
     tags: [regex]
   - q: How many binary strings of length 4 are matched by 0*1*?
-    options: ["4", "5", "8", "16"]
-    answer: 1
+    options: ["4", "16", "5", "8"]
+    answer: 2
     explanation: |-
       Some 0s followed by some 1s: 0000, 0001, 0011, 0111, 1111. That's one string per number of 0s (0 to 4) = 5.
     difficulty: medium
     tags: [regex]
   - q: Which regular expression describes binary strings with no two consecutive 1s?
-    options: ["(0 + 1)*", "(0 + 10)*(ε + 1)", "(01)*", "0*1*0*"]
-    answer: 1
+    options: ["(0 + 10)*(ε + 1)", "(01)*", "0*1*0*", "(0 + 1)*"]
+    answer: 0
     explanation: |-
       Every 1 except possibly the last is followed by a 0. (0 + 10)*(ε + 1) was checked against all strings up to length 8. (01)* misses 0 and 00; 0*1*0* allows 11.
     difficulty: medium
     tags: [regex]
   - q: Arden's rule gives the solution of X = AX + B (with ε not in A) as
-    options: ["X = AB*", "X = A*B", "X = BA*", "X = (A + B)*"]
-    answer: 1
+    options: ["X = BA*", "X = (A + B)*", "X = AB*", "X = A*B"]
+    answer: 3
     explanation: |-
       Unrolling X = AX + B gives B + AB + AAB + … = A*B.
     difficulty: medium
     tags: [regex]
   - q: Regular languages are NOT closed under which operation?
-    options: [Complement, Intersection, Reversal, None of these; they're closed under all three]
+    options: [Complement, Reversal, Intersection, None of these; they're closed under all three]
     answer: 3
     explanation: |-
       Regular languages are closed under complement (swap DFA accept states), intersection (product construction) and reversal (reverse an NFA).
     difficulty: medium
     tags: [regex]
   - q: Which language is regular?
-    options: ["{aⁿbⁿ : n ≥ 0}", "{ww : w ∈ {0,1}*}", "{aⁿbᵐ : n, m ≥ 0}", "Strings with equal numbers of 0s and 1s"]
-    answer: 2
+    options: ["{aⁿbᵐ : n, m ≥ 0}", "{ww : w ∈ {0,1}*}", "{aⁿbⁿ : n ≥ 0}", "Strings with equal numbers of 0s and 1s"]
+    answer: 0
     explanation: |-
       aⁿbᵐ with independent counts is just a*b*. The other three need unbounded memory.
     difficulty: easy
     tags: [pumping]
   - q: In the pumping lemma for regular languages, which condition restricts where y can be?
-    options: ["|y| > 0", "|xy| ≤ p", "xyⁱz ∈ L", "|z| ≥ p"]
-    answer: 1
+    options: ["xyⁱz ∈ L", "|y| > 0", "|z| ≥ p", "|xy| ≤ p"]
+    answer: 3
     explanation: |-
       |xy| ≤ p forces y into the first p symbols, which is why choosing s = aᵖbᵖ puts y inside the a's.
     difficulty: medium
     tags: [pumping]
   - q: The pumping lemma for regular languages can be used to
-    options: [Prove a language is regular, Prove a language is not regular, Minimize a DFA, Convert an NFA to a DFA]
-    answer: 1
+    options: [Prove a language is not regular, Minimize a DFA, Prove a language is regular, Convert an NFA to a DFA]
+    answer: 0
     explanation: |-
       It states a property every regular language has; showing a language lacks it proves non-regularity. It can't prove regularity.
     difficulty: easy
     tags: [pumping]
   - q: 'Which grammar generates {aⁿbⁿ : n ≥ 1}?'
-    options: ["S → aSb | ab", "S → aS | Sb | ε", "S → aSb | ε", "S → ab | ba"]
-    answer: 0
+    options: ["S → aSb | ε", "S → aS | Sb | ε", "S → ab | ba", "S → aSb | ab"]
+    answer: 3
     explanation: |-
       Each step wraps one a and one b around the middle, and the base ab ensures n ≥ 1. S → aSb | ε also allows the empty string.
     difficulty: easy
     tags: [grammars]
   - q: The grammar E → E + E | E * E | id is ambiguous because
-    options: [It has left recursion, id + id * id has two parse trees, It has no ε-rules, It uses two operators]
+    options: [It uses two operators, id + id * id has two parse trees, It has left recursion, It has no ε-rules]
     answer: 1
     explanation: |-
       The string can be grouped as (id + id) * id or id + (id * id), two different parse trees.
     difficulty: easy
     tags: [grammars]
   - q: Which is a valid Chomsky normal form rule?
-    options: ["A → aB", "A → BCD", "A → BC", "A → ε (for a non-start variable)"]
-    answer: 2
+    options: ["A → aB", "A → ε (for a non-start variable)", "A → BCD", "A → BC"]
+    answer: 3
     explanation: |-
       CNF allows only A → BC and A → a (plus S → ε for the start variable).
     difficulty: easy
     tags: [grammars]
   - q: In Chomsky normal form, a derivation of a string of length 6 takes how many steps?
-    options: ["6", "7", "11", "12"]
-    answer: 2
+    options: ["11", "6", "7", "12"]
+    answer: 0
     explanation: |-
       2n − 1 = 11: n − 1 binary rules to create n variables, then n terminal rules.
     difficulty: medium
     tags: [grammars]
   - q: The time complexity of the CYK algorithm for a string of length n is
-    options: ["O(n)", "O(n²)", "O(n³)", "O(2ⁿ)"]
+    options: ["O(n²)", "O(2ⁿ)", "O(n³)", "O(n)"]
     answer: 2
     explanation: |-
       O(n²) table cells, each combining O(n) split points (times the grammar size).
     difficulty: easy
     tags: [grammars]
   - q: Which language requires a nondeterministic PDA?
-    options: ["{aⁿbⁿ}", "Balanced parentheses", "{wwᴿ : w ∈ {a,b}*}", "{wcwᴿ : w ∈ {a,b}*}"]
-    answer: 2
+    options: ["{wwᴿ : w ∈ {a,b}*}", "{aⁿbⁿ}", "Balanced parentheses", "{wcwᴿ : w ∈ {a,b}*}"]
+    answer: 0
     explanation: |-
       For wwᴿ the machine must guess the middle. With a centre marker c (wcwᴿ) a deterministic PDA knows when to switch from pushing to popping.
     difficulty: hard
     tags: [pda]
   - q: Context-free languages are closed under
-    options: [Intersection, Complement, Union, Set difference]
-    answer: 2
+    options: [Intersection, Union, Set difference, Complement]
+    answer: 1
     explanation: |-
       Union is easy: S → S₁ | S₂. Intersection, complement and difference all fail; aⁿbⁿcᵐ ∩ aᵐbⁿcⁿ = aⁿbⁿcⁿ is the standard counterexample.
     difficulty: medium
     tags: [pda]
   - q: Which language is context-free but not regular?
-    options: ["a*b*", "{aⁿbⁿcⁿ}", "{aⁿbⁿ}", "{ww}"]
-    answer: 2
+    options: ["{aⁿbⁿ}", "{aⁿbⁿcⁿ}", "a*b*", "{ww}"]
+    answer: 0
     explanation: |-
       aⁿbⁿ has the grammar S → aSb | ε but fails the regular pumping lemma. a*b* is regular; aⁿbⁿcⁿ and ww are not context-free.
     difficulty: easy
     tags: [hierarchy]
   - q: The intersection of a context-free language and a regular language is always
-    options: [Regular, Context-free, Context-sensitive but not context-free, Not necessarily recursively enumerable]
-    answer: 1
+    options: [Context-free, Context-sensitive but not context-free, Regular, Not necessarily recursively enumerable]
+    answer: 0
     explanation: |-
       Run the PDA and the DFA in parallel (product construction); the stack is only needed for the PDA part.
     difficulty: medium
     tags: [pda]
   - q: Which problem is decidable?
-    options: [Whether two CFGs generate the same language, Whether a CFG is ambiguous, Whether a CFG generates a given string, Whether a CFG generates all strings]
-    answer: 2
+    options: [Whether two CFGs generate the same language, Whether a CFG generates a given string, Whether a CFG is ambiguous, Whether a CFG generates all strings]
+    answer: 1
     explanation: |-
       Membership is decidable with CYK. The other three are undecidable.
     difficulty: medium
@@ -189,78 +189,78 @@ questions:
     difficulty: medium
     tags: [decidability]
   - q: The halting problem is
-    options: [Decidable, Recognizable but not decidable, Not recognizable, Context-free]
+    options: [Not recognizable, Recognizable but not decidable, Context-free, Decidable]
     answer: 1
     explanation: |-
       Simulating M on w accepts if M halts, so it's recognizable, but diagonalization shows no TM decides it.
     difficulty: easy
     tags: [decidability]
   - q: The proof that A_TM is undecidable uses
-    options: [The pumping lemma, Diagonalization, The subset construction, Induction on the input length]
-    answer: 1
+    options: [Diagonalization, Induction on the input length, The pumping lemma, The subset construction]
+    answer: 0
     explanation: |-
       Build a machine D that does the opposite of what the supposed decider predicts about D on its own description.
     difficulty: easy
     tags: [decidability]
   - q: By Rice's theorem, which question about a Turing machine M is undecidable?
-    options: [Does M have more than 10 states?, Does M move left on its first step on input 0?, Is L(M) empty?, Does M's description contain the symbol q₅?]
-    answer: 2
+    options: [Is L(M) empty?, Does M have more than 10 states?, Does M's description contain the symbol q₅?, Does M move left on its first step on input 0?]
+    answer: 0
     explanation: |-
       Emptiness is a non-trivial property of the language L(M). The others are properties of M's description or a bounded computation, so they're decidable.
     difficulty: medium
     tags: [decidability]
   - q: To prove problem B undecidable using a reduction, you reduce
-    options: [B to a known undecidable problem, A known undecidable problem to B, B to a decidable problem, A decidable problem to B]
-    answer: 1
+    options: [A decidable problem to B, B to a decidable problem, B to a known undecidable problem, A known undecidable problem to B]
+    answer: 3
     explanation: |-
       If A ≤ B and B were decidable, A would be decidable too. Reducing B to something hard proves nothing about B.
     difficulty: medium
     tags: [decidability]
   - q: Which variant of the Turing machine recognizes MORE languages than the standard one?
-    options: [Multi-tape TM, Nondeterministic TM, Two-way infinite tape TM, None of them]
-    answer: 3
+    options: [Multi-tape TM, None of them, Nondeterministic TM, Two-way infinite tape TM]
+    answer: 1
     explanation: |-
       All these variants are equivalent in power; they differ only in efficiency.
     difficulty: easy
     tags: [tm]
   - q: The Church–Turing thesis states that
-    options: [P ≠ NP, Every effectively computable function is Turing-computable, The halting problem is undecidable, Every CFL is decidable]
-    answer: 1
+    options: [The halting problem is undecidable, Every CFL is decidable, P ≠ NP, Every effectively computable function is Turing-computable]
+    answer: 3
     explanation: |-
       It identifies the informal notion of an algorithm with Turing machines. It can't be proved because "effectively computable" isn't formal.
     difficulty: easy
     tags: [tm]
   - q: Hilbert's tenth problem asks for an algorithm to decide whether
-    options: [A polynomial equation with integer coefficients has an integer solution, A boolean formula is satisfiable, A program halts, A graph is planar]
-    answer: 0
+    options: [A program halts, A polynomial equation with integer coefficients has an integer solution, A boolean formula is satisfiable, A graph is planar]
+    answer: 1
     explanation: |-
       Diophantine equations. Matiyasevich (1970, building on Davis, Putnam and Robinson) proved no such algorithm exists.
     difficulty: medium
     tags: [tm]
   - q: NP is the class of decision problems
-    options: [Not solvable in polynomial time, Whose yes-instances can be verified in polynomial time, Solvable in exponential time only, That are NP-hard]
-    answer: 1
+    options: [That are NP-hard, Solvable in exponential time only, Whose yes-instances can be verified in polynomial time, Not solvable in polynomial time]
+    answer: 2
     explanation: |-
       NP = nondeterministic polynomial time = polynomially verifiable certificates. P ⊆ NP, so NP includes easy problems too.
     difficulty: easy
     tags: [complexity]
   - q: The first problem proved NP-complete was
-    options: [Vertex cover, SAT, Travelling salesman, Subset sum]
-    answer: 1
+    options: [Travelling salesman, Subset sum, SAT, Vertex cover]
+    answer: 2
     explanation: |-
       The Cook–Levin theorem (1971) proved SAT NP-complete; Karp then reduced it to 21 other problems.
     difficulty: easy
     tags: [complexity]
   - q: Which problem is in P?
-    options: [3-SAT, 2-SAT, Vertex cover, Hamiltonian cycle]
+    options: [Hamiltonian cycle, 2-SAT, 3-SAT, Vertex cover]
     answer: 1
     explanation: |-
       2-SAT is solved in linear time with an implication graph and strongly connected components. The others are NP-complete.
     difficulty: medium
     tags: [complexity]
   - q: If a graph on 10 vertices has a vertex cover of size 4, it has an independent set of size
-    options: ["4", "6", "10", "14"]
-    answer: 1
+    options: ["10", "14", "6", "4"]
+    answer: 2
     explanation: |-
       The complement of a vertex cover is an independent set: 10 − 4 = 6.
     difficulty: medium
@@ -273,15 +273,15 @@ questions:
     difficulty: easy
     tags: [complexity]
   - q: To prove a new problem X is NP-hard you
-    options: [Reduce X to SAT, Reduce a known NP-complete problem to X, Show X has a polynomial verifier, Show X is undecidable]
-    answer: 1
+    options: [Show X has a polynomial verifier, Show X is undecidable, Reduce X to SAT, Reduce a known NP-complete problem to X]
+    answer: 3
     explanation: |-
       The direction matters: a fast algorithm for X would then solve the known hard problem. A polynomial verifier shows X ∈ NP, the other half of NP-completeness.
     difficulty: medium
     tags: [complexity]
   - q: Miller–Rabin primality testing is an example of a
-    options: [Las Vegas algorithm, Monte Carlo algorithm, Approximation algorithm, Greedy algorithm]
-    answer: 1
+    options: [Las Vegas algorithm, Approximation algorithm, Monte Carlo algorithm, Greedy algorithm]
+    answer: 2
     explanation: |-
       It runs in bounded time and may wrongly say "probably prime" with small probability: Monte Carlo.
     difficulty: medium

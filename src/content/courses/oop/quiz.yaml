@@ -1,15 +1,15 @@
 questions:
   - q: Which OOP principle hides an object's internal state and requires access through methods?
-    options: [Inheritance, Polymorphism, Encapsulation, Abstraction]
-    answer: 2
+    options: [Encapsulation, Polymorphism, Abstraction, Inheritance]
+    answer: 0
     explanation: |-
       Encapsulation keeps fields private and exposes methods that protect the object's invariants.
     difficulty: easy
     tags: [encapsulation]
 
   - q: Which component converts Java bytecode to native machine code at runtime for frequently executed code?
-    options: [javac, JIT compiler, Class loader, Garbage collector]
-    answer: 1
+    options: [JIT compiler, Class loader, Garbage collector, javac]
+    answer: 0
     explanation: |-
       The just-in-time compiler inside the JVM compiles hot methods to native code. `javac` produces bytecode ahead of time.
     difficulty: easy
@@ -24,71 +24,71 @@ questions:
     tags: [java-platform, memory]
 
   - q: What is printed? `String s1 = "java"; String s3 = new String("java"); System.out.println(s1 == s3);`
-    options: ['true', 'false', Compile error, Runtime exception]
-    answer: 1
+    options: ['false', Runtime exception, 'true', Compile error]
+    answer: 0
     explanation: |-
       `new String` always creates a new heap object, so the references differ. `s1.equals(s3)` would be true.
     difficulty: easy
     tags: [strings]
 
   - q: What is printed? `Integer a = 127, b = 127, c = 128, d = 128; System.out.println((a == b) + " " + (c == d));`
-    options: ['true true', 'true false', 'false false', 'false true']
-    answer: 1
+    options: ['false false', 'false true', 'true true', 'true false']
+    answer: 3
     explanation: |-
       Autoboxing uses `Integer.valueOf`, which caches −128..127. 128 creates two distinct objects. (Verified on JDK 11.)
     difficulty: medium
     tags: [java-basics]
 
   - q: What is printed? `System.out.println(1 + 2 + "3" + 4 + 5);`
-    options: ['15', '12345', '3345', '339']
-    answer: 2
+    options: ['3345', '15', '339', '12345']
+    answer: 0
     explanation: |-
       Left to right: 1 + 2 = 3 (numeric), then "3" + "3" = "33", then "334", "3345".
     difficulty: easy
     tags: [java-basics]
 
   - q: What is printed? `String s = "a"; s.concat("b"); System.out.println(s);`
-    options: ['a', 'ab', 'b', 'null']
-    answer: 0
+    options: ['b', 'a', 'ab', 'null']
+    answer: 1
     explanation: |-
       Strings are immutable. `concat` returns a new String, which is discarded here.
     difficulty: easy
     tags: [strings]
 
   - q: Which is best for building a long string in a loop on a single thread?
-    options: [String with +=, StringBuffer, StringBuilder, String.concat]
-    answer: 2
+    options: [StringBuilder, StringBuffer, String.concat, String with +=]
+    answer: 0
     explanation: |-
       StringBuilder is mutable and unsynchronized. `+=` on String creates a new object each iteration (O(n²) copying); StringBuffer pays for synchronization it doesn't need.
     difficulty: easy
     tags: [strings]
 
   - q: Java passes arguments to methods
-    options: ['By reference for objects, by value for primitives', Always by value, Always by reference, By name]
-    answer: 1
+    options: ['By reference for objects, by value for primitives', Always by reference, By name, Always by value]
+    answer: 3
     explanation: |-
       Everything is passed by value. For objects, the value is a copy of the reference, so the callee can mutate the object but can't make the caller's variable point to a new object.
     difficulty: medium
     tags: [java-basics]
 
   - q: When does the Java compiler supply a default no-argument constructor?
-    options: [Always, Only when the class declares no constructors, Only for abstract classes, Never]
-    answer: 1
+    options: [Only for abstract classes, Always, Never, Only when the class declares no constructors]
+    answer: 3
     explanation: |-
       Declaring any constructor (even one with parameters) suppresses the default one.
     difficulty: easy
     tags: [constructors]
 
   - q: 'Given `class B1 { B1() { print("B1 "); } }`, `class B2 extends B1 { B2() { print("B2 "); } B2(int x) { this(); print("B2(int) "); } }` and `class B3 extends B2 { B3() { super(5); print("B3"); } }`, what does `new B3()` print?'
-    options: ['B3 B2(int) B2 B1', 'B1 B2 B2(int) B3', 'B1 B2(int) B3', 'B2(int) B2 B1 B3']
-    answer: 1
+    options: ['B2(int) B2 B1 B3', 'B1 B2(int) B3', 'B1 B2 B2(int) B3', 'B3 B2(int) B2 B1']
+    answer: 2
     explanation: |-
       Constructor calls chain upward (B3 → B2(int) → B2() → B1()), and the bodies complete from the top of the hierarchy down. (Verified by running.)
     difficulty: medium
     tags: [constructors, inheritance]
 
   - q: In `new Child()`, which runs first?
-    options: [Child constructor body, Parent constructor body, Parent static initializer, Child instance initializer]
+    options: [Child constructor body, Child instance initializer, Parent static initializer, Parent constructor body]
     answer: 2
     explanation: |-
       Static initializers run at class loading, parent before child, before any instance is created.
@@ -96,15 +96,15 @@ questions:
     tags: [constructors]
 
   - q: '`Parent()` calls `show()`, and `Child` overrides `show()` to print its field `x`, declared as `int x = 10`. What does `new Child()` print?'
-    options: ['x=10', 'x=0', Parent's show output, Compile error]
-    answer: 1
+    options: [Parent's show output, Compile error, 'x=10', 'x=0']
+    answer: 3
     explanation: |-
       Java dispatches to Child's override during Parent's constructor, but Child's field initializers haven't run yet, so x is still 0. (Verified on JDK 11.)
     difficulty: hard
     tags: [constructors, polymorphism]
 
   - q: A protected member is accessible from
-    options: [The same class only, The same package only, The same package and subclasses in other packages, Everywhere]
+    options: [Everywhere, The same package only, The same package and subclasses in other packages, The same class only]
     answer: 2
     explanation: |-
       protected = package access + access through inheritance from other packages.
@@ -112,7 +112,7 @@ questions:
     tags: [encapsulation]
 
   - q: Which keyword prevents a class from being subclassed?
-    options: [static, final, abstract, private]
+    options: [abstract, final, private, static]
     answer: 1
     explanation: |-
       A `final` class can't be extended (e.g. `String`). `abstract` requires subclassing; a top-level class can't be private.
@@ -120,15 +120,15 @@ questions:
     tags: [inheritance]
 
   - q: Which is TRUE about abstract classes in Java?
-    options: [They can't have constructors, They can't have concrete methods, They can't be instantiated directly, A class can extend several of them]
-    answer: 2
+    options: [A class can extend several of them, They can't have concrete methods, They can't have constructors, They can't be instantiated directly]
+    answer: 3
     explanation: |-
       Abstract classes can have constructors, fields and concrete methods, but `new AbstractType()` doesn't compile. A class extends at most one class.
     difficulty: easy
     tags: [abstraction]
 
   - q: Since Java 8, an interface can contain
-    options: [Instance fields, Constructors, default and static methods, Protected abstract methods]
+    options: [Constructors, Protected abstract methods, default and static methods, Instance fields]
     answer: 2
     explanation: |-
       Java 8 added `default` and `static` methods (Java 9 added `private`). Fields are implicitly `public static final`; there are no constructors.
@@ -136,80 +136,80 @@ questions:
     tags: [abstraction]
 
   - q: Java avoids the diamond problem for classes by
-    options: [Virtual inheritance, Allowing only single inheritance of classes, Renaming methods automatically, Using friend classes]
-    answer: 1
+    options: [Allowing only single inheritance of classes, Virtual inheritance, Using friend classes, Renaming methods automatically]
+    answer: 0
     explanation: |-
       A class extends one class but may implement many interfaces. If two interfaces supply the same default method, the class must override it.
     difficulty: easy
     tags: [inheritance]
 
   - q: Which relationship is best modelled with composition rather than inheritance?
-    options: [Dog and Animal, Car and Engine, Manager and Employee, Circle and Shape]
-    answer: 1
+    options: [Circle and Shape, Manager and Employee, Dog and Animal, Car and Engine]
+    answer: 3
     explanation: |-
       A car **has an** engine; it is not a kind of engine. The others are is-a relationships.
     difficulty: easy
     tags: [inheritance, design]
 
   - q: Method overloading is resolved
-    options: [At runtime by the object type, At compile time by argument types, By the garbage collector, At class loading]
-    answer: 1
+    options: [At runtime by the object type, By the garbage collector, At compile time by argument types, At class loading]
+    answer: 2
     explanation: |-
       The compiler picks the overload from the static types of the arguments. Overriding is resolved at runtime.
     difficulty: easy
     tags: [polymorphism]
 
   - q: '`void print(int a)`, `void print(double a)` and `void print(Object a)` are all defined. What does `print(''a'')` call?'
-    options: ['print(int)', 'print(double)', 'print(Object)', Compile error (ambiguous)]
-    answer: 0
+    options: ['print(double)', 'print(int)', 'print(Object)', Compile error (ambiguous)]
+    answer: 1
     explanation: |-
       char widens to int, the most specific primitive widening. Widening is preferred over boxing to Character/Object. (Verified by running.)
     difficulty: medium
     tags: [polymorphism]
 
   - q: With `m(Object o)` and `m(String s)` defined, what does `m(null)` call?
-    options: ['m(Object)', 'm(String)', Compile error, NullPointerException]
-    answer: 1
+    options: [NullPointerException, Compile error, 'm(Object)', 'm(String)']
+    answer: 3
     explanation: |-
       Both apply; String is more specific than Object, so m(String) is chosen. With two unrelated types (e.g. String and Integer) it would be ambiguous.
     difficulty: hard
     tags: [polymorphism]
 
   - q: An overriding method may
-    options: [Reduce visibility from public to protected, Throw a broader checked exception, Return a subtype of the original return type, Be declared static]
-    answer: 2
+    options: [Return a subtype of the original return type, Reduce visibility from public to protected, Be declared static, Throw a broader checked exception]
+    answer: 0
     explanation: |-
       Covariant return types are allowed. Reducing visibility, throwing broader checked exceptions, and making it static are all illegal.
     difficulty: medium
     tags: [polymorphism]
 
   - q: '`Parent p = new Child();` Both classes declare a field `name` and a static method `hello()`. Which versions do `p.name` and `p.hello()` use?'
-    options: [Child's and Child's, Parent's and Parent's, Child's and Parent's, Parent's and Child's]
-    answer: 1
+    options: [Child's and Parent's, Parent's and Child's, Child's and Child's, Parent's and Parent's]
+    answer: 3
     explanation: |-
       Fields and static methods are resolved by the reference type (hiding, not overriding). Only instance methods are dispatched dynamically.
     difficulty: hard
     tags: [polymorphism]
 
   - q: '`Animal a = new Dog(); a.fetch();` where only Dog declares `fetch()`. What happens?'
-    options: [Calls Dog.fetch, Compile error, ClassCastException at runtime, NullPointerException]
-    answer: 1
+    options: [Compile error, ClassCastException at runtime, NullPointerException, Calls Dog.fetch]
+    answer: 0
     explanation: |-
       The compiler checks calls against the reference type Animal, which has no fetch(). You'd need `((Dog) a).fetch()`.
     difficulty: medium
     tags: [polymorphism]
 
   - q: Which is a checked exception?
-    options: [NullPointerException, ArithmeticException, IOException, ArrayIndexOutOfBoundsException]
-    answer: 2
+    options: [ArrayIndexOutOfBoundsException, IOException, NullPointerException, ArithmeticException]
+    answer: 1
     explanation: |-
       IOException extends Exception (not RuntimeException), so it must be caught or declared. The others are RuntimeExceptions.
     difficulty: easy
     tags: [exceptions]
 
   - q: What does `g()` return? `static int g() { try { return 1; } finally { return 2; } }`
-    options: ['1', '2', Compile error, Throws an exception]
-    answer: 1
+    options: [Compile error, Throws an exception, '1', '2']
+    answer: 3
     explanation: |-
       The return in finally overrides the try's return value. It compiles (with a warning) and is a bad practice.
     difficulty: medium
@@ -224,31 +224,31 @@ questions:
     tags: [exceptions]
 
   - q: In `try (Res a = ...; Res b = ...) { }`, resources are closed in which order?
-    options: ['a then b', 'b then a', Undefined, Only b is closed]
-    answer: 1
+    options: ['b then a', Undefined, Only b is closed, 'a then b']
+    answer: 0
     explanation: |-
       Reverse order of declaration, as with nested try/finally. (Verified: close B, then close A.)
     difficulty: medium
     tags: [exceptions]
 
   - q: Why can't you write `new T()` inside a generic class in Java?
-    options: [T might be abstract, Type erasure removes T at runtime, Generics only work with interfaces, It's allowed]
-    answer: 1
+    options: [T might be abstract, Generics only work with interfaces, Type erasure removes T at runtime, It's allowed]
+    answer: 2
     explanation: |-
       After erasure, the JVM doesn't know what T is. Pass a `Supplier<T>` or `Class<T>` instead.
     difficulty: medium
     tags: [generics]
 
   - q: Which collection keeps elements unique AND sorted?
-    options: [HashSet, ArrayList, TreeSet, LinkedHashSet]
-    answer: 2
+    options: [LinkedHashSet, TreeSet, HashSet, ArrayList]
+    answer: 1
     explanation: |-
       TreeSet is a red-black tree: unique, sorted, O(log n). LinkedHashSet keeps insertion order, not sorted order.
     difficulty: easy
     tags: [collections]
 
   - q: Default load factor of Java's HashMap?
-    options: ['0.5', '0.75', '1.0', '2.0']
+    options: ['1.0', '0.75', '2.0', '0.5']
     answer: 1
     explanation: |-
       0.75 balances memory use and collision rate. The default capacity is 16, so it resizes after 12 entries.
@@ -256,7 +256,7 @@ questions:
     tags: [collections]
 
   - q: If a class overrides equals() but not hashCode(), then
-    options: [It won't compile, HashSet may store two equal objects, equals() stops working, The JVM generates a matching hashCode]
+    options: [equals() stops working, HashSet may store two equal objects, It won't compile, The JVM generates a matching hashCode]
     answer: 1
     explanation: |-
       Equal objects get different identity hash codes, land in different buckets, and the set never calls equals between them. (Verified: the set kept both.)
@@ -264,39 +264,39 @@ questions:
     tags: [collections]
 
   - q: Modifying an ArrayList inside a for-each loop over it (not through the iterator) typically throws
-    options: [IllegalStateException, ConcurrentModificationException, UnsupportedOperationException, Nothing happens]
-    answer: 1
+    options: [ConcurrentModificationException, UnsupportedOperationException, Nothing happens, IllegalStateException]
+    answer: 0
     explanation: |-
       The iterator is fail-fast: it detects the structural change on the next `next()`. Use `iterator.remove()` or `removeIf`.
     difficulty: medium
     tags: [collections]
 
   - q: Calling `run()` directly on a Thread object
-    options: [Starts a new thread, Runs the code on the current thread, Throws IllegalThreadStateException, Does nothing]
-    answer: 1
+    options: [Runs the code on the current thread, Throws IllegalThreadStateException, Does nothing, Starts a new thread]
+    answer: 0
     explanation: |-
       Only `start()` creates a new thread of execution. `run()` is just a method call.
     difficulty: easy
     tags: [threads]
 
   - q: Which guarantees atomic increments of a shared counter?
-    options: [Declaring it volatile, Using AtomicInteger.incrementAndGet(), Using Thread.sleep between increments, Making it static]
-    answer: 1
+    options: [Declaring it volatile, Using Thread.sleep between increments, Using AtomicInteger.incrementAndGet(), Making it static]
+    answer: 2
     explanation: |-
       volatile gives visibility only; `count++` is still read-modify-write. AtomicInteger uses compare-and-swap.
     difficulty: medium
     tags: [threads]
 
   - q: Which releases the monitor lock while waiting?
-    options: [Thread.sleep(), Object.wait(), Thread.yield(), Busy-waiting in a while loop]
-    answer: 1
+    options: [Busy-waiting in a while loop, Thread.yield(), Object.wait(), Thread.sleep()]
+    answer: 2
     explanation: |-
       wait() releases the lock and waits to be notified. sleep() keeps any locks held.
     difficulty: medium
     tags: [threads]
 
   - q: '"A class should have only one reason to change" is which SOLID principle?'
-    options: [Open/closed, Single responsibility, Liskov substitution, Dependency inversion]
+    options: [Dependency inversion, Single responsibility, Open/closed, Liskov substitution]
     answer: 1
     explanation: |-
       The single responsibility principle.
@@ -304,31 +304,31 @@ questions:
     tags: [design]
 
   - q: Injecting a `Repository` interface into a service's constructor instead of creating `new MySqlRepo()` inside it applies
-    options: [Interface segregation, Dependency inversion, Liskov substitution, Single responsibility]
-    answer: 1
+    options: [Interface segregation, Single responsibility, Liskov substitution, Dependency inversion]
+    answer: 3
     explanation: |-
       High-level code depends on an abstraction; the concrete implementation is supplied from outside (and can be faked in tests).
     difficulty: medium
     tags: [design]
 
   - q: In C++, `Circle c; Shape s = c; s.draw();` where draw is virtual. Which draw runs?
-    options: ['Circle::draw', 'Shape::draw', Compile error, Undefined behaviour]
-    answer: 1
+    options: [Compile error, 'Circle::draw', 'Shape::draw', Undefined behaviour]
+    answer: 2
     explanation: |-
       Object slicing: `s` is a real Shape object containing only the base part. Dynamic dispatch needs a pointer or reference. (Verified with clang.)
     difficulty: medium
     tags: [cpp]
 
   - q: In C++, a virtual function called from a base-class constructor executes
-    options: [The most-derived override, The base-class version, Nothing, Undefined behaviour always]
-    answer: 1
+    options: [The most-derived override, Nothing, The base-class version, Undefined behaviour always]
+    answer: 2
     explanation: |-
       While the base constructor runs, the object's dynamic type is the base, so the base version runs. Java behaves differently (it calls the override).
     difficulty: hard
     tags: [cpp]
 
   - q: A C++ class needs a virtual destructor when
-    options: [It has any data members, It is deleted through a pointer to its base class, It is a template, It uses operator overloading]
+    options: [It uses operator overloading, It is deleted through a pointer to its base class, It is a template, It has any data members]
     answer: 1
     explanation: |-
       Without a virtual destructor, `delete basePtr` on a derived object is undefined behaviour and typically skips the derived destructor.
